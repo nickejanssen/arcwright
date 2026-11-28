@@ -14,9 +14,9 @@ supersedes: []
 
 # Arcwright Game Toolkit: Design And Build Pieces
 
-> Current version: v0.4 DRAFT
-> Last updated: 2026-11-27
-> Status: Draft, **pending founder approval**. Part of the [proposal](game-toolkit-proposal.md).
+> Current version: v0.5 DRAFT
+> Last updated: 2026-11-28
+> Status: Slice 1 (N1 to N4) approved by D-160; the rest is a draft. Part of the [proposal](game-toolkit-proposal.md).
 > Canonical path: docs/design/tooling/game-toolkit-design.md
 
 How the toolkit works underneath. Everything here is a recommendation unless it quotes you or names a recorded decision. Facts about today are in [evidence](game-toolkit-evidence.md).
@@ -160,7 +160,7 @@ Sizes (inferred): **S** about a day of one build session, **M** one to three, **
 
 | Piece | Size | Done when, on a real game, plus the quality bar | Starts when |
 |---|---|---|---|
-| N1 Play command (AW-372) | S to M | AW-372's six criteria | Slice approved |
+| N1 Play command (AW-372) | S to M | AW-372's six criteria | Approved (D-160) |
 | N2 One-page guide | S | A new reader runs Battle of Wits in 15 minutes; the change-and-play steps are named, including those needing an AI build session | With N1 |
 | N3 AI skill pointer, with AW-312 | S | Test requests pass in Claude Code and Codex; pointer drift test; pointer and `openai.yaml` cite ADR 0018 instead of 0009 | With N1 |
 | N4 Tests use their own settings | S | Changing a time or question in the real Battle of Wits package leaves its tests passing; the tests keep covering the rules | With N1 |

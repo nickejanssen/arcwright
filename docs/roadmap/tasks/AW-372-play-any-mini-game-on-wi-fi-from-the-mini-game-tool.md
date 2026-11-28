@@ -19,7 +19,7 @@ supersedes: []
 **Product:** Shared (Arcwright mini-game tooling; Nightcap packages are the first users)  
 **Owner:** One build session, after founder approval of its plan  
 **GitHub issue:** [#520](https://github.com/nickejanssen/arcwright/issues/520)  
-**Target date:** To be scheduled by the founder. Recommended after the fixes the 1 December test needs (D-156)
+**Target date:** Planning started 28 November 2026 as piece N1 of toolkit slice 1 (D-160). Building starts when the founder approves the plan, and must keep the 1 and 5 December targets safe
 
 ## Plain-English Summary
 

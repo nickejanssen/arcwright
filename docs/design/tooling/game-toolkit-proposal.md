@@ -14,15 +14,15 @@ supersedes: []
 
 # Arcwright Game Toolkit: Proposal
 
-> Current version: v0.4 DRAFT
-> Last updated: 2026-11-27
-> Status: Draft, **pending founder approval**. Nothing here is approved build scope.
+> Current version: v0.5 DRAFT
+> Last updated: 2026-11-28
+> Status: **Slice 1 approved** (D-160). Everything else is a draft and not approved build scope.
 > Canonical path: docs/design/tooling/game-toolkit-proposal.md
 > Task: [AW-373](../../roadmap/tasks/AW-373-make-the-game-mini-game-and-playtest-toolkit-a-product.md), [issue #523](https://github.com/nickejanssen/arcwright/issues/523)
 
-## The one decision
+## The approved first slice
 
-**Approve the first slice only, and start it now?** (Recommended: yes, as long as the 1 December and 5 December targets stay safe.)
+You were asked to approve the first slice only and start it, as long as the 1 December and 5 December targets stay safe. Your answer on 28 November: **"Approve slice 1"** (D-160).
 
 The goal is the one you gave: play testing and iterating are too difficult today. The first slice is judged on that.
 
@@ -38,7 +38,7 @@ The goal is the one you gave: play testing and iterating are too difficult today
 **Why N4:** in a trial on 27 November that change made 9 of the 17 tests in the main Battle of Wits test file fail. You could play it on your PC, but it would not pass the checks for saving it to the shared copy. The file was restored afterwards.
 
 - **Cost:** about 4 to 6 build days (my estimate from these sizes). The review's comment said 1 to 3; that was too low.
-- **Files:** AW-372 already exists. Approval adds one task for N2 to N4. Nothing else is filed.
+- **Tasks:** [AW-372](https://github.com/nickejanssen/arcwright/issues/520) for N1 and [AW-374](../../roadmap/tasks/AW-374-make-slice-1-of-the-toolkit-usable-guide-ai-skill-and-tests.md) ([issue #527](https://github.com/nickejanssen/arcwright/issues/527)) for N2 to N4. Nothing else was filed.
 - **Not included:** a second playable game, new game mechanics, pretend players, new `arcwright` commands, story tools, publishing.
 - **Limits you will still have:** only Battle of Wits plays. The room has no join code, so use it on trusted Wi-Fi.
 - **Dropped first** if a December target slips: N3, then N2. N1 and N4 are kept longest. The [one-command case start, AW-367](https://github.com/nickejanssen/arcwright/issues/511), is the other half of easier play testing; it is its own task and not part of this approval.
@@ -75,10 +75,10 @@ Everything you will be able to do is listed in the [capability outline](game-too
 
 | Stage | Pieces | Starts when |
 |---|---|---|
-| **Now** | N1 play command, N2 guide, N3 AI skill, N4 tests | You approve the decision above |
+| **Now** | N1 play command, N2 guide, N3 AI skill, N4 tests | Approved (D-160). Building starts when you approve the build plan |
 | **Next** | X1 pretend players with a run report; X2 change content and timing, make variants, add screens; X3 honest "ready" label with a play record, remove and copy; X4 safe preview, confirm and publish | You have used slice 1 on a real change. Each piece gets its own plan |
 | **Later** | L1 one `arcwright` command; L2 standing board; L3 playtest planning and notes; L4 results and comparison; L5 porting (AW-349); L6 other games and new-game starter | A named trigger, in the [design page](game-toolkit-design.md#build-pieces) |
-| **Stories** | Separate proposal, right after this one is approved (your Q6) | See [stories and creators](game-toolkit-story-and-creators.md) |
+| **Stories** | Separate proposal, right after this one is approved (your Q6). Only slice 1 is approved so far | See [stories and creators](game-toolkit-story-and-creators.md) |
 
 Mini-game work comes before stories and whole games; that was your answer. **Which pieces, and in what order, is my recommendation.**
 
