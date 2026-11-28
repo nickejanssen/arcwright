@@ -21,6 +21,8 @@ supersedes: []
 **GitHub issue:** [#527](https://github.com/nickejanssen/arcwright/issues/527)  
 **Target date:** Planning started 28 November 2026 (D-160). Building starts when the founder approves the plan, and must keep the 1 and 5 December targets safe
 
+**Spec and plan (not yet approved):** [spec 0096](../../specs/0096-toolkit-slice-1.md), [build plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md)  
+
 ## Plain-English Summary
 
 The play command (AW-372) opens a phone room for a mini-game. This task makes it practical to change a mini-game and play it: one short guide, the mini-game instructions found by both Claude Code and Codex, and tests that do not break when a setting is changed.
@@ -30,6 +32,7 @@ The play command (AW-372) opens a phone room for a mini-game. This task makes it
 - Founder, 27 November 2026: the current tools make play testing and iterating more difficult (D-159).
 - The founder approved slice 1 on 28 November 2026 (D-160).
 - Verified 27 November: changing the Battle of Wits choice time from 12 to 15 seconds failed 9 of the 17 tests in `engine/tests/test_battle_of_wits.py`.
+- Verified 28 November, whole test suite: the same time change failed 10 of 1,749 tests and replacing every question failed 15, across three test files.
 - Verified 27 November: Claude Code has no pointer to the mini-game skill.
 
 ## Technical Scope

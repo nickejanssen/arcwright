@@ -21,6 +21,8 @@ supersedes: []
 **GitHub issue:** [#520](https://github.com/nickejanssen/arcwright/issues/520)  
 **Target date:** Planning started 28 November 2026 as piece N1 of toolkit slice 1 (D-160). Building starts when the founder approves the plan, and must keep the 1 and 5 December targets safe
 
+**Spec and plan (not yet approved):** [spec 0096](../../specs/0096-toolkit-slice-1.md), [build plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md)  
+
 ## Plain-English Summary
 
 Today Battle of Wits has its own launcher, `python -m scripts.play_battle_of_wits` (PR #506), separate from the mini-game tool every package already uses (`docs/skills/arcwright-minigame/scripts/minigame_tool.py`: scaffold, validate, onboard, status, playtest). The founder asked for one command set for all mini-game work: `minigame_tool.py play <package>` should start the same Wi-Fi room for any package, with one set of documentation.

@@ -45,19 +45,21 @@ The goal is the one you gave: play testing and iterating are too difficult today
 
 The tooling freeze does not block this work (D-159, your decision of 27 November). Each build still needs its plan approved.
 
+**Build plan, waiting for your approval:** [spec 0096](../../specs/0096-toolkit-slice-1.md) and its [task-by-task plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md).
+
 ## What slice 1 looks like in use
 
 An invented conversation. Nothing here exists yet.
 
 ```text
 You:  Make the choice time in Battle of Wits 30 seconds and open the room.
-AI:   One problem first. With 30 seconds, the three questions need 95 seconds,
-      and the game is capped at 65.
-      A) Raise the cap to 95 seconds (recommended: keeps your 30)
-      B) Use 15 seconds instead, which fits the cap exactly
+AI:   One problem first. With 30 seconds the three questions need 95 seconds.
+      The game allows 65, and the full story stops a mini-game at 75.
+      A) Use 15 seconds, which fits both (recommended)
+      B) Raise the limit to 95 for the phone room only. The full game would cut it off
       C) Leave it as it is
 You:  A
-AI:   I will change two numbers: choice time 12 to 30, cap 65 to 95.
+AI:   I will change one number: choice time 12 to 15.
       Nothing has changed yet. Go ahead?
 You:  Yes.
 AI:   Changed and checked. Starting the room.
@@ -67,7 +69,7 @@ AI:   Changed and checked. Starting the room.
       Later changes: if the room is open, just press Play again.
 ```
 
-In slice 1 the AI does the 95-second sum because the guide tells it to. A check built into the tool comes in the next stage. Today the room would only complain when someone presses start.
+In slice 1 the play command runs a trial round before the room opens, so a time limit that is too small is reported before anyone joins. Today the room only complains when someone presses start. The 75-second limit in the full story was found on 28 November, correcting an earlier version of this example.
 
 ## Now, next and later
 
