@@ -7,7 +7,7 @@ status: active
 review_by: "2027-02-27"
 sensitivity: internal
 source: authored
-x-scope-evidence: D-160, D-161
+x-scope-evidence: D-160, D-161, D-162
 tags: []
 supersedes: []
 ---
@@ -89,6 +89,7 @@ AW-372 criterion 5 says `status` or `onboard` suggests `play`. `status` takes an
 
 - The Battle of Wits rules play **every** question in the file, in order, and accept only the question set name `invented-v1`. With the current 65-second cap, a fourth question is refused. A large bank that never repeats a question is not possible by writing content alone (verified 28 November; affects AW-355).
 - The full game gives each mini-game 75 seconds. A longer time cap suits the standalone room only.
+- The server changes stage on its next clock check, so a game just under 75 seconds can be cancelled, with no winner or reward. The live-package test therefore requires answer and reveal seconds, plus 2 seconds per question, to stay under the story's limit (D-162). This is a margin, not a measured guarantee, and `play --check` does not apply it.
 
 ---
 
@@ -101,7 +102,7 @@ Those of AW-372 (with the change above) and AW-374. In short:
 3. Server-only files never reach the browser, checked in the room and in the screen build.
 4. `engine/` product code is unchanged.
 5. The skill names `play` at its playtest step and `validate` suggests it.
-6. Changing a question time or question within the documented limits leaves the tests passing.
+6. Changing a question time or question within the documented limits leaves the tests passing. A live package whose answer and reveal seconds, plus 2 seconds per question, reach the story's mini-game limit fails a test (D-162).
 7. A new reader runs the room within 15 minutes using only the guide.
 8. Five test requests in each of Claude Code and Codex lead to the expected command.
 9. One sentence to two phones playing the changed game takes under 5 minutes.

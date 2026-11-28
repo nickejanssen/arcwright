@@ -79,6 +79,7 @@ supersedes: []
 - [ ] With `choice_seconds` set to 15 in the live package, `python -m pytest -q` and `npm test --prefix dashboard` pass.
 - [ ] With every live question replaced (new prompts and option IDs), both commands pass.
 - [ ] A live package whose time limit is too small, or is 75 seconds or more, fails a live-package test.
+- [ ] Added later (D-162): a live package whose answer and reveal seconds, plus 2 seconds per question, reach 75 fails a live-package test.
 
 **Verify:** `python -m pytest engine/tests/test_battle_of_wits.py engine/tests/test_battle_of_wits_live_package.py engine/tests/test_agency_race_1a.py tests/test_play_battle_of_wits.py -q` → all pass
 
@@ -1494,6 +1495,9 @@ Limits:
 - The time limit must cover every question: answer time plus reveal time, added
   up. Today that is 59 of 65 seconds.
 - Keep the time limit under 75 seconds. The full game stops a mini-game there.
+- Answer time plus reveal time, plus 2 spare seconds per question, must also
+  stay under 75. Today that is 65. `play --check` does not test this; the test
+  suite does.
 - Every question in the file is played, in order. A fourth question does not fit
   today's limits.
 - Each question has exactly four options. A `choice` question names one correct
