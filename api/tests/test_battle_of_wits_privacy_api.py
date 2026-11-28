@@ -35,7 +35,11 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine, sessions = await make_sqlite_session_factory()
-    package = Path(__file__).resolve().parents[2] / "nightcap/mini_games/battle-of-wits"
+    # A fixed copy: this test needs a choice question followed by a sort.
+    package = (
+        Path(__file__).resolve().parents[2]
+        / "engine/tests/fixtures/mini_games/battle-of-wits"
+    )
     arc = phased_arc(case_path=None)
     bus = SessionEventBus()
     now = at(100)

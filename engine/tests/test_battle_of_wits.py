@@ -33,8 +33,9 @@ from engine.tests.rounds_support import (
 )
 
 GAME_ID = "battle-of-wits"
-PACKAGE = Path(__file__).resolve().parents[2] / "nightcap/mini_games" / GAME_ID
-ROOT = "nightcap/mini_games"
+# A fixed copy: editing the live package must not change what these tests expect.
+ROOT = "engine/tests/fixtures/mini_games"
+PACKAGE = Path(__file__).resolve().parents[2] / ROOT / GAME_ID
 START = at(100)
 
 # Deliberately different from the order in which players see the cards.

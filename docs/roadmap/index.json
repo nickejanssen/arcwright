@@ -3647,6 +3647,20 @@
       }
     },
     {
+      "id": "AW-375",
+      "title": "Require Each Pull Request To Carry Its Own HANDOVER Log Line",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-375-require-each-pull-request-to-carry-its-own-handover-log-line.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 532,
+        "url": "https://github.com/nickejanssen/arcwright/issues/532"
+      }
+    },
+    {
       "id": "AW-374",
       "title": "Make Slice 1 Of The Toolkit Usable: Guide, AI Skill And Tests",
       "milestone": "M7",
