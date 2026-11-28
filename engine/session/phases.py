@@ -243,6 +243,12 @@ async def session_lock(
     is held until the caller's transaction ends. Yields the session row, freshly
     read, or None when there is no such session.
     """
+    # A play-time read can need a legacy snapshot while its caller already
+    # holds this lock. Only the same task and DB session may reuse the row.
+    owner_key = ("session_lock", session_id, asyncio.current_task())
+    if owner_key in db.info:
+        yield db.info[owner_key]
+        return
     key = (id(asyncio.get_running_loop()), session_id)
     lock = _LOCKS.get(key)
     if lock is None:
@@ -255,7 +261,12 @@ async def session_lock(
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        yield result.scalars().first()
+        row = result.scalars().first()
+        db.info[owner_key] = row
+        try:
+            yield row
+        finally:
+            del db.info[owner_key]
 
 
 # --- reading saved state --------------------------------------------------------

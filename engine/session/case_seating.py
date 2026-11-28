@@ -33,6 +33,7 @@ from engine.case.authored import (
 from engine.db.orm import Character, Event, SessionParticipant
 from engine.knowledge.holdings import grant_concept
 
+SNAPSHOT_PINNED_EVENT = "case_snapshot_pinned"
 CAST_SEATED_EVENT = "case_cast_seated"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -125,29 +126,36 @@ async def session_case(
     db: AsyncSession, session_id: UUID, arc: ArcDefinition
 ) -> AuthoredCase | None:
     """Read the private snapshot saved by Start, including after API restart."""
-    seated = select(Event).where(
-        Event.session_id == session_id, Event.event_type == CAST_SEATED_EVENT
+    from engine.session.phases import session_lock
+
+    saved = select(Event.payload).where(
+        Event.session_id == session_id,
+        Event.event_type.in_((CAST_SEATED_EVENT, SNAPSHOT_PINNED_EVENT)),
     )
-    payload = await db.scalar(seated.with_only_columns(Event.payload))
-    if payload is None:
-        # A pre-start read has no pin yet.
+    payloads = (await db.scalars(saved)).all()
+    if not payloads:
         return await cached_arc_case(arc)
-    if "case_snapshot" in payload:
-        return _restore_case(payload["case_snapshot"])
-    # Older sessions have no historical bytes. Pin the available validated
-    # version on first read, serializing the backfill on the seating row.
-    row = (
-        await db.execute(
-            seated.with_for_update().execution_options(populate_existing=True)
-        )
-    ).scalar_one()
-    if "case_snapshot" in row.payload:
-        return _restore_case(row.payload["case_snapshot"])
-    case = await cached_arc_case(arc)
-    if case is not None:
-        row.payload = {**row.payload, "case_snapshot": case.model_dump_json()}
-        await db.flush()
-    return case
+    for payload in payloads:
+        if "case_snapshot" in payload:
+            return _restore_case(payload["case_snapshot"])
+
+    # The historical seating row is immutable. Recheck after taking the
+    # session lock in case a concurrent reader already appended the pin.
+    async with session_lock(db, session_id):
+        pinned = await db.scalar(saved.where(Event.event_type == SNAPSHOT_PINNED_EVENT))
+        if pinned is not None:
+            return _restore_case(pinned["case_snapshot"])
+        case = await cached_arc_case(arc)
+        if case is not None:
+            db.add(
+                Event(
+                    session_id=session_id,
+                    event_type=SNAPSHOT_PINNED_EVENT,
+                    payload={"case_snapshot": case.model_dump_json()},
+                )
+            )
+            await db.flush()
+        return case
 
 
 async def seat_authored_case(

@@ -751,6 +751,49 @@ async def test_each_start_pins_its_own_validated_file(
         assert pinned is not None and pinned.title == title
 
 
+@pytest.mark.asyncio
+async def test_legacy_seating_is_immutable_and_first_read_pins_once(
+    db: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from engine.session.phases import session_lock
+
+    raw = valid_raw()
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    arc = fixture_arc(path)
+    monkeypatch.setattr("engine.session.service.load_arc_definition", lambda _: arc)
+    _, session_id, _ = await make_session(db, arc)
+    original = {"case_id": raw["case_id"], "cast": {}}
+    db.add(
+        Event(
+            session_id=session_id, event_type=CAST_SEATED_EVENT, payload=original.copy()
+        )
+    )
+    await db.commit()
+    async with session_lock(db, session_id):
+        first = await case_seating.session_case(db, session_id, arc)
+    await db.commit()
+    raw["title"] = "replacement"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    db.expunge_all()
+    second = await case_seating.session_case(db, session_id, arc)
+    assert first is not None and second == first and second.title != raw["title"]
+    events = select(Event.payload).where(Event.session_id == session_id)
+    assert (
+        await db.scalars(events.where(Event.event_type == CAST_SEATED_EVENT))
+    ).all() == [original]
+    assert (
+        len(
+            (
+                await db.scalars(
+                    events.where(Event.event_type == case_seating.SNAPSHOT_PINNED_EVENT)
+                )
+            ).all()
+        )
+        == 1
+    )
+
+
 @pytest.mark.parametrize("budget", [0, 1, 2, 4, 8])
 @pytest.mark.parametrize("late_prerequisite", [False, True])
 def test_pruned_search_matches_all_legal_paths(
