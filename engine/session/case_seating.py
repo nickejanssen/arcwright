@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import asyncio
 from collections import OrderedDict
+from collections.abc import Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -132,7 +134,7 @@ async def session_case(
         Event.session_id == session_id,
         Event.event_type.in_((CAST_SEATED_EVENT, SNAPSHOT_PINNED_EVENT)),
     )
-    payloads = (await db.scalars(saved)).all()
+    payloads: Sequence[dict[str, Any]] = (await db.scalars(saved)).all()
     if not payloads:
         return await cached_arc_case(arc)
     for payload in payloads:
