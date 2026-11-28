@@ -1,15 +1,26 @@
-"""Exercise the standalone HTTP room with the real package and a fixed clock."""
+"""Exercise the standalone HTTP room with a fixed package copy and clock."""
 
 import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from shutil import copytree
 from time import monotonic
 
 import httpx
 import pytest
 
-from scripts.play_battle_of_wits import PACKAGE, create_app
+from scripts.play_battle_of_wits import create_app as live_app
+
+# A fixed copy: editing the live package must not change what these tests expect.
+PACKAGE = (
+    Path(__file__).resolve().parents[1]
+    / "engine/tests/fixtures/mini_games/battle-of-wits"
+)
+
+
+def create_app(assets, *, package=PACKAGE, **kwargs):
+    return live_app(assets, package=package, **kwargs)
 
 
 @dataclass
