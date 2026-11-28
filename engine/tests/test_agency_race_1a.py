@@ -95,7 +95,13 @@ async def test_1a_plays_through_final_race_and_uses_its_standing(
     tmp_path: Path,
     players: int,
 ):
-    arc = agency_arc().model_copy(update={"case_file": str(synthetic_case(tmp_path))})
+    arc = agency_arc().model_copy(
+        update={
+            "case_file": str(synthetic_case(tmp_path)),
+            # The fixed copy: this test submits one of its option IDs.
+            "mini_game_root": "engine/tests/fixtures/mini_games",
+        }
+    )
     registered(arc)
     monkeypatch.setattr(
         "engine.session.mini_game_phase.build_registry", default_registry
