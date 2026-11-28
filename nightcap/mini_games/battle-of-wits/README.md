@@ -36,6 +36,10 @@ The definition declares a 65-second run budget. The answer and reveal windows
 take 59 seconds before tick latency. Allow time for the server to tick and for
 the separate final result hold when setting up a destination phase.
 
+The 1a story cancels a game that reaches 75 seconds. The live check therefore
+requires answer and reveal time, plus 2 spare seconds per question, to stay under
+that limit. Today that is 59 + 6 = 65.
+
 ## Play over Wi-Fi
 
 From the repo root in Windows PowerShell, with Python 3.11+, Node, and the usual

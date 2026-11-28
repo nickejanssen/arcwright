@@ -20,6 +20,8 @@ from scripts.play_battle_of_wits import PACKAGE as ROOM_PACKAGE
 
 REPO = Path(__file__).resolve().parents[1]
 LIVE = REPO / "nightcap/mini_games/battle-of-wits"
+# The server changes stage on its next clock check, so every question can run late.
+SPARE_SECONDS_PER_QUESTION = 2
 # Shared fixtures, named here so they count as used.
 __all__ = ["db", "no_model_calls", "registered"]
 
@@ -28,6 +30,31 @@ def questions() -> list[dict]:
     definition = load_mini_game_package(LIVE).definition
     path = LIVE / definition.authored_content["server_content_path"]
     return json.loads(path.read_text(encoding="utf-8"))["questions"]
+
+
+def stage_seconds() -> int:
+    """Answer and reveal time for every question, added up."""
+    rules = load_mini_game_package(LIVE).definition.rules
+    return sum(
+        rules[f"{question['kind']}_seconds"] + rules["reveal_seconds"]
+        for question in questions()
+    )
+
+
+def story_limit() -> int:
+    """The shortest time the 1a story gives this game."""
+    game_id = load_mini_game_package(LIVE).definition.game_id
+    arc = load_arc_definition("nightcap-agency-race-1a")
+    assert arc is not None
+    limits = [
+        phase.seconds
+        for beat in arc.beats
+        if any(binding.game_id == game_id for binding in beat.mini_games or [])
+        for phase in beat.phases or []
+        if phase.kind.value == "mini_game"
+    ]
+    assert limits
+    return min(limits)
 
 
 @pytest.mark.asyncio
@@ -67,26 +94,21 @@ async def test_live_package_runs_to_the_end(db, registered, players, no_model_ca
 
 def test_live_time_limit_covers_every_question():
     definition = load_mini_game_package(LIVE).definition
-    needed = sum(
-        definition.rules[f"{question['kind']}_seconds"]
-        + definition.rules["reveal_seconds"]
-        for question in questions()
-    )
-    assert needed <= definition.duration_seconds
+    assert stage_seconds() <= definition.duration_seconds
 
 
 def test_story_phases_are_longer_than_the_live_game():
     definition = load_mini_game_package(LIVE).definition
-    arc = load_arc_definition("nightcap-agency-race-1a")
-    assert arc is not None
-    limits = [
-        phase.seconds
-        for beat in arc.beats
-        if any(b.game_id == definition.game_id for b in beat.mini_games or [])
-        for phase in beat.phases or []
-        if phase.kind.value == "mini_game"
-    ]
-    assert limits and min(limits) > definition.duration_seconds
+    assert story_limit() > definition.duration_seconds
+
+
+def test_live_game_leaves_spare_time_under_the_story_limit():
+    # The story cancels a game that reaches its limit: no winner and no reward.
+    spare = SPARE_SECONDS_PER_QUESTION * len(questions())
+    assert stage_seconds() + spare < story_limit(), (
+        f"{stage_seconds()} s of questions and reveals plus {spare} s spare "
+        f"must be under the story's {story_limit()} s"
+    )
 
 
 def test_story_and_wifi_room_point_at_the_live_package():
