@@ -133,6 +133,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-11-28** PR #533 (docs): files AW-375 (#532), a CI check so each pull request carries its own HANDOVER log line, at the founder's request. Scheduled after the tooling freeze lifts. This PR follows that rule by carrying its own line.
 - **2026-11-28** PRs #526 (`321e3ec`, AW-369 start freeze: case validation off the start path, case pinned per game by an appended event) and #528 (`7bbee47`, AW-366: screens program denies case files, closes #510) merged, each after an independent review passed. Leftovers noted on #510 and #513. The founder's case 1a TV test can now run from main.
 - **2026-11-28** PR #529 merged as `a07ff8d` (tests): AW-374 step 1, Battle of Wits tests no longer break when its questions or time limits change; live-package tests still catch bad limits and broken question files. Independent review passed. Founder approved toolkit slice 1 (D-160) and its plan (D-161) on PR #525. PR #526 (AW-369) blocked by independent review: its backfill edits a saved event; fixes requested from Codex.
 - **2026-11-27** PR #522 merged as `848bed6` (docs): AW-372 now ties `play` into the mini-game skill lifecycle, per the founder. Founder approved Codex's AW-369 plan with the under-10-second target (recorded on #513) and chose the side card for AW-370 (recorded on #516). AW-373 (#523) filed in PR #524: make the game, mini-game and playtest toolkit a product.
