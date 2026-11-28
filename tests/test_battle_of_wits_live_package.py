@@ -16,8 +16,10 @@ from engine.tests.rounds_support import (
     seat_session,
 )
 from engine.tests.test_battle_of_wits import START, aware, db, runtime
+from scripts.play_battle_of_wits import PACKAGE as ROOM_PACKAGE
 
-LIVE = Path(__file__).resolve().parents[1] / "nightcap/mini_games/battle-of-wits"
+REPO = Path(__file__).resolve().parents[1]
+LIVE = REPO / "nightcap/mini_games/battle-of-wits"
 # Shared fixtures, named here so they count as used.
 __all__ = ["db", "no_model_calls", "registered"]
 
@@ -40,10 +42,27 @@ async def test_live_package_runs_to_the_end(db, registered, players, no_model_ca
     game = runtime(db, START)
     run = await game.create_run(seated.session_id, snapshot)
     await game.start_run(run.run_id)
-    for _ in range(len(questions()) * 2):
-        now = aware(run.deadline) + timedelta(milliseconds=1)
-        await runtime(db, now).check_timeout(run.run_id)
-    assert run.status == "timed_out"
+    now = START
+    for index, question in enumerate(questions()):
+        answer = question["answer"]
+        payload = {"action": question["kind"], "question_index": index}
+        if question["kind"] == "choice":
+            payload["option_id"] = answer[0]
+        else:
+            payload["order"] = answer
+        for seat, character in enumerate(seated.characters):
+            result = await runtime(db, now).submit_action(
+                run.run_id, f"{index}-{seat}", character, payload
+            )
+            assert result.is_accepted
+        for _ in ("question", "reveal"):
+            now = aware(run.deadline) + timedelta(milliseconds=1)
+            await runtime(db, now).check_timeout(run.run_id)
+    assert run.status == "completed"
+    full_marks = 4 * len(questions())
+    assert run.outcome["scores"] == dict.fromkeys(
+        map(str, seated.characters), full_marks
+    )
 
 
 def test_live_time_limit_covers_every_question():
@@ -68,3 +87,18 @@ def test_story_phases_are_longer_than_the_live_game():
         if phase.kind.value == "mini_game"
     ]
     assert limits and min(limits) > definition.duration_seconds
+
+
+def test_story_and_wifi_room_point_at_the_live_package():
+    # Other tests swap in the fixed copy, so only this one checks the real paths.
+    definition = load_mini_game_package(LIVE).definition
+    arc = load_arc_definition("nightcap-agency-race-1a")
+    assert arc is not None and arc.mini_game_root
+    assert REPO / arc.mini_game_root / definition.game_id == LIVE
+    assert {
+        binding.version
+        for beat in arc.beats
+        for binding in beat.mini_games or []
+        if binding.game_id == definition.game_id
+    } == {definition.version}
+    assert ROOM_PACKAGE == LIVE

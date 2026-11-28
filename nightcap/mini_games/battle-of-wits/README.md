@@ -22,13 +22,16 @@ dependencies installed:
 
 ```sh
 python docs/skills/arcwright-minigame/scripts/minigame_tool.py validate nightcap/mini_games/battle-of-wits
-python -m pytest engine/tests/test_battle_of_wits.py -q
+python -m pytest tests/test_battle_of_wits_live_package.py engine/tests/test_battle_of_wits.py -q
 npm test --prefix dashboard
 ```
 
-The Python run exercises the real package and rules with a fixed clock. The
-two-, three-, and four-player story tests use an invented arc fixture with a
-75-second phase cap, `result_public: true`, and `result_hold_seconds: 10`.
+Run the Python line after changing questions or times.
+`tests/test_battle_of_wits_live_package.py` checks the package in this folder
+with a fixed clock; `validate` does not check the questions. The rules tests use
+a fixed copy in `engine/tests/fixtures/mini_games/`. Their two-, three-, and
+four-player story tests use an invented arc fixture with a 75-second phase cap,
+`result_public: true`, and `result_hold_seconds: 10`.
 The definition declares a 65-second run budget. The answer and reveal windows
 take 59 seconds before tick latency. Allow time for the server to tick and for
 the separate final result hold when setting up a destination phase.
