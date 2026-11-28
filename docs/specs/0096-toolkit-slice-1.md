@@ -3,18 +3,18 @@ id: engineeringpractice.specs.0096-toolkit-slice-1
 namespace: engineering-practice
 title: "Spec 0096: Toolkit Slice 1"
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-02-27"
 sensitivity: internal
 source: authored
-x-scope-evidence: D-160
+x-scope-evidence: D-160, D-161
 tags: []
 supersedes: []
 ---
 
 # Spec 0096: Toolkit Slice 1
 
-**Status**: Draft. The scope is approved (D-160). This spec and its build plan are **not approved**; no code starts until the founder approves the plan.
+**Status**: Approved by the founder on 28 November 2026: "Approved" (D-161). Task 1 of the plan (N4) starts now; the other tasks start after the 1 December test.
 
 **Author**: Claude Code (planning session) | **Date**: 2026-11-28 | **Tasks**: AW-372 (#520), AW-374 (#527)
 
@@ -81,7 +81,7 @@ Today only Battle of Wits passes.
 
 # Change to an approved acceptance criterion
 
-AW-372 criterion 5 says `status` or `onboard` suggests `play`. `status` takes an import session ID, and `onboard-browser` stops before a game is playable. **This spec has `validate` suggest `play` instead.** Approving the plan approves this change.
+AW-372 criterion 5 says `status` or `onboard` suggests `play`. `status` takes an import session ID, and `onboard-browser` stops before a game is playable. **This spec has `validate` suggest `play` instead.** The founder approved this with the plan (D-161).
 
 ---
 
@@ -112,14 +112,14 @@ Those of AW-372 (with the change above) and AW-374. In short:
 
 Build order: **N4, N1, N3, N2.** N4 goes first because edits to the questions or times break tests today: in a trial on 28 November, one time change failed 10 of 1,749 tests and new questions failed 15.
 
-**Recommended timing:** build N4 now, before the Battle of Wits questions are due on 30 November (AW-355). Build N1, N3 and N2 after the 1 December test. If a 1 or 5 December target slips, N3 is dropped first, then N2.
+**Approved timing (D-161):** build N4 now, before the Battle of Wits questions are due on 30 November (AW-355). Build N1, N3 and N2 after the 1 December test. If a 1 or 5 December target slips, N3 is dropped first, then N2.
 
 ---
 
 # Your steps
 
 1. Read the plain-language goal and "Change to an approved acceptance criterion" above.
-2. Approve, change or hold the plan in your own words.
+2. Done: you approved the plan on 28 November (D-161).
 3. After the build, on the PC: open the guide, follow "Set up once" and "Play it".
 4. Join from two phones on the same Wi-Fi, play one round, and say what felt wrong.
 5. In Codex, opened in this project, paste the five requests from the guide's "Check your AI" table, one at a time, and report the command it chose for each.

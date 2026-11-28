@@ -17,11 +17,11 @@ supersedes: []
 **Milestone / Epic:** M7 / M7-B  
 **Size:** M (inferred, about 3 build days)  
 **Product:** Shared (Arcwright mini-game tooling; Nightcap packages are the first users)  
-**Owner:** One build session, after founder approval of the slice 1 build plan  
+**Owner:** Build sessions following the approved slice 1 build plan  
 **GitHub issue:** [#527](https://github.com/nickejanssen/arcwright/issues/527)  
-**Target date:** Planning started 28 November 2026 (D-160). Building starts when the founder approves the plan, and must keep the 1 and 5 December targets safe
+**Target date:** Plan approved 28 November 2026 (D-161). The test fix (N4) is built now; the AI skill and guide (N3, N2) after the 1 December test, keeping the 5 December target safe
 
-**Spec and plan (not yet approved):** [spec 0096](../../specs/0096-toolkit-slice-1.md), [build plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md)  
+**Spec and plan (approved 28 November, D-161):** [spec 0096](../../specs/0096-toolkit-slice-1.md), [build plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md)  
 
 ## Plain-English Summary
 

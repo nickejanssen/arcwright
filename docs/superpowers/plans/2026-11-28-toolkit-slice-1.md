@@ -3,7 +3,7 @@ id: engineeringpractice.plans.toolkit-slice-1-2026-11-28
 namespace: engineering-practice
 title: Toolkit Slice 1 Implementation Plan
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-02-28"
 sensitivity: internal
 source: authored
@@ -13,7 +13,7 @@ supersedes: []
 
 # Toolkit Slice 1 Implementation Plan
 
-> **Status: not approved.** Do not start until the founder approves this plan in their own words.
+> **Status: approved** by the founder on 28 November 2026: "Approved" (D-161). Start Task 1 now. Do not start Tasks 2 to 5 before the 1 December test.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers-extended-cc:subagent-driven-development (recommended) or superpowers-extended-cc:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -39,7 +39,7 @@ supersedes: []
 - Never open or quote anything in `nightcap/cases/`.
 - No change under `engine/` except `engine/tests/`. No dependency, schema, migration, prompt or deploy.
 - One pull request per task, or one for all four if the founder prefers. Independent review before merge.
-- Recommended timing: Task 1 now, so question edits for AW-355 do not break tests; Tasks 2 to 5 after the 1 December test.
+- Approved timing (D-161): Task 1 now, so question edits for AW-355 do not break tests; Tasks 2 to 5 after the 1 December test.
 - Build order: Task 1 (N4), Tasks 2 and 3 (N1), Task 4 (N3), Task 5 (N2). If a 1 or 5 December target slips, drop Task 4, then Task 5.
 - Every commit message ends with the attribution lines the session is given.
 
