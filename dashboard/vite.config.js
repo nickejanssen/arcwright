@@ -17,13 +17,14 @@ export default defineConfig({
         // Package renderers and definitions live in nightcap/mini_games/, outside
         // dashboard/.
         fs: {
-            allow: [".."],
+            allow: [".", "../sdk/dist", "../nightcap/mini_games"],
             deny: [
                 ".env",
                 ".env.*",
                 "*.{crt,pem}",
                 "**/nightcap/mini_games/*/server/**",
                 "**/engine/**",
+                "**/nightcap/cases/**",
             ],
         },
         proxy: {
