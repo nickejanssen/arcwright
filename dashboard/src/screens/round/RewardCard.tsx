@@ -2,7 +2,6 @@
 // may be missed, so phase changes start a menu read and failed reads retry.
 
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 
 import { usePlayerApi } from "../../api/usePlayerApi";
 import type { RoundState } from "../../api/round";
@@ -10,9 +9,8 @@ import { copy } from "../../shell/copy";
 
 interface RewardCardProps {
   sessionId: string;
-  getToken: (() => Promise<string>) | undefined;
-  round: RoundState | null;
-  children: ReactNode;
+  getToken: () => Promise<string>;
+  round: RoundState;
 }
 
 function readAcknowledged(sessionId: string): Set<string> {
@@ -38,7 +36,6 @@ export default function RewardCard(props: RewardCardProps) {
   );
 
   useEffect(() => {
-    if (!props.round || props.round.phaseEntry === null) return;
     let cancelled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const readMenu = async () => {
@@ -56,34 +53,42 @@ export default function RewardCard(props: RewardCardProps) {
       cancelled = true;
       if (retry !== undefined) clearTimeout(retry);
     };
-  }, [api, props.round?.phase, props.round?.phaseEntry]);
+  }, [api, props.round.phase, props.round.phaseEntry]);
 
   const reward = rewards.find((item) => !acknowledged.has(item.grantId));
-  if (!reward || remaining === null) return <>{props.children}</>;
+  const showCard = reward && remaining !== null;
 
   return (
-    <section className="rd-reward-card" role="status">
-      <p className="sh-title">{copy.round.earnedInvestigation}</p>
-      <p className="sh-line">{copy.round.left(remaining)}</p>
-      <button
-        type="button"
-        className="sh-button"
-        onClick={() => {
-          const next = new Set(acknowledged);
-          next.add(reward.grantId);
-          try {
-            window.localStorage.setItem(
-              `nightcap:rewards:${props.sessionId}`,
-              JSON.stringify([...next]),
-            );
-          } catch {
-            // Losing this per-phone convenience only means the card may recur.
-          }
-          setAcknowledged(next);
-        }}
-      >
-        {copy.round.ok}
-      </button>
+    <section className={showCard ? "rd-reward-card" : "rd-reward-announcement"}>
+      <div role="status" aria-live="polite">
+        {showCard && (
+          <div key={reward.grantId}>
+            <p>{copy.round.earnedInvestigation}</p>
+            <p className="sh-line">{copy.round.left(remaining)}</p>
+          </div>
+        )}
+      </div>
+      {showCard && (
+        <button
+          type="button"
+          className="sh-button"
+          onClick={() => {
+            const next = new Set(acknowledged);
+            next.add(reward.grantId);
+            try {
+              window.localStorage.setItem(
+                `nightcap:rewards:${props.sessionId}`,
+                JSON.stringify([...next]),
+              );
+            } catch {
+              // Losing this per-phone convenience only means the card may recur.
+            }
+            setAcknowledged(next);
+          }}
+        >
+          {copy.round.ok}
+        </button>
+      )}
     </section>
   );
 }

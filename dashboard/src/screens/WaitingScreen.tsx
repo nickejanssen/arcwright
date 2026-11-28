@@ -173,19 +173,6 @@ export function PhoneView(props: PhoneViewProps) {
     }
   }
 
-  const activeBody =
-    round?.status === "running" && round.phaseEntry !== null ? (
-      <RewardCard
-        sessionId={props.sessionId}
-        getToken={props.getToken}
-        round={round}
-      >
-        {body}
-      </RewardCard>
-    ) : (
-      body
-    );
-
   return (
     <PhoneFrame
       menu={
@@ -206,7 +193,19 @@ export function PhoneView(props: PhoneViewProps) {
       roomCode={props.joinCode}
       joinUrl={props.joinUrl}
     >
-      {activeBody}
+      <div className="rd-phone-layout">
+        <div className="rd-phone-active">{body}</div>
+        {props.getToken &&
+          round?.status === "running" &&
+          round.phaseEntry !== null && (
+            <RewardCard
+              key={`${props.sessionId}:${props.participantId}`}
+              sessionId={props.sessionId}
+              getToken={props.getToken}
+              round={round}
+            />
+          )}
+      </div>
     </PhoneFrame>
   );
 }
