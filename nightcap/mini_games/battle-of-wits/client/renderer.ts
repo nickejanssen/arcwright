@@ -21,9 +21,13 @@ type Stage = {
   correct?: string[];
   scores?: Record<string, number>;
   standing?: string[][];
+  lives?: Record<string, number>;
+  // Who went out on the question just revealed.
+  out?: string[];
 };
 type PlayerView = {
   locked: boolean;
+  out?: boolean;
   disabled?: string[];
   pinned?: { id: string; position: number };
 };
@@ -79,6 +83,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
 
   function names(ids: string[]): string {
     return ids.map((id) => state.playerNames?.[id] ?? "Player").join(", ");
+  }
+
+  function livesText(count: number): string {
+    if (count <= 0) return "out";
+    return count === 1 ? "1 life" : `${count} lives`;
   }
 
   function receiveStage(next: Stage): void {
@@ -255,8 +264,29 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   function renderQuestion(parent: HTMLElement, current: Stage): void {
     if (!phone) {
       for (const option of current.options) append(parent, "p", option.label);
+      const lives = Object.entries(current.lives ?? {});
+      const stillIn = lives.filter(([, count]) => count > 0);
+      const out = lives.filter(([, count]) => count <= 0);
+      if (stillIn.length) {
+        append(
+          parent,
+          "p",
+          `Still in: ${stillIn
+            .map(([id, count]) => `${names([id])} (${livesText(count)})`)
+            .join(", ")}`,
+        );
+      }
+      if (out.length) {
+        append(parent, "p", `Out: ${names(out.map(([id]) => id))}`);
+      }
       return;
     }
+    const mine = current.lives?.[ctx.characterId];
+    if (player?.out || mine === 0) {
+      append(parent, "p", "You're out. Watch how it ends.");
+      return;
+    }
+    if (mine !== undefined) append(parent, "p", `You have ${livesText(mine)}`);
     if (player?.locked) {
       append(parent, "p", "Answer locked");
       return;
@@ -295,12 +325,23 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     );
     append(parent, "p", `Correct answer: ${labels?.join(" → ") ?? ""}`);
     if (phone) {
+      const mine = current.lives?.[ctx.characterId];
+      if (mine !== undefined) {
+        append(
+          parent,
+          "p",
+          mine > 0 ? `You have ${livesText(mine)}` : "You're out.",
+        );
+      }
       append(
         parent,
         "p",
-        `Your score: ${current.scores?.[ctx.characterId] ?? 0} / ${current.total * 4}`,
+        `Your score: ${current.scores?.[ctx.characterId] ?? 0} pts`,
       );
       return;
+    }
+    if (current.out?.length) {
+      append(parent, "p", `Out this question: ${names(current.out)}`);
     }
     append(
       parent,
@@ -312,11 +353,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     append(parent, "h3", "Running ranking");
     const ranking = append(parent, "ul");
     current.standing?.forEach((tier, index) => {
-      append(
-        ranking,
-        "li",
-        `${index + 1}. ${names(tier)} · ${current.scores?.[tier[0] ?? ""] ?? 0} pts`,
-      );
+      // A tier shares its place; each player's own lives and points follow.
+      const line = tier.map((id) => {
+        const lives = current.lives?.[id];
+        const detail = lives === undefined ? "" : `${livesText(lives)}, `;
+        return `${names([id])} (${detail}${current.scores?.[id] ?? 0} pts)`;
+      });
+      append(ranking, "li", `${index + 1}. ${line.join(", ")}`);
     });
   }
 

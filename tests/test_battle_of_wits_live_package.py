@@ -15,7 +15,7 @@ from engine.tests.rounds_support import (
     registered,
     seat_session,
 )
-from engine.tests.test_battle_of_wits import START, aware, db, runtime
+from engine.tests.test_battle_of_wits import START, aware, db, runtime, view
 from scripts.play_battle_of_wits import PACKAGE as ROOM_PACKAGE
 
 REPO = Path(__file__).resolve().parents[1]
@@ -30,53 +30,84 @@ def questions() -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["questions"]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("players", [1, 2, 4, 8])
-async def test_live_package_runs_to_the_end(db, registered, players, no_model_calls):
-    arc = phased_arc()
-    registered(arc)
-    seated = await seat_session(db, arc, players=players, start=False)
+def longest_quiz_seconds() -> int:
+    rules = load_mini_game_package(LIVE).definition.rules
+    stage = max(rules["choice_seconds"], rules["sort_seconds"])
+    return rules["max_questions"] * (stage + rules["reveal_seconds"])
+
+
+async def play_to_the_end(db, seated, game_number: int = 0):
+    """Seat 0 always answers right and nobody else answers."""
     snapshot = await resolve_mini_game_package_snapshot(
         db, session_id=seated.session_id, package_path=LIVE, quality_tier="low"
     )
-    game = runtime(db, START)
-    run = await game.create_run(seated.session_id, snapshot)
-    await game.start_run(run.run_id)
-    now = START
-    for index, question in enumerate(questions()):
-        answer = question["answer"]
-        payload = {"action": question["kind"], "question_index": index}
-        if question["kind"] == "choice":
-            payload["option_id"] = answer[0]
-        else:
-            payload["order"] = answer
-        for seat, character in enumerate(seated.characters):
+    now = START + timedelta(hours=game_number)
+    run = await runtime(db, now).create_run(seated.session_id, snapshot)
+    await runtime(db, now).start_run(run.run_id)
+    shown = []
+    while run.status == "active":
+        stage = view(run)["stage"]
+        if stage["phase"] == "question":
+            shown.append(stage["prompt"])
+            question = next(q for q in questions() if q["prompt"] == stage["prompt"])
+            payload = {"action": question["kind"], "question_index": stage["index"]}
+            if question["kind"] == "choice":
+                payload["option_id"] = question["answer"][0]
+            else:
+                payload["order"] = question["answer"]
             result = await runtime(db, now).submit_action(
-                run.run_id, f"{index}-{seat}", character, payload
+                run.run_id,
+                f"{game_number}-{stage['index']}",
+                seated.characters[0],
+                payload,
             )
             assert result.is_accepted
-        for _ in ("question", "reveal"):
-            now = aware(run.deadline) + timedelta(milliseconds=1)
-            await runtime(db, now).check_timeout(run.run_id)
+        now = aware(run.deadline) + timedelta(milliseconds=1)
+        await runtime(db, now).check_timeout(run.run_id)
+    return run, shown
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("players", [1, 2, 4, 8])
+async def test_live_package_reaches_a_winner(db, registered, players, no_model_calls):
+    arc = phased_arc()
+    registered(arc)
+    seated = await seat_session(db, arc, players=players, start=False)
+    run, shown = await play_to_the_end(db, seated)
     assert run.status == "completed"
-    full_marks = 4 * len(questions())
-    assert run.outcome["scores"] == dict.fromkeys(
-        map(str, seated.characters), full_marks
-    )
+    assert run.outcome["standing"][0] == [str(seated.participants[0])]
+    rules = load_mini_game_package(LIVE).definition.rules
+    limit = min(rules["max_questions"], len(questions()))
+    # Alone there is nobody to outlast; otherwise the others run out of lives.
+    assert len(shown) == (limit if players == 1 else min(rules["lives"], limit))
 
 
-def test_live_time_limit_covers_every_question():
+@pytest.mark.asyncio
+async def test_a_second_live_quiz_starts_with_unasked_questions(
+    db, registered, no_model_calls
+):
+    arc = phased_arc()
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    _, first = await play_to_the_end(db, seated)
+    _, second = await play_to_the_end(db, seated, game_number=1)
+    unasked = [q["prompt"] for q in questions() if q["prompt"] not in first]
+    assert second[: len(unasked)] == unasked[: len(second)]
+
+
+def test_live_prompts_are_all_different():
+    # A repeat is recognised by its kind and prompt.
+    seen = [(q["kind"], q["prompt"]) for q in questions()]
+    assert len(seen) == len(set(seen))
+
+
+def test_live_time_limit_covers_the_longest_quiz():
     definition = load_mini_game_package(LIVE).definition
-    needed = sum(
-        definition.rules[f"{question['kind']}_seconds"]
-        + definition.rules["reveal_seconds"]
-        for question in questions()
-    )
-    assert needed <= definition.duration_seconds
+    assert longest_quiz_seconds() <= definition.duration_seconds
 
 
-def test_story_cap_is_far_above_the_longest_live_game():
-    # The story's limit is a last resort. A stuck game is caught by the stall
+def test_story_cap_is_far_above_the_longest_live_quiz():
+    # The story's limit is a last resort. A stuck quiz is caught by the stall
     # backstop, so the limit must never be what ends a healthy one.
     definition = load_mini_game_package(LIVE).definition
     arc = load_arc_definition("nightcap-agency-race-1a")
@@ -88,7 +119,7 @@ def test_story_cap_is_far_above_the_longest_live_game():
         for phase in beat.phases or []
         if phase.kind.value == "mini_game"
     ]
-    assert limits and min(limits) >= 1.5 * definition.duration_seconds
+    assert limits and min(limits) >= 1.5 * longest_quiz_seconds()
 
 
 def test_story_holds_the_live_result_on_screen():

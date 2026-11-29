@@ -304,3 +304,56 @@ test("result hold reads the saved standing from last to first and names shared w
     await display.close();
   }
 });
+
+test("a phone shows its lives, and a player who is out only watches", async () => {
+  const phone = mount("phone", {
+    stage: { ...question, lives: { "char-1": 1 } },
+    player: { "char-1": { locked: false } },
+  });
+  try {
+    assert.match(phone.root.textContent, /You have 1 life/);
+    phone.lifecycle.update({
+      ...phone.state,
+      runtimeState: {
+        stage: { ...question, index: 1, lives: { "char-1": 0 } },
+        player: { "char-1": { locked: true, out: true } },
+      },
+    });
+    assert.match(phone.root.textContent, /You're out\. Watch how it ends\./);
+    assert.equal(phone.root.querySelectorAll("button").length, 0);
+    assert.doesNotMatch(phone.root.textContent, /Answer locked/);
+  } finally {
+    await phone.close();
+  }
+});
+
+test("the TV shows who is still in, their lives and who just went out", async () => {
+  const lives = { "seat-1": 2, "seat-2": 0 };
+  const display = mount("shared_display", {
+    stage: { ...question, lives },
+  });
+  try {
+    assert.match(display.root.textContent, /Still in: River \(2 lives\)/);
+    assert.match(display.root.textContent, /Out: Kit/);
+    display.lifecycle.handleEvent(
+      stageEvent(
+        {
+          ...question,
+          phase: "reveal",
+          answer: ["four"],
+          correct: ["seat-1"],
+          scores: { "seat-1": 4, "seat-2": 0 },
+          standing: [["seat-1"], ["seat-2"]],
+          lives,
+          out: ["seat-2"],
+        },
+        "current-run",
+      ),
+    );
+    assert.match(display.root.textContent, /Out this question: Kit/);
+    assert.match(display.root.textContent, /1\. River \(2 lives, 4 pts\)/);
+    assert.match(display.root.textContent, /2\. Kit \(out, 0 pts\)/);
+  } finally {
+    await display.close();
+  }
+});
