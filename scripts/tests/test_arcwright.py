@@ -155,6 +155,43 @@ def test_minigame_port_flag_is_forwarded(project, cli):
     ]
 
 
+def test_minigame_play_reload_uses_the_existing_room(project, cli):
+    assert (
+        arcwright.main(
+            ["minigame", "play", "island/maze", "--reload", "--root", str(project)]
+        )
+        == 0
+    )
+    assert cli == [
+        (
+            arcwright.MINIGAME_SCRIPT,
+            ["play", "island/mini_games/maze", "--reload"],
+            False,
+        )
+    ]
+
+
+@pytest.mark.parametrize("extra", [["--reload"], ["--port", "8766"]])
+def test_simulate_rejects_room_only_options(project, cli, capsys, extra):
+    assert (
+        arcwright.main(
+            [
+                "minigame",
+                "play",
+                "island/maze",
+                "--simulate",
+                "4",
+                "--root",
+                str(project),
+                *extra,
+            ]
+        )
+        == 2
+    )
+    assert not cli
+    assert "omit --port and --reload" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("port", ["0", "65536"])
 def test_invalid_minigame_port_is_rejected(project, cli, capsys, port):
     args = ["--root", str(project), "--minigame", "island/maze", "--port", port]

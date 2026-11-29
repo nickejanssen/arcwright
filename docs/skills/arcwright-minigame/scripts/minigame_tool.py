@@ -118,7 +118,7 @@ def _print_next_step(shown: str) -> None:
         print(f"Next, play it on phones: {TOOL_COMMAND} play {quoted}")
 
 
-def play(path: str, port: int | None, check_only: bool) -> int:
+def play(path: str, port: int | None, check_only: bool, *, reload: bool = False) -> int:
     try:
         room = _room()
     except ImportError as exc:
@@ -136,7 +136,7 @@ def play(path: str, port: int | None, check_only: bool) -> int:
                 f"{definition.min_players} to {definition.max_players} players"
             )
         else:
-            room.serve(package, port)
+            room.serve(package, port, reload=reload)
     except room.NotPlayable as exc:
         return _fail(f"cannot play this package yet: {exc}")
     return 0
@@ -787,6 +787,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="only say whether the package can be played; do not open a room",
     )
+    play_parser.add_argument(
+        "--reload",
+        action="store_true",
+        help="restart the room on save and keep its players seated",
+    )
     return parser
 
 
@@ -822,7 +827,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "playtest":
         return playtest(args)
     if args.command == "play":
-        return play(args.path, args.port, args.check)
+        return play(args.path, args.port, args.check, reload=args.reload)
     return _fail(f"unknown command: {args.command}")
 
 

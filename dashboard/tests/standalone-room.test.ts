@@ -6,6 +6,42 @@ import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer.ts";
 import { mountRoom } from "../src/standalone-room";
 
+test("a new room revision refreshes the screen without clearing the seat", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  const window = new Window({ url: "http://192.0.2.15:8765" });
+  window.document.write(html.replace("__ROOM_REVISION__", "0"));
+  const key = "battle-of-wits-seat";
+  const saved = JSON.stringify({
+    token: "seat-token",
+    character_id: "char",
+    participant_id: "seat",
+  });
+  window.sessionStorage.setItem(key, saved);
+  let reloads = 0;
+  window.location.reload = () => {
+    reloads += 1;
+  };
+  const root = window.document.querySelector("main")!;
+  const fetcher: typeof fetch = async () =>
+    Response.json({
+      players: ["Kit"],
+      game: null,
+      definition: null,
+      revision: 1,
+    });
+  const stop = mountRoom(root as unknown as HTMLElement, renderer, fetcher);
+  try {
+    await new Promise<void>((done) => setImmediate(done));
+    assert.equal(reloads, 1);
+    assert.equal(window.sessionStorage.getItem(key), saved);
+  } finally {
+    stop();
+  }
+});
+
 test("the standalone phone shows tied winners and every rank after a round", async () => {
   const html = await readFile(
     resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),

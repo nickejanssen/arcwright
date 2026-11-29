@@ -16,6 +16,7 @@ interface Seat {
 
 interface Room {
   players: string[];
+  revision?: number;
   game: (MiniGameState & { stalled?: boolean }) | null;
   definition: MiniGameDefinition | null;
 }
@@ -37,6 +38,9 @@ export function mountRoom(
   const seatKey = `${renderer.gameId}-seat`;
   const doc = root.ownerDocument;
   const view = doc.defaultView!;
+  const revision = Number(
+    doc.querySelector<HTMLMetaElement>('meta[name="room-revision"]')?.content,
+  );
   const form = root.querySelector<HTMLFormElement>("form")!;
   const input = root.querySelector<HTMLInputElement>("#name")!;
   const lobby = root.querySelector<HTMLElement>("#lobby")!;
@@ -162,6 +166,14 @@ export function mountRoom(
     try {
       const room = await job();
       if (stopped) return;
+      if (
+        Number.isFinite(revision) &&
+        room.revision !== undefined &&
+        revision !== room.revision
+      ) {
+        view.location.reload();
+        return;
+      }
       render(room);
       message.textContent = "";
     } catch (error) {

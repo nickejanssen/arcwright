@@ -113,6 +113,33 @@ def test_the_sdk_is_installed_before_the_dashboard():
     )
 
 
+def test_one_command_simulates_four_players_and_reports_real_submissions(capsys):
+    code = arcwright.main(
+        [
+            "minigame",
+            "play",
+            "battle-of-wits",
+            "--simulate",
+            "4",
+            "--json",
+            "--root",
+            str(ROOT),
+        ]
+    )
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0, result
+    assert result["ok"] is True
+    report = result["data"]
+    assert report["simulated"] is True
+    assert report["counts_as_playtest"] is False
+    assert len(report["players"]) == 4
+    assert sorted(name for rank in report["standings"] for name in rank) == sorted(
+        report["players"]
+    )
+    assert report["accepted_submissions"] >= 4
+    assert report["status"] == "completed"
+
+
 def test_settings_in_the_guide_exist_in_the_package():
     definition = (
         ROOT / "nightcap/mini_games/battle-of-wits/definitions/0.1.0.json"

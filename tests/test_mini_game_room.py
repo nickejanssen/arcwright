@@ -176,6 +176,46 @@ async def test_room_title_and_player_limit_come_from_the_package(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_reload_returns_existing_seats_to_the_lobby(
+    tmp_path, monkeypatch, capsys
+):
+    target = package(tmp_path)
+    (tmp_path / "index.html").write_text("__ROOM_REVISION__", encoding="utf-8")
+    monkeypatch.setattr(room, "rebuild_screens", lambda *_: None, raising=False)
+    app = room.create_app(tmp_path, package=target, reload=True)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            seats = []
+            for name in ("Ada", "Kit"):
+                reply = await client.post("/api/join", json={"name": name})
+                seats.append({"Authorization": f"Bearer {reply.json()['token']}"})
+            started = await client.post("/api/start", json={}, headers=seats[0])
+            assert started.json()["game"]["status"] == "active"
+            json_typo(target)
+            async with asyncio.timeout(4):
+                while "Reload skipped" not in capsys.readouterr().err:
+                    await asyncio.sleep(0.05)
+            still_active = (await client.get("/api/room", headers=seats[0])).json()
+            assert still_active["revision"] == 0
+            assert still_active["game"]["runId"] == started.json()["game"]["runId"]
+            (target / BANK).write_bytes((FIXTURE / BANK).read_bytes())
+            edit(target / DEFINITION, lambda d: d["rules"].update(choice_seconds=12))
+            async with asyncio.timeout(4):
+                while (await client.get("/")).text != "1":
+                    await asyncio.sleep(0.05)
+            for auth in seats:
+                state = (await client.get("/api/room", headers=auth)).json()
+                assert state["players"] == ["Ada", "Kit"]
+                assert state["game"] is None
+                assert state["revision"] == 1
+            restarted = await client.post("/api/start", json={}, headers=seats[1])
+            assert restarted.json()["game"]["status"] == "active"
+            assert restarted.json()["definition"]["rules"]["choice_seconds"] == 12
+
+
+@pytest.mark.asyncio
 async def test_phones_get_a_plain_message_and_the_pc_gets_the_reason(tmp_path, capsys):
     target = package(tmp_path)
     (tmp_path / "index.html").write_text("<h1>__GAME_TITLE__</h1>", encoding="utf-8")
