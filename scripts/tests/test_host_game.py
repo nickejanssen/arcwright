@@ -1,0 +1,598 @@
+"""The case 1 home-game launcher (AW-367).
+
+Every case file here is invented. Nothing needs Docker, Node or the internet.
+"""
+
+import http.client
+import json
+import socket
+from pathlib import Path
+
+import pytest
+
+from scripts import host_game, host_net
+
+REAL_ROOT = Path(__file__).resolve().parents[2]
+SECRETS = ("invented-api-key", "invented-web-key", "invented-refresh-token")
+
+
+def make_root(tmp_path: Path, *, case: bool = True) -> Path:
+    """A throwaway checkout holding one invented arc and, usually, its case."""
+    files = {
+        "config/arcs.json": json.dumps(
+            {"arcs": [{"id_prefix": "toy-arc", "path": "toy/toy.arc.json"}]}
+        ),
+        "toy/toy.arc.json": json.dumps({"case_file": "toy/local/invented.json"}),
+        "dashboard/node_modules/vite/bin/vite.js": "",
+        "dashboard/node_modules/@arcwright/sdk/package.json": "{}",
+        "sdk/dist/index.js": "",
+        ".env": "\n".join(
+            f"{key}={env_values().get(key, 'set')}" for key in host_game.REQUIRED_KEYS
+        )
+        + "\nLLM_KEY=set\n",
+    }
+    if case:
+        files["toy/local/invented.json"] = "not read by the launcher"
+    for name, text in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return tmp_path
+
+
+def env_values() -> dict[str, str]:
+    return {
+        "ARCWRIGHT_API_KEY": "invented-api-key",
+        "FIREBASE_WEB_API_KEY": "invented-web-key",
+    }
+
+
+def healthy_probes(**changes) -> host_game.Probes:
+    values = {
+        "python_version": (3, 11, 0),
+        "has_module": lambda name: True,
+        "which": lambda name: f"/usr/bin/{name}",
+        "docker_running": lambda: True,
+        "port_busy": lambda port: False,
+        "lan_ip": lambda: "192.168.1.20",
+        "credentials": lambda: [("LLM_KEY",)],
+    }
+    values.update(changes)
+    return host_game.Probes(**values)
+
+
+def problems(root: Path, **changes) -> str:
+    found = host_game.preflight(root, "toy-arc", healthy_probes(**changes))
+    return "\n".join(f"{p.what} | {p.fix}" for p in found)
+
+
+# --- checks before anything starts ------------------------------------------
+
+
+def test_a_ready_checkout_has_no_problems(tmp_path):
+    assert problems(make_root(tmp_path)) == ""
+
+
+def test_a_missing_case_file_is_reported_by_path(tmp_path):
+    report = problems(make_root(tmp_path, case=False))
+
+    assert "toy/local/invented.json" in report
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"python_version": (3, 10, 9)}, "3.11"),
+        ({"has_module": lambda name: name != "uvicorn"}, "pip install -r"),
+        ({"which": lambda name: None if name == "docker" else name}, "Docker"),
+        ({"docker_running": lambda: False}, "Docker Desktop"),
+        ({"which": lambda name: None if name == "node" else name}, "Node"),
+        ({"port_busy": lambda port: port == 8000}, "port 8000"),
+        ({"port_busy": lambda port: port == 5173}, "port 5173"),
+        ({"lan_ip": lambda: "127.0.0.1"}, "Wi-Fi"),
+        ({"credentials": lambda: [("OTHER_KEY",)]}, "OTHER_KEY"),
+    ],
+)
+def test_each_failed_check_says_what_to_fix(tmp_path, change, expected):
+    assert expected in problems(make_root(tmp_path), **change)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["dashboard/node_modules/vite/bin/vite.js", "sdk/dist/index.js"],
+)
+def test_screen_packages_that_are_not_installed_are_reported(tmp_path, missing):
+    root = make_root(tmp_path)
+    (root / missing).unlink()
+
+    assert "npm ci --prefix" in problems(root)
+
+
+def test_blank_env_keys_are_named_without_showing_any_value(tmp_path):
+    root = make_root(tmp_path)
+    (root / ".env").write_text(
+        "ARCWRIGHT_API_KEY=invented-api-key\nFIREBASE_WEB_API_KEY=\nLLM_KEY=x\n",
+        encoding="utf-8",
+    )
+
+    report = problems(root)
+
+    assert "FIREBASE_WEB_API_KEY" in report
+    assert "invented-api-key" not in report
+
+
+def test_a_missing_env_file_is_reported(tmp_path):
+    root = make_root(tmp_path)
+    (root / ".env").unlink()
+
+    assert ".env" in problems(root)
+
+
+def test_all_problems_are_listed_together(tmp_path):
+    report = problems(
+        make_root(tmp_path, case=False),
+        docker_running=lambda: False,
+        port_busy=lambda port: True,
+    )
+
+    for expected in ("invented.json", "Docker Desktop", "port 8000", "port 5173"):
+        assert expected in report
+
+
+def test_an_unknown_arc_is_reported(tmp_path):
+    found = host_game.preflight(make_root(tmp_path), "nope", healthy_probes())
+
+    assert any("nope" in p.what for p in found)
+
+
+def test_the_default_arc_is_case_1a_and_points_at_its_local_case():
+    assert host_game.DEFAULT_ARC_ID == "nightcap-agency-race-1a"
+    assert (
+        host_game.case_file_for(REAL_ROOT, host_game.DEFAULT_ARC_ID)
+        == "nightcap/cases/local/agency-race-1a.json"
+    )
+
+
+def test_env_values_lose_surrounding_quotes(tmp_path):
+    path = tmp_path / ".env"
+    path.write_text("# note\nA=\"one\"\nB='two'\nC=three=3\n", encoding="utf-8")
+
+    assert host_game.read_env(path) == {"A": "one", "B": "two", "C": "three=3"}
+
+
+def test_a_failed_check_starts_nothing(tmp_path, capsys):
+    root = make_root(tmp_path, case=False)
+    commands = []
+
+    code = host_game.run(
+        ["--arc", "toy-arc"],
+        root=root,
+        probes=healthy_probes(),
+        run_command=lambda *args, **kwargs: commands.append(args) or 0,
+    )
+
+    assert code == 1
+    assert commands == []
+    assert "invented.json" in capsys.readouterr().out
+
+
+def test_a_busy_port_is_seen_by_the_real_probe():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+
+        assert host_net.port_busy(listener.getsockname()[1])
+
+
+# --- the game and the typed commands ----------------------------------------
+
+
+class FakeServer:
+    def __init__(self, fail_on: str = ""):
+        self.calls: list[tuple[str, str, dict]] = []
+        self.fail_on = fail_on
+        self.status = "created"
+
+    def __call__(self, method, url, *, headers=None, body=None, form=None, timeout=15):
+        self.calls.append((method, url, {"headers": headers, "body": body or form}))
+        if self.fail_on and self.fail_on in url:
+            raise host_game.HostError("HTTP 409: refused")
+        if "signInWithCustomToken" in url:
+            return {"refreshToken": "invented-refresh-token"}
+        if "securetoken" in url:
+            return {"id_token": "invented-id-token"}
+        if url.endswith("/v1/sessions"):
+            return {"session_id": "game-1", "host_token": "invented-custom-token"}
+        return {"session_id": "game-1", "status": self.status}
+
+    def paths(self):
+        return [url.split("8000", 1)[1] for _, url, _ in self.calls if ":8000" in url]
+
+
+def make_host(tmp_path, server):
+    said: list[str] = []
+    opened: list[str] = []
+    game = host_game.Game(
+        env=env_values(),
+        arc_id="toy-arc",
+        state_file=tmp_path / ".host-game" / "game.json",
+        http=server,
+    )
+    host = host_game.Host(
+        game=game,
+        supervisor=FakeSupervisor(),
+        advice=host_game.Advice([("Engine crashed", "Do X.", "Y.")]),
+        address="192.168.1.20",
+        say=said.append,
+        open_page=opened.append,
+    )
+    return host, said, opened
+
+
+class FakeSupervisor:
+    def __init__(self):
+        self.restarted: list[str] = []
+
+    def restart(self, name):
+        self.restarted.append(name)
+
+
+def test_new_game_creates_it_prints_the_addresses_and_opens_the_tv(tmp_path):
+    server = FakeServer()
+    host, said, opened = make_host(tmp_path, server)
+
+    host.new_game()
+
+    method, url, sent = server.calls[0]
+    assert (method, url) == ("POST", "http://127.0.0.1:8000/v1/sessions")
+    assert sent["headers"] == {"X-Api-Key": "invented-api-key"}
+    assert sent["body"] == {"arc_id": "toy-arc"}
+    assert opened == [
+        "http://127.0.0.1:5173/display/game-1?join_base_url=http://192.168.1.20:5173"
+    ]
+    text = "\n".join(said)
+    assert "http://192.168.1.20:5173/join" in text
+    assert opened[0] in text
+
+
+@pytest.mark.parametrize(
+    ("typed", "path"),
+    [
+        ("start", "/v1/sessions/game-1/start"),
+        ("pause", "/v1/sessions/game-1/pause"),
+        ("resume", "/v1/sessions/game-1/resume"),
+        ("move-on", "/v1/sessions/game-1/round/move-on"),
+        ("  Move-On ", "/v1/sessions/game-1/round/move-on"),
+    ],
+)
+def test_host_commands_reach_the_engine_with_a_fresh_sign_in(tmp_path, typed, path):
+    server = FakeServer()
+    host, _, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.calls.clear()
+
+    host.handle(typed)
+
+    assert "securetoken" in server.calls[0][1]
+    assert server.paths() == [path]
+    assert server.calls[-1][2]["headers"] == {
+        "Authorization": "Bearer invented-id-token"
+    }
+
+
+@pytest.mark.parametrize("command", ["end", "new"])
+def test_commands_that_lose_the_game_need_typing_twice(tmp_path, command):
+    server = FakeServer()
+    host, _, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.calls.clear()
+
+    host.handle(command)
+    assert server.calls == []
+
+    host.handle("help")
+    host.handle(command)
+    assert server.calls == []
+
+    host.handle(command)
+    assert server.calls
+
+
+def test_a_refused_command_is_explained_and_nothing_stops(tmp_path):
+    host, said, _ = make_host(tmp_path, FakeServer(fail_on="/pause"))
+    host.new_game()
+
+    host.handle("pause")
+
+    assert "HTTP 409: refused" in said[-1]
+
+
+def test_a_command_before_any_game_says_to_type_new(tmp_path):
+    host, said, _ = make_host(tmp_path, FakeServer())
+
+    host.handle("start")
+
+    assert "new" in said[-1]
+
+
+def test_restart_and_help(tmp_path):
+    host, said, _ = make_host(tmp_path, FakeServer())
+
+    host.handle("restart engine")
+    host.handle("restart screens")
+    host.handle("help")
+    assert "1. Engine crashed" in "\n".join(said)
+    host.handle("1")
+
+    assert host.supervisor.restarted == ["engine", "screens"]
+    assert "Do X." in said[-1]
+
+
+def test_unknown_words_point_to_help(tmp_path):
+    host, said, _ = make_host(tmp_path, FakeServer())
+
+    host.handle("frobnicate")
+
+    assert "help" in said[-1]
+
+
+def test_no_key_or_token_reaches_the_terminal(tmp_path):
+    host, said, _ = make_host(tmp_path, FakeServer(fail_on="/pause"))
+    host.new_game()
+    for typed in ("start", "pause", "help"):
+        host.handle(typed)
+
+    text = "\n".join(said)
+    for secret in (*SECRETS, "invented-custom-token", "invented-id-token"):
+        assert secret not in text
+
+
+def test_continue_reconnects_to_the_saved_game(tmp_path):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    server.status = "active"
+    server.calls.clear()
+
+    second, _, opened = make_host(tmp_path, server)
+    second.continue_game()
+    second.handle("move-on")
+
+    assert opened and "/display/game-1" in opened[0]
+    assert "/v1/sessions" not in server.paths()
+    assert server.paths()[-1] == "/v1/sessions/game-1/round/move-on"
+
+
+def test_continue_refuses_a_finished_game(tmp_path):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    server.status = "completed"
+    second, said, opened = make_host(tmp_path, server)
+
+    second.continue_game()
+
+    assert opened == []
+    assert "new" in said[-1]
+
+
+def test_continue_with_nothing_saved_says_to_type_new(tmp_path):
+    host, said, _ = make_host(tmp_path, FakeServer())
+
+    host.continue_game()
+
+    assert "new" in said[-1]
+
+
+def test_web_errors_never_include_the_address_that_holds_the_key(monkeypatch):
+    def refuse(request, timeout):
+        raise OSError(f"cannot open {request.full_url}")
+
+    monkeypatch.setattr(host_game.urllib.request, "urlopen", refuse)
+
+    with pytest.raises(host_game.HostError) as caught:
+        host_game.http_json("POST", "https://example.invalid/x?key=invented-web-key")
+
+    assert "invented-web-key" not in str(caught.value)
+
+
+# --- the repair advice has one home: the cheat sheet ------------------------
+
+
+def test_every_problem_the_launcher_reports_has_cheat_sheet_advice():
+    advice = host_game.Advice.load(REAL_ROOT / host_game.CHEAT_SHEET)
+
+    for key in host_game.supervisor_module.ADVICE_KEYS:
+        text = advice.text(key)
+        assert text and "Do this:" in text, key
+
+
+def test_advice_is_printed_without_markdown(tmp_path):
+    sheet = tmp_path / "sheet.md"
+    sheet.write_text(
+        "## When it breaks\n\n| What you see | What to do | Give up when |\n"
+        "| --- | --- | --- |\n"
+        "| **Engine crashed** (x) | Type `restart engine`, see "
+        "[#1](https://example.invalid/1). | **Never.** |\n\n## Next\n| a | b | c |\n",
+        encoding="utf-8",
+    )
+
+    advice = host_game.Advice.load(sheet)
+
+    assert advice.titles() == ["Engine crashed (x)"]
+    assert advice.text("Engine crashed") == (
+        "Engine crashed (x)\n  Do this: Type restart engine, see #1.\n"
+        "  Give up when: Never."
+    )
+
+
+def test_a_missing_cheat_sheet_does_not_stop_the_launcher(tmp_path):
+    advice = host_game.Advice.load(tmp_path / "gone.md")
+
+    assert advice.titles() == []
+    assert "gone.md" in advice.text("Engine crashed")
+
+
+# --- the whole run, with the processes faked --------------------------------
+
+
+class RunRig:
+    def __init__(self, monkeypatch, *, ready=True, interrupt=True, migrate=0):
+        self.commands: list[list[str]] = []
+        self.events: list[str] = []
+        self.migrate = migrate
+        rig = self
+
+        class Parts:
+            def start_all(self):
+                rig.events.append("start")
+
+            def wait_ready(self, name, timeout_s):
+                rig.events.append(f"ready? {name}")
+                return ready
+
+            def stop(self):
+                rig.events.append("stop")
+
+        def watch(*args, **kwargs):
+            rig.events.append("watch")
+            if interrupt:
+                raise KeyboardInterrupt
+
+        monkeypatch.setattr(host_game, "build_supervisor", lambda *a: Parts())
+        monkeypatch.setattr(host_game, "watch", watch)
+        monkeypatch.setattr(
+            host_game.Host, "new_game", lambda self: rig.events.append("new game")
+        )
+        monkeypatch.setattr(host_game, "keep_awake", lambda on: None)
+
+    def run_command(self, command, **kwargs):
+        self.commands.append(list(command))
+        return self.migrate if "alembic" in command else 0
+
+    def run(self, root):
+        return host_game.run(
+            ["--arc", "toy-arc"],
+            root=root,
+            probes=healthy_probes(),
+            run_command=self.run_command,
+        )
+
+
+def test_ctrl_c_stops_the_parts_then_the_database_and_keeps_saved_games(
+    tmp_path, monkeypatch
+):
+    rig = RunRig(monkeypatch)
+
+    assert rig.run(make_root(tmp_path)) == 0
+
+    assert rig.commands[0] == ["docker", "compose", "up", "-d", "--wait"]
+    assert rig.commands[-1] == ["docker", "compose", "stop"]
+    assert not any("-v" in c or "down" in c for c in rig.commands)
+    assert rig.events == [
+        "start",
+        "ready? engine",
+        "ready? screens",
+        "new game",
+        "watch",
+        "stop",
+    ]
+
+
+def test_a_part_that_never_starts_stops_everything_before_any_game(
+    tmp_path, monkeypatch
+):
+    rig = RunRig(monkeypatch, ready=False)
+
+    assert rig.run(make_root(tmp_path)) == 1
+
+    assert "new game" not in rig.events
+    assert rig.events[-1] == "stop"
+    assert rig.commands[-1] == ["docker", "compose", "stop"]
+
+
+def test_a_failed_database_update_starts_no_part(tmp_path, monkeypatch, capsys):
+    rig = RunRig(monkeypatch, migrate=1)
+
+    assert rig.run(make_root(tmp_path)) == 1
+
+    assert rig.events == []
+    assert rig.commands[-1] == ["docker", "compose", "stop"]
+    assert "database update" in capsys.readouterr().out.lower()
+
+
+# --- nothing unexpected may take a running game down ------------------------
+
+
+def test_a_command_that_breaks_does_not_end_the_watch(monkeypatch):
+    class Done(Exception):
+        pass
+
+    class Parts:
+        checks = 0
+
+        def check(self):
+            self.checks += 1
+            if self.checks == 3:
+                raise Done
+
+    class BrokenHost:
+        address = "192.168.1.20"
+        handled = 0
+
+        def handle(self, typed):
+            self.handled += 1
+            raise OSError("disk is full")
+
+    said = []
+    monkeypatch.setattr(host_game.sys, "stdin", ["new\n", "help\n"])
+    monkeypatch.setattr(host_game, "say", said.append)
+    broken = BrokenHost()
+
+    with pytest.raises(Done):
+        host_game.watch(broken, Parts(), lambda: "192.168.1.20")
+
+    assert broken.handled == 2
+    assert "disk is full" in "\n".join(said)
+
+
+def test_a_changed_address_is_announced_with_advice(monkeypatch):
+    class Done(Exception):
+        pass
+
+    class Parts:
+        checks = 0
+
+        def check(self):
+            self.checks += 1
+            if self.checks == 2:
+                raise Done
+
+    class Watched:
+        address = "192.168.1.20"
+        advice = host_game.Advice([("PC restarted or Wi-Fi changed", "Type new.", "-")])
+
+    said = []
+    monkeypatch.setattr(host_game.sys, "stdin", [])
+    monkeypatch.setattr(host_game, "say", said.append)
+    watched = Watched()
+
+    with pytest.raises(Done):
+        host_game.watch(watched, Parts(), lambda: "192.168.1.99")
+
+    assert watched.address == "192.168.1.99"
+    assert "Type new." in "\n".join(said)
+
+
+@pytest.mark.parametrize("function", ["http_json", "_answers"])
+def test_a_garbled_web_answer_is_not_a_crash(monkeypatch, function):
+    def garble(*args, **kwargs):
+        raise http.client.BadStatusLine("nonsense")
+
+    monkeypatch.setattr(host_game.urllib.request, "urlopen", garble)
+
+    if function == "_answers":
+        assert host_game._answers("http://127.0.0.1:1/") is False
+    else:
+        with pytest.raises(host_game.HostError):
+            host_game.http_json("GET", "http://127.0.0.1:1/")

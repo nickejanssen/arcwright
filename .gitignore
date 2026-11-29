@@ -30,6 +30,9 @@ evals/reports/*
 # Rehearsal session state - contains host credentials, never commit
 .rehearsal/
 
+# Home-game launcher logs and host sign-in (scripts/host_game.py), never commit
+.host-game/
+
 # Brainstorming visual-companion session state
 .superpowers/
 

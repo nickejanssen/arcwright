@@ -74,13 +74,10 @@ def test_scene_sweep_package_loads_and_validates() -> None:
 
 
 def test_reserved_directories_are_not_loaded_as_production_catalog() -> None:
-    catalog = load_mini_game_catalog(MINI_GAME_ROOT)
-    assert set(catalog.keys()) == {"crime-scene-smash", "evidence-locker-402"}
-    for game_id, loaded in catalog.items():
-        assert loaded.manifest.lifecycle is MiniGameLifecycle.active, (
-            f"production catalog must contain only active packages; "
-            f"{game_id} is {loaded.manifest.lifecycle.value}"
-        )
+    # No shipped package is active: the two Couch Race packages have stub rules
+    # and are drafts (founder, 27 November 2026, issue #523 Q5). The reserved
+    # _fixtures and _template directories are never listed.
+    assert load_mini_game_catalog(MINI_GAME_ROOT) == {}
 
 
 def test_non_active_packages_are_not_loaded_into_production_catalog(
