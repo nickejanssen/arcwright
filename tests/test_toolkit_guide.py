@@ -7,7 +7,9 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from scripts import arcwright
+import pytest
+
+from scripts import arcwright, mini_game_simulation
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/toolkit/play-a-mini-game.md"
@@ -34,7 +36,7 @@ def commands() -> list[str]:
     return [line for block in blocks for line in block.strip().splitlines()]
 
 
-def test_every_command_works(monkeypatch, tmp_path):
+def test_every_command_works(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(ROOT)
     assert commands()
     for command in commands():
@@ -42,6 +44,8 @@ def test_every_command_works(monkeypatch, tmp_path):
             assert (ROOT / SETUP[command]).is_file(), command
         elif command == START:
             check_start(command, monkeypatch)
+        elif command.startswith(f"{START} minigame play "):
+            check_minigame(command, monkeypatch, capsys)
         elif command.startswith(f"python {TOOL} "):
             args = shlex.split(command)[2:]
             parsed = tool.build_parser().parse_args(args)
@@ -68,7 +72,8 @@ def check_start(command, monkeypatch):
         patch.setattr(arcwright.sys.stdin, "isatty", lambda: True)
         patch.setattr("builtins.input", lambda _: next(responses))
         patch.setattr(arcwright, "launch", launch)
-        assert arcwright.main(shlex.split(command)[2:]) == 0
+        patch.chdir(ROOT.parent)
+        assert arcwright.main([*shlex.split(command)[2:], "--root", str(ROOT)]) == 0
 
     assert calls == [
         (
@@ -78,6 +83,36 @@ def check_start(command, monkeypatch):
             False,
         )
     ]
+
+
+def check_minigame(command, monkeypatch, capsys):
+    args = [*shlex.split(command)[2:], "--root", str(ROOT)]
+    calls = []
+
+    def launch(root, script, args, *, as_json):
+        calls.append((root, script, args, as_json))
+        return 0
+
+    with monkeypatch.context() as patch:
+        patch.chdir(ROOT.parent)
+        patch.setattr(arcwright, "launch", launch)
+        capsys.readouterr()
+        assert arcwright.main(args) == 0, command
+
+    if "--simulate" in args:
+        assert calls == []
+        report = capsys.readouterr().out
+        assert "with 4 pretend players" in report
+        assert "Final standings" in report
+    else:
+        assert calls == [
+            (
+                ROOT,
+                arcwright.MINIGAME_SCRIPT,
+                ["play", "nightcap/mini_games/battle-of-wits", "--reload"],
+                False,
+            )
+        ]
 
 
 def check_undo(repo: Path) -> None:
@@ -138,6 +173,50 @@ def test_one_command_simulates_four_players_and_reports_real_submissions(capsys)
     )
     assert report["accepted_submissions"] >= 4
     assert report["status"] == "completed"
+
+
+def test_simulation_player_count_above_package_limit_is_bad_input(capsys):
+    args = [
+        "minigame",
+        "play",
+        "battle-of-wits",
+        "--simulate",
+        "99",
+        "--json",
+        "--root",
+        str(ROOT),
+    ]
+    assert arcwright.main(args) == 2
+    error = json.loads(capsys.readouterr().out)["errors"][0]
+    assert error["code"] == "bad_input"
+    assert "1 to 8 players" in error["message"]
+
+
+@pytest.mark.parametrize("failure", [KeyError, TypeError, RuntimeError])
+def test_unexpected_simulation_errors_use_the_json_envelope(
+    capsys, monkeypatch, failure
+):
+    async def fail(*_):
+        raise failure("unexpected test detail")
+
+    monkeypatch.setattr(mini_game_simulation, "simulate", fail)
+    args = [
+        "minigame",
+        "play",
+        "battle-of-wits",
+        "--simulate",
+        "4",
+        "--json",
+        "--root",
+        str(ROOT),
+    ]
+    assert arcwright.main(args) == 1
+    out = capsys.readouterr()
+    report = json.loads(out.out)
+    assert report["ok"] is False
+    assert report["errors"][0]["code"] == "internal_error"
+    assert "games.json" not in out.out
+    assert "Traceback" not in out.err
 
 
 def test_settings_in_the_guide_exist_in_the_package():

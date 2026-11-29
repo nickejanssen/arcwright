@@ -11,6 +11,10 @@ import httpx
 from scripts import mini_game_room as room
 
 
+class InvalidPlayerCount(ValueError):
+    """The requested number is outside the package's supported player count."""
+
+
 def quiz_answer(state: dict[str, Any], character: str, seat: int) -> dict | None:
     stage = state["stage"]
     player = state.get("player", {}).get(character, {})
@@ -53,7 +57,7 @@ async def simulate(package: Path, players: int) -> dict[str, Any]:
             "pretend players currently support Battle of Wits rules."
         )
     if not definition.min_players <= players <= definition.max_players:
-        raise room.NotPlayable(
+        raise InvalidPlayerCount(
             f"this package needs {definition.min_players} to {definition.max_players} players."
         )
 

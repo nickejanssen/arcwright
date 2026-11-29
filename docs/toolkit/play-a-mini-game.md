@@ -72,7 +72,12 @@ Opening `dashboard/standalone/index.html` directly only shows setup directions.
 
 ## Try it with pretend players
 
-In PowerShell, run `python scripts/arcwright.py minigame play battle-of-wits --simulate 4`.
+Run this in PowerShell.
+
+```powershell
+python scripts/arcwright.py minigame play battle-of-wits --simulate 4
+```
+
 You get the final standings, accepted answers, and simulated time. The pretend
 players submit answers through the same room as phones. There is no browser to
 open. Add `--json` for a report that a script or AI can read. The report is marked
@@ -81,8 +86,11 @@ that use the Battle of Wits rules.
 
 ## Keep seats while editing
 
-Run `python scripts/arcwright.py minigame play battle-of-wits --reload`, then
-join the room as usual. Save a package edit. A valid save rebuilds the screens
+```powershell
+python scripts/arcwright.py minigame play battle-of-wits --reload
+```
+
+Join the room as usual. Save a package edit. A valid save rebuilds the screens
 and sends seated players back to the lobby. Press **Start** to try the change.
 If the terminal says **Reload skipped**, fix the reported problem and save again.
 The room keeps using the last good build while you fix it.

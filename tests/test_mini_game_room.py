@@ -3,6 +3,7 @@
 import asyncio
 import json
 import socket
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from shutil import copytree
 
@@ -218,6 +219,68 @@ async def test_reload_returns_existing_seats_to_the_lobby(
             restarted = await client.post("/api/start", json={}, headers=seats[1])
             assert restarted.json()["game"]["status"] == "active"
             assert restarted.json()["definition"]["rules"]["choice_seconds"] == 12
+
+
+@pytest.mark.asyncio
+async def test_reload_scores_two_rounds_from_the_same_validated_snapshot(tmp_path):
+    target = package(tmp_path)
+    edit(target / DEFINITION, lambda d: d["rules"].update(max_questions=1))
+    questions = {
+        item["prompt"]: item
+        for item in json.loads((target / BANK).read_text(encoding="utf-8"))["questions"]
+    }
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    app = room.create_app(tmp_path, package=target, reload=True, clock=lambda: now)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client,
+    ):
+        reply = await client.post("/api/join", json={"name": "Ada"})
+        good = reply.json()
+        auth = {"Authorization": f"Bearer {good['token']}"}
+        second = await client.post("/api/join", json={"name": "Kit"})
+        assert second.status_code == 201
+        expected_standing = [
+            [good["participant_id"]],
+            [second.json()["participant_id"]],
+        ]
+        json_typo(target)
+        previous = None
+        for _ in range(2):
+            started = await client.post(
+                "/api/start", headers=auth, json={"previous_run": previous}
+            )
+            assert started.status_code == 200
+            game = started.json()["game"]
+            assert game["status"] == "active"
+            assert game["runId"] != previous
+            previous = game["runId"]
+            stage = game["runtimeState"]["stage"]
+            question = questions[stage["prompt"]]
+            answer = {"action": stage["kind"], "question_index": stage["index"]}
+            if stage["kind"] == "choice":
+                answer["option_id"] = question["answer"][0]
+            else:
+                answer["order"] = question["answer"]
+            submitted = await client.post(
+                "/api/answer",
+                headers=auth,
+                json={
+                    "run_id": previous,
+                    "submission_id": "correct",
+                    "payload": answer,
+                },
+            )
+            assert submitted.json()["isAccepted"] is True
+            for _ in range(2):
+                now = datetime.fromisoformat(game["deadlineAt"]) + timedelta(
+                    milliseconds=1
+                )
+                game = (await client.get("/api/room", headers=auth)).json()["game"]
+            assert game["status"] == "completed"
+            assert game["resultHold"]["standing"] == expected_standing
 
 
 @pytest.mark.asyncio

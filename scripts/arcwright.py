@@ -45,7 +45,7 @@ class Case:
 def checkout_root(requested: Path | None) -> Path:
     if requested is not None:
         return requested.resolve()
-    here = Path.cwd()
+    here = Path.cwd().resolve()
     return next(
         (
             folder
@@ -193,12 +193,23 @@ def simulate(package: Path, players: int) -> dict[str, Any]:
         ) from exc
     try:
         return asyncio.run(mini_game_simulation.simulate(package, players))
+    except mini_game_simulation.InvalidPlayerCount as exc:
+        raise StartError(
+            2, "bad_input", str(exc), "Choose a supported player count for --simulate."
+        ) from exc
     except mini_game_simulation.room.NotPlayable as exc:
         raise StartError(
             1,
             "simulation_failed",
             str(exc),
             "Check the mini-game package and player count, then retry.",
+        ) from exc
+    except Exception as exc:
+        raise StartError(
+            1,
+            "internal_error",
+            f"Simulation failed internally ({type(exc).__name__}).",
+            "Retry the simulation. If it keeps failing, report the command and this error.",
         ) from exc
 
 
@@ -247,10 +258,14 @@ def start(options: argparse.Namespace) -> dict[str, Any]:
             "--game",
         )
         cases = list_cases(root, games[game])
-        labels = {
-            name: name if case.available else f"{name} (unavailable)"
-            for name, case in cases.items()
-        }
+        labels = {}
+        for name, case in cases.items():
+            if case.arc is None:
+                labels[name] = f"{name} (not registered)"
+            elif not case.available:
+                labels[name] = f"{name} (unavailable)"
+            else:
+                labels[name] = name
         name = choose("case", labels, options.case, interactive, "--case")
         case = cases[name]
         if case.arc is None:
@@ -289,9 +304,10 @@ def start(options: argparse.Namespace) -> dict[str, Any]:
         if options.reload:
             args.append("--reload")
         result = {"kind": kind, "minigame": name}
-    if launch(root, script, args, as_json=options.json):
+    status = launch(root, script, args, as_json=options.json)
+    if status:
         raise StartError(
-            1,
+            status,
             "launch_failed",
             "The launcher could not complete the playtest.",
             "Follow the launcher messages, then retry.",
