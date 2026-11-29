@@ -76,3 +76,4 @@ class SessionParticipant(BaseModel):
     join_token: str
     surface_type: str
     is_ai_controlled: bool
+    display_name: str | None = None

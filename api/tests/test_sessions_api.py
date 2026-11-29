@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Iterator
 from datetime import datetime, timezone
 from decimal import Decimal
+from secrets import token_hex
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
@@ -42,8 +43,10 @@ from engine.db import get_async_session
 from engine.db.orm import ArcBeatState, Base, Event, GenerationLog
 from engine.db.orm import Session as OrmSession
 from engine.db.testing import patch_metadata_for_sqlite
+from engine.session.host_seat import current_host
 from engine.session.models import SessionStatus
 from engine.session.service import _session_service
+from engine.tests.rounds_support import closing_arc
 
 _FAKE_TOKEN = b"fake-firebase-custom-token"
 
@@ -799,6 +802,86 @@ class TestJoinSession:
 # lives in the DB.
 assert _session_service is not None
 assert SessionStatus is not None
+
+
+@pytest.mark.asyncio
+async def test_lobby_replays_one_private_attempt_at_capacity_and_after_start(
+    client: TestClient,
+    db_factory: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    arc = closing_arc().model_copy(update={"max_players": 4})
+    for target in (
+        "engine.session.service.load_arc_definition",
+        "api.routers.lobby.load_arc_definition",
+    ):
+        monkeypatch.setattr(target, lambda _: arc)
+    async with db_factory() as db:
+        created, _ = await _session_service.create_session(
+            db, arc_id=arc.arc_id, host_account_id=uuid4()
+        )
+        await db.commit()
+    session_id = created.session_id
+    first_attempt = token_hex(32)
+    params = {"name": "Ada", "join_code": created.join_code}
+
+    with patch("firebase_admin.auth.create_custom_token") as mint:
+        mint.side_effect = [b"first-exchange", b"retry-exchange"]
+        first = client.post(
+            "/v1/lobby-join", json={**params, "join_attempt_key": first_attempt}
+        )
+        replay = client.post(
+            "/v1/lobby-join",
+            json={**params, "name": "Edited", "join_attempt_key": first_attempt},
+        )
+    assert first.status_code == replay.status_code == 201
+    assert first.json()["participant_id"] == replay.json()["participant_id"]
+    assert first.json()["character_id"] == replay.json()["character_id"]
+    assert replay.json()["display_name"] == "Ada"
+    assert first.json()["player_token"] != replay.json()["player_token"]
+    assert mint.call_args_list[0] == mint.call_args_list[1]
+    participant_id = UUID(first.json()["participant_id"])
+    async with db_factory() as db:
+        assert await current_host(db, session_id) == participant_id
+        session = await _session_service.get_session(db, session_id)
+        assert session is not None and session.player_count == 1
+        participants = await _session_service.list_participants(db, session_id)
+        assert [
+            p.participant_id for p in participants if p.surface_type == "player"
+        ] == [participant_id]
+
+    for _ in range(3):
+        joined = client.post(
+            "/v1/lobby-join", json={**params, "join_attempt_key": token_hex(32)}
+        )
+        assert joined.status_code == 201
+        assert joined.json()["participant_id"] != first.json()["participant_id"]
+    full = client.post("/v1/lobby-join", json=params)
+    assert full.status_code == 409
+    assert full.json()["detail"]["code"] == "room_full"
+
+    replay_params = {**params, "join_attempt_key": first_attempt}
+    at_capacity = client.post("/v1/lobby-join", json=replay_params)
+    assert at_capacity.status_code == 201
+    assert at_capacity.json()["participant_id"] == first.json()["participant_id"]
+    async with db_factory() as db:
+        await _session_service.start_session(db, session_id)
+        await db.commit()
+    existing = client.post("/v1/lobby-join", json=replay_params)
+    assert existing.status_code == 201
+    assert existing.json()["participant_id"] == first.json()["participant_id"]
+    late = client.post("/v1/lobby-join", json=params)
+    assert late.status_code == 409
+    assert late.json()["detail"]["code"] == "game_started"
+    async with db_factory() as db:
+        session = await _session_service.get_session(db, session_id)
+        assert session is not None and session.player_count == 4
+        assert await current_host(db, session_id) == participant_id
+        await _session_service.end_session(db, session_id)
+        await db.commit()
+    finished = client.post("/v1/lobby-join", json=replay_params)
+    assert finished.status_code == 409
+    assert finished.json()["detail"]["code"] == "game_over"
 
 
 class TestJoinAfterTheStart:
