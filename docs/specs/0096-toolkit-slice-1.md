@@ -14,7 +14,7 @@ supersedes: []
 
 # Spec 0096: Toolkit Slice 1
 
-**Status**: Approved by the founder on 28 November 2026: "Approved" (D-161). Task 1 of the plan (N4) starts now; the other tasks start after the 1 December test.
+**Status**: Approved by the founder on 28 November 2026: "Approved" (D-161). Built and merged the same day; some checks are still open (see "Build record").
 
 **Author**: Claude Code (planning session) | **Date**: 2026-11-28 | **Tasks**: AW-372 (#520), AW-374 (#527)
 
@@ -25,6 +25,26 @@ supersedes: []
 # Plain-language goal
 
 You say one sentence, such as "make the choice time 15 seconds and open the room", and two phones are playing the changed Battle of Wits within 5 minutes. Today that change breaks tests, there is no single command, and Claude Code cannot find the mini-game instructions.
+
+---
+
+# Build record
+
+| Piece | Merged in |
+|---|---|
+| N4 Tests use their own settings | [#529](https://github.com/nickejanssen/arcwright/pull/529), [#534](https://github.com/nickejanssen/arcwright/pull/534) |
+| N1 Play command | [#539](https://github.com/nickejanssen/arcwright/pull/539) |
+| N3 AI skill pointers | [#542](https://github.com/nickejanssen/arcwright/pull/542) |
+| N2 One-page guide | [#542](https://github.com/nickejanssen/arcwright/pull/542) |
+
+**Not yet verified** (as recorded on #539 and #542):
+
+- Criterion 7: no new reader has followed the guide.
+- Criterion 8: not tested in Claude Code (its sign-in on the PC had expired) or in Codex.
+- Criterion 9: not timed.
+- No physical phone or TV has been used.
+
+Where the merged code differs from the plan, the descriptions of #539 and #542 say so. For example, the screen build also refuses `cases` folders.
 
 ---
 
@@ -115,12 +135,14 @@ Build order: **N4, N1, N3, N2.** N4 goes first because edits to the questions or
 
 **Approved timing (D-161):** build N4 now, before the Battle of Wits questions are due on 30 November (AW-355). Build N1, N3 and N2 after the 1 December test. If a 1 or 5 December target slips, N3 is dropped first, then N2.
 
+**Changed on 28 November:** asked whether the remaining steps should start now instead, the founder answered "Yes" ([recorded on #527](https://github.com/nickejanssen/arcwright/issues/527#issuecomment-7247310803)). All four pieces are merged.
+
 ---
 
 # Your steps
 
 1. Read the plain-language goal and "Change to an approved acceptance criterion" above.
 2. Done: you approved the plan on 28 November (D-161).
-3. After the build, on the PC: open the guide, follow "Set up once" and "Play it".
+3. Still to do, on the PC: open the guide, follow "Set up once" and "Play it".
 4. Join from two phones on the same Wi-Fi, play one round, and say what felt wrong.
 5. In Codex, opened in this project, paste the five requests from the guide's "Check your AI" table, one at a time, and report the command it chose for each.

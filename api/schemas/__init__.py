@@ -355,6 +355,9 @@ class LobbyStateResponse(BaseModel):
 class LobbyJoinRequest(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     join_code: str = Field(min_length=1, max_length=8)
+    join_attempt_key: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$", repr=False
+    )
 
 
 class LobbyJoinResponse(BaseModel):

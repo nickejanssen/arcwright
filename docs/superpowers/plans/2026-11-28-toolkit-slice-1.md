@@ -13,7 +13,9 @@ supersedes: []
 
 # Toolkit Slice 1 Implementation Plan
 
-> **Status: approved** by the founder on 28 November 2026: "Approved" (D-161). Start Task 1 now. Do not start Tasks 2 to 5 before the 1 December test.
+> **Status: built.** Approved by the founder on 28 November 2026: "Approved" (D-161), with an early start for Tasks 2 to 5 ("Yes", [recorded on #527](https://github.com/nickejanssen/arcwright/issues/527#issuecomment-7247310803)). Merged: Task 1 in [#529](https://github.com/nickejanssen/arcwright/pull/529) and [#534](https://github.com/nickejanssen/arcwright/pull/534), Tasks 2 and 3 in [#539](https://github.com/nickejanssen/arcwright/pull/539), Tasks 4 and 5 in [#542](https://github.com/nickejanssen/arcwright/pull/542). Do not build it again.
+>
+> **This page is the plan as written.** The merged code differs in places (see those pull requests). The checks with a new reader and with both AIs have not been run; [spec 0096](../../specs/0096-toolkit-slice-1.md) lists what is open.
 >
 > **Timing changed after approval.** D-163 and [ADR 0027](../../decisions/0027-timed-mini-games-end-by-their-own-rules-and-a-stall-backstop.md) replace any timing limit written in this plan, including its test code and the guide text in Task 5. Check them before copying either.
 >
@@ -41,7 +43,7 @@ supersedes: []
 - Never open or quote anything in `nightcap/cases/`.
 - No change under `engine/` except `engine/tests/`. No dependency, schema, migration, prompt or deploy.
 - One pull request per task, or one for all four if the founder prefers. Independent review before merge.
-- Approved timing (D-161): Task 1 now, so question edits for AW-355 do not break tests; Tasks 2 to 5 after the 1 December test.
+- Approved timing (D-161): Task 1 now, so question edits for AW-355 do not break tests; Tasks 2 to 5 after the 1 December test. Changed the same day (see the status note).
 - Build order: Task 1 (N4), Tasks 2 and 3 (N1), Task 4 (N3), Task 5 (N2). If a 1 or 5 December target slips, drop Task 4, then Task 5.
 - Every commit message ends with the attribution lines the session is given.
 

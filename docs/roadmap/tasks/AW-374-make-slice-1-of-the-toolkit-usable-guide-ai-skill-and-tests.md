@@ -19,7 +19,7 @@ supersedes: []
 **Product:** Shared (Arcwright mini-game tooling; Nightcap packages are the first users)  
 **Owner:** Build sessions following the approved slice 1 build plan  
 **GitHub issue:** [#527](https://github.com/nickejanssen/arcwright/issues/527)  
-**Target date:** Plan approved 28 November 2026 (D-161). The test fix (N4) is built now; the AI skill and guide (N3, N2) after the 1 December test, keeping the 5 December target safe
+**Target date:** Plan approved 28 November 2026 (D-161). All three pieces are merged ([#529](https://github.com/nickejanssen/arcwright/pull/529), [#534](https://github.com/nickejanssen/arcwright/pull/534), [#542](https://github.com/nickejanssen/arcwright/pull/542)), the last two early with the founder's agreement ([#527](https://github.com/nickejanssen/arcwright/issues/527#issuecomment-7247310803)). The checks with a new reader, both AIs and phones have not been run
 
 **Spec and plan (approved 28 November, D-161):** [spec 0096](../../specs/0096-toolkit-slice-1.md), [build plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md)  
 

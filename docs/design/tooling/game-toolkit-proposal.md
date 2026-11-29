@@ -77,7 +77,7 @@ Everything you will be able to do is listed in the [capability outline](game-too
 
 | Stage | Pieces | Starts when |
 |---|---|---|
-| **Now** | N1 play command, N2 guide, N3 AI skill, N4 tests | Approved (D-160, D-161): N4 now, the rest after 1 December |
+| **Now** | N1 play command, N2 guide, N3 AI skill, N4 tests | Approved (D-160, D-161) and merged 28 November (#529, #534, #539, #542); checks with people and AIs still open |
 | **Next** | X1 pretend players with a run report; X2 change content and timing, make variants, add screens; X3 honest "ready" label with a play record, remove and copy; X4 safe preview, confirm and publish | You have used slice 1 on a real change. Each piece gets its own plan |
 | **Later** | L1 one `arcwright` command; L2 standing board; L3 playtest planning and notes; L4 results and comparison; L5 porting (AW-349); L6 other games and new-game starter | A named trigger, in the [design page](game-toolkit-design.md#build-pieces) |
 | **Stories** | Separate proposal, right after this one is approved (your Q6). Only slice 1 is approved so far | See [stories and creators](game-toolkit-story-and-creators.md) |
