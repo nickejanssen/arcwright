@@ -33,6 +33,7 @@ export const copy = {
       noName: "Enter your name.",
       noCode: "Enter the room code.",
       badCode: "That code did not work. Check the TV.",
+      roomFull: "This room is full.",
       started: "This game has started. Use the phone you joined with.",
       failed: "Something went wrong. Try again.",
       cannotSave:

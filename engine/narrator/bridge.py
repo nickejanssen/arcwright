@@ -16,12 +16,15 @@ language from those facts; it does not infer or manage session state.
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine.arc.registry import ArcRegistryError
 from engine.events.models import (
     AudienceTarget,
     ContentEvent,
@@ -34,7 +37,9 @@ if TYPE_CHECKING:
     from engine.db.orm import ArcBeatState
 
 _AUTHORED_FALLBACK_TEXT = "The session begins."
+_RESUME_FALLBACK_TEXT = "Let's pick up where we left off."
 _BRIDGE_HINTS = PresentationHints(emotion="warm", urgency="low", pause_before_ms=1500)
+logger = logging.getLogger(__name__)
 
 
 async def generate_narrator_bridge(
@@ -94,14 +99,24 @@ async def generate_narrator_bridge(
         },
     ]
 
-    result = await generate(
-        db,
-        session_id=session_id,
-        task_type="narrator_bridge",
-        quality_tier=quality_tier,
-        messages=messages,
-        arc_id=arc_id,
-    )
+    try:
+        async with db.begin_nested():
+            result = await generate(
+                db,
+                session_id=session_id,
+                task_type="narrator_bridge",
+                quality_tier=quality_tier,
+                messages=messages,
+                arc_id=arc_id,
+            )
+    except (ArcRegistryError, SQLAlchemyError):
+        raise
+    except Exception:
+        logger.warning(
+            "Narrator bridge generation failed for session %s; using authored text",
+            session_id,
+        )
+        return _make_event(session_id, _RESUME_FALLBACK_TEXT)
 
     return _make_event(session_id, result.content)
 
