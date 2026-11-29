@@ -39,12 +39,16 @@ the separate final result hold when setting up a destination phase.
 ## Play over Wi-Fi
 
 From the repo root in Windows PowerShell, with Python 3.11+, Node, and the usual
-development dependencies installed (`pip install -r requirements.txt`,
-`npm install --prefix sdk`, then `npm ci --prefix dashboard`), run:
+development dependencies installed (`pip install -r requirements.txt`, then
+`npm ci --prefix dashboard`), run:
 
 ```powershell
-python -m scripts.play_battle_of_wits
+python docs/skills/arcwright-minigame/scripts/minigame_tool.py play nightcap/mini_games/battle-of-wits
 ```
+
+Add `--check` to find problems without opening the room, or `--port 8766` if the
+usual port is busy. `python -m scripts.play_battle_of_wits` still works as a
+short alias.
 
 Open the printed Wi-Fi link on one to eight phones or computers on the same
 network. If Windows Firewall asks, allow Python on the private network. Enter

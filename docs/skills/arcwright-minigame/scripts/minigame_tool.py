@@ -7,7 +7,10 @@ Deterministic package actions:
             and stamp the ``game_id`` / ``title`` so the package validates
             immediately.
   validate  Load one package, or a whole experience catalog, through the engine
-            loader and report problems in plain language.
+            loader and report problems in plain language. For one package it also
+            says whether phones can play it.
+  play      Open a room that phones on the same Wi-Fi join to play one package,
+            or (--check) only say whether it can be played.
 
 Guided browser onboarding actions:
 
@@ -25,7 +28,9 @@ locates the repo root from its own path.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -86,6 +91,55 @@ def _guided_fail(message: str) -> int:
 
 def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+TOOL_COMMAND = "python docs/skills/arcwright-minigame/scripts/minigame_tool.py"
+
+
+def _room():
+    """The room module, imported late because it loads the whole engine."""
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+    from scripts import mini_game_room
+
+    return mini_game_room
+
+
+def _print_next_step(shown: str) -> None:
+    try:
+        room = _room()
+    except ImportError:
+        return  # Validating a package works without the room's Python packages.
+    try:
+        asyncio.run(room.check_playable(Path(shown).resolve()))
+    except room.NotPlayable as exc:
+        print(f"Not playable on phones yet: {exc}")
+    else:
+        quoted = f'"{shown}"' if " " in shown else shown
+        print(f"Next, play it on phones: {TOOL_COMMAND} play {quoted}")
+
+
+def play(path: str, port: int, check_only: bool) -> int:
+    try:
+        room = _room()
+    except ImportError as exc:
+        return _fail(
+            f"a Python package is missing ({exc}). Run "
+            "pip install -r requirements.txt from the repository root."
+        )
+    package = Path(path).resolve()
+    try:
+        if check_only:
+            loaded = asyncio.run(room.check_playable(package))
+            definition = loaded.definition
+            print(
+                f"OK to play: {loaded.manifest.title}, "
+                f"{definition.min_players} to {definition.max_players} players"
+            )
+        else:
+            room.serve(package, port)
+    except room.NotPlayable as exc:
+        return _fail(f"cannot play this package yet: {exc}")
+    return 0
 
 
 def scaffold(experience: str, game_id: str, title: str | None) -> int:
@@ -151,6 +205,7 @@ def validate(path: str) -> int:
                 f"v{loaded.manifest.current_version} "
                 f"({loaded.manifest.lifecycle.value})"
             )
+            _print_next_step(path)
         else:
             catalog = load_mini_game_catalog(target)
             print(f"OK catalog: {len(catalog)} package(s)")
@@ -638,7 +693,7 @@ def _add_guided_input_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -701,7 +756,33 @@ def main(argv: list[str] | None = None) -> int:
     playtest_parser.add_argument("--serve-ms", type=int, default=0)
     playtest_parser.add_argument("--json", action="store_true", dest="as_json")
 
-    args = parser.parse_args(argv)
+    play_parser = sub.add_parser(
+        "play",
+        help="open a phone room for one package on this Wi-Fi",
+        description=(
+            "Open a room that phones on the same Wi-Fi join to play one mini-game. "
+            "Use a trusted network: the room has no join code. Press Ctrl+C to stop."
+        ),
+    )
+    play_parser.add_argument(
+        "path", help="the package folder, such as nightcap/mini_games/battle-of-wits"
+    )
+    play_parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="the port in the address phones open (default 8765)",
+    )
+    play_parser.add_argument(
+        "--check",
+        action="store_true",
+        help="only say whether the package can be played; do not open a room",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
 
     if args.command == "scaffold":
         return scaffold(args.experience, args.game_id, args.title)
@@ -731,6 +812,8 @@ def main(argv: list[str] | None = None) -> int:
         return onboarding_status(args)
     if args.command == "playtest":
         return playtest(args)
+    if args.command == "play":
+        return play(args.path, args.port, args.check)
     return _fail(f"unknown command: {args.command}")
 
 

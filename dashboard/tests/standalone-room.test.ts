@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
 import { Window } from "happy-dom";
-import { mountRoom } from "../src/standalone-battle-of-wits";
+import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer.ts";
+import { mountRoom } from "../src/standalone-room";
 
 test("the standalone phone shows tied winners and every rank after a round", async () => {
   const html = await readFile(
@@ -35,7 +36,7 @@ test("the standalone phone shows tied winners and every rank after a round", asy
         resultHold: { phaseEntry: 0, standing: [["river", "kit"], ["ari"]] },
       },
     });
-  const stop = mountRoom(root as unknown as HTMLElement, fetcher);
+  const stop = mountRoom(root as unknown as HTMLElement, renderer, fetcher);
   try {
     await new Promise<void>((done) => setImmediate(done));
     const result = root.querySelector("#game")!;
@@ -108,7 +109,8 @@ test("two phone views join, show private state, and reconnect independently", as
       }
       return Response.json(view(token));
     };
-    const mount = () => mountRoom(root as unknown as HTMLElement, fetcher);
+    const mount = () =>
+      mountRoom(root as unknown as HTMLElement, renderer, fetcher);
     return { window, root, mount };
   }
   const phones = [makePhone(), makePhone()];

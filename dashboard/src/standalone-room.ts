@@ -1,6 +1,6 @@
-import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer";
 import type {
   MiniGameDefinition,
+  MiniGameRenderer,
   SurfaceLifecycle,
 } from "./mini-game-kit/index";
 import type {
@@ -20,8 +20,6 @@ interface Room {
   definition: MiniGameDefinition | null;
 }
 
-const seatKey = "battle-of-wits-seat";
-
 class RoomError extends Error {
   constructor(
     readonly status: number,
@@ -31,7 +29,12 @@ class RoomError extends Error {
   }
 }
 
-export function mountRoom(root: HTMLElement, fetcher = fetch): () => void {
+export function mountRoom(
+  root: HTMLElement,
+  renderer: MiniGameRenderer,
+  fetcher = fetch,
+): () => void {
+  const seatKey = `${renderer.gameId}-seat`;
   const doc = root.ownerDocument;
   const view = doc.defaultView!;
   const form = root.querySelector<HTMLFormElement>("form")!;

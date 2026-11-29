@@ -72,6 +72,28 @@ golden path is usable until generated adaptations, readiness resources, and the
 local lab ship, and never substitute automated checks for device or human
 playtest evidence.
 
+## Commands
+
+Run every command from the repository root. Each one starts with
+`python docs/skills/arcwright-minigame/scripts/minigame_tool.py`.
+
+| Command | What it does |
+|---|---|
+| `scaffold --game-id <id>` | Create a package from the template |
+| `validate <package>` | Check the package loads, and say whether phones can play it |
+| `play <package> --check` | Start one trial round in memory and report the first problem |
+| `play <package>` | Open the Wi-Fi room. `--port` changes the port; Ctrl+C stops it |
+| `onboard-browser <source>`, `resume <session>`, `status <session>` | Import a browser source |
+| `playtest --session <id>` | Record preview-only screen evidence |
+
+`play` runs a package only when its content is authored, its rules have timed
+play and a phone view, and `client/renderer.ts` exists. Otherwise it prints one
+line naming the first missing piece. It needs Node and
+`npm ci --prefix dashboard`. It loads the package again at each round, so an edit
+to the questions or settings plays on "Play again". A change to the screen in
+`client/` needs the room stopped and started again. The room has no join code, so
+use it on a trusted network.
+
 ## The Non-negotiable Boundary (ADR 0018)
 
 Every phase enforces these. A change that erodes one is a blocker, not a
@@ -304,6 +326,9 @@ python docs/skills/arcwright-minigame/scripts/minigame_tool.py validate \
   nightcap/mini_games/my-game
 ```
 
+For one package, the helper then says whether phones can play it, and prints the
+`play` command when they can.
+
 The helper calls `engine.mini_games.load_mini_game_package`. Equivalent inline
 call if you prefer not to use the script:
 
@@ -385,6 +410,17 @@ If the catalog test suite fails, check whether a package was promoted to
 `active` without the corresponding catalog expectations being updated. Draft
 and playtest packages are authoring-only and should stay out of the production
 catalog until promotion is intentional.
+
+For a live test on phones, run `play`. It is the playtest step for a package
+that can be played:
+
+```bash
+python docs/skills/arcwright-minigame/scripts/minigame_tool.py play <package_path>
+```
+
+Give the people testing the "On the same Wi-Fi" address it prints. An open room
+is not device or human playtest evidence until someone has played it on a real
+phone and said so.
 
 Runtime, persistence, API/SDK, and browser renderer tests now exist. Run the
 focused checks that cover the package and surfaces being changed, and report
