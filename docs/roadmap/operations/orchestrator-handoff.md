@@ -172,15 +172,16 @@ Main is `c810a92` or later. Check `gh pr list --state open`; the live answer win
 
 **Next, in order**
 
-1. **30 November, founder:** first real run of `python scripts/host_game.py` (the "Your steps" list in the AW-367 plan on #511, and the cheat sheet). Then the full case 1a test on a TV and phones (AW-301, #354) for 1 December. Collect his notes and file each as a task and issue (D-119). The manual test was put on hold for this on 29 November because the old steps were too complicated.
-2. **Battle of Wits question bank (AW-355, #464):** only 3 questions exist, so a knockout quiz runs out of questions before a winner. About 40 are needed. Still to ask the founder, as a single question: should AI draft them for him to edit? Recommend yes.
-3. **Founder reviews still open:** the #389 recap lines; the four #503 copy lines.
-4. **Later toolkit slices:** items tracked on #523, including `status` and `onboard` suggesting `play` (AW-372 AC5).
-5. **Small follow-ups recorded on issues:**
+1. **Top priority, founder, now (it is merged and ready):** first real run of `python scripts/host_game.py` (the "Your steps" list in the AW-367 plan on #511, and the cheat sheet). Then the full case 1a test on a TV and phones (AW-301, #354) for 1 December. Collect his notes and file each as a task and issue (D-119). The manual test was put on hold for this on 29 November because the old steps were too complicated.
+2. **Toolkit (AW-373, #523): only slice 1 is done.** Merged: N1 play command, N2 guide, N3 AI skill, N4 tests (#539, #542; spec 0096). Still open from slice 1: the checks with a new reader, with the AIs, and the timed 5-minute run (listed in spec 0096). Next stage X1 to X4 (pretend players with a run report; changing content and timing, variants and screens; an honest "ready" label; safe preview and publish) starts once the founder has used slice 1 on a real change, and each piece gets its own plan. The separate stories proposal (his Q6) comes after. Track the toolkit against `docs/design/tooling/game-toolkit-proposal.md`, "Now, next and later". Ask the founder to try slice 1 (`python docs/skills/arcwright-minigame/scripts/minigame_tool.py play nightcap/mini_games/battle-of-wits`) right after his case 1a test.
+3. **Battle of Wits question bank (AW-355, #464):** only 3 questions exist, so a knockout quiz runs out of questions before a winner. About 40 are needed. Still to ask the founder, as a single question: should AI draft them for him to edit? Recommend yes.
+4. **Founder reviews still open:** the #389 recap lines; the four #503 copy lines.
+5. **Later toolkit slices:** items tracked on #523, including `status` and `onboard` suggesting `play` (AW-372 AC5).
+6. **Small follow-ups recorded on issues:**
    - #510: a junction or symlink inside `dashboard/` can still serve case files; one test binds port 5173.
    - #513: an SQLite double pin is possible in theory; the pin query has no ORDER BY; there is no concurrent test; any future export must exclude the case snapshot in the events table.
-6. **AW-375** (each PR must carry its own HANDOVER line, as a CI check): after the freeze lifts.
-7. **Code-scanning alerts 14, 15 and 17** (binding to 0.0.0.0 for the Wi-Fi room and port check): intended, because phones must reach the room. The review threads are resolved. Dismissing the alerts is the founder's call.
+7. **AW-375** (each PR must carry its own HANDOVER line, as a CI check): after the freeze lifts.
+8. **Code-scanning alerts 14, 15 and 17** (binding to 0.0.0.0 for the Wi-Fi room and port check): intended, because phones must reach the room. The review threads are resolved. Dismissing the alerts is the founder's call.
 
 **Local state.** The case 1a file was copied into the main checkout at `nightcap/cases/local/agency-race-1a.json`. That path is git-ignored (`.gitignore` line 54). Its source is the Codex worktree `aw-356-agency-race-1a`.
 
@@ -229,9 +230,10 @@ The founder approved running Claude Code and Codex side by side ("Approve the sp
 Before asking, check the issue and the child session: he often approves there directly.
 
 1. After his 30 November run: his notes from the one-command start and the case 1a test.
-2. Whether AI drafts the Battle of Wits question bank for him to edit (#464). Recommend yes.
-3. The #389 recap lines and the four #503 copy lines.
-4. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended.
+2. Trying toolkit slice 1 on a real mini-game change (this starts the toolkit's next stage).
+3. Whether AI drafts the Battle of Wits question bank for him to edit (#464). Recommend yes.
+4. The #389 recap lines and the four #503 copy lines.
+5. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended.
 
 ## Lessons from 27 to 29 November (newest first; these come before the older lessons)
 
