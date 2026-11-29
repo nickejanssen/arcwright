@@ -3703,6 +3703,23 @@
         "issue_number": 537,
         "url": "https://github.com/nickejanssen/arcwright/issues/537"
       }
+    },
+    {
+      "id": "AW-378",
+      "title": "One Start Command That Asks Game Or Mini-Game, Then Which",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [
+        "AW-367",
+        "AW-372"
+      ],
+      "path": "docs/roadmap/tasks/AW-378-one-start-command-that-asks-game-or-mini-game.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 549,
+        "url": "https://github.com/nickejanssen/arcwright/issues/549"
+      }
     }
   ],
   "superseded_sources": [
