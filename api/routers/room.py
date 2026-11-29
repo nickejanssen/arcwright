@@ -107,6 +107,7 @@ async def get_room(
         player_count=view.player_count,
         over=view.over,
         closing=view.closing,
+        notice=view.notice,
     )
 
 

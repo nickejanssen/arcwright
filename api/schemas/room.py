@@ -37,6 +37,7 @@ class RoomResponse(BaseModel):
     player_count: int
     over: bool
     closing: Optional[dict[str, Any]] = None
+    notice: Optional[str] = None
 
 
 class SeatResponse(BaseModel):

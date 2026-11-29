@@ -75,7 +75,9 @@ def test_live_time_limit_covers_every_question():
     assert needed <= definition.duration_seconds
 
 
-def test_story_phases_are_longer_than_the_live_game():
+def test_story_cap_is_far_above_the_longest_live_game():
+    # The story's limit is a last resort. A stuck game is caught by the stall
+    # backstop, so the limit must never be what ends a healthy one.
     definition = load_mini_game_package(LIVE).definition
     arc = load_arc_definition("nightcap-agency-race-1a")
     assert arc is not None
@@ -86,7 +88,23 @@ def test_story_phases_are_longer_than_the_live_game():
         for phase in beat.phases or []
         if phase.kind.value == "mini_game"
     ]
-    assert limits and min(limits) > definition.duration_seconds
+    assert limits and min(limits) >= 1.5 * definition.duration_seconds
+
+
+def test_story_holds_the_live_result_on_screen():
+    definition = load_mini_game_package(LIVE).definition
+    arc = load_arc_definition("nightcap-agency-race-1a")
+    assert arc is not None
+    phases = [
+        phase
+        for beat in arc.beats
+        if any(b.game_id == definition.game_id for b in beat.mini_games or [])
+        for phase in beat.phases or []
+        if phase.kind.value == "mini_game"
+    ]
+    assert phases and all(
+        phase.result_public and phase.result_hold_seconds for phase in phases
+    )
 
 
 def test_story_and_wifi_room_point_at_the_live_package():

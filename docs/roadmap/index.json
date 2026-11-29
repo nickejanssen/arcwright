@@ -3675,6 +3675,34 @@
         "issue_number": 527,
         "url": "https://github.com/nickejanssen/arcwright/issues/527"
       }
+    },
+    {
+      "id": "AW-376",
+      "title": "Battle Of Wits Plays Until There Is A Winner",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-376-battle-of-wits-plays-until-there-is-a-winner.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 536,
+        "url": "https://github.com/nickejanssen/arcwright/issues/536"
+      }
+    },
+    {
+      "id": "AW-377",
+      "title": "Let A Quiz Round Choose Its Kind Of Question",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-377-let-a-quiz-round-choose-its-kind-of-question.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 537,
+        "url": "https://github.com/nickejanssen/arcwright/issues/537"
+      }
     }
   ],
   "superseded_sources": [

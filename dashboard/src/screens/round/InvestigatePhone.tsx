@@ -189,6 +189,7 @@ export default function InvestigatePhone(props: SlotProps) {
       setMenu((m) =>
         m ? { ...m, remainingBudget: reply.remainingBudget } : m,
       );
+      props.onInvestigationChosen?.();
       const finding = {
         subjectLabel: item.subjectLabel,
         content: reply.content,

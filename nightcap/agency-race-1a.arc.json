@@ -32,7 +32,7 @@
       "phases": [
         {"kind": "scene", "seconds": 30, "lines": [{"text": "Welcome to the agency. Your first brief is ready."}]},
         {"kind": "choices", "seconds": 120},
-        {"kind": "mini_game", "seconds": 75},
+        {"kind": "mini_game", "seconds": 600, "result_public": true, "result_hold_seconds": 10},
         {"kind": "bridge", "seconds": 10, "lines": [{"text": "Back to your desks."}]}
       ],
       "mini_game_pick": "listed",
@@ -47,8 +47,8 @@
       "phases": [
         {"kind": "scene", "seconds": 30, "lines": [{"text": "You've got time to follow another lead."}]},
         {"kind": "choices", "seconds": 120},
-        {"kind": "mini_game", "seconds": 75},
-        {"kind": "mini_game", "seconds": 75},
+        {"kind": "mini_game", "seconds": 600, "result_public": true, "result_hold_seconds": 10},
+        {"kind": "mini_game", "seconds": 600, "result_public": true, "result_hold_seconds": 10},
         {"kind": "bridge", "seconds": 10, "lines": [{"text": "The next brief is ready."}]}
       ],
       "mini_game_pick": "listed",
@@ -66,7 +66,7 @@
       "phases": [
         {"kind": "scene", "seconds": 30, "lines": [{"text": "Look back at what you've found."}]},
         {"kind": "choices", "seconds": 120},
-        {"kind": "mini_game", "seconds": 75},
+        {"kind": "mini_game", "seconds": 600, "result_public": true, "result_hold_seconds": 10},
         {"kind": "bridge", "seconds": 10, "lines": [{"text": "One round left."}]}
       ],
       "mini_game_pick": "listed",
@@ -81,7 +81,7 @@
       "phases": [
         {"kind": "scene", "seconds": 30, "lines": [{"text": "This is your last opportunity to investigate before the final race."}]},
         {"kind": "choices", "seconds": 120},
-        {"kind": "mini_game", "seconds": 75}
+        {"kind": "mini_game", "seconds": 600, "result_public": true, "result_hold_seconds": 10}
       ],
       "mini_game_pick": "listed",
       "mini_games": [{"binding_id": "final-race", "game_id": "battle-of-wits", "version": "0.1.0", "release_content": false, "reward": {"kind": "investigation", "amount": 1, "to": "top_ranked"}}]

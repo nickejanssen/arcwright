@@ -15,6 +15,11 @@ Below a higher-ranked player, every player in the bottom tier gets private help
 on the next question. The shared screen shows the correct answer after each
 window and reads the final standing from last to first.
 
+If a question or its reveal has not moved on after twice that question's answer
+time (30 seconds for a 15-second question), the game is stuck: it is cancelled,
+nobody wins it, and the screens say so. Paused time does not count. The 1a story
+also limits each mini-game to 600 seconds as a last resort.
+
 ## Validate and run the fixture
 
 From the repository root with Python 3.11 or newer and the development
