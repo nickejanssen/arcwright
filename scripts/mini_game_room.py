@@ -45,7 +45,11 @@ from engine.mini_games.loader import (
 )
 from engine.mini_games.models import ContentMode
 from engine.mini_games.plugins import default_registry
-from engine.mini_games.resolver import RunBinding, resolve_loaded_mini_game_snapshot
+from engine.mini_games.resolver import (
+    ResolvedMiniGameSnapshot,
+    RunBinding,
+    resolve_loaded_mini_game_snapshot,
+)
 from engine.mini_games.runtime import (
     MechanicRegistry,
     MiniGameRuntime,
@@ -178,14 +182,11 @@ async def _add_seat(db: AsyncSession, room_id: UUID, name: str) -> dict[str, str
 
 
 async def _start_round(
-    db: AsyncSession, game: MiniGameRuntime, room_id: UUID, loaded: LoadedMiniGame
+    game: MiniGameRuntime, room_id: UUID, snapshot: ResolvedMiniGameSnapshot
 ) -> MiniGameRun:
-    snapshot = await resolve_loaded_mini_game_snapshot(
-        db, session_id=room_id, loaded_game=loaded, quality_tier="low"
-    )
     binding = RunBinding(
         beat_id="standalone",
-        binding_id=loaded.definition.game_id,
+        binding_id=snapshot.game_id,
         phase_entry=0,
         release_content=False,
     )
@@ -197,6 +198,13 @@ async def _start_round(
 
 async def check_playable(package: Path) -> LoadedMiniGame:
     """Start one trial round in memory, so bad content is found before phones join."""
+    loaded, _ = await _trial_package(package)
+    return loaded
+
+
+async def _trial_package(
+    package: Path,
+) -> tuple[LoadedMiniGame, ResolvedMiniGameSnapshot]:
     registry = default_registry()
     loaded = load_playable(package, registry)
     engine, factory = await make_sqlite_session_factory()
@@ -208,13 +216,16 @@ async def check_playable(package: Path) -> LoadedMiniGame:
                 await _add_seat(db, room_id, f"Check {number + 1}")
             await db.flush()
             game = MiniGameRuntime(db, SessionEventBus(), registry)
-            await _start_round(db, game, room_id, loaded)
+            snapshot = await resolve_loaded_mini_game_snapshot(
+                db, session_id=room_id, loaded_game=loaded, quality_tier="low"
+            )
+            await _start_round(game, room_id, snapshot)
     # Rules code can fail in any way on bad content. The caller needs the reason.
     except Exception as exc:
         raise NotPlayable(f"a trial round did not start. {reason(exc)}") from exc
     finally:
         await engine.dispose()
-    return loaded
+    return loaded, snapshot
 
 
 def create_app(
@@ -223,11 +234,12 @@ def create_app(
     package: Path,
     clock: Callable[[], datetime] = _utc_now,
     reload: bool = False,
+    validated: tuple[LoadedMiniGame, ResolvedMiniGameSnapshot] | None = None,
 ) -> FastAPI:
     # The standalone lab uses the existing test database adapter. Its rows and
     # mini-game events live only for this process.
     registry = default_registry()
-    opened = load_playable(package, registry)
+    opened, last_good_snapshot = validated or (load_playable(package, registry), None)
     game_id = opened.definition.game_id
     title = opened.manifest.title
     max_players = opened.definition.max_players
@@ -241,7 +253,14 @@ def create_app(
         return MiniGameRuntime(db, SessionEventBus(), registry, clock=clock)
 
     async def watch(factory, previous: dict[Path, tuple[int, int]]) -> None:
-        nonlocal active_run, max_players, opened, public_definition, revision, title
+        nonlocal \
+            active_run, \
+            last_good_snapshot, \
+            max_players, \
+            opened, \
+            public_definition, \
+            revision, \
+            title
         while True:
             await asyncio.sleep(0.25)
             current = package_stamp(package)
@@ -249,7 +268,7 @@ def create_app(
                 continue
             previous = current
             try:
-                loaded = await check_playable(package)
+                loaded, snapshot = await _trial_package(package)
                 if (
                     loaded.definition.game_id != game_id
                     or loaded.definition.mechanic_type
@@ -268,6 +287,7 @@ def create_app(
                             await runtime(db).cancel_run(active_run)
                     active_run = None
                     opened = loaded
+                    last_good_snapshot = snapshot
                     public_definition = None
                     max_players = loaded.definition.max_players
                     title = loaded.manifest.title
@@ -281,6 +301,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        nonlocal last_good_snapshot, opened
+        if reload and last_good_snapshot is None:
+            opened, last_good_snapshot = await _trial_package(package)
         engine, factory = await make_sqlite_session_factory()
         app.state.factory = factory
         async with factory.begin() as db:
@@ -466,7 +489,15 @@ def create_app(
                         409, f"This game needs {low} to {high} players."
                     )
                 try:
-                    run = await _start_round(db, runtime(db), room_id, loaded)
+                    snapshot = last_good_snapshot if reload else None
+                    if snapshot is None:
+                        snapshot = await resolve_loaded_mini_game_snapshot(
+                            db,
+                            session_id=room_id,
+                            loaded_game=loaded,
+                            quality_tier="low",
+                        )
+                    run = await _start_round(runtime(db), room_id, snapshot)
                 except Exception as exc:
                     raise load_failed(exc) from None
                 safe_definition = definition.model_dump(
@@ -578,11 +609,14 @@ def select_room_port(port: int | None) -> int:
 
 def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
     """Check the package, build its screen and run the room until Ctrl+C."""
-    loaded = asyncio.run(check_playable(package))
+    validated = asyncio.run(_trial_package(package))
+    loaded, _ = validated
     port = select_room_port(port)
     with TemporaryDirectory(prefix="mini-game-room-") as build:
         build_screens(loaded, Path(build))
-        app = create_app(Path(build), package=loaded.package_path, reload=reload)
+        app = create_app(
+            Path(build), package=loaded.package_path, reload=reload, validated=validated
+        )
         print(f"{loaded.manifest.title} is ready.", flush=True)
         print(f"On this PC: http://localhost:{port}", flush=True)
         print(f"On the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)

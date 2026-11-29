@@ -191,15 +191,15 @@ async def test_reload_returns_existing_seats_to_the_lobby(
             for name in ("Ada", "Kit"):
                 reply = await client.post("/api/join", json={"name": name})
                 seats.append({"Authorization": f"Bearer {reply.json()['token']}"})
-            started = await client.post("/api/start", json={}, headers=seats[0])
-            assert started.json()["game"]["status"] == "active"
             json_typo(target)
             async with asyncio.timeout(4):
                 while "Reload skipped" not in capsys.readouterr().err:
                     await asyncio.sleep(0.05)
-            still_active = (await client.get("/api/room", headers=seats[0])).json()
-            assert still_active["revision"] == 0
-            assert still_active["game"]["runId"] == started.json()["game"]["runId"]
+            unchanged = (await client.get("/api/room", headers=seats[0])).json()
+            assert unchanged["revision"] == 0
+            started = await client.post("/api/start", json={}, headers=seats[0])
+            assert started.status_code == 200
+            assert started.json()["game"]["status"] == "active"
             (target / BANK).write_bytes((FIXTURE / BANK).read_bytes())
             edit(target / DEFINITION, lambda d: d["rules"].update(choice_seconds=12))
             async with asyncio.timeout(4):
