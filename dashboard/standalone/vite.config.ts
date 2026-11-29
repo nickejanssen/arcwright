@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, normalizePath, type Plugin } from "vite";
 
@@ -14,8 +14,21 @@ const key = (path: string) => normalizePath(path).toLowerCase();
 const privateDirs = ["server", "definitions"].map(
   (name) => `${key(resolve(packageDir, name))}/`,
 );
+// Case files hold a story's solution. Any folder named "cases" is refused,
+// under this repository or beside the package's own game folder.
+const caseRoots = [
+  fileURLToPath(new URL("../..", import.meta.url)),
+  resolve(packageDir, "../../.."),
+];
+const isCaseFile = (path: string) =>
+  caseRoots.some((root) => {
+    const inside = key(relative(root, path)).split("/");
+    return inside[0] !== ".." && inside.includes("cases");
+  });
 const isPrivate = (path: string) =>
+  isCaseFile(path) ||
   privateDirs.some((dir) => `${key(path)}/`.startsWith(dir));
+const kind = (path: string) => (isCaseFile(path) ? "case" : "package");
 
 function screenFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -40,7 +53,7 @@ function keepPrivateFilesOut(): Plugin {
         for (const [path] of text.matchAll(/\.\.?\/[\w@.\-/]*/g)) {
           if (isPrivate(resolve(dirname(file), path))) {
             this.error(
-              `The phone screen points at a private package file: ${path} in ${file}`,
+              `The phone screen points at a private ${kind(resolve(dirname(file), path))} file: ${path} in ${file}`,
             );
           }
         }
@@ -50,7 +63,9 @@ function keepPrivateFilesOut(): Plugin {
     load(id) {
       const file = id.split("?")[0];
       if (isPrivate(file) || /\/mini_games\/[^/]+\/server\//.test(key(file))) {
-        this.error(`The phone screen imports a private package file: ${file}`);
+        this.error(
+          `The phone screen imports a private ${kind(file)} file: ${file}`,
+        );
       }
       return null;
     },
