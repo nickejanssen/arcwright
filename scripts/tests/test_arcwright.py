@@ -78,7 +78,13 @@ def test_interactive_routes(project, cli, monkeypatch, capsys, answers, script, 
     assert arcwright.main(["--root", str(project)]) == 0
     assert cli == [(script, args, False)]
     if script == arcwright.HOST_SCRIPT:
-        assert "extra" in capsys.readouterr().out
+        assert "extra (not registered)" in capsys.readouterr().out
+
+
+def test_checkout_root_resolves_the_working_directory(project, monkeypatch):
+    alias = project / "config" / ".."
+    monkeypatch.setattr(Path, "cwd", classmethod(lambda _: alias))
+    assert arcwright.checkout_root(None) == project.resolve()
 
 
 def test_flags_select_case_without_opening_case_files(project, cli, monkeypatch):
@@ -129,10 +135,10 @@ def test_child_output_stays_off_json_stdout(project, capfd):
     script = project / arcwright.HOST_SCRIPT
     script.parent.mkdir()
     script.write_text(
-        "print('launcher progress')\nraise SystemExit(1)\n", encoding="utf-8"
+        "print('launcher progress')\nraise SystemExit(4)\n", encoding="utf-8"
     )
     args = ["--root", str(project), "--json", "--game", "garden", "--case", "demo"]
-    assert arcwright.main(args) == 1
+    assert arcwright.main(args) == 4
     stdout, stderr = capfd.readouterr()
     assert json.loads(stdout)["errors"][0]["code"] == "launch_failed"
     assert "launcher progress" in stderr
@@ -153,6 +159,43 @@ def test_minigame_port_flag_is_forwarded(project, cli):
             False,
         )
     ]
+
+
+def test_minigame_play_reload_uses_the_existing_room(project, cli):
+    assert (
+        arcwright.main(
+            ["minigame", "play", "island/maze", "--reload", "--root", str(project)]
+        )
+        == 0
+    )
+    assert cli == [
+        (
+            arcwright.MINIGAME_SCRIPT,
+            ["play", "island/mini_games/maze", "--reload"],
+            False,
+        )
+    ]
+
+
+@pytest.mark.parametrize("extra", [["--reload"], ["--port", "8766"]])
+def test_simulate_rejects_room_only_options(project, cli, capsys, extra):
+    assert (
+        arcwright.main(
+            [
+                "minigame",
+                "play",
+                "island/maze",
+                "--simulate",
+                "4",
+                "--root",
+                str(project),
+                *extra,
+            ]
+        )
+        == 2
+    )
+    assert not cli
+    assert "omit --port and --reload" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("port", ["0", "65536"])

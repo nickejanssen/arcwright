@@ -3,15 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>__GAME_TITLE__</title>
+    <title>Mini-game room</title>
+    <meta name="room-revision" content="__ROOM_REVISION__" />
     <link rel="stylesheet" href="./room.css" />
   </head>
   <body>
     <main>
       <header>
-        <h1>__GAME_TITLE__</h1>
+        <h1>Mini-game room</h1>
       </header>
-      <form>
+      <p id="room-setup">
+        Use the address labeled <strong>Open on this PC</strong> in PowerShell.
+        On a phone, use the address labeled
+        <strong>Open on phones on the same Wi-Fi</strong>. Keep the PowerShell
+        window open while you play.
+      </p>
+      <form hidden>
+        <p>
+          Enter a name to take a seat. You’ll see who’s joined before you start.
+        </p>
         <label for="name">Your name</label>
         <input
           id="name"
@@ -25,6 +35,7 @@
       <section id="lobby" hidden>
         <h2>Players</h2>
         <ul id="players"></ul>
+        <p>When everyone is seated, press Start on one screen.</p>
       </section>
       <section id="game" aria-label="Round" hidden></section>
       <button id="start" type="button" hidden>Start</button>

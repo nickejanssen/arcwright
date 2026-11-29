@@ -45,7 +45,11 @@ from engine.mini_games.loader import (
 )
 from engine.mini_games.models import ContentMode
 from engine.mini_games.plugins import default_registry
-from engine.mini_games.resolver import RunBinding, resolve_loaded_mini_game_snapshot
+from engine.mini_games.resolver import (
+    ResolvedMiniGameSnapshot,
+    RunBinding,
+    resolve_loaded_mini_game_snapshot,
+)
 from engine.mini_games.runtime import (
     MechanicRegistry,
     MiniGameRuntime,
@@ -178,14 +182,11 @@ async def _add_seat(db: AsyncSession, room_id: UUID, name: str) -> dict[str, str
 
 
 async def _start_round(
-    db: AsyncSession, game: MiniGameRuntime, room_id: UUID, loaded: LoadedMiniGame
+    game: MiniGameRuntime, room_id: UUID, snapshot: ResolvedMiniGameSnapshot
 ) -> MiniGameRun:
-    snapshot = await resolve_loaded_mini_game_snapshot(
-        db, session_id=room_id, loaded_game=loaded, quality_tier="low"
-    )
     binding = RunBinding(
         beat_id="standalone",
-        binding_id=loaded.definition.game_id,
+        binding_id=snapshot.game_id,
         phase_entry=0,
         release_content=False,
     )
@@ -197,6 +198,13 @@ async def _start_round(
 
 async def check_playable(package: Path) -> LoadedMiniGame:
     """Start one trial round in memory, so bad content is found before phones join."""
+    loaded, _ = await _trial_package(package)
+    return loaded
+
+
+async def _trial_package(
+    package: Path,
+) -> tuple[LoadedMiniGame, ResolvedMiniGameSnapshot]:
     registry = default_registry()
     loaded = load_playable(package, registry)
     engine, factory = await make_sqlite_session_factory()
@@ -208,13 +216,16 @@ async def check_playable(package: Path) -> LoadedMiniGame:
                 await _add_seat(db, room_id, f"Check {number + 1}")
             await db.flush()
             game = MiniGameRuntime(db, SessionEventBus(), registry)
-            await _start_round(db, game, room_id, loaded)
+            snapshot = await resolve_loaded_mini_game_snapshot(
+                db, session_id=room_id, loaded_game=loaded, quality_tier="low"
+            )
+            await _start_round(game, room_id, snapshot)
     # Rules code can fail in any way on bad content. The caller needs the reason.
     except Exception as exc:
         raise NotPlayable(f"a trial round did not start. {reason(exc)}") from exc
     finally:
         await engine.dispose()
-    return loaded
+    return loaded, snapshot
 
 
 def create_app(
@@ -222,11 +233,13 @@ def create_app(
     *,
     package: Path,
     clock: Callable[[], datetime] = _utc_now,
+    reload: bool = False,
+    validated: tuple[LoadedMiniGame, ResolvedMiniGameSnapshot] | None = None,
 ) -> FastAPI:
     # The standalone lab uses the existing test database adapter. Its rows and
     # mini-game events live only for this process.
     registry = default_registry()
-    opened = load_playable(package, registry)
+    opened, last_good_snapshot = validated or (load_playable(package, registry), None)
     game_id = opened.definition.game_id
     title = opened.manifest.title
     max_players = opened.definition.max_players
@@ -234,12 +247,63 @@ def create_app(
     lock = asyncio.Lock()
     active_run: UUID | None = None
     public_definition: dict[str, Any] | None = None
+    revision = 0
 
     def runtime(db: AsyncSession) -> MiniGameRuntime:
         return MiniGameRuntime(db, SessionEventBus(), registry, clock=clock)
 
+    async def watch(factory, previous: dict[Path, tuple[int, int]]) -> None:
+        nonlocal \
+            active_run, \
+            last_good_snapshot, \
+            max_players, \
+            opened, \
+            public_definition, \
+            revision, \
+            title
+        while True:
+            await asyncio.sleep(0.25)
+            current = package_stamp(package)
+            if current == previous:
+                continue
+            previous = current
+            try:
+                loaded, snapshot = await _trial_package(package)
+                if (
+                    loaded.definition.game_id != game_id
+                    or loaded.definition.mechanic_type
+                    != opened.definition.mechanic_type
+                ):
+                    raise NotPlayable("the package is now a different mini-game.")
+                async with lock, factory.begin() as db:
+                    if len(await roster(db)) > loaded.definition.max_players:
+                        raise NotPlayable(
+                            "the new player limit is below the number already seated."
+                        )
+                    await asyncio.to_thread(rebuild_screens, loaded, assets)
+                    if active_run is not None:
+                        run = await db.get(MiniGameRun, active_run)
+                        if run is not None and run.status == "active":
+                            await runtime(db).cancel_run(active_run)
+                    active_run = None
+                    opened = loaded
+                    last_good_snapshot = snapshot
+                    public_definition = None
+                    max_players = loaded.definition.max_players
+                    title = loaded.manifest.title
+                    revision += 1
+                print(
+                    "Mini-game reloaded. Players kept their seats. Press Start for a new round.",
+                    flush=True,
+                )
+            except (NotPlayable, OSError) as exc:
+                print(f"Reload skipped: {reason(exc)}", file=sys.stderr, flush=True)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        nonlocal last_good_snapshot, opened
+        if reload and last_good_snapshot is None:
+            opened, last_good_snapshot = await _trial_package(package)
         engine, factory = await make_sqlite_session_factory()
         app.state.factory = factory
         async with factory.begin() as db:
@@ -251,14 +315,20 @@ def create_app(
                 async with lock, factory.begin() as db:
                     await advance(db)
 
-        ticker = asyncio.create_task(tick())
+        tasks = [asyncio.create_task(tick())]
+        if reload:
+            tasks.append(asyncio.create_task(watch(factory, package_stamp(package))))
         try:
             yield
         finally:
-            ticker.cancel()
-            with suppress(asyncio.CancelledError):
-                await ticker
-            await engine.dispose()
+            for task in tasks:
+                task.cancel()
+            try:
+                for task in tasks:
+                    with suppress(asyncio.CancelledError):
+                        await task
+            finally:
+                await engine.dispose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -339,13 +409,19 @@ def create_app(
             "players": [p.display_name for p in players],
             "game": state,
             "definition": definition if definition is not None else public_definition,
+            "revision": revision,
         }
 
     @app.get("/")
     async def index() -> HTMLResponse:
         page = (assets / "index.html").read_text(encoding="utf-8")
+        safe_title = escape(title)
         return HTMLResponse(
-            page.replace("__GAME_TITLE__", escape(title)),
+            page.replace(
+                "<title>Mini-game room</title>", f"<title>{safe_title}</title>"
+            )
+            .replace("<h1>Mini-game room</h1>", f"<h1>{safe_title}</h1>")
+            .replace("__ROOM_REVISION__", str(revision)),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -404,7 +480,7 @@ def create_app(
                     return await room(db, player, run)
                 # Reloaded every round, so an edit plays on "Play again".
                 try:
-                    loaded = load_playable(package, registry)
+                    loaded = opened if reload else load_playable(package, registry)
                     if loaded.definition.game_id != game_id:
                         raise NotPlayable("the package is now a different game.")
                 except NotPlayable as exc:
@@ -416,7 +492,15 @@ def create_app(
                         409, f"This game needs {low} to {high} players."
                     )
                 try:
-                    run = await _start_round(db, runtime(db), room_id, loaded)
+                    snapshot = last_good_snapshot if reload else None
+                    if snapshot is None:
+                        snapshot = await resolve_loaded_mini_game_snapshot(
+                            db,
+                            session_id=room_id,
+                            loaded_game=loaded,
+                            quality_tier="low",
+                        )
+                    run = await _start_round(runtime(db), room_id, snapshot)
                 except Exception as exc:
                     raise load_failed(exc) from None
                 safe_definition = definition.model_dump(
@@ -489,6 +573,26 @@ def build_screens(loaded: LoadedMiniGame, out: Path) -> None:
         raise NotPlayable("the phone screen did not build. See the messages above.")
 
 
+def package_stamp(package: Path) -> dict[Path, tuple[int, int]]:
+    stamp = {}
+    for path in package.rglob("*"):
+        try:
+            if not path.is_symlink() and path.is_file():
+                stat = path.stat()
+                stamp[path] = (stat.st_mtime_ns, stat.st_size)
+        except FileNotFoundError:
+            continue  # An editor may replace files while the folder is scanned.
+    return stamp
+
+
+def rebuild_screens(loaded: LoadedMiniGame, assets: Path) -> None:
+    with TemporaryDirectory(prefix="mini-game-reload-", dir=assets.parent) as staged:
+        target = Path(staged)
+        build_screens(loaded, target)
+        shutil.copytree(target / "assets", assets / "assets", dirs_exist_ok=True)
+        (target / "index.html").replace(assets / "index.html")
+
+
 def select_room_port(port: int | None) -> int:
     if port is not None:
         if not 1 <= port <= 65535:
@@ -506,19 +610,30 @@ def select_room_port(port: int | None) -> int:
     raise NotPlayable("ports 8765 to 8774 are all busy. Choose a free --port.")
 
 
-def serve(package: Path, port: int | None) -> None:
+def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
     """Check the package, build its screen and run the room until Ctrl+C."""
-    loaded = asyncio.run(check_playable(package))
+    validated = asyncio.run(_trial_package(package))
+    loaded, _ = validated
     port = select_room_port(port)
     with TemporaryDirectory(prefix="mini-game-room-") as build:
         build_screens(loaded, Path(build))
-        app = create_app(Path(build), package=loaded.package_path)
+        app = create_app(
+            Path(build), package=loaded.package_path, reload=reload, validated=validated
+        )
         print(f"{loaded.manifest.title} is ready.", flush=True)
-        print(f"On this PC: http://localhost:{port}", flush=True)
-        print(f"On the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
+        print(f"Open on this PC: http://localhost:{port}", flush=True)
+        print(f"Open on phones on the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
         print("Use a trusted network: the room has no join code.", flush=True)
-        print("To stop the room, press Ctrl+C here.", flush=True)
+        print(
+            "Keep this PowerShell window open while you play. To stop, press Ctrl+C here.",
+            flush=True,
+        )
+        if reload:
+            print(
+                "Watching this mini-game for saves. Players keep their seats.",
+                flush=True,
+            )
         try:
-            uvicorn.run(app, host="0.0.0.0", port=port)
+            uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
         except KeyboardInterrupt:
             pass  # Uvicorn may replay Ctrl+C after shutting down the room.

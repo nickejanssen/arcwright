@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import subprocess
 import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 HOST_SCRIPT = Path("scripts/host_game.py")
 MINIGAME_SCRIPT = Path("docs/skills/arcwright-minigame/scripts/minigame_tool.py")
@@ -43,7 +45,7 @@ class Case:
 def checkout_root(requested: Path | None) -> Path:
     if requested is not None:
         return requested.resolve()
-    here = Path.cwd()
+    here = Path.cwd().resolve()
     return next(
         (
             folder
@@ -176,7 +178,42 @@ def launch(root: Path, script: Path, args: list[str], *, as_json: bool) -> int:
             return process.wait()
 
 
-def start(options: argparse.Namespace) -> dict[str, str]:
+def simulate(package: Path, players: int) -> dict[str, Any]:
+    source_root = str(Path(__file__).resolve().parents[1])
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
+    try:
+        from scripts import mini_game_simulation
+    except ImportError as exc:
+        raise StartError(
+            4,
+            "setup",
+            "The room's Python packages are missing.",
+            "Run python -m pip install -r requirements.txt.",
+        ) from exc
+    try:
+        return asyncio.run(mini_game_simulation.simulate(package, players))
+    except mini_game_simulation.InvalidPlayerCount as exc:
+        raise StartError(
+            2, "bad_input", str(exc), "Choose a supported player count for --simulate."
+        ) from exc
+    except mini_game_simulation.room.NotPlayable as exc:
+        raise StartError(
+            1,
+            "simulation_failed",
+            str(exc),
+            "Check the mini-game package and player count, then retry.",
+        ) from exc
+    except Exception as exc:
+        raise StartError(
+            1,
+            "internal_error",
+            f"Simulation failed internally ({type(exc).__name__}).",
+            "Retry the simulation. If it keeps failing, report the command and this error.",
+        ) from exc
+
+
+def start(options: argparse.Namespace) -> dict[str, Any]:
     root = checkout_root(options.root)
     games = load_games(root)
     interactive = sys.stdin.isatty() and not options.json
@@ -199,6 +236,13 @@ def start(options: argparse.Namespace) -> dict[str, str]:
         "--game and --case, or --minigame",
     )
     if kind == "game":
+        if options.simulate is not None or options.reload:
+            raise StartError(
+                2,
+                "bad_input",
+                "--simulate and --reload are for mini-games.",
+                "Choose a mini-game or remove those options.",
+            )
         if options.port is not None:
             raise StartError(
                 2,
@@ -214,10 +258,14 @@ def start(options: argparse.Namespace) -> dict[str, str]:
             "--game",
         )
         cases = list_cases(root, games[game])
-        labels = {
-            name: name if case.available else f"{name} (unavailable)"
-            for name, case in cases.items()
-        }
+        labels = {}
+        for name, case in cases.items():
+            if case.arc is None:
+                labels[name] = f"{name} (not registered)"
+            elif not case.available:
+                labels[name] = f"{name} (unavailable)"
+            else:
+                labels[name] = name
         name = choose("case", labels, options.case, interactive, "--case")
         case = cases[name]
         if case.arc is None:
@@ -245,16 +293,21 @@ def start(options: argparse.Namespace) -> dict[str, str]:
             interactive,
             "--minigame",
         )
+        if options.simulate is not None:
+            return simulate(packages[name], options.simulate)
         script, args = (
             MINIGAME_SCRIPT,
             ["play", packages[name].relative_to(root).as_posix()],
         )
         if options.port is not None:
             args.extend(["--port", str(options.port)])
+        if options.reload:
+            args.append("--reload")
         result = {"kind": kind, "minigame": name}
-    if launch(root, script, args, as_json=options.json):
+    status = launch(root, script, args, as_json=options.json)
+    if status:
         raise StartError(
-            1,
+            status,
             "launch_failed",
             "The launcher could not complete the playtest.",
             "Follow the launcher messages, then retry.",
@@ -266,14 +319,29 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = StartParser(
         description="Start a game or a mini-game playtest.",
-        epilog="Example: python scripts/arcwright.py start --minigame battle-of-wits",
+        epilog="Examples: python scripts/arcwright.py start --minigame battle-of-wits; python scripts/arcwright.py minigame play battle-of-wits --simulate 4",
         add_help=False,
         allow_abbrev=False,
     )
-    parser.add_argument("command", choices=["start"], nargs="?", default="start")
+    parser.add_argument(
+        "command", choices=["start", "minigame"], nargs="?", default="start"
+    )
+    parser.add_argument("verb", choices=["play"], nargs="?")
+    parser.add_argument("package", nargs="?")
     parser.add_argument("--game", help="Game ID")
     parser.add_argument("--case", help="Case name")
     parser.add_argument("--minigame", help="Mini-game package name")
+    parser.add_argument(
+        "--simulate",
+        type=int,
+        metavar="PLAYERS",
+        help="Play once with pretend players and write a report",
+    )
+    parser.add_argument(
+        "--reload",
+        action="store_true",
+        help="Restart the mini-game on save and keep players seated",
+    )
     parser.add_argument(
         "--port", type=int, help="Use a specific port for the mini-game room"
     )
@@ -300,7 +368,36 @@ def main(argv: list[str] | None = None) -> int:
                 "--port must be from 1 to 65535.",
                 "Choose a free port or omit --port.",
             )
+        elif options.simulate is not None and (
+            options.simulate < 1 or options.reload or options.port is not None
+        ):
+            raise StartError(
+                2,
+                "bad_input",
+                "Simulation needs a positive player count and no room options.",
+                "Use --simulate with a player count and omit --port and --reload.",
+            )
         else:
+            if options.command == "minigame":
+                if (
+                    options.verb != "play"
+                    or not options.package
+                    or options.minigame is not None
+                ):
+                    raise StartError(
+                        2,
+                        "bad_input",
+                        "Choose a mini-game to play.",
+                        "Use minigame play <name>.",
+                    )
+                options.minigame = options.package
+            elif options.verb is not None or options.package is not None:
+                raise StartError(
+                    2,
+                    "bad_input",
+                    "Start takes mini-game names as flags.",
+                    "Use start --minigame <name> or minigame play <name>.",
+                )
             data = start(options)
     except StartError as exc:
         error = exc
@@ -332,6 +429,16 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif error:
         print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
+    elif data and data.get("simulated"):
+        print(
+            f"Simulated {data['minigame']} with {len(data['players'])} pretend players. This run does not count as a playtest."
+        )
+        print(
+            f"Accepted answers: {data['accepted_submissions']}. Simulated time: {data['simulated_seconds']}s."
+        )
+        print("Final standings:")
+        for place, group in enumerate(data["standings"], 1):
+            print(f"  {place}. {', '.join(group)}")
     return error.status if error else 0
 
 

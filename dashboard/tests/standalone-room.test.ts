@@ -6,6 +6,81 @@ import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer.ts";
 import { mountRoom } from "../src/standalone-room";
 
+test("a source page gives room directions and waits for the client before enabling Join", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  const window = new Window({ url: "http://localhost:8766" });
+  window.document.write(html);
+  const root = window.document.querySelector("main")!;
+  const setup = root.querySelector<HTMLElement>("#room-setup")!;
+  const form = root.querySelector<HTMLFormElement>("form")!;
+  const join = form.querySelector<HTMLButtonElement>("button")!;
+  assert.equal(root.querySelector("h1")?.textContent, "Mini-game room");
+  assert.equal(form.hidden, true);
+  assert.match(setup.textContent ?? "", /Open on this PC/);
+
+  let failJoin: (reason: Error) => void = () => {};
+  const fetcher: typeof fetch = () =>
+    new Promise((_, reject) => {
+      failJoin = reject;
+    });
+  const stop = mountRoom(root as unknown as HTMLElement, renderer, fetcher);
+  try {
+    assert.equal(setup.hidden, true);
+    assert.equal(form.hidden, false);
+    form.dispatchEvent(new window.Event("submit", { cancelable: true }));
+    assert.equal(join.disabled, true);
+    assert.equal(join.textContent, "Joining…");
+    failJoin(new Error("offline"));
+    await new Promise<void>((done) => setImmediate(done));
+    assert.equal(join.disabled, false);
+    assert.match(
+      root.querySelector("#message")?.textContent ?? "",
+      /Can't reach the room.*PowerShell/,
+    );
+  } finally {
+    stop();
+  }
+});
+
+test("a new room revision refreshes the screen without clearing the seat", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  const window = new Window({ url: "http://192.0.2.15:8765" });
+  window.document.write(html.replace("__ROOM_REVISION__", "0"));
+  const key = "battle-of-wits-seat";
+  const saved = JSON.stringify({
+    token: "seat-token",
+    character_id: "char",
+    participant_id: "seat",
+  });
+  window.sessionStorage.setItem(key, saved);
+  let reloads = 0;
+  window.location.reload = () => {
+    reloads += 1;
+  };
+  const root = window.document.querySelector("main")!;
+  const fetcher: typeof fetch = async () =>
+    Response.json({
+      players: ["Kit"],
+      game: null,
+      definition: null,
+      revision: 1,
+    });
+  const stop = mountRoom(root as unknown as HTMLElement, renderer, fetcher);
+  try {
+    await new Promise<void>((done) => setImmediate(done));
+    assert.equal(reloads, 1);
+    assert.equal(window.sessionStorage.getItem(key), saved);
+  } finally {
+    stop();
+  }
+});
+
 test("the standalone phone shows tied winners and every rank after a round", async () => {
   const html = await readFile(
     resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),

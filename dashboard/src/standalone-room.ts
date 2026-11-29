@@ -16,6 +16,7 @@ interface Seat {
 
 interface Room {
   players: string[];
+  revision?: number;
   game: (MiniGameState & { stalled?: boolean }) | null;
   definition: MiniGameDefinition | null;
 }
@@ -37,8 +38,15 @@ export function mountRoom(
   const seatKey = `${renderer.gameId}-seat`;
   const doc = root.ownerDocument;
   const view = doc.defaultView!;
+  const revision = Number(
+    doc.querySelector<HTMLMetaElement>('meta[name="room-revision"]')?.content,
+  );
   const form = root.querySelector<HTMLFormElement>("form")!;
   const input = root.querySelector<HTMLInputElement>("#name")!;
+  const joinButton = form.querySelector<HTMLButtonElement>(
+    'button[type="submit"]',
+  )!;
+  const setup = root.querySelector<HTMLElement>("#room-setup")!;
   const lobby = root.querySelector<HTMLElement>("#lobby")!;
   const players = root.querySelector<HTMLUListElement>("#players")!;
   const stage = root.querySelector<HTMLElement>("#game")!;
@@ -162,6 +170,14 @@ export function mountRoom(
     try {
       const room = await job();
       if (stopped) return;
+      if (
+        Number.isFinite(revision) &&
+        room.revision !== undefined &&
+        revision !== room.revision
+      ) {
+        view.location.reload();
+        return;
+      }
       render(room);
       message.textContent = "";
     } catch (error) {
@@ -178,7 +194,9 @@ export function mountRoom(
       message.textContent =
         error instanceof RoomError
           ? error.message
-          : "Waiting for the room to reconnect.";
+          : seat
+            ? "Waiting for the room to reconnect. Check that PowerShell is still running."
+            : "Can't reach the room. Check that PowerShell is still running, then try Join again.";
     } finally {
       pending = false;
     }
@@ -188,11 +206,17 @@ export function mountRoom(
 
   function join(event: Event) {
     event.preventDefault();
+    if (stopped || pending) return;
+    joinButton.disabled = true;
+    joinButton.textContent = "Joining…";
     void refresh(async () => {
       seat = await request<Seat>("/api/join", { name: input.value });
       view.sessionStorage.setItem(seatKey, JSON.stringify(seat));
       form.hidden = true;
       return read();
+    }).finally(() => {
+      joinButton.disabled = false;
+      joinButton.textContent = "Join";
     });
   }
 
@@ -207,9 +231,10 @@ export function mountRoom(
     if (!stopped) poll = view.setTimeout(() => void pollRoom(), 450);
   }
 
-  form.hidden = seat !== null;
   form.addEventListener("submit", join);
   start.addEventListener("click", begin);
+  setup.hidden = true;
+  form.hidden = seat !== null;
   void pollRoom();
   return () => {
     stopped = true;
