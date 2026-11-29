@@ -118,7 +118,7 @@ def _print_next_step(shown: str) -> None:
         print(f"Next, play it on phones: {TOOL_COMMAND} play {quoted}")
 
 
-def play(path: str, port: int, check_only: bool) -> int:
+def play(path: str, port: int | None, check_only: bool) -> int:
     try:
         room = _room()
     except ImportError as exc:
@@ -780,8 +780,7 @@ def build_parser() -> argparse.ArgumentParser:
     play_parser.add_argument(
         "--port",
         type=int,
-        default=8765,
-        help="the port in the address phones open (default 8765)",
+        help="the port in the address phones open (default: first free port from 8765 to 8774)",
     )
     play_parser.add_argument(
         "--check",

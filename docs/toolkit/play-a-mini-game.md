@@ -49,6 +49,8 @@ python scripts/arcwright.py
 
 Choose **Mini-game**, then **battle-of-wits**. To start it directly, run
 `python scripts/arcwright.py start --minigame battle-of-wits`.
+If port 8765 is in use, the room tries the next available port through 8774.
+Use the address the command prints. To pick the port yourself, add `--port 8800`.
 For scripts and AI tools, add `--json` to the direct command. It writes the
 result when the room stops and sends progress messages to the error stream.
 

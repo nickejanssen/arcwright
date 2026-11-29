@@ -233,6 +233,25 @@ def test_ready_onboarding_status_offers_the_phone_room(run_tool, tmp_path):
     assert "play <package-folder> --check" in status.json["play_hint"]
 
 
+def test_room_selects_another_port_only_for_the_default(monkeypatch, capsys):
+    room = MINIGAME_TOOL._room()
+    monkeypatch.setattr(room, "port_busy", lambda port: port in {8765, 8766})
+
+    assert room.select_room_port(None) == 8767
+    assert "8765 is in use" in capsys.readouterr().out
+    assert room.select_room_port(8800) == 8800
+    with pytest.raises(room.NotPlayable, match="port 8766 is busy"):
+        room.select_room_port(8766)
+
+
+def test_room_reports_when_automatic_ports_are_all_busy(monkeypatch):
+    room = MINIGAME_TOOL._room()
+    monkeypatch.setattr(room, "port_busy", lambda _: True)
+
+    with pytest.raises(room.NotPlayable, match="8765 to 8774.*--port"):
+        room.select_room_port(None)
+
+
 @pytest.mark.parametrize(
     ("state", "label"),
     [

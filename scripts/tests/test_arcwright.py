@@ -141,3 +141,55 @@ def test_child_output_stays_off_json_stdout(project, capfd):
 def test_missing_checkout_is_setup_failure(tmp_path, capsys):
     assert arcwright.main(["--root", str(tmp_path), "--json"]) == 4
     assert json.loads(capsys.readouterr().out)["errors"][0]["code"] == "setup"
+
+
+def test_minigame_port_flag_is_forwarded(project, cli):
+    args = ["--root", str(project), "--minigame", "island/maze", "--port", "8766"]
+    assert arcwright.main(args) == 0
+    assert cli == [
+        (
+            arcwright.MINIGAME_SCRIPT,
+            ["play", "island/mini_games/maze", "--port", "8766"],
+            False,
+        )
+    ]
+
+
+@pytest.mark.parametrize("port", ["0", "65536"])
+def test_invalid_minigame_port_is_rejected(project, cli, capsys, port):
+    args = ["--root", str(project), "--minigame", "island/maze", "--port", port]
+    assert arcwright.main(args) == 2
+    assert not cli
+    assert "1 to 65535" in capsys.readouterr().err
+
+
+def test_launcher_waits_for_clean_shutdown_after_ctrl_c(project, monkeypatch):
+    script = project / arcwright.MINIGAME_SCRIPT
+    script.parent.mkdir(parents=True)
+    script.touch()
+
+    class StoppingRoom:
+        waits = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def wait(self):
+            self.waits += 1
+            if self.waits == 1:
+                raise KeyboardInterrupt
+            return 0
+
+    room = StoppingRoom()
+    monkeypatch.setattr(arcwright.subprocess, "Popen", lambda *_, **__: room)
+
+    assert (
+        arcwright.launch(
+            project, arcwright.MINIGAME_SCRIPT, ["play", "maze"], as_json=False
+        )
+        == 0
+    )
+    assert room.waits == 2

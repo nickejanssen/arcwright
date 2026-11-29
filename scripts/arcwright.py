@@ -164,12 +164,16 @@ def launch(root: Path, script: Path, args: list[str], *, as_json: bool) -> int:
     entry = root / script
     if not entry.is_file():
         raise OSError(f"Launcher missing: {script.as_posix()}.")
-    return subprocess.run(
+    with subprocess.Popen(
         [sys.executable, str(entry), *args],
         cwd=root,
         stdout=sys.stderr if as_json else None,
-        check=False,
-    ).returncode
+    ) as process:
+        try:
+            return process.wait()
+        except KeyboardInterrupt:
+            # The console also signals the launcher. Give it time to stop its room.
+            return process.wait()
 
 
 def start(options: argparse.Namespace) -> dict[str, str]:
@@ -195,6 +199,13 @@ def start(options: argparse.Namespace) -> dict[str, str]:
         "--game and --case, or --minigame",
     )
     if kind == "game":
+        if options.port is not None:
+            raise StartError(
+                2,
+                "bad_input",
+                "--port is for mini-game rooms.",
+                "Remove --port to start a full game.",
+            )
         game = choose(
             "game",
             {key: game.name for key, game in games.items()},
@@ -238,6 +249,8 @@ def start(options: argparse.Namespace) -> dict[str, str]:
             MINIGAME_SCRIPT,
             ["play", packages[name].relative_to(root).as_posix()],
         )
+        if options.port is not None:
+            args.extend(["--port", str(options.port)])
         result = {"kind": kind, "minigame": name}
     if launch(root, script, args, as_json=options.json):
         raise StartError(
@@ -261,6 +274,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--game", help="Game ID")
     parser.add_argument("--case", help="Case name")
     parser.add_argument("--minigame", help="Mini-game package name")
+    parser.add_argument(
+        "--port", type=int, help="Use a specific port for the mini-game room"
+    )
     parser.add_argument("--root", type=Path, help="Path to the Arcwright checkout")
     parser.add_argument(
         "--json", action="store_true", help="Write one machine-readable result"
@@ -277,6 +293,13 @@ def main(argv: list[str] | None = None) -> int:
                 parser.print_help()
                 return 0
             data = {"help": parser.format_help()}
+        elif options.port is not None and not 1 <= options.port <= 65535:
+            raise StartError(
+                2,
+                "bad_input",
+                "--port must be from 1 to 65535.",
+                "Choose a free port or omit --port.",
+            )
         else:
             data = start(options)
     except StartError as exc:
