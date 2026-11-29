@@ -1,6 +1,6 @@
 ---
 name: arcwright-minigame
-description: Add, import, validate, fit-check, test, and promote a mini-game package in the Arcwright repo as a single gated lifecycle. Use whenever someone wants to bring a mini-game into the platform or move one along its lifecycle, even if they only say "add a mini-game", "import this game", "new puzzle/clue mini-game", "scaffold a Nightcap mini-game", "validate my mini-game package", "does this mini-game fit the story", "is this on-spec", "promote the mini-game to playtest/active", or hands over a zip or folder of a game to ingest. Keeps the engine boundary from ADR 0018 intact: for Arcwright-hosted mini-games, Python owns timers, scoring, submissions, outcomes, clue unlocking, and persistence; clients only render and submit; AI never decides outcomes. Author packages under <experience>/mini_games/, defaulting to nightcap/mini_games/.
+description: Add, import, validate, fit-check, test, and promote a mini-game package in the Arcwright repo as a single gated lifecycle. Use whenever someone wants to bring a mini-game into the platform or move one along its lifecycle, even if they only say "add a mini-game", "import this game", "new puzzle/clue mini-game", "scaffold a Nightcap mini-game", "validate my mini-game package", "play it on phones", "open the room", "does this mini-game fit the story", "is this on-spec", "promote the mini-game to playtest/active", or hands over a zip or folder of a game to ingest. Keeps the engine boundary from ADR 0018 intact. For Arcwright-hosted mini-games, Python owns timers, scoring, submissions, outcomes, clue unlocking, and persistence; clients only render and submit; AI never decides outcomes. Author packages under <experience>/mini_games/, defaulting to nightcap/mini_games/.
 ---
 
 # Arcwright Mini-game Integrator
@@ -73,6 +73,11 @@ local lab ship, and never substitute automated checks for device or human
 playtest evidence.
 
 ## Commands
+
+The one-page guide for a person is
+[Change a mini-game and play it on phones](../../toolkit/play-a-mini-game.md).
+When asked to change a setting or a question, show the edit before making it, run
+`play <package> --check`, then `play`.
 
 Run every command from the repository root. Each one starts with
 `python docs/skills/arcwright-minigame/scripts/minigame_tool.py`.
