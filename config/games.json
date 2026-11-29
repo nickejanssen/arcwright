@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "games": [
+    {
+      "id": "nightcap",
+      "name": "Nightcap",
+      "folder": "nightcap",
+      "arcs": ["nightcap-agency-race-1a", "nightcap", "nightcap-couch-race"],
+      "mini_games": "nightcap/mini_games"
+    }
+  ]
+}

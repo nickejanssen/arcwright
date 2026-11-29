@@ -317,7 +317,7 @@ def _session_payload(session) -> dict[str, Any]:
     else:
         next_action = "Run the local playtest preflight."
 
-    return {
+    payload = {
         "schema_version": session.schema_version,
         "session_id": str(session.session_id),
         "revision": session.revision,
@@ -351,6 +351,14 @@ def _session_payload(session) -> dict[str, Any]:
         "evidence": list(analysis.evidence) if analysis is not None else [],
         "uncertainty": list(analysis.uncertainty) if analysis is not None else [],
     }
+    if state_value in {"playtest_ready", "production_ready"} and (
+        readiness is None or not readiness.blockers
+    ):
+        payload["play_hint"] = (
+            f"Check the package with {TOOL_COMMAND} play <package-folder> --check. "
+            "If it passes, remove --check to open the phone room."
+        )
+    return payload
 
 
 def _print_session(session, *, as_json: bool) -> None:
@@ -369,6 +377,8 @@ def _print_session(session, *, as_json: bool) -> None:
     else:
         print("  - None")
     print(f"Next action: {payload['next_action'] or 'None'}")
+    if play_hint := payload.get("play_hint"):
+        print(play_hint)
     if payload["pending_questions"]:
         print(f"Question: {payload['pending_questions'][0]['prompt']}")
     print(f"Permission: {payload['permission_prompt']}")

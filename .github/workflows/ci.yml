@@ -56,13 +56,13 @@ jobs:
         run: npm ci
 
       - name: Install SDK dependencies
-        run: npm install --prefix sdk
+        run: npm ci --prefix sdk
 
       - name: Install dashboard dependencies
-        run: npm install --prefix dashboard
+        run: npm ci --prefix dashboard
 
       - name: Install nightcap-web dependencies
-        run: npm install --prefix nightcap-web
+        run: npm ci --prefix nightcap-web
 
       - name: Check Python formatting
         run: python -m ruff format --check engine api

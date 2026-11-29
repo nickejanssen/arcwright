@@ -208,6 +208,29 @@ def test_status_reports_saved_session_without_advancing_it(run_tool, tmp_path):
 
     assert status.returncode == 0
     assert status.json == started.json
+    assert "play_hint" not in status.json
+
+
+def test_ready_onboarding_status_offers_the_phone_room(run_tool, tmp_path):
+    workspace = tmp_path / "workspace"
+    started = run_tool("onboard-browser", SOURCE, "--workspace", workspace, "--json")
+    session_id = UUID(started.json["session_id"])
+    store = LocalAuthoringWorkspace()
+    session = store.load(session_id, workspace)
+    store.save(
+        session.model_copy(
+            update={
+                "state": ReadinessState.playtest_ready,
+                "revision": session.revision + 1,
+            }
+        ),
+        workspace,
+    )
+
+    status = run_tool("status", session_id, "--workspace", workspace, "--json")
+
+    assert status.returncode == 0
+    assert "play <package-folder> --check" in status.json["play_hint"]
 
 
 @pytest.mark.parametrize(

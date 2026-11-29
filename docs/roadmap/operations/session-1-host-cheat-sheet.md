@@ -34,8 +34,11 @@ Do not run `make rehearsal` for this game. It starts the old Couch Race. Only le
 3. Run:
 
 ```powershell
-python scripts/host_game.py
+python scripts/arcwright.py
 ```
+
+Choose **Game**, **Nightcap**, then **agency-race-1a**. To skip the menu, run
+`python scripts/arcwright.py start --game nightcap --case agency-race-1a`.
 
 The command checks the PC, starts everything, creates the game and opens the TV page. If it lists problems, nothing was started: do the fix beside each one and run it again. The first time, Windows may ask about Node.js: allow it on private networks.
 
