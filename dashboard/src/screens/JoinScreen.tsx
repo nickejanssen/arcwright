@@ -15,7 +15,11 @@ import { copy } from "../shell/copy";
 export interface JoinDeps {
   store: SeatStore;
   fetchLobby: (sessionId: string) => Promise<LobbyState>;
-  join: (name: string, code: string) => Promise<LobbyJoinResult>;
+  join: (
+    name: string,
+    code: string,
+    attemptKey: string,
+  ) => Promise<LobbyJoinResult>;
   exchange: (customToken: string) => Promise<FirebaseAuthSession>;
   navigate: (path: string) => void;
 }
@@ -23,7 +27,7 @@ export interface JoinDeps {
 const DEFAULT_DEPS: JoinDeps = {
   store: seatStore,
   fetchLobby: (id) => fetchLobbyState(id),
-  join: (name, code) => joinLobby(name, code),
+  join: (name, code, attemptKey) => joinLobby(name, code, fetch, attemptKey),
   exchange: exchangePlayerToken,
   navigate: (path) => window.location.replace(path),
 };
@@ -41,6 +45,7 @@ function failureText(error: unknown): string {
   if (error instanceof JoinError) {
     if (error.failure === "bad_code") return copy.join.errors.badCode;
     if (error.failure === "started") return copy.join.errors.started;
+    if (error.failure === "room_full") return copy.join.errors.roomFull;
   }
   return copy.join.errors.failed;
 }
@@ -104,19 +109,29 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
       setError(copy.join.errors.noName);
       return;
     }
-    if (!code.trim()) {
+    const joinCode = code.trim().toUpperCase();
+    if (!joinCode) {
       setError(copy.join.errors.noCode);
       return;
     }
     setLoading(true);
     setError(null);
+    const pendingKey = `arcwright:pending-join:${joinCode}`;
     try {
-      if (!unsavedSeat.current) {
-        const result = await d.join(name.trim(), code.trim());
+      if (unsavedSeat.current?.joinCode !== joinCode) {
+        let attemptKey = window.sessionStorage.getItem(pendingKey);
+        if (!attemptKey) {
+          const bytes = window.crypto.getRandomValues(new Uint8Array(32));
+          attemptKey = Array.from(bytes, (byte) =>
+            byte.toString(16).padStart(2, "0"),
+          ).join("");
+          window.sessionStorage.setItem(pendingKey, attemptKey);
+        }
+        const result = await d.join(name.trim(), joinCode, attemptKey);
         const auth = await d.exchange(result.player_token);
         unsavedSeat.current = {
           gameId: result.session_id,
-          joinCode: code.trim().toUpperCase(),
+          joinCode,
           participantId: result.participant_id,
           characterId: result.character_id,
           displayName: result.display_name,
@@ -130,6 +145,11 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
         return;
       }
       unsavedSeat.current = null;
+      try {
+        window.sessionStorage.removeItem(pendingKey);
+      } catch {
+        // The authenticated seat was already saved.
+      }
       d.navigate("/play");
     } catch (e) {
       setError(failureText(e));

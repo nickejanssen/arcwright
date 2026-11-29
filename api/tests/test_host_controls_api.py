@@ -9,12 +9,13 @@ token's own verification is replaced. Made-up arc and case only.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.testclient import TestClient
 
@@ -23,9 +24,13 @@ from api.main import app
 from api.tests.test_mini_games_api import _make_snapshot_dict
 from engine.db import get_async_session
 from engine.db.orm import MiniGameRun
+from engine.db.orm import Session as OrmSession
 from engine.db.testing import make_sqlite_session_factory
-from engine.session.phases import tick
+from engine.events.bus import SessionEventBus
+from engine.narrator.bridge import generate_narrator_bridge
+from engine.session.phases import current_phase, host_move_on, tick
 from engine.session.service import SessionService
+from engine.session.snapshots import load_current_snapshot
 from engine.tests.rounds_support import closing_arc, timer_race_registry
 
 
@@ -225,6 +230,81 @@ class TestAPlayerSignIn:
         assert resumed.status_code == 200, resumed.text
         assert resumed.json()["status"] == "active"
         assert client.get(url(signed, "/room")).json()["paused"] is False
+
+    @pytest.mark.asyncio
+    async def test_resume_commits_thawed_phase_and_run_when_generation_raises(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        signed: Signed,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        await seed(db_factory, signed)
+        session_id = signed.session_id
+        async with db_factory() as db:
+            now = _now()
+            for _ in range(12):
+                phase = await current_phase(db, session_id)
+                if phase is not None and phase.phase == "mini_game":
+                    break
+                await host_move_on(db, session_id, now)
+            else:
+                pytest.fail("fixture did not reach its mini-game")
+            await SessionService().pause_session(
+                db, session_id, now=now + timedelta(seconds=3)
+            )
+            snapshot = await load_current_snapshot(db, session_id=session_id)
+            assert snapshot is not None
+            paused = await current_phase(db, session_id)
+            run = await db.scalar(
+                select(MiniGameRun).where(MiniGameRun.session_id == session_id)
+            )
+            assert paused is not None and paused.remaining_seconds
+            assert run is not None and run.pause_deadline_remaining_seconds
+            entry, phase_seconds = paused.entry, paused.remaining_seconds
+            run_id, run_seconds = run.run_id, run.pause_deadline_remaining_seconds
+            await db.commit()
+
+        monkeypatch.setattr(
+            "api.routers.sessions.generate_narrator_bridge", generate_narrator_bridge
+        )
+        with (
+            patch(
+                "engine.narrator.bridge.generate",
+                side_effect=RuntimeError("generator offline"),
+            ) as generate,
+            patch.object(SessionEventBus, "publish", new_callable=AsyncMock) as publish,
+        ):
+            before = _now()
+            response = client.post(url(signed, "/resume"))
+            after = _now()
+        assert response.status_code == 200
+        assert response.json()["status"] == "active"
+        generate.assert_awaited_once()
+        publish.assert_awaited_once()
+        assert publish.await_args is not None
+        event = publish.await_args.args[0]
+        assert event.event_type == "narrator_bridge"
+        assert event.payload == {"text": "Let's pick up where we left off."}
+
+        async with db_factory() as db:
+            room = await db.get(OrmSession, session_id)
+            resumed = await current_phase(db, session_id)
+            run = await db.get(MiniGameRun, run_id)
+            assert room is not None and room.status == "active"
+            assert resumed is not None and resumed.status == "running"
+            assert resumed.entry == entry and resumed.deadline_at is not None
+            assert (
+                run is not None and run.status == "active" and run.deadline is not None
+            )
+            assert run.pause_deadline_remaining_seconds is None
+            run_deadline = run.deadline.replace(tzinfo=timezone.utc)
+            assert (
+                before
+                <= resumed.deadline_at - timedelta(seconds=phase_seconds)
+                <= after
+            )
+            assert before <= run_deadline - timedelta(seconds=run_seconds) <= after
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", HOST_ONLY)

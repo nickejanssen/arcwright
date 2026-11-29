@@ -25,6 +25,7 @@ import random
 import secrets
 import string
 from datetime import datetime, timezone
+from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -71,7 +72,7 @@ class SessionStateError(Exception):
 
 class SeatClosedError(SessionStateError):
     """No new seat can be taken. ``code`` is stable so a screen can read it:
-    ``game_started`` (running or paused) or ``game_over`` (finished)."""
+    ``game_started``, ``game_over`` or ``room_full``."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -621,14 +622,14 @@ class SessionService:
         *,
         join_code: str,
         display_name: str,
+        join_attempt_key: str | None = None,
     ) -> SessionParticipant:
         """Find a session by join_code and add a named player.
 
         Raises SessionNotFoundError if no session matches the code.
-        Raises SeatClosedError once the game has started (``game_started``) or
-        finished (``game_over``); no seat is added then. The first human seat to
-        join becomes the host seat. The check and the seat are taken under the
-        session lock, so a start in flight cannot leave a seat behind it.
+        An attempt may recover its existing seat in a live session. New seats
+        require a lobby with capacity. Replay, status, capacity, and seating
+        checks share the session lock with start and first-host assignment.
         """
         from engine.session import host_seat
         from engine.session.phases import session_lock
@@ -639,6 +640,11 @@ class SessionService:
         session_id = result.scalars().first()
         if session_id is None:
             raise SessionNotFoundError(f"No session with join_code {join_code!r}")
+        attempt_digest = (
+            sha256(join_attempt_key.encode()).hexdigest()
+            if join_attempt_key is not None
+            else None
+        )
         async with session_lock(db, session_id) as orm:
             if orm is None:
                 raise SessionNotFoundError(f"No session with join_code {join_code!r}")
@@ -649,10 +655,29 @@ class SessionService:
                 raise SeatClosedError(
                     "game_over", f"Cannot join session in status {orm.status!r}"
                 )
+            if attempt_digest is not None:
+                previous = await db.scalar(
+                    select(OrmParticipant).where(
+                        OrmParticipant.session_id == session_id,
+                        OrmParticipant.lobby_join_attempt_digest == attempt_digest,
+                    )
+                )
+                if previous is not None:
+                    return _orm_participant_to_pydantic(previous)
             if orm.status != SessionStatus.created.value:
                 raise SeatClosedError(
                     "game_started",
                     f"Cannot join session in status {orm.status!r}",
+                )
+
+            arc = load_arc_definition(orm.arc_id)
+            if arc is None:
+                raise SessionStateError(f"Unknown arc: {orm.arc_id!r}")
+            participants = await self.list_participants(db, session_id)
+            occupied_seats = sum(p.surface_type != "host" for p in participants)
+            if occupied_seats >= arc.max_players:
+                raise SeatClosedError(
+                    "room_full", f"Session is at capacity ({arc.max_players} players)"
                 )
 
             character = Character(behavior_profile={})
@@ -664,6 +689,7 @@ class SessionService:
                 session_id=orm.session_id,
                 character_id=character.character_id,
                 join_token=secrets.token_urlsafe(32),
+                lobby_join_attempt_digest=attempt_digest,
                 surface_type="player",
                 is_ai_controlled=False,
                 display_name=display_name,
@@ -839,6 +865,7 @@ def _orm_participant_to_pydantic(orm: OrmParticipant) -> SessionParticipant:
         join_token=orm.join_token,
         surface_type=orm.surface_type,
         is_ai_controlled=orm.is_ai_controlled,
+        display_name=orm.display_name,
     )
 
 

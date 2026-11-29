@@ -473,6 +473,13 @@ class Session(Base):
 
 class SessionParticipant(Base):
     __tablename__ = "session_participants"
+    __table_args__ = (
+        UniqueConstraint(
+            "session_id",
+            "lobby_join_attempt_digest",
+            name="uq_session_participants_lobby_join_attempt",
+        ),
+    )
 
     participant_id: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True),
@@ -495,6 +502,9 @@ class SessionParticipant(Base):
         nullable=True,
     )
     join_token: Mapped[str] = mapped_column(Text, nullable=False)
+    lobby_join_attempt_digest: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True
+    )
     surface_type: Mapped[str] = mapped_column(Text, nullable=False)
     is_ai_controlled: Mapped[bool] = mapped_column(
         Boolean,
