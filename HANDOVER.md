@@ -133,6 +133,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-11-29** D-164: the founder approved spec 0097 ("Approved"); Codex builds the toolkit from M0. Spec status set to approved. This line is in the same pull request as its change.
 - **2026-11-29** Spec 0097 (draft, documents only): finishes the toolkit in eight milestones M0 to M7 behind one `arcwright start` front door, built by one Codex session from the prompt in the spec. Files AW-379 to AW-385 (#551 to #557). Waiting for the founder's approval; nothing built.
 - **2026-11-29** AW-378 (#549) filed (documents only): one start command that asks game or mini-game, then which game and case or which mini-game, reusing `scripts/host_game.py` and the mini-game `play` command. The founder's words are on the issue. Not approved to build yet; plan it after his case 1a test. This line is in the same pull request as its change.
 - **2026-11-29** Orchestrator handoff (documents only): adds the toolkit's status (slice 1 done; next stage X1 to X4 waits on the founder using slice 1; stories proposal after) to "In flight" and "Waiting on the founder".

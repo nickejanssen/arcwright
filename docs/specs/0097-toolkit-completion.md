@@ -3,18 +3,18 @@ id: engineeringpractice.specs.0097-toolkit-completion
 namespace: engineering-practice
 title: "Spec 0097: Finish The Toolkit, In Milestones"
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-02-28"
 sensitivity: internal
 source: authored
-x-scope-evidence: D-159, D-160, founder-chat-2026-11-29
+x-scope-evidence: D-159, D-160, D-164
 tags: []
 supersedes: []
 ---
 
 # Spec 0097: Finish The Toolkit, In Milestones
 
-**Status**: Draft, waiting for the founder's approval. Nothing here is built.
+**Status**: Approved by the founder on 29 November 2026: "Approved" (D-164, recorded on #523). Building starts with M0.
 
 **Author**: Claude Code (orchestrator) | **Date**: 2026-11-29 | **Tasks**: AW-378 (#549) and AW-379 to AW-385, under AW-373 (#523)
 
