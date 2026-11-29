@@ -19,7 +19,7 @@ supersedes: []
 **Product:** Shared (toolkit)
 **Owner:** One build session, after founder approval of its plan
 **GitHub issue:** [#549](https://github.com/nickejanssen/arcwright/issues/549)
-**Target date:** After the founder's case 1a test
+**Target date:** First milestone of spec 0097
 
 ## Plain-English Summary
 
