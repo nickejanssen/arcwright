@@ -32,7 +32,7 @@ BASELINE = {
     "claims": 23,
     "db": 19,
     "harness": 25,
-    "mini_games": 143,
+    "mini_games": 139,
     "safety": 4,
     "scoring": 119,
     "session": 7,

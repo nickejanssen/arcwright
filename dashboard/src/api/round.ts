@@ -38,6 +38,8 @@ export interface RoundState {
   playerCount: number;
   players: RoundPlayer[];
   lines: Array<Record<string, unknown>>;
+  // A code for something the room should be told, such as a stuck mini-game.
+  notice?: string | null;
   closing?: {
     reveal?: {
       players: Array<{
@@ -76,6 +78,7 @@ interface RoomWire {
   }>;
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
+  notice?: string | null;
 }
 
 // The room view says whether the game is over or paused; the screens' table
@@ -112,5 +115,6 @@ export async function fetchRound(
     })),
     lines: wire.lines ?? [],
     closing: wire.closing ?? null,
+    notice: wire.notice ?? null,
   };
 }

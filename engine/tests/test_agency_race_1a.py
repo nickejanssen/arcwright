@@ -153,6 +153,11 @@ async def test_1a_plays_through_final_race_and_uses_its_standing(
                     await tick(db, seated.session_id, now, rec)
                 assert run.status in ("completed", "timed_out")
                 assert not run.clue_unlock_record["unlocked"]
+                # The result stays on screen before the story moves on.
+                held = await current_phase(db, seated.session_id)
+                assert held is not None and held.result_run_id == str(run.run_id)
+                now = aware(held.deadline_at) + timedelta(milliseconds=1)
+                await tick(db, seated.session_id, now, rec)
             else:
                 now = aware(state.deadline_at) + timedelta(milliseconds=1)
                 await tick(db, seated.session_id, now, rec)

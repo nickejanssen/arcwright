@@ -16,7 +16,7 @@ interface Seat {
 
 interface Room {
   players: string[];
-  game: MiniGameState | null;
+  game: (MiniGameState & { stalled?: boolean }) | null;
   definition: MiniGameDefinition | null;
 }
 
@@ -100,7 +100,8 @@ export function mountRoom(
     form.hidden = true;
     lobby.hidden = room.game !== null;
     stage.hidden = room.game === null;
-    start.hidden = room.game !== null && !room.game.resultHold;
+    start.hidden =
+      room.game !== null && !room.game.resultHold && !room.game.stalled;
     start.textContent = room.game ? "Play again" : "Start";
     const names = JSON.stringify(room.players);
     if (names !== lastPlayers) {
@@ -116,7 +117,15 @@ export function mountRoom(
     const game = room.game;
     if (!game || !seat || !room.definition) return;
     const signature = JSON.stringify(game);
-    if (game.resultHold) {
+    if (game.stalled) {
+      lifecycle?.unmount();
+      lifecycle = null;
+      stage.replaceChildren(
+        Object.assign(doc.createElement("p"), {
+          textContent: "That game got stuck, so we're moving on.",
+        }),
+      );
+    } else if (game.resultHold) {
       lifecycle?.unmount();
       lifecycle = null;
       if (signature !== lastGame) {

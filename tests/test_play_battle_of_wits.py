@@ -10,6 +10,8 @@ from time import monotonic
 import httpx
 import pytest
 
+from engine.mini_games.plugins._battle_of_wits import BattleOfWitsPlugin
+from engine.mini_games.runtime import MechanicProgress
 from scripts.play_battle_of_wits import create_app as live_app
 
 # A fixed copy: editing the live package must not change what these tests expect.
@@ -284,3 +286,30 @@ async def test_asset_mount_cannot_return_bank_via_parent_paths(tmp_path):
                 response = await client.get(path)
                 assert response.status_code == 404
                 assert private not in response.text
+
+
+@pytest.mark.asyncio
+async def test_a_stuck_round_says_so_and_can_be_replayed(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        BattleOfWitsPlugin,
+        "on_deadline_expired",
+        lambda self, snapshot, **_: MechanicProgress(),
+    )
+    assets = tmp_path / "site"
+    (assets / "assets").mkdir(parents=True)
+    clock = Clock()
+    app = create_app(assets, clock=clock)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://room"
+        ) as client:
+            seat = await join(client, "River")
+            first = await start(client, seat)
+            clock.now += timedelta(seconds=25)
+            stuck = (await status(client, seat))["game"]
+            assert stuck["status"] == "cancelled"
+            assert stuck["stalled"] is True
+            assert "resultHold" not in stuck
+            again = await start(client, seat, previous_run=stuck["runId"])
+            assert again["runId"] != first["runId"]
+            assert again["status"] == "active"
