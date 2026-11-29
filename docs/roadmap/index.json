@@ -3832,6 +3832,34 @@
         "issue_number": 557,
         "url": "https://github.com/nickejanssen/arcwright/issues/557"
       }
+      },
+      {
+        "id": "AW-386",
+        "title": "Fix the Ruff format baseline",
+        "milestone": "M7",
+        "epic": "M7-A",
+        "size": "S",
+        "depends_on": [],
+        "path": "docs/roadmap/tasks/AW-386-fix-ruff-format-baseline.md",
+        "epic_id": "M7-A",
+        "github": {
+          "issue_number": 559,
+          "url": "https://github.com/nickejanssen/arcwright/issues/559"
+        }
+      },
+      {
+        "id": "AW-387",
+        "title": "Triage web lockfile audit findings",
+        "milestone": "M7",
+        "epic": "M7-A",
+        "size": "S",
+        "depends_on": [],
+        "path": "docs/roadmap/tasks/AW-387-triage-web-lockfile-audit-findings.md",
+        "epic_id": "M7-A",
+        "github": {
+          "issue_number": 560,
+          "url": "https://github.com/nickejanssen/arcwright/issues/560"
+        }
     }
   ],
   "superseded_sources": [

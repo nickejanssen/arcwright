@@ -489,13 +489,27 @@ def build_screens(loaded: LoadedMiniGame, out: Path) -> None:
         raise NotPlayable("the phone screen did not build. See the messages above.")
 
 
-def serve(package: Path, port: int) -> None:
+def select_room_port(port: int | None) -> int:
+    if port is not None:
+        if not 1 <= port <= 65535:
+            raise NotPlayable("choose a port from 1 to 65535.")
+        if port_busy(port):
+            raise NotPlayable(f"port {port} is busy. Choose a different --port.")
+        return port
+
+    default = 8765
+    for candidate in range(default, default + 10):
+        if not port_busy(candidate):
+            if candidate != default:
+                print(f"Port {default} is in use. Using port {candidate}.", flush=True)
+            return candidate
+    raise NotPlayable("ports 8765 to 8774 are all busy. Choose a free --port.")
+
+
+def serve(package: Path, port: int | None) -> None:
     """Check the package, build its screen and run the room until Ctrl+C."""
     loaded = asyncio.run(check_playable(package))
-    if port_busy(port):
-        raise NotPlayable(
-            f"port {port} is busy. Stop the other room, or add --port {port + 1}."
-        )
+    port = select_room_port(port)
     with TemporaryDirectory(prefix="mini-game-room-") as build:
         build_screens(loaded, Path(build))
         app = create_app(Path(build), package=loaded.package_path)
@@ -504,4 +518,7 @@ def serve(package: Path, port: int) -> None:
         print(f"On the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
         print("Use a trusted network: the room has no join code.", flush=True)
         print("To stop the room, press Ctrl+C here.", flush=True)
-        uvicorn.run(app, host="0.0.0.0", port=port)
+        try:
+            uvicorn.run(app, host="0.0.0.0", port=port)
+        except KeyboardInterrupt:
+            pass  # Uvicorn may replay Ctrl+C after shutting down the room.

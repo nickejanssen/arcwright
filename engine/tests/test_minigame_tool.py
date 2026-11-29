@@ -208,6 +208,48 @@ def test_status_reports_saved_session_without_advancing_it(run_tool, tmp_path):
 
     assert status.returncode == 0
     assert status.json == started.json
+    assert "play_hint" not in status.json
+
+
+def test_ready_onboarding_status_offers_the_phone_room(run_tool, tmp_path):
+    workspace = tmp_path / "workspace"
+    started = run_tool("onboard-browser", SOURCE, "--workspace", workspace, "--json")
+    session_id = UUID(started.json["session_id"])
+    store = LocalAuthoringWorkspace()
+    session = store.load(session_id, workspace)
+    store.save(
+        session.model_copy(
+            update={
+                "state": ReadinessState.playtest_ready,
+                "revision": session.revision + 1,
+            }
+        ),
+        workspace,
+    )
+
+    status = run_tool("status", session_id, "--workspace", workspace, "--json")
+
+    assert status.returncode == 0
+    assert "play <package-folder> --check" in status.json["play_hint"]
+
+
+def test_room_selects_another_port_only_for_the_default(monkeypatch, capsys):
+    room = MINIGAME_TOOL._room()
+    monkeypatch.setattr(room, "port_busy", lambda port: port in {8765, 8766})
+
+    assert room.select_room_port(None) == 8767
+    assert "8765 is in use" in capsys.readouterr().out
+    assert room.select_room_port(8800) == 8800
+    with pytest.raises(room.NotPlayable, match="port 8766 is busy"):
+        room.select_room_port(8766)
+
+
+def test_room_reports_when_automatic_ports_are_all_busy(monkeypatch):
+    room = MINIGAME_TOOL._room()
+    monkeypatch.setattr(room, "port_busy", lambda _: True)
+
+    with pytest.raises(room.NotPlayable, match="8765 to 8774.*--port"):
+        room.select_room_port(None)
 
 
 @pytest.mark.parametrize(

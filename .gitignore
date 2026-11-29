@@ -24,6 +24,12 @@ evals/reports/*
 .cursor/
 .worktrees/
 
+# Generated dashboard output
+/dashboard/dist/
+/dashboard/*.tsbuildinfo
+/dashboard/vite.config.js
+/dashboard/vite.config.d.ts
+
 # Local environment - contains API keys, never commit
 .env
 

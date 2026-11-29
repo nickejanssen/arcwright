@@ -44,8 +44,15 @@ npm ci --prefix dashboard
 ## Play it
 
 ```powershell
-python docs/skills/arcwright-minigame/scripts/minigame_tool.py play nightcap/mini_games/battle-of-wits
+python scripts/arcwright.py
 ```
+
+Choose **Mini-game**, then **battle-of-wits**. To start it directly, run
+`python scripts/arcwright.py start --minigame battle-of-wits`.
+If port 8765 is in use, the room tries the next available port through 8774.
+Use the address the command prints. To pick the port yourself, add `--port 8800`.
+For scripts and AI tools, add `--json` to the direct command. It writes the
+result when the room stops and sends progress messages to the error stream.
 
 1. Wait for the two addresses. This can take a minute.
 2. On each phone, on the same Wi-Fi, open the "On the same Wi-Fi" address. If

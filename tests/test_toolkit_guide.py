@@ -7,9 +7,12 @@ import shlex
 import subprocess
 from pathlib import Path
 
+from scripts import arcwright
+
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/toolkit/play-a-mini-game.md"
 TOOL = "docs/skills/arcwright-minigame/scripts/minigame_tool.py"
+START = "python scripts/arcwright.py"
 # Each install command, with the file it installs from.
 SETUP = {
     "pip install -r requirements.txt": "requirements.txt",
@@ -37,6 +40,8 @@ def test_every_command_works(monkeypatch, tmp_path):
     for command in commands():
         if command in SETUP:
             assert (ROOT / SETUP[command]).is_file(), command
+        elif command == START:
+            check_start(command, monkeypatch)
         elif command.startswith(f"python {TOOL} "):
             args = shlex.split(command)[2:]
             parsed = tool.build_parser().parse_args(args)
@@ -48,6 +53,31 @@ def test_every_command_works(monkeypatch, tmp_path):
             check_undo(tmp_path)
         else:
             raise AssertionError(f"untested guide command: {command}")
+
+
+def check_start(command, monkeypatch):
+    assert (ROOT / shlex.split(command)[1]).is_file()
+    responses = iter(["mini-game", "battle-of-wits"])
+    calls = []
+
+    def launch(root, script, args, *, as_json):
+        calls.append((root, script, args, as_json))
+        return 0
+
+    with monkeypatch.context() as patch:
+        patch.setattr(arcwright.sys.stdin, "isatty", lambda: True)
+        patch.setattr("builtins.input", lambda _: next(responses))
+        patch.setattr(arcwright, "launch", launch)
+        assert arcwright.main(shlex.split(command)[2:]) == 0
+
+    assert calls == [
+        (
+            ROOT,
+            arcwright.MINIGAME_SCRIPT,
+            ["play", "nightcap/mini_games/battle-of-wits"],
+            False,
+        )
+    ]
 
 
 def check_undo(repo: Path) -> None:

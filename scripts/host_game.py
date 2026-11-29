@@ -701,14 +701,14 @@ def run(
             signal.signal(signal.SIGINT, previous)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     def interrupt(*_: object) -> None:
         raise KeyboardInterrupt
 
     for name in ("SIGTERM", "SIGBREAK"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), interrupt)
-    return run(sys.argv[1:])
+    return run(sys.argv[1:] if argv is None else argv)
 
 
 if __name__ == "__main__":
