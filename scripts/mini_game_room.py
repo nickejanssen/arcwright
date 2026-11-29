@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import os
 import shutil
-import socket
 import subprocess
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -54,6 +53,7 @@ from engine.mini_games.runtime import (
     StatefulMechanicPlugin,
     UnknownMechanicTypeError,
 )
+from scripts.host_net import lan_ip, port_busy
 
 ROOT = Path(__file__).resolve().parents[1]
 RENDERER = Path("client/renderer.ts")
@@ -466,29 +466,6 @@ def create_app(
     return app
 
 
-def _lan_ip() -> str:
-    # Connecting a UDP socket selects the local interface without sending data.
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            probe.connect(("192.0.2.1", 1))
-            return str(probe.getsockname()[0])
-        except OSError:
-            return socket.gethostbyname(socket.gethostname())
-
-
-def port_busy(port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        # Match the server, so a room stopped a moment ago does not count. Not on
-        # Windows, where this option lets a second program take a port in use.
-        if sys.platform != "win32":
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind(("0.0.0.0", port))
-        except OSError:
-            return True
-    return False
-
-
 def build_screens(loaded: LoadedMiniGame, out: Path) -> None:
     node = shutil.which("node")
     vite = ROOT / "dashboard/node_modules/vite/bin/vite.js"
@@ -524,7 +501,7 @@ def serve(package: Path, port: int) -> None:
         app = create_app(Path(build), package=loaded.package_path)
         print(f"{loaded.manifest.title} is ready.", flush=True)
         print(f"On this PC: http://localhost:{port}", flush=True)
-        print(f"On the same Wi-Fi: http://{_lan_ip()}:{port}", flush=True)
+        print(f"On the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
         print("Use a trusted network: the room has no join code.", flush=True)
         print("To stop the room, press Ctrl+C here.", flush=True)
         uvicorn.run(app, host="0.0.0.0", port=port)

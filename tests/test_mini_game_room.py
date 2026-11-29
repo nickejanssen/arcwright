@@ -9,6 +9,7 @@ from shutil import copytree
 import httpx
 import pytest
 
+from scripts import host_net
 from scripts import mini_game_room as room
 
 FIXTURE = (
@@ -146,8 +147,8 @@ def test_the_port_probe_reuses_addresses_except_on_windows(
         def bind(self, address):
             pass
 
-    monkeypatch.setattr(room.socket, "socket", Probe)
-    monkeypatch.setattr(room.sys, "platform", platform)
+    monkeypatch.setattr(host_net.socket, "socket", Probe)
+    monkeypatch.setattr(host_net.sys, "platform", platform)
     assert room.port_busy(8765) is False
     wanted = (socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     assert (wanted in options) is reused
