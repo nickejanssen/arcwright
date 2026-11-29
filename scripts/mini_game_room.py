@@ -478,6 +478,10 @@ def _lan_ip() -> str:
 
 def port_busy(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        # Match the server, so a room stopped a moment ago does not count. Not on
+        # Windows, where this option lets a second program take a port in use.
+        if sys.platform != "win32":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("0.0.0.0", port))
         except OSError:

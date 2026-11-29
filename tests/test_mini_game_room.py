@@ -131,6 +131,28 @@ def test_a_port_in_use_is_reported_before_anything_is_built(monkeypatch):
             room.serve(FIXTURE, port)
 
 
+@pytest.mark.parametrize(("platform", "reused"), [("linux", True), ("win32", False)])
+def test_the_port_probe_reuses_addresses_except_on_windows(
+    monkeypatch, platform, reused
+):
+    # On Unix a just-stopped room leaves closing connections that must not count.
+    # On Windows the same option would let the probe take a port that is in use.
+    options = []
+
+    class Probe(socket.socket):
+        def setsockopt(self, *args):
+            options.append(args)
+
+        def bind(self, address):
+            pass
+
+    monkeypatch.setattr(room.socket, "socket", Probe)
+    monkeypatch.setattr(room.sys, "platform", platform)
+    assert room.port_busy(8765) is False
+    wanted = (socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    assert (wanted in options) is reused
+
+
 @pytest.mark.asyncio
 async def test_room_title_and_player_limit_come_from_the_package(tmp_path):
     target = package(tmp_path)
