@@ -198,7 +198,14 @@ export function PhoneView(props: PhoneViewProps) {
       joinUrl={props.joinUrl}
     >
       <div className="rd-phone-layout">
-        <div className="rd-phone-active">{body}</div>
+        <div className="rd-phone-active">
+          {round?.notice === "mini_game_stalled" && (
+            <p role="status" className="sh-line">
+              {copy.round.miniGameStalled}
+            </p>
+          )}
+          {body}
+        </div>
         {props.getToken &&
           round?.status === "running" &&
           round.phaseEntry !== null && (
