@@ -30,6 +30,7 @@ The quiz plays until there is a winner, with a fixed time per question and knock
 - Founder, 28 November 2026: "if its because of an error, then it is 2x the time given to a question e.g. if every question is 15 sec then for 30 sec. If the quiz doesnt complete, then something is wrong."
 - Founder, 28 November 2026: "The game should go on until there is a winner ... Questions have fixed lengths for people to answer. e.g. 10 or 15 seconds to answe the question if they answer too many wrong they are out of the race"
 - Plan approved on issue #536 ("Approved").
+- Behaviour contract: [ADR 0027](../../decisions/0027-timed-mini-games-end-by-their-own-rules-and-a-stall-backstop.md).
 
 ## Technical Scope
 
