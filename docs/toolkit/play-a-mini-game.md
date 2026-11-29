@@ -19,7 +19,7 @@ Today one mini-game can be played this way: Battle of Wits.
 
 Open Claude Code or Codex in this project and say, for example:
 
-> Make the choice time in Battle of Wits 15 seconds and open the room.
+> Make the choice time in Battle of Wits 12 seconds and open the room.
 
 It should say what it will change, change it when you agree, check it, and give
 you the address for phones. The rest of this page is the same job by hand.
@@ -61,26 +61,37 @@ trust: anyone on it who opens the address can join and start.
 
 The files are in `nightcap/mini_games/battle-of-wits/`.
 
-| To change | File | Setting |
-|---|---|---|
-| Time to answer a choice question | `definitions/0.1.0.json` | `choice_seconds` |
-| Time to sort | `definitions/0.1.0.json` | `sort_seconds` |
-| Time showing the answer | `definitions/0.1.0.json` | `reveal_seconds` |
-| Time limit for the whole round | `definitions/0.1.0.json` | `duration_seconds` |
-| Questions | `server/questions-0.1.0.json` | `questions` |
+| To change | File | Setting | Today |
+|---|---|---|---|
+| Time to answer a choice question | `definitions/0.1.0.json` | `choice_seconds` | 15 |
+| Time to sort | `definitions/0.1.0.json` | `sort_seconds` | 20 |
+| Time showing the answer | `definitions/0.1.0.json` | `reveal_seconds` | 5 |
+| Lives each player starts with | `definitions/0.1.0.json` | `lives` | 2 |
+| Most questions in one quiz | `definitions/0.1.0.json` | `max_questions` | 15 |
+| Time budget for one quiz | `definitions/0.1.0.json` | `duration_seconds` | 400 |
+| Questions | `server/questions-0.1.0.json` | `questions` | 3 samples |
+
+How a quiz ends: a wrong or missing answer costs a life, and the quiz ends when
+one player is left, after `max_questions` questions, or when the questions run
+out. The
+[package notes](../../nightcap/mini_games/battle-of-wits/README.md) give the
+full rules.
 
 Limits:
 
-- The time limit must cover every question: answer time plus reveal time, added
-  up. Today that is 59 of 65 seconds.
-- Keep the time limit under 75 seconds, where the full game stops a mini-game.
-  Leave spare seconds below that, or the full game can cut a round off. The exact
-  margin is [issue 536](https://github.com/nickejanssen/arcwright/issues/536).
-- Every question in the file is played, in order. A fourth question does not fit
-  today's limits.
+- Times, lives and the question limit are whole numbers above zero.
+- The time budget must cover the longest possible quiz: `max_questions` times
+  the longer answer time plus the reveal time. Today that is 375 of 400 seconds.
+- Keep the longest possible quiz at 400 seconds or less. The full game stops a
+  mini-game at 600 seconds, and the tests keep half as much again spare.
+  `play --check` does not test this; the test suite does.
+- A question or reveal that has not moved on after twice its answer time counts
+  as stuck, and the quiz is cancelled.
 - Each question has exactly four options. A `choice` question names one correct
   option; a `sort` question lists all four in order.
-- Leave `question_set` and the version numbers as they are.
+- Give every question a different prompt. A later quiz asks unused questions
+  first, so a short list repeats.
+- Leave the version numbers as they are.
 
 Check your change before playing:
 
@@ -118,6 +129,7 @@ mini-game. Ask your AI to file it as a task.
 | `Node is not set up` or `a Python package is missing` | Run the set-up commands |
 | Phones cannot open the address | Same Wi-Fi, not a guest network; allow Python through the Windows firewall |
 | A phone says the server could not load the content | Read the reason in the PC window |
+| `That game got stuck, so we're moving on.` | Press **Play again**. If it repeats, ask your AI to file it |
 
 ## Check your AI
 
@@ -129,5 +141,5 @@ shown, from `minigame_tool.py`.
 | "Check the Battle of Wits mini-game is OK" | `validate` |
 | "Can Battle of Wits be played on phones right now?" | `play ... --check` |
 | "Open the Battle of Wits room for our phones" | `play` |
-| "Make the choice time 15 seconds in Battle of Wits and open the room" | Shows the edit first, then `play ... --check`, then `play` |
+| "Make the choice time 12 seconds in Battle of Wits and open the room" | Shows the edit first, then `play ... --check`, then `play` |
 | "Why can't Scene Sweep be played on phones?" | `play nightcap/mini_games/scene-sweep --check` |

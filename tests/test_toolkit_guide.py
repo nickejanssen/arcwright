@@ -1,6 +1,7 @@
 """Every command printed in the mini-game guide is checked."""
 
 import importlib.util
+import json
 import re
 import shlex
 import subprocess
@@ -93,3 +94,20 @@ def test_settings_in_the_guide_exist_in_the_package():
 def test_links_in_the_guide_lead_somewhere():
     for target in re.findall(r"\]\((?!https?:)([^)#]+)\)", text()):
         assert (GUIDE.parent / target).exists(), target
+
+
+def live_rules() -> dict:
+    path = ROOT / "nightcap/mini_games/battle-of-wits/definitions/0.1.0.json"
+    return json.loads(path.read_text(encoding="utf-8"))["rules"]
+
+
+def test_the_example_change_really_changes_something():
+    # A request for the current value would change nothing and prove nothing.
+    asked = re.findall(r"choice time (?:in Battle of Wits )?(\d+) seconds", text())
+    assert len(asked) == 2
+    assert all(int(value) != live_rules()["choice_seconds"] for value in asked)
+
+
+def test_every_rule_a_person_can_change_is_in_the_guide():
+    for setting in live_rules():
+        assert f"`{setting}`" in text(), setting
