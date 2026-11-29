@@ -3832,34 +3832,62 @@
         "issue_number": 557,
         "url": "https://github.com/nickejanssen/arcwright/issues/557"
       }
-      },
-      {
-        "id": "AW-386",
-        "title": "Fix the Ruff format baseline",
-        "milestone": "M7",
-        "epic": "M7-A",
-        "size": "S",
-        "depends_on": [],
-        "path": "docs/roadmap/tasks/AW-386-fix-ruff-format-baseline.md",
-        "epic_id": "M7-A",
-        "github": {
-          "issue_number": 559,
-          "url": "https://github.com/nickejanssen/arcwright/issues/559"
-        }
-      },
-      {
-        "id": "AW-387",
-        "title": "Triage web lockfile audit findings",
-        "milestone": "M7",
-        "epic": "M7-A",
-        "size": "S",
-        "depends_on": [],
-        "path": "docs/roadmap/tasks/AW-387-triage-web-lockfile-audit-findings.md",
-        "epic_id": "M7-A",
-        "github": {
-          "issue_number": 560,
-          "url": "https://github.com/nickejanssen/arcwright/issues/560"
-        }
+    },
+    {
+      "id": "AW-386",
+      "title": "Fix the Ruff format baseline",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-386-fix-ruff-format-baseline.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 559,
+        "url": "https://github.com/nickejanssen/arcwright/issues/559"
+      }
+    },
+    {
+      "id": "AW-387",
+      "title": "Triage web lockfile audit findings",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-387-triage-web-lockfile-audit-findings.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 560,
+        "url": "https://github.com/nickejanssen/arcwright/issues/560"
+      }
+    },
+    {
+      "id": "AW-389",
+      "title": "Make Battle Of Wits Fun To Play",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "L",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-389-make-battle-of-wits-fun-to-play.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 565,
+        "url": "https://github.com/nickejanssen/arcwright/issues/565"
+      }
+    },
+    {
+      "id": "AW-388",
+      "title": "Tidy Toolkit M0 Leftovers",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-388-tidy-toolkit-m0-leftovers.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 564,
+        "url": "https://github.com/nickejanssen/arcwright/issues/564"
+      }
     }
   ],
   "superseded_sources": [
