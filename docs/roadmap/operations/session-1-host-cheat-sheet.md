@@ -83,7 +83,7 @@ The command prints the matching row by itself when the engine, the screens or th
 | "This phone would not save your seat..." | Allow the site to store data, then tap **Join** again. | It repeats. Use another browser or phone. |
 | **Start game does nothing**, "That did not work. Try again." | Type `start` in the PowerShell window and read the answer. | It fails twice. |
 | **Mini-game stuck** on one phone | Reload that phone. | It stays stuck after two reloads. |
-| **Mini-game stuck** for everyone | Wait: a quiz stuck for twice a question's answer time is cancelled by itself and the screens say so. Or host: **Menu**, **Finish mini-game now**. If that fails, **Cancel mini-game** (no winner), then **Move on**. Reload screens that stay behind. | It happens in two rounds running. Note it and decide whether to carry on. |
+| **Mini-game stuck** for everyone | Wait: a quiz that stays on one question or answer for twice that question's answer time (30 seconds for a 15-second question) is cancelled by itself, with no winner, and the screens say "That game got stuck, so we're moving on." Any other stuck mini-game ends at the 10-minute limit. Or host: **Menu**, **Finish mini-game now**. If that fails, **Cancel mini-game** (no winner), then **Move on**. Reload screens that stay behind. | It happens in two rounds running. Note it and decide whether to carry on. |
 | **A timer seems stuck** | Is it paused? Anyone can tap **Menu**, **Resume**. Otherwise reload that screen. Host can tap **Move on** (during Last Call it asks first and locks every theory). | The TV and phones all stay at 0:00 for 30 seconds after reload: type `restart engine`. |
 | **Resume fails** and the game stays paused | Resume usually needs the internet and the writing service. Check the internet and type `resume`. Avoid Pause unless you need it. | Three failed tries. Type `new`. |
 | **Engine stopped** (the PowerShell window says so, or the TV cannot reach the game) | It restarts by itself, in under a minute. When the window says it is back, reload every screen. Saved progress stays. A part whose time ran out while it was down ends at once. | It stops three times in five minutes. Type `restart engine` once; if it stops again, note it and end the evening's game. |
@@ -108,7 +108,7 @@ After a game ends, write down the time, who it hit and what you saw. The full lo
 | Seat is tied to one browser and one address | Read: `dashboard/src/api/seatStore.ts`; spec 0095 Part N |
 | Home Wi-Fi route | Read: `dashboard/vite.config.ts`, `DisplayScreen.tsx` (`join_base_url`). **Not run from a real phone** |
 | Quoted screen messages and button names | Read: `dashboard/src/shell/copy.ts`, `StartMenu.tsx`, `ConfirmDialog.tsx` |
-| Stuck quiz is cancelled after twice a question's answer time | Read: PR #540 and its tests |
+| Stuck quiz is cancelled after twice a question's answer time; 10-minute limit otherwise | Read: ADR 0027 (D-163), PR #540 and its tests |
 | Engine restart keeps saved progress; expired part ends at once | Read: `api/tick_loop.py`, `engine/session/phases.py` |
 | Resume usually calls a model | Read: `api/routers/sessions.py`, `engine/narrator/bridge.py` |
 | Windows firewall prompt, guest Wi-Fi, VPN | General Windows and router behaviour. **Not checked** |
