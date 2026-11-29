@@ -166,7 +166,7 @@ test("the standalone phone says a stuck round is over and offers another", async
         playerNames: { river: "River" },
       },
     });
-  const stop = mountRoom(root as unknown as HTMLElement, fetcher);
+  const stop = mountRoom(root as unknown as HTMLElement, renderer, fetcher);
   try {
     await new Promise<void>((done) => setImmediate(done));
     assert.match(
