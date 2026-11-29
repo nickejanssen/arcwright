@@ -27,10 +27,14 @@ you the address for phones. The rest of this page is the same job by hand.
 ## Set up once
 
 You need Python 3.11 or newer and Node. In a PowerShell window in the project
-folder:
+folder, run these in order:
 
 ```powershell
 pip install -r requirements.txt
+```
+
+```powershell
+npm ci --prefix sdk
 ```
 
 ```powershell

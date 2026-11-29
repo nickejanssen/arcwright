@@ -12,6 +12,7 @@ TOOL = "docs/skills/arcwright-minigame/scripts/minigame_tool.py"
 # Each install command, with the file it installs from.
 SETUP = {
     "pip install -r requirements.txt": "requirements.txt",
+    "npm ci --prefix sdk": "sdk/package-lock.json",
     "npm ci --prefix dashboard": "dashboard/package-lock.json",
 }
 UNDO = "git restore nightcap/mini_games/battle-of-wits"
@@ -71,6 +72,14 @@ def check_undo(repo: Path) -> None:
     (package / "settings.json").write_text("changed", encoding="utf-8")
     git(*UNDO.split()[1:])
     assert (package / "settings.json").read_text(encoding="utf-8") == "saved"
+
+
+def test_the_sdk_is_installed_before_the_dashboard():
+    # On a fresh copy the dashboard install fails the other way round.
+    listed = commands()
+    assert listed.index("npm ci --prefix sdk") < listed.index(
+        "npm ci --prefix dashboard"
+    )
 
 
 def test_settings_in_the_guide_exist_in_the_package():
