@@ -101,6 +101,50 @@ const leaks: [string, Record<string, string>][] = [
         'export default new URL("../../server/bank.json", import.meta.url).href;\n',
     },
   ],
+  // The case files below are invented and live in a temporary folder.
+  [
+    "imports a case file",
+    {
+      "client/renderer.ts": `import story from "../../../cases/invented.json";
+${screen("story")}`,
+      "../../cases/invented.json": '{"secret": "marker"}',
+    },
+  ],
+  [
+    "globs case files",
+    {
+      "client/renderer.ts": `const all = import.meta.glob("../../../cases/*.json", { eager: true });
+${screen("all")}`,
+      "../../cases/invented.json": '{"secret": "marker"}',
+    },
+  ],
+  [
+    "links a case file",
+    {
+      "client/renderer.ts": screen(
+        'new URL("../../../cases/invented.json", import.meta.url).href',
+      ),
+      "../../cases/invented.json": '{"secret": "marker"}',
+    },
+  ],
+  [
+    "styles itself with a case file",
+    {
+      "client/renderer.ts": `import "./look.css";
+${screen("null")}`,
+      "client/look.css":
+        'body { background: url("../../../cases/invented.json"); }\n',
+      "../../cases/invented.json": '{"secret": "marker"}',
+    },
+  ],
+  [
+    "imports a case file from another game's folder",
+    {
+      "client/renderer.ts": `import story from "../../../../other/cases/local/invented.json";
+${screen("story")}`,
+      "../../../other/cases/local/invented.json": '{"secret": "marker"}',
+    },
+  ],
   [
     "styles itself with a server file",
     {
@@ -112,7 +156,9 @@ const leaks: [string, Record<string, string>][] = [
 
 for (const [how, files] of leaks) {
   test(`the room build refuses a screen that ${how}`, () => {
-    const pkg = mkdtempSync(join(tmpdir(), "room-package-"));
+    // <root>/game/mini_games/demo is the package, as in the repository.
+    const root = mkdtempSync(join(tmpdir(), "room-package-"));
+    const pkg = join(root, "game", "mini_games", "demo");
     const all = {
       "server/bank.json": '{"secret": "marker"}',
       "definitions/0.1.0.json": '{"secret": "marker"}',
@@ -126,10 +172,10 @@ for (const [how, files] of leaks) {
       assert.throws(
         () => build(join(pkg, "client/renderer.ts"), join(pkg, "out")),
         (error: { stderr: Buffer }) =>
-          /private package file/.test(String(error.stderr)),
+          /private (package|case) file/.test(String(error.stderr)),
       );
     } finally {
-      rmSync(pkg, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
     }
   });
 }
