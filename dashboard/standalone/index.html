@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Battle of Wits</title>
+    <title>__GAME_TITLE__</title>
     <link rel="stylesheet" href="./room.css" />
   </head>
   <body>
     <main>
       <header>
-        <h1>Battle of Wits</h1>
+        <h1>__GAME_TITLE__</h1>
       </header>
       <form>
         <label for="name">Your name</label>
@@ -31,8 +31,9 @@
       <p id="message" role="status"></p>
     </main>
     <script type="module">
-      import { mountRoom } from "../src/standalone-battle-of-wits";
-      mountRoom(document.querySelector("main"));
+      import renderer from "@room-renderer";
+      import { mountRoom } from "../src/standalone-room";
+      mountRoom(document.querySelector("main"), renderer);
     </script>
   </body>
 </html>
