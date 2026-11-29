@@ -133,6 +133,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-11-29** Orchestrator handoff (documents only): adds the mini-game fun plan for the next orchestrator (AW-389 first, then the other three mini-games, against one fun bar the founder approves), updates the toolkit item to M0 and M1 merged, and adds two lessons. This line is in the same pull request as its change.
 - **2026-11-29** AW-389 (#565) filed (documents only): the founder played Battle of Wits through the toolkit and found it not fun (boring or unanswerable questions, poor screens, confusing play, no visuals, no staging). His words are in the task. Redesign with him first, then build. This line is in the same pull request as its change.
 - **2026-11-29** AW-379 (#551), toolkit M1: `arcwright minigame play` runs Battle of Wits with pretend players and reports engine results. `--reload` rebuilds the room after a valid save and keeps player seats. Founder try-out fixes clarify the terminal addresses and Join screen. Windows browser verification reached the first question. Physical phones are pending.
 - **2026-11-29** AW-378 (#549), toolkit M0: `python scripts/arcwright.py` starts full games and standalone mini-games. Windows smoke tests reached the case 1a TV lobby with two browser seats and completed Battle of Wits with replay. Physical phones and the founder's full case try-out are pending.
