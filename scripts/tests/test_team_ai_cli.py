@@ -286,7 +286,9 @@ def test_exact_task_id_is_visible_below_text_threshold_without_scope_leak(
         encoding="utf-8",
     )
     (docs / "roadmap" / "index.json").write_text(
-        json.dumps({"tasks": [{"id": "AW-216", "path": "docs/roadmap/tasks/owner.md"}]}),
+        json.dumps(
+            {"tasks": [{"id": "AW-216", "path": "docs/roadmap/tasks/owner.md"}]}
+        ),
         encoding="utf-8",
     )
     for i in range(45):
@@ -301,7 +303,9 @@ def test_exact_task_id_is_visible_below_text_threshold_without_scope_leak(
     )
     base = [sys.executable, str(SCRIPT)]
     root = ["--root", str(instance)]
-    build = subprocess.run([*base, "reindex", *root], cwd=ROOT, capture_output=True, text=True)
+    build = subprocess.run(
+        [*base, "reindex", *root], cwd=ROOT, capture_output=True, text=True
+    )
     assert build.returncode == 0, build.stderr
     common = [*base, "search", "AW-216", *root, "--namespace", "product", "--k", "8"]
     raw = subprocess.run([*common, "--json"], cwd=ROOT, capture_output=True, text=True)
@@ -314,7 +318,9 @@ def test_exact_task_id_is_visible_below_text_threshold_without_scope_leak(
     assert "roadmap/tasks/owner.md" in visible.stdout
     disallowed = subprocess.run(
         [*base, "search", "AW-216", *root, "--namespace", "engineering", "--k", "8"],
-        cwd=ROOT, capture_output=True, text=True,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
     )
     assert disallowed.returncode == 0, disallowed.stderr
     assert "roadmap/tasks/owner.md" not in disallowed.stdout
@@ -322,19 +328,27 @@ def test_exact_task_id_is_visible_below_text_threshold_without_scope_leak(
     # Duplicate IDs are ambiguous, so neither the owner nor spoofed metadata
     # can grant an exemption from the text-mode threshold.
     (docs / "roadmap" / "index.json").write_text(
-        json.dumps({"tasks": [
-            {"id": "AW-216", "path": "docs/roadmap/tasks/owner.md"},
-            {"id": "AW-216", "path": "docs/roadmap/tasks/other.md"},
-        ]}),
+        json.dumps(
+            {
+                "tasks": [
+                    {"id": "AW-216", "path": "docs/roadmap/tasks/owner.md"},
+                    {"id": "AW-216", "path": "docs/roadmap/tasks/other.md"},
+                ]
+            }
+        ),
         encoding="utf-8",
     )
     ambiguous = subprocess.run(common, cwd=ROOT, capture_output=True, text=True)
     assert ambiguous.returncode == 0, ambiguous.stderr
     assert "no results above threshold" in ambiguous.stdout
-    ambiguous_json = subprocess.run([*common, "--json"], cwd=ROOT, capture_output=True, text=True)
+    ambiguous_json = subprocess.run(
+        [*common, "--json"], cwd=ROOT, capture_output=True, text=True
+    )
     assert ambiguous_json.returncode == 0, ambiguous_json.stderr
     ambiguous_hits = json.loads(ambiguous_json.stdout)
-    same_owner = next(h for h in ambiguous_hits if h["path"] == "roadmap/tasks/owner.md")
+    same_owner = next(
+        h for h in ambiguous_hits if h["path"] == "roadmap/tasks/owner.md"
+    )
     assert same_owner["score"] == owner_hit["score"]
     assert all("match_kind" not in hit for hit in ambiguous_hits)
 
@@ -351,10 +365,23 @@ def test_stale_search_refuses_results_and_explains_plain_search_fallback(
     )
     assert built.returncode == 0, built.stderr
     path = docs / "updated.md"
-    path.write_text(path.read_text(encoding="utf-8") + "\nnewfreshnessevidence\n", encoding="utf-8")
+    path.write_text(
+        path.read_text(encoding="utf-8") + "\nnewfreshnessevidence\n", encoding="utf-8"
+    )
     result = subprocess.run(
-        [*base, "search", "newfreshnessevidence", *root, "--namespace", "safety", "--k", "8"],
-        cwd=ROOT, capture_output=True, text=True,
+        [
+            *base,
+            "search",
+            "newfreshnessevidence",
+            *root,
+            "--namespace",
+            "safety",
+            "--k",
+            "8",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
     )
     assert result.returncode != 0
     assert result.stdout == ""

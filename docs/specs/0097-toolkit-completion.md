@@ -192,7 +192,7 @@ Work the milestones in order, M0 to M7. For each milestone:
 2. Outline check: show the founder the outline rows this milestone delivers, in plain words, and ask one question: "Is anything missing or wrong?" Wait for his answer.
 3. Decision gates: ask each gate listed in the spec, one at a time, with the recommendation first. Record his exact words as a comment on the milestone's issue. Never assume an answer.
 4. Write a short plan in the pull request description (files, tests, risks), then build with tests written alongside the code.
-5. Run: pytest engine/tests scripts/tests -q, python -m ruff check engine api scripts, python -m ruff format --check engine api scripts, and the mypy and web checks that CI runs. All must pass.
+5. Run: pytest engine/tests scripts/tests -q, python -m ruff check engine api, python -m ruff format --check engine api (plus ruff format on any scripts/ file you change), and the mypy and web checks that CI runs. All must pass.
 6. Update docs/toolkit/ and add one dated line to the Log in HANDOVER.md in the same pull request.
 7. Open one pull request named "AW-NNN: <milestone name>". Do not merge it. Tell the founder it is ready for the orchestrator's review.
 8. Give the founder try-out steps: the folder to run in, each command, what he should see. Wait for his notes. Fix the worst three points of friction in the same pull request.

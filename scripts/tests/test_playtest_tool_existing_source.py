@@ -39,7 +39,9 @@ def write_catalog(repo_root):
     return path
 
 
-def test_new_can_register_existing_approved_fixture_as_unpublished_draft(tmp_path, capsys):
+def test_new_can_register_existing_approved_fixture_as_unpublished_draft(
+    tmp_path, capsys
+):
     catalog_path = write_catalog(tmp_path)
     source = tmp_path / "playtests" / "nightcap-paper-test-02-v3.0"
     source.mkdir()
@@ -83,6 +85,10 @@ def test_new_can_register_existing_approved_fixture_as_unpublished_draft(tmp_pat
 
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     assert catalog["current_tests"] == {"nightcap": "nightcap-paper-test-02-v2.2"}
-    draft = next(item for item in catalog["entries"] if item["id"] == "nightcap-paper-test-02-v3.0")
+    draft = next(
+        item
+        for item in catalog["entries"]
+        if item["id"] == "nightcap-paper-test-02-v3.0"
+    )
     assert draft["status"] == "draft"
     assert draft["published"] is None

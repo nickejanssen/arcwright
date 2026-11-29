@@ -284,7 +284,9 @@ def _command_new(args: argparse.Namespace) -> int:
             )
     else:
         if source_exists:
-            raise InvalidInputError(f"source directory already exists: {args.source_dir}")
+            raise InvalidInputError(
+                f"source directory already exists: {args.source_dir}"
+            )
         if not source_path.parent.is_dir():
             raise InvalidInputError(
                 f"source parent directory does not exist: {source_path.parent}"
