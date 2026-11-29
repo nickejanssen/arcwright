@@ -114,4 +114,4 @@ After a game ends, write down the time, who it hit and what you saw. The full lo
 | Resume carries on with a written line if the writing service fails; an interrupted join gets its seat back; a full room refuses a new seat | Read: `engine/narrator/bridge.py`, `engine/session/service.py`, `dashboard/src/screens/JoinScreen.tsx` and their tests (PR #545) |
 | Windows firewall prompt, guest Wi-Fi, VPN | General Windows and router behaviour. **Not checked** |
 
-**Not verified:** a whole game start with the database and real settings; Ctrl+C in a real window; Firebase sign-in from a phone on a plain `http` home address; anything on a real TV or phone; the "give up" limits, which are recommendations.
+**Not verified:** a whole game start with the database and real settings; Ctrl+C in a real window; Firebase sign-in from a phone on a plain `http` home address; anything on a real TV or phone; the "give up" limits, which are recommendations. `.host-game/game.json` holds the host sign-in, so do not share the `.host-game` folder.
