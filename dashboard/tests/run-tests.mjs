@@ -31,6 +31,18 @@ if (entryPoints.length === 0) {
   process.exit(1);
 }
 
+// The privacy checks exercise the TypeScript config and its generated JS.
+const configBuild = spawnSync(
+  process.execPath,
+  [
+    join(dashboardDir, "node_modules", "typescript", "bin", "tsc"),
+    "--build",
+    "tsconfig.node.json",
+  ],
+  { cwd: dashboardDir, stdio: "inherit" },
+);
+if (configBuild.status !== 0) process.exit(configBuild.status ?? 1);
+
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
