@@ -190,3 +190,39 @@ class TestAJoinRacingTheStart:
             assert outcomes[0] == "game_started"
             assert len(players) == 1
         assert orm.player_count == len(players)
+
+
+async def test_two_new_joins_competing_for_the_last_slot(
+    factory: async_sessionmaker[AsyncSession],
+    registered: Callable[[ArcDefinition], None],
+) -> None:
+    arc = closing_arc().model_copy(update={"max_players": 4})
+    registered(arc)
+    svc = SessionService()
+    async with factory() as setup:
+        created, _ = await svc.create_session(
+            setup, arc_id=arc.arc_id, host_account_id=uuid4()
+        )
+        code = str(created.join_code)
+        for name in ("Ada", "Bo", "Cy"):
+            await svc.lobby_join(setup, join_code=code, display_name=name)
+        await setup.commit()
+
+    async def join(name: str) -> str:
+        async with factory() as db:
+            try:
+                await svc.lobby_join(db, join_code=code, display_name=name)
+                await db.commit()
+                return "joined"
+            except SeatClosedError as refused:
+                await db.rollback()
+                return refused.code
+
+    assert sorted(await asyncio.gather(join("Dee"), join("Eli"))) == [
+        "joined",
+        "room_full",
+    ]
+    async with factory() as check:
+        assert await seat_count(check, svc, created.session_id) == 4
+        row = await check.get(OrmSession, created.session_id)
+        assert row is not None and row.player_count == 4

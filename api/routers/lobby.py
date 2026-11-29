@@ -88,6 +88,7 @@ async def lobby_join(
             db,
             join_code=body.join_code.upper(),
             display_name=body.name,
+            join_attempt_key=body.join_attempt_key,
         )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Invalid join code")
@@ -111,7 +112,7 @@ async def lobby_join(
     return LobbyJoinResponse(
         participant_id=participant.participant_id,
         session_id=participant.session_id,
-        display_name=body.name,
+        display_name=participant.display_name or body.name,
         character_id=participant.character_id,
         player_token=player_token,
     )

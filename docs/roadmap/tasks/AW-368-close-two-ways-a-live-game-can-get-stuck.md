@@ -21,6 +21,8 @@ supersedes: []
 **GitHub issue:** [#512](https://github.com/nickejanssen/arcwright/issues/512)  
 **Target date:** 2026-12-05
 
+**Approved design:** [ADR 0028](../../decisions/0028-recover-lobby-joins-and-resume-without-generation.md)
+
 ## Plain-English Summary
 
 First, if a phone joins but its sign-in step then fails, the seat stays in the game with nobody in it, and trying again adds another. Second, resuming a paused game usually needs a call to the writing model; if that call fails the game stays paused.

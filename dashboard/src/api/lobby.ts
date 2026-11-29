@@ -36,7 +36,7 @@ export class ApiError extends Error {
 }
 
 // Why a join was refused. The words for each live in shell/copy.ts.
-export type JoinFailure = "bad_code" | "started" | "failed";
+export type JoinFailure = "bad_code" | "started" | "room_full" | "failed";
 
 export class JoinError extends Error {
   readonly failure: JoinFailure;
@@ -62,16 +62,25 @@ export async function joinLobby(
   name: string,
   joinCode: string,
   fetcher: typeof fetch = fetch,
+  joinAttemptKey?: string,
 ): Promise<LobbyJoinResult> {
   const res = await fetcher(`${BASE}/lobby-join`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, join_code: joinCode.toUpperCase() }),
+    body: JSON.stringify({
+      name,
+      join_code: joinCode.toUpperCase(),
+      join_attempt_key: joinAttemptKey,
+    }),
   });
   if (res.status === 404) throw new JoinError("bad_code", 404);
-  // Today the engine answers 409 for a finished game; AW-331 adds the rule
-  // for a game that has started. The screen treats every 409 the same way.
-  if (res.status === 409) throw new JoinError("started", 409);
+  if (res.status === 409) {
+    const body = await res.json().catch(() => null);
+    throw new JoinError(
+      body?.detail?.code === "room_full" ? "room_full" : "started",
+      409,
+    );
+  }
   if (!res.ok) throw new JoinError("failed", res.status);
   return res.json() as Promise<LobbyJoinResult>;
 }

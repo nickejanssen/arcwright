@@ -11,13 +11,18 @@ rows that carry a session_id FK.
 
 from __future__ import annotations
 
+from asyncio import CancelledError
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
+import pytest
 import pytest_asyncio
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from engine.db.orm import ArcBeatState
+from engine.arc.registry import ArcRegistryError
+from engine.db.orm import ArcBeatState, Event
 from engine.db.orm import Session as OrmSession
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.models import AudienceTarget, EventCategory
@@ -97,6 +102,47 @@ def _make_snapshot(session_id: UUID, beat_id: str = "dig") -> ArcBeatState:
         is_current=True,
     )
     return snap
+
+
+async def test_bridge_rolls_back_partial_generation_writes_and_returns_the_fallback(
+    db: AsyncSession,
+) -> None:
+    session_id = uuid4()
+    await _make_session_row(db, session_id)
+
+    async def fail(write_db: AsyncSession, **_: object) -> None:
+        write_db.add(
+            Event(
+                session_id=session_id, event_type="test_partial_generation", payload={}
+            )
+        )
+        await write_db.flush()
+        raise RuntimeError("generator offline")
+
+    with patch("engine.narrator.bridge.generate", side_effect=fail):
+        event = await generate_narrator_bridge(
+            db, session_id, _make_snapshot(session_id), "standard"
+        )
+
+    assert event.target_audience is AudienceTarget.all
+    assert event.payload == {"text": "Let's pick up where we left off."}
+    assert await db.scalar(select(Event).where(Event.session_id == session_id)) is None
+    assert await db.get(OrmSession, session_id) is not None
+
+
+@pytest.mark.parametrize("error", [SQLAlchemyError, ArcRegistryError, CancelledError])
+async def test_bridge_propagates_infrastructure_errors(
+    db: AsyncSession, error: type[BaseException]
+) -> None:
+    session_id = uuid4()
+    await _make_session_row(db, session_id)
+    with (
+        patch("engine.narrator.bridge.generate", side_effect=error("unavailable")),
+        pytest.raises(error),
+    ):
+        await generate_narrator_bridge(
+            db, session_id, _make_snapshot(session_id), "standard"
+        )
 
 
 class TestNarratorBridgeGeneration:
