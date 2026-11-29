@@ -487,7 +487,8 @@ def build_screens(loaded: LoadedMiniGame, out: Path) -> None:
     vite = ROOT / "dashboard/node_modules/vite/bin/vite.js"
     if node is None or not vite.is_file():
         raise NotPlayable(
-            "Node is not set up. Install Node, then run npm ci --prefix dashboard."
+            "Node is not set up. Install Node, then run npm ci --prefix sdk "
+            "and npm ci --prefix dashboard."
         )
     command = [
         node,

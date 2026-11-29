@@ -88,8 +88,8 @@ Run every command from the repository root. Each one starts with
 
 `play` runs a package only when its content is authored, its rules have timed
 play and a phone view, and `client/renderer.ts` exists. Otherwise it prints one
-line naming the first missing piece. It needs Node and
-`npm ci --prefix dashboard`. It loads the package again at each round, so an edit
+line naming the first missing piece. It needs Node, then
+`npm ci --prefix sdk` and `npm ci --prefix dashboard`, in that order. It loads the package again at each round, so an edit
 to the questions or settings plays on "Play again". A change to the screen in
 `client/` needs the room stopped and started again. The room has no join code, so
 use it on a trusted network.

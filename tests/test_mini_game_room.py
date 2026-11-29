@@ -180,3 +180,14 @@ async def test_phones_get_a_plain_message_and_the_pc_gets_the_reason(tmp_path, c
                 "Check the terminal on the PC."
             )
     assert "Expecting value, line 1" in capsys.readouterr().err
+
+
+def test_missing_node_setup_names_both_install_commands(monkeypatch, tmp_path):
+    monkeypatch.setattr(room.shutil, "which", lambda name: None)
+    with pytest.raises(room.NotPlayable) as refused:
+        room.build_screens(room.load_mini_game_package(FIXTURE), tmp_path)
+    message = str(refused.value)
+    # The dashboard install fails on a fresh copy unless the SDK goes first.
+    assert message.index("npm ci --prefix sdk") < message.index(
+        "npm ci --prefix dashboard"
+    )

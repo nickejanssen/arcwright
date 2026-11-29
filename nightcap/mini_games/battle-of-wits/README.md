@@ -39,8 +39,8 @@ the separate final result hold when setting up a destination phase.
 ## Play over Wi-Fi
 
 From the repo root in Windows PowerShell, with Python 3.11+, Node, and the usual
-development dependencies installed (`pip install -r requirements.txt`, then
-`npm ci --prefix dashboard`), run:
+development dependencies installed (`pip install -r requirements.txt`,
+`npm ci --prefix sdk`, then `npm ci --prefix dashboard`), run:
 
 ```powershell
 python docs/skills/arcwright-minigame/scripts/minigame_tool.py play nightcap/mini_games/battle-of-wits
