@@ -22,6 +22,7 @@ export interface SlotProps {
   // given neither; a screen that needs them is a phone screen.
   seat?: SlotSeat;
   getToken?: () => Promise<string>;
+  onInvestigationChosen?: () => void;
 }
 
 export interface SlotSeat {

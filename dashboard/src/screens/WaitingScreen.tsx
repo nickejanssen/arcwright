@@ -115,6 +115,7 @@ interface PhoneViewProps {
 export function PhoneView(props: PhoneViewProps) {
   const { feed } = props;
   const { lobby, round } = feed;
+  const [choiceRevision, setChoiceRevision] = useState(0);
 
   if (feed.gone) {
     return (
@@ -166,25 +167,15 @@ export function PhoneView(props: PhoneViewProps) {
             displayName: props.displayName,
           }}
           getToken={props.getToken}
+          onInvestigationChosen={() =>
+            setChoiceRevision((revision) => revision + 1)
+          }
         />
       );
     } else {
       body = <p className="sh-title">{copy.seated.eyesOnTv}</p>;
     }
   }
-
-  const activeBody =
-    round?.status === "running" && round.phaseEntry !== null ? (
-      <RewardCard
-        sessionId={props.sessionId}
-        getToken={props.getToken}
-        round={round}
-      >
-        {body}
-      </RewardCard>
-    ) : (
-      body
-    );
 
   return (
     <PhoneFrame
@@ -206,7 +197,20 @@ export function PhoneView(props: PhoneViewProps) {
       roomCode={props.joinCode}
       joinUrl={props.joinUrl}
     >
-      {activeBody}
+      <div className="rd-phone-layout">
+        <div className="rd-phone-active">{body}</div>
+        {props.getToken &&
+          round?.status === "running" &&
+          round.phaseEntry !== null && (
+            <RewardCard
+              key={`${props.sessionId}:${props.participantId}`}
+              sessionId={props.sessionId}
+              getToken={props.getToken}
+              round={round}
+              choiceRevision={choiceRevision}
+            />
+          )}
+      </div>
     </PhoneFrame>
   );
 }
