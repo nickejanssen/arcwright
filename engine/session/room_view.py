@@ -25,12 +25,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.db.orm import Event, SessionParticipant
 from engine.db.orm import Session as OrmSession
-from engine.session import closing, commit_phase, host_seat, phases, survey
+from engine.session import (
+    closing,
+    commit_phase,
+    host_seat,
+    mini_game_phase,
+    phases,
+    survey,
+)
 from engine.session.models import SessionStatus
 from engine.session.phases import RoundError
 
 _NO_CLOSING = {"not_phased", "no_written_case"}
 _OVER = {SessionStatus.completed.value, SessionStatus.abandoned.value}
+MINI_GAME_STALLED = "mini_game_stalled"
 
 
 @dataclass(frozen=True)
@@ -59,6 +67,8 @@ class RoomView:
     player_count: int
     over: bool
     closing: dict[str, Any] | None
+    notice: str | None = None
+    """A stable code for something the room should be told, or None."""
 
 
 async def _paused_by(db: AsyncSession, session_id: UUID) -> str | None:
@@ -79,6 +89,27 @@ async def _paused_by(db: AsyncSession, session_id: UUID) -> str | None:
             SessionParticipant.participant_id == UUID(str(row[0]["paused_by"])),
         )
     )
+
+
+async def _notice(
+    db: AsyncSession, session_id: UUID, phase_entry: int | None
+) -> str | None:
+    """``mini_game_stalled`` during the phase that follows a stuck mini-game, so
+    a screen that reconnects still learns why the game moved on."""
+    if phase_entry is None:
+        return None
+    result = await db.execute(
+        select(Event.payload).where(
+            Event.session_id == session_id, Event.event_type == phases.PHASE_EVENT
+        )
+    )
+    for payload in result.scalars().all():
+        if (
+            payload.get("reason") == mini_game_phase.STALLED
+            and int(payload["entry"]) >= phase_entry - 1
+        ):
+            return MINI_GAME_STALLED
+    return None
 
 
 async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomView:
@@ -147,6 +178,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         player_count=round_.player_count,
         over=round_.session_status in _OVER or round_.status == "ended",
         closing=public,
+        notice=await _notice(db, session_id, round_.phase_entry),
     )
 
 

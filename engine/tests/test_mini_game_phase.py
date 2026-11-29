@@ -45,6 +45,7 @@ from engine.session.phases import (
     public_mini_game_result,
     tick,
 )
+from engine.session.room_view import room_view
 from engine.session.service import SessionService
 from engine.tests.rounds_support import (
     MINI_GAME_DURATION,
@@ -819,6 +820,31 @@ class TestAGameThatFails:
         assert [e.payload["code"] for e in rec.of_type("mini_game_unavailable")] == [
             "run_failed"
         ]
+
+    @pytest.mark.asyncio
+    async def test_a_run_that_stops_moving_ends_the_phase_as_stalled(
+        self,
+        db: AsyncSession,
+        registered: Callable[[ArcDefinition], None],
+        no_model_calls: None,
+    ) -> None:
+        seated, rec = await in_mini_game(db, registered)
+        with (
+            patch.object(MiniGameRuntime, "stalled", return_value=True),
+            patch.object(MiniGameRuntime, "check_timeout", AsyncMock()),
+        ):
+            await tick(db, seated.session_id, at(ENTERED + 5), rec)
+        assert await where(db, seated.session_id) == ("beat_one", "bridge", "running")
+        assert (await reasons(db, seated.session_id))[-1] == "mini_game_error:stalled"
+        assert [e.payload["code"] for e in rec.of_type("mini_game_unavailable")] == [
+            "stalled"
+        ]
+        view = await room_view(db, seated.session_id, at(ENTERED + 6))
+        assert view.notice == "mini_game_stalled"
+        # The note lasts for the phase that follows, not for the rest of the game.
+        await host_move_on(db, seated.session_id, at(ENTERED + 7), rec)
+        view = await room_view(db, seated.session_id, at(ENTERED + 8))
+        assert view.notice is None
 
     @pytest.mark.asyncio
     async def test_a_running_phase_whose_run_has_gone_ends_with_a_recorded_error(

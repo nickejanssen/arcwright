@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol, cast, runtime_checkable
 from uuid import UUID
 
@@ -43,10 +43,23 @@ from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 
 Clock = Callable[[], datetime]
 _RANKED_ROSTER = "_runtime_ranked_roster"
+_STEP = "step"
+_STALLED = "stalled"
+STALL_FACTOR = 2
+"""A step unchanged for this many times its own seconds means the run is stuck."""
 
 
 def _utcnow() -> datetime:
     return datetime.now(tz=timezone.utc)
+
+
+def _record(run: MiniGameRun) -> dict[str, Any]:
+    """A copy of the run's saved JSON record: game state, releases and steps."""
+    return dict(run.clue_unlock_record or {})
+
+
+def _keep_record(run: MiniGameRun, record: dict[str, Any]) -> None:
+    run.clue_unlock_record = record
 
 
 # ---------------------------------------------------------------------------
@@ -130,6 +143,20 @@ class MechanicProgress:
     finalize_status: str | None = None
     events: tuple[MechanicEventDirective, ...] = ()
     synthetic_submissions: tuple["MechanicSyntheticSubmission", ...] = ()
+    step: "MechanicStep | None" = None
+    """The step the game is on. A mechanic that reports one gets a stall
+    backstop: see ``MiniGameRuntime.check_timeout``."""
+
+
+@dataclass(frozen=True)
+class MechanicStep:
+    """One step of a run, such as one timed turn.
+
+    ``key`` changes when the game really moves on. ``seconds`` is the time the
+    game gives players to act in it."""
+
+    key: str
+    seconds: int
 
 
 @dataclass(frozen=True)
@@ -351,7 +378,6 @@ class MiniGameRuntime:
         _validate_behavioral_outputs(resolved_snapshot)
 
         now = self._clock()
-        from datetime import timedelta
 
         deadline = now + timedelta(seconds=resolved_snapshot.duration_seconds)
 
@@ -560,16 +586,38 @@ class MiniGameRuntime:
     # ------------------------------------------------------------------
 
     async def check_timeout(self, run_id: UUID) -> MiniGameRun | None:
-        """Externally-driven timeout check. Returns the updated run if timed out."""
+        """Externally-driven clock check. Returns the run if its deadline had
+        passed or it was cancelled as stalled.
+
+        A due deadline is applied first, so a late check moves the game on
+        instead of calling it stuck. A run still on the same step after
+        ``STALL_FACTOR`` times that step's seconds is cancelled as stalled."""
         run = await self._load_run(run_id)
         if run.status != "active":
             return None
-        if run.deadline and self._clock() > run.deadline:
+        expired = run.deadline is not None and self._clock() > run.deadline
+        if expired:
             handled = await self._handle_deadline_transition(run, self._clock())
             if not handled and run.status == "active":
                 await self._finalize_run(run, status="timed_out")
+        if run.status == "active" and self._step_is_stuck(run, self._clock()):
+            _keep_record(run, {**_record(run), _STALLED: True})
+            await self.cancel_run(run.run_id)
             return run
-        return None
+        return run if expired else None
+
+    @staticmethod
+    def stalled(run: MiniGameRun) -> bool:
+        """True when the run was cancelled because it stopped moving."""
+        return bool(_record(run).get(_STALLED))
+
+    @staticmethod
+    def _step_is_stuck(run: MiniGameRun, now: datetime) -> bool:
+        step = _record(run).get(_STEP)
+        if not step:
+            return False
+        limit = timedelta(seconds=STALL_FACTOR * step["seconds"])
+        return now - datetime.fromisoformat(step["since"]) > limit
 
     # ------------------------------------------------------------------
     # pause_run / resume_run
@@ -602,9 +650,17 @@ class MiniGameRuntime:
                 f"resume_run requires status=paused, got {run.status!r}"
             )
 
-        from datetime import timedelta
-
         now = self._clock()
+        record = _record(run)
+        if record.get(_STEP) and run.paused_at is not None:
+            # Paused time does not count towards a stalled step.
+            paused_at = run.paused_at
+            if paused_at.tzinfo is None:  # SQLite drops the zone
+                paused_at = paused_at.replace(tzinfo=timezone.utc)
+            since = datetime.fromisoformat(record[_STEP]["since"]) + (now - paused_at)
+            _keep_record(
+                run, {**record, _STEP: {**record[_STEP], "since": since.isoformat()}}
+            )
         remaining = run.pause_deadline_remaining_seconds or 0.0
         new_deadline = now + timedelta(seconds=remaining)
 
@@ -661,7 +717,7 @@ class MiniGameRuntime:
         eligible_participants = await self._eligible_participants(run.session_id)
         eligible_character_ids = [char_id for char_id, _ in eligible_participants]
 
-        unlock_record: dict[str, Any] = dict(run.clue_unlock_record or {})
+        unlock_record: dict[str, Any] = _record(run)
         overrides: list[dict[str, Any]] = list(unlock_record.get("overrides", []))
 
         for clue in clues:
@@ -787,7 +843,7 @@ class MiniGameRuntime:
             clues_to_unlock = _extract_authored_clues(snapshot, ClueVariant.full)
             release_type = "scoring_unlock"
 
-        unlock_record: dict[str, Any] = dict(run.clue_unlock_record or {})
+        unlock_record: dict[str, Any] = _record(run)
         unlocked: list[dict[str, Any]] = list(unlock_record.get("unlocked", []))
 
         for clue in clues_to_unlock:
@@ -1160,15 +1216,23 @@ class MiniGameRuntime:
         run: MiniGameRun,
         progress: MechanicProgress,
     ) -> None:
-        record = dict(run.clue_unlock_record or {})
+        record = _record(run)
+        step = progress.step
+        new_step = step is not None and (record.get(_STEP) or {}).get("key") != step.key
+        if step is not None and new_step:
+            record[_STEP] = {
+                "key": step.key,
+                "seconds": step.seconds,
+                "since": self._clock().isoformat(),
+            }
         if progress.state is not None:
             record["runtime_state"] = progress.state
-            run.clue_unlock_record = record
-        if progress.deadline is not None or progress.state is not None:
+            _keep_record(run, record)
+        if progress.deadline is not None or progress.state is not None or new_step:
             await self._increment_revision(run)
             if progress.deadline is not None:
                 run.deadline = progress.deadline
-            run.clue_unlock_record = record
+            _keep_record(run, record)
             await self._db.flush()
         if progress.synthetic_submissions:
             for synthetic in progress.synthetic_submissions:
@@ -1202,7 +1266,7 @@ class MiniGameRuntime:
 
     @staticmethod
     def _mechanic_state(run: MiniGameRun) -> dict[str, Any]:
-        record = dict(run.clue_unlock_record or {})
+        record = _record(run)
         state = record.get("runtime_state")
         if isinstance(state, dict):
             return dict(state)

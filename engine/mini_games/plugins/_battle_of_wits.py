@@ -12,7 +12,11 @@ from engine.db.orm import MiniGameSubmission
 from engine.events.models import AudienceTarget, EventCategory
 from engine.mini_games.audience_view import AudienceRule
 from engine.mini_games.resolver import ResolvedMiniGameSnapshot
-from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
+from engine.mini_games.runtime import (
+    MechanicEventDirective,
+    MechanicProgress,
+    MechanicStep,
+)
 
 _QUESTION_POINTS = 4
 
@@ -321,4 +325,10 @@ class BattleOfWitsPlugin:
             state={"stage": stage, "player": players},
             deadline=deadline,
             events=tuple(events),
+            # The question and its reveal are separate steps; both are measured
+            # against the question's answer time.
+            step=MechanicStep(
+                key=f"{stage['index']}:{stage['phase']}",
+                seconds=snapshot.rules[f"{stage['kind']}_seconds"],
+            ),
         )

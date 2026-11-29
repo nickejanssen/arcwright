@@ -206,6 +206,11 @@ export function PhoneView(props: PhoneViewProps) {
       roomCode={props.joinCode}
       joinUrl={props.joinUrl}
     >
+      {round?.notice === "mini_game_stalled" && (
+        <p role="status" className="sh-line">
+          {copy.round.miniGameStalled}
+        </p>
+      )}
       {activeBody}
     </PhoneFrame>
   );

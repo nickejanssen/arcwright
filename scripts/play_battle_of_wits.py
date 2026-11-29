@@ -190,6 +190,8 @@ def create_app(
                 "playerNames": names,
                 "mySubmissions": [],
             }
+            if runtime(db).stalled(run):
+                state["stalled"] = True
             if run.status in FINAL:
                 state["resultHold"] = {
                     "phaseEntry": 0,
@@ -267,7 +269,8 @@ def create_app(
                 player = await seat(db, authorization)
                 run = await advance(db)
                 if run is not None and (
-                    run.status not in FINAL or request.previous_run != run.run_id
+                    (run.status not in FINAL and not runtime(db).stalled(run))
+                    or request.previous_run != run.run_id
                 ):
                     return await room(db, player, run)
                 try:
