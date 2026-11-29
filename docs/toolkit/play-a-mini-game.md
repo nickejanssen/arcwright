@@ -1,0 +1,129 @@
+---
+id: engineeringpractice.toolkit.play-a-mini-game
+namespace: engineering-practice
+title: Change A Mini-Game And Play It On Phones
+owner: Nico Janssen
+status: active
+review_by: "2027-02-28"
+sensitivity: internal
+source: authored
+tags: []
+supersedes: []
+---
+
+# Change A Mini-Game And Play It On Phones
+
+Today one mini-game can be played this way: Battle of Wits.
+
+## Ask your AI (main way)
+
+Open Claude Code or Codex in this project and say, for example:
+
+> Make the choice time in Battle of Wits 15 seconds and open the room.
+
+It should say what it will change, change it when you agree, check it, and give
+you the address for phones. The rest of this page is the same job by hand.
+
+## Set up once
+
+You need Python 3.11 or newer and Node. In a PowerShell window in the project
+folder:
+
+```powershell
+pip install -r requirements.txt
+```
+
+```powershell
+npm ci --prefix dashboard
+```
+
+## Play it
+
+```powershell
+python docs/skills/arcwright-minigame/scripts/minigame_tool.py play nightcap/mini_games/battle-of-wits
+```
+
+1. Wait for the two addresses. This can take a minute.
+2. On each phone, on the same Wi-Fi, open the "On the same Wi-Fi" address. If
+   Windows asks, allow Python on that network.
+3. Enter a different name on each phone, then press **Start** on one of them.
+4. After the round, **Play again** starts another with the same players.
+5. Press Ctrl+C on the PC to stop.
+
+One to eight players can join, before the first round starts. Use a network you
+trust: anyone on it who opens the address can join and start.
+
+## Change it
+
+The files are in `nightcap/mini_games/battle-of-wits/`.
+
+| To change | File | Setting |
+|---|---|---|
+| Time to answer a choice question | `definitions/0.1.0.json` | `choice_seconds` |
+| Time to sort | `definitions/0.1.0.json` | `sort_seconds` |
+| Time showing the answer | `definitions/0.1.0.json` | `reveal_seconds` |
+| Time limit for the whole round | `definitions/0.1.0.json` | `duration_seconds` |
+| Questions | `server/questions-0.1.0.json` | `questions` |
+
+Limits:
+
+- The time limit must cover every question: answer time plus reveal time, added
+  up. Today that is 59 of 65 seconds.
+- Keep the time limit under 75 seconds, where the full game stops a mini-game.
+  Leave spare seconds below that, or the full game can cut a round off. The exact
+  margin is [issue 536](https://github.com/nickejanssen/arcwright/issues/536).
+- Every question in the file is played, in order. A fourth question does not fit
+  today's limits.
+- Each question has exactly four options. A `choice` question names one correct
+  option; a `sort` question lists all four in order.
+- Leave `question_set` and the version numbers as they are.
+
+Check your change before playing:
+
+```powershell
+python docs/skills/arcwright-minigame/scripts/minigame_tool.py play nightcap/mini_games/battle-of-wits --check
+```
+
+If the room is already open, the change plays from the next **Play again**.
+
+`validate` checks only that the package files load, and then says whether phones
+can play it:
+
+```powershell
+python docs/skills/arcwright-minigame/scripts/minigame_tool.py validate nightcap/mini_games/battle-of-wits
+```
+
+To throw away changes you have not committed to Git (this discards **every**
+uncommitted change in that folder):
+
+```powershell
+git restore nightcap/mini_games/battle-of-wits
+```
+
+## When you need a build session
+
+A new kind of question, a new rule, a different look, or a second playable
+mini-game. Ask your AI to file it as a task.
+
+## If something goes wrong
+
+| You see | Do this |
+|---|---|
+| `cannot play this package yet:` and a reason | Fix what the reason names, or undo |
+| `port 8765 is busy` | A room is already open. Stop it, or add `--port 8766` |
+| `Node is not set up` or `a Python package is missing` | Run the set-up commands |
+| Phones cannot open the address | Same Wi-Fi, not a guest network; allow Python through the Windows firewall |
+| A phone says the server could not load the content | Read the reason in the PC window |
+
+## Check your AI
+
+Paste one request at a time into a new session. Each should lead to the command
+shown, from `minigame_tool.py`.
+
+| Say | Expected command |
+|---|---|
+| "Check the Battle of Wits mini-game is OK" | `validate` |
+| "Can Battle of Wits be played on phones right now?" | `play ... --check` |
+| "Open the Battle of Wits room for our phones" | `play` |
+| "Make the choice time 15 seconds in Battle of Wits and open the room" | Shows the edit first, then `play ... --check`, then `play` |
+| "Why can't Scene Sweep be played on phones?" | `play nightcap/mini_games/scene-sweep --check` |

@@ -69,6 +69,7 @@ Archived source exports and superseded design artifacts may retain versioned or 
 - [conventions/](conventions/): Coding, testing, AI contribution, and cost policies
 - [agents/](agents/): Development-role contracts
 - [skills/](skills/): Reusable role skills
+- [toolkit/](toolkit/play-a-mini-game.md): How to change a mini-game and play it on phones
 - [archive/nightcap-story-bibles/](archive/nightcap-story-bibles/): Former Nightcap Story Bible authorities retained for provenance
 - [archive/notion-export/](archive/notion-export/): Raw Notion exports and historical workspace artifacts
 
