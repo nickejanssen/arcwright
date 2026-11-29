@@ -135,3 +135,50 @@ test("two phone views join, show private state, and reconnect independently", as
     for (const { window } of phones) await window.happyDOM.close();
   }
 });
+
+test("the standalone phone says a stuck round is over and offers another", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  const window = new Window({ url: "http://192.0.2.15:8765" });
+  window.document.write(html);
+  window.sessionStorage.setItem(
+    "battle-of-wits-seat",
+    JSON.stringify({
+      token: "seat-token",
+      character_id: "character-river",
+      participant_id: "river",
+    }),
+  );
+  const root = window.document.querySelector("main")!;
+  const fetcher: typeof fetch = async () =>
+    Response.json({
+      players: ["River"],
+      definition: { game_id: "battle-of-wits", version: "0.1.0" },
+      game: {
+        runId: "stuck-round",
+        gameId: "battle-of-wits",
+        status: "cancelled",
+        stalled: true,
+        deadlineAt: null,
+        mySubmissions: [],
+        playerNames: { river: "River" },
+      },
+    });
+  const stop = mountRoom(root as unknown as HTMLElement, fetcher);
+  try {
+    await new Promise<void>((done) => setImmediate(done));
+    assert.match(
+      root.querySelector("#game")!.textContent,
+      /That game got stuck, so we're moving on\./,
+    );
+    assert.equal(
+      root.querySelector<HTMLButtonElement>("#start")?.hidden,
+      false,
+    );
+  } finally {
+    stop();
+    await window.happyDOM.close();
+  }
+});

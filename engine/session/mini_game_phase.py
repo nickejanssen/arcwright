@@ -9,8 +9,9 @@ what it calls when the phase is a ``mini_game``:
     skipped. A binding that cannot run ends the phase at once with a recorded
     error and a note to the host, so the game never hangs.
   - ``advance``: on each tick, ask the run whether its time is up, then read its
-    saved state back. Any end state ends the phase. The phase's own time limit
-    is a hard cap: a run still going at the cap is cancelled.
+    saved state back. Any end state ends the phase. A run the runtime cancels as
+    stalled ends it with a note. The phase's own time limit is a last-resort cap:
+    a run still going at the cap is cancelled.
   - ``choose_binding``: the rule that picks a slot's game (AW-344, D-145).
   - ``stop_open_run``: a phase that ends any other way leaves no run open.
   - ``pause_bound_run`` / ``resume_bound_run``: pausing the session keeps the
@@ -71,6 +72,7 @@ ERROR_PREFIX = "mini_game_error:"
 UNAVAILABLE_EVENT = "mini_game_unavailable"
 NONE_FIT = "none_fit"
 WARNING_EVENT = "mini_game_warning"
+STALLED = f"{ERROR_PREFIX}stalled"
 
 TERMINAL_STATUSES = frozenset({"completed", "timed_out", "cancelled"})
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -335,7 +337,7 @@ async def _warn_if_phase_is_short(
     slot: int,
     game_seconds: int,
 ) -> None:
-    """The phase's time limit is a hard cap. If it is not longer than the game,
+    """The phase's time limit is a cap. If it is not longer than the game,
     the run is cancelled at the cap and never reaches its own end: tell the host."""
     phase = [p for p in beat.phases or [] if p.kind is PhaseKind.mini_game][slot]
     if phase.seconds > game_seconds:
@@ -388,6 +390,10 @@ async def advance(
                 publish, session_id, now, beat_id, "run_failed"
             )
             return f"{ERROR_PREFIX}run_failed"
+        if runtime.stalled(run):
+            logger.warning("mini-game run %s stopped moving; cancelled", run.run_id)
+            await _tell_host_unavailable(publish, session_id, now, beat_id, "stalled")
+            return STALLED
     if run.status in TERMINAL_STATUSES:
         return ENDED
     if phase_deadline is not None and now >= phase_deadline:

@@ -190,3 +190,23 @@ test("the shipped slot maps cover every phase, Last Call to the recap", () => {
     }
   }
 });
+
+test("both screens say when a stuck mini-game moved the game on", async () => {
+  const l = lobby("active");
+  const line = "That game got stuck, so we're moving on.";
+  for (const view of [tv, phone]) {
+    const told = await mount(
+      view(
+        l,
+        { ...round("bridge", "running"), notice: "mini_game_stalled" },
+        fullSlots,
+      ),
+    );
+    assert.ok(told.text().includes(line));
+    await told.unmount();
+
+    const quiet = await mount(view(l, round("bridge", "running"), fullSlots));
+    assert.ok(!quiet.text().includes(line));
+    await quiet.unmount();
+  }
+});

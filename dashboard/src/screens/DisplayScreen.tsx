@@ -145,6 +145,11 @@ export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
         <span className="tv-brand">{copy.brand}</span>
       </header>
       <main className="tv-main">{body}</main>
+      {round?.notice === "mini_game_stalled" && (
+        <p role="status" className="tv-notice">
+          {copy.round.miniGameStalled}
+        </p>
+      )}
       {feed.unreachable && (
         <p role="status" className="tv-notice">
           {copy.tv.cannotReach}
