@@ -51,7 +51,9 @@ test("the room build holds the screen and none of the private questions", () => 
     for (const question of bank.questions) {
       assert.ok(!text.includes(question.prompt), question.prompt);
     }
-    assert.match(text, /__GAME_TITLE__/);
+    assert.match(text, /<h1>Mini-game room<\/h1>/);
+    assert.match(text, /Open on this PC/);
+    assert.match(text, /<form hidden>/);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
