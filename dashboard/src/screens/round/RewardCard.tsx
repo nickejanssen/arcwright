@@ -1,5 +1,5 @@
 // Screen 12: read saved rewards from the player's menu. Live reward messages
-// may be missed, so phase changes start a menu read and failed reads retry.
+// may be missed, so phase changes and successful choices start a menu read.
 
 import { useEffect, useState } from "react";
 
@@ -11,6 +11,7 @@ interface RewardCardProps {
   sessionId: string;
   getToken: () => Promise<string>;
   round: RoundState;
+  choiceRevision: number;
 }
 
 function readAcknowledged(sessionId: string): Set<string> {
@@ -53,7 +54,7 @@ export default function RewardCard(props: RewardCardProps) {
       cancelled = true;
       if (retry !== undefined) clearTimeout(retry);
     };
-  }, [api, props.round.phase, props.round.phaseEntry]);
+  }, [api, props.round.phase, props.round.phaseEntry, props.choiceRevision]);
 
   const reward = rewards.find((item) => !acknowledged.has(item.grantId));
   const showCard = reward && remaining !== null;

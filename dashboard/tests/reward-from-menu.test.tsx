@@ -9,6 +9,7 @@ import { defineRenderer } from "../src/mini-game-kit/index.js";
 import { RendererRegistry } from "../src/mini-games/registry.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
+import { clearHeldFinding } from "../src/screens/round/InvestigatePhone.js";
 import MiniGamePhone from "../src/screens/round/MiniGamePhone.js";
 import { DEFAULT_SLOTS, type SlotProps } from "../src/shell/phaseScreens.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
@@ -163,6 +164,31 @@ test("an unread reward leaves investigation, mini-game and Last Call controls us
       assert.ok(!page.text().includes(earned));
     } finally {
       await page.unmount();
+    }
+  });
+});
+
+test("an unread reward shows the new balance after an investigation is spent", async () => {
+  window.localStorage.clear();
+  const engine = fakeEngine({ budget: 1 });
+  engine.rewards = [grant];
+
+  await withFetch(engine, async () => {
+    const page = await mount(screen(12, "choices"));
+    const headerBalance = () =>
+      page.container.querySelector(".rd-left")?.textContent;
+    const rewardBalance = () =>
+      page.container.querySelector(".rd-reward-card .sh-line")?.textContent;
+    try {
+      assert.equal(headerBalance(), "1 left");
+      assert.equal(rewardBalance(), headerBalance());
+      await page.clickContaining("Search the desk");
+      await page.click("Spend it");
+      assert.equal(headerBalance(), "0 left");
+      assert.equal(rewardBalance(), headerBalance());
+    } finally {
+      await page.unmount();
+      clearHeldFinding();
     }
   });
 });

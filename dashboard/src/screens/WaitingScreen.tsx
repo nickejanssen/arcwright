@@ -115,6 +115,7 @@ interface PhoneViewProps {
 export function PhoneView(props: PhoneViewProps) {
   const { feed } = props;
   const { lobby, round } = feed;
+  const [choiceRevision, setChoiceRevision] = useState(0);
 
   if (feed.gone) {
     return (
@@ -166,6 +167,9 @@ export function PhoneView(props: PhoneViewProps) {
             displayName: props.displayName,
           }}
           getToken={props.getToken}
+          onInvestigationChosen={() =>
+            setChoiceRevision((revision) => revision + 1)
+          }
         />
       );
     } else {
@@ -203,6 +207,7 @@ export function PhoneView(props: PhoneViewProps) {
               sessionId={props.sessionId}
               getToken={props.getToken}
               round={round}
+              choiceRevision={choiceRevision}
             />
           )}
       </div>
