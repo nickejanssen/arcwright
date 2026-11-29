@@ -54,15 +54,21 @@ Use the address the command prints. To pick the port yourself, add `--port 8800`
 For scripts and AI tools, add `--json` to the direct command. It writes the
 result when the room stops and sends progress messages to the error stream.
 
-1. Wait for the two addresses. This can take a minute.
-2. On each phone, on the same Wi-Fi, open the "On the same Wi-Fi" address. If
-   Windows asks, allow Python on that network.
-3. Enter a different name on each phone, then press **Start** on one of them.
+1. Keep PowerShell open. When it prints **Open on this PC**, open that `http://localhost:...`
+   address to play on the PC. On a phone, open **Open on phones on the same Wi-Fi**.
+   If Windows asks, allow Python on that private network.
+2. The browser should show **Battle of Wits** and ask for a name. Enter a name
+   and press **Join**. You should see your name in the **Players** list.
+3. To play with other people, have them join with different names. Then press
+   **Start** on one screen. You can also start Battle of Wits with one seat.
 4. After the round, **Play again** starts another with the same players.
 5. Press Ctrl+C on the PC to stop.
 
 One to eight players can join, before the first round starts. Use a network you
 trust: anyone on it who opens the address can join and start.
+
+If the browser address starts with `file:`, use the HTTP address from PowerShell.
+Opening `dashboard/standalone/index.html` directly only shows setup directions.
 
 ## Try it with pretend players
 

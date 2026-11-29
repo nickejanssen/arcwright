@@ -6,6 +6,45 @@ import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer.ts";
 import { mountRoom } from "../src/standalone-room";
 
+test("a source page gives room directions and waits for the client before enabling Join", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  const window = new Window({ url: "http://localhost:8766" });
+  window.document.write(html);
+  const root = window.document.querySelector("main")!;
+  const setup = root.querySelector<HTMLElement>("#room-setup")!;
+  const form = root.querySelector<HTMLFormElement>("form")!;
+  const join = form.querySelector<HTMLButtonElement>("button")!;
+  assert.equal(root.querySelector("h1")?.textContent, "Mini-game room");
+  assert.equal(form.hidden, true);
+  assert.match(setup.textContent ?? "", /Open on this PC/);
+
+  let failJoin: (reason: Error) => void = () => {};
+  const fetcher: typeof fetch = () =>
+    new Promise((_, reject) => {
+      failJoin = reject;
+    });
+  const stop = mountRoom(root as unknown as HTMLElement, renderer, fetcher);
+  try {
+    assert.equal(setup.hidden, true);
+    assert.equal(form.hidden, false);
+    form.dispatchEvent(new window.Event("submit", { cancelable: true }));
+    assert.equal(join.disabled, true);
+    assert.equal(join.textContent, "Joining…");
+    failJoin(new Error("offline"));
+    await new Promise<void>((done) => setImmediate(done));
+    assert.equal(join.disabled, false);
+    assert.match(
+      root.querySelector("#message")?.textContent ?? "",
+      /Can't reach the room.*PowerShell/,
+    );
+  } finally {
+    stop();
+  }
+});
+
 test("a new room revision refreshes the screen without clearing the seat", async () => {
   const html = await readFile(
     resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),

@@ -55,9 +55,11 @@ def test_play_prints_the_addresses_and_how_to_stop(capsys, monkeypatch):
     monkeypatch.setattr(room.uvicorn, "run", lambda app, **kw: served.update(kw))
     code, out = run(capsys, "play", FIXTURE, "--port", "9001")
     assert code == 0
-    assert served == {"host": "0.0.0.0", "port": 9001}
-    assert "On this PC: http://localhost:9001" in out.out
-    assert "On the same Wi-Fi: http://" in out.out
+    assert served == {"host": "0.0.0.0", "port": 9001, "log_level": "warning"}
+    assert "Open on this PC: http://localhost:9001" in out.out
+    assert "Open on phones on the same Wi-Fi: http://" in out.out
+    assert "0.0.0.0" not in out.out
+    assert "Keep this PowerShell window open" in out.out
     assert "no join code" in out.out
     assert "press Ctrl+C" in out.out
 

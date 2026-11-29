@@ -415,10 +415,13 @@ def create_app(
     @app.get("/")
     async def index() -> HTMLResponse:
         page = (assets / "index.html").read_text(encoding="utf-8")
+        safe_title = escape(title)
         return HTMLResponse(
-            page.replace("__GAME_TITLE__", escape(title)).replace(
-                "__ROOM_REVISION__", str(revision)
-            ),
+            page.replace(
+                "<title>Mini-game room</title>", f"<title>{safe_title}</title>"
+            )
+            .replace("<h1>Mini-game room</h1>", f"<h1>{safe_title}</h1>")
+            .replace("__ROOM_REVISION__", str(revision)),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -618,16 +621,19 @@ def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
             Path(build), package=loaded.package_path, reload=reload, validated=validated
         )
         print(f"{loaded.manifest.title} is ready.", flush=True)
-        print(f"On this PC: http://localhost:{port}", flush=True)
-        print(f"On the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
+        print(f"Open on this PC: http://localhost:{port}", flush=True)
+        print(f"Open on phones on the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
         print("Use a trusted network: the room has no join code.", flush=True)
-        print("To stop the room, press Ctrl+C here.", flush=True)
+        print(
+            "Keep this PowerShell window open while you play. To stop, press Ctrl+C here.",
+            flush=True,
+        )
         if reload:
             print(
                 "Watching this mini-game for saves. Players keep their seats.",
                 flush=True,
             )
         try:
-            uvicorn.run(app, host="0.0.0.0", port=port)
+            uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
         except KeyboardInterrupt:
             pass  # Uvicorn may replay Ctrl+C after shutting down the room.

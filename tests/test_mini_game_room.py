@@ -159,14 +159,19 @@ async def test_room_title_and_player_limit_come_from_the_package(tmp_path):
     target = package(tmp_path)
     edit(target / "manifest.json", lambda d: d.update(title="Wits & <Odds>"))
     edit(target / DEFINITION, lambda d: d.update(max_players=2))
-    (tmp_path / "index.html").write_text("<h1>__GAME_TITLE__</h1>", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        "<title>Mini-game room</title><h1>Mini-game room</h1>", encoding="utf-8"
+    )
     app = room.create_app(tmp_path, package=target)
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as client:
             page = (await client.get("/")).text
-            assert page == "<h1>Wits &amp; &lt;Odds&gt;</h1>"
+            assert (
+                page
+                == "<title>Wits &amp; &lt;Odds&gt;</title><h1>Wits &amp; &lt;Odds&gt;</h1>"
+            )
             for name in ("Ada", "Kit"):
                 reply = await client.post("/api/join", json={"name": name})
                 assert reply.status_code == 201
