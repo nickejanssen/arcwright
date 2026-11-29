@@ -7,11 +7,13 @@
   "content_mode": "authored",
   "min_players": 1,
   "max_players": 8,
-  "duration_seconds": 65,
+  "duration_seconds": 400,
   "rules": {
-    "choice_seconds": 12,
+    "choice_seconds": 15,
     "sort_seconds": 20,
-    "reveal_seconds": 5
+    "reveal_seconds": 5,
+    "lives": 2,
+    "max_questions": 15
   },
   "authored_content": {
     "question_set": "invented-v1",

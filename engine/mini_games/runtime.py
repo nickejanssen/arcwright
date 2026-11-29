@@ -224,6 +224,41 @@ class RunPreparingMechanic(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class EarlierRun:
+    """What an earlier run of the same game in this session saved."""
+
+    snapshot: ResolvedMiniGameSnapshot
+    state: dict[str, Any]
+
+
+@runtime_checkable
+class HistoryAwareMechanic(Protocol):
+    """Opt-in: a game that plays differently after earlier runs, for example to
+    avoid repeating content."""
+
+    def use_history(
+        self, snapshot: ResolvedMiniGameSnapshot, history: list[EarlierRun]
+    ) -> ResolvedMiniGameSnapshot:
+        """Return the snapshot to prepare, given earlier runs, oldest first."""
+        ...
+
+
+@runtime_checkable
+class StateScoredMechanic(Protocol):
+    """Opt-in: a game whose outcome depends on more than the submissions, such
+    as who stayed silent. Used instead of ``score`` when the run ends."""
+
+    def score_saved_state(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        submissions: list[MiniGameSubmission],
+        state: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Return the scoring outcome from submissions and saved state."""
+        ...
+
+
 # ---------------------------------------------------------------------------
 # Mechanic registry — closed; unknown types rejected at runtime resolution.
 # ---------------------------------------------------------------------------
@@ -417,6 +452,8 @@ class MiniGameRuntime:
         now = self._clock()
         snapshot = self._decode_snapshot(run)
         plugin = self._registry.get(snapshot.mechanic_type)
+        if isinstance(plugin, HistoryAwareMechanic):
+            snapshot = plugin.use_history(snapshot, await self._earlier_runs(run))
         roster = None
         if isinstance(plugin, RunPreparingMechanic):
             roster = await self._ranked_participants(run.session_id)
@@ -424,6 +461,8 @@ class MiniGameRuntime:
                 snapshot, run_id=run.run_id, participants=roster
             )
         await self._increment_revision(run)
+        if isinstance(plugin, HistoryAwareMechanic):
+            run.definition_snapshot = snapshot.model_dump(mode="json")
         if roster is not None:
             snapshot = snapshot.model_copy(
                 update={
@@ -808,7 +847,12 @@ class MiniGameRuntime:
         plugin = self._registry.get(snapshot.mechanic_type)
         submissions = await self._load_accepted_submissions(run.run_id)
 
-        outcome = plugin.score(snapshot, submissions)
+        if isinstance(plugin, StateScoredMechanic):
+            outcome = plugin.score_saved_state(
+                snapshot, submissions, self._mechanic_state(run)
+            )
+        else:
+            outcome = plugin.score(snapshot, submissions)
 
         now = self._clock()
         eligible_participants = await self._eligible_participants(run.session_id)
@@ -1016,6 +1060,23 @@ class MiniGameRuntime:
             and self._saved_roster(run) is not None
         ):
             set_committed_value(run, "deadline", deadline.replace(tzinfo=timezone.utc))
+
+    async def _earlier_runs(self, run: MiniGameRun) -> list[EarlierRun]:
+        """Started runs of the same game in this session, oldest first."""
+        result = await self._db.execute(
+            select(MiniGameRun)
+            .where(
+                MiniGameRun.session_id == run.session_id,
+                MiniGameRun.game_id == run.game_id,
+                MiniGameRun.run_id != run.run_id,
+                MiniGameRun.started_at.is_not(None),
+            )
+            .order_by(MiniGameRun.started_at)
+        )
+        return [
+            EarlierRun(self._decode_snapshot(other), self._mechanic_state(other))
+            for other in result.scalars().all()
+        ]
 
     async def _find_submission(
         self,
