@@ -103,7 +103,8 @@ async def _notice(
             Event.session_id == session_id, Event.event_type == phases.PHASE_EVENT
         )
     )
-    for payload in result.scalars().all():
+    payloads: list[dict[str, Any]] = list(result.scalars().all())
+    for payload in payloads:
         if (
             payload.get("reason") == mini_game_phase.STALLED
             and int(payload["entry"]) >= phase_entry - 1
