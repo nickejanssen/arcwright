@@ -7,7 +7,7 @@ status: active
 review_by: "2027-02-27"
 sensitivity: internal
 source: authored
-x-scope-evidence: D-160, D-161, D-162
+x-scope-evidence: D-160, D-161, D-163
 tags: []
 supersedes: []
 ---
@@ -32,7 +32,8 @@ You say one sentence, such as "make the choice time 15 seconds and open the room
 
 - Proposal: [game toolkit](../design/tooling/game-toolkit-proposal.md) and [design](../design/tooling/game-toolkit-design.md)
 - Build plan: [2026-11-28 toolkit slice 1](../superpowers/plans/2026-11-28-toolkit-slice-1.md)
-- Decisions: D-159 (freeze exception), D-160 (slice approved)
+- Decisions: D-159 (freeze exception), D-160 (slice approved), D-163 (mini-game timing)
+- [ADR 0027](../decisions/0027-timed-mini-games-end-by-their-own-rules-and-a-stall-backstop.md): how timed mini-games end
 - [ADR 0018](../decisions/0018-mini-game-orchestration-and-execution-adapters.md)
 - Tasks: [AW-372](../roadmap/tasks/AW-372-play-any-mini-game-on-wi-fi-from-the-mini-game-tool.md), [AW-374](../roadmap/tasks/AW-374-make-slice-1-of-the-toolkit-usable-guide-ai-skill-and-tests.md)
 
@@ -87,9 +88,8 @@ AW-372 criterion 5 says `status` or `onboard` suggests `play`. `status` takes an
 
 # Known limits
 
-- The Battle of Wits rules play **every** question in the file, in order, and accept only the question set name `invented-v1`. With the current 65-second cap, a fourth question is refused. A large bank that never repeats a question is not possible by writing content alone (verified 28 November; affects AW-355).
-- The full game gives each mini-game 75 seconds. A longer time cap suits the standalone room only.
-- The server changes stage on its next clock check, so a game just under 75 seconds can be cancelled, with no winner or reward. The live-package test therefore requires answer and reveal seconds, plus 2 seconds per question, to stay under the story's limit (D-162). This is a margin, not a measured guarantee, and `play --check` does not apply it.
+- The Battle of Wits rules accept only the question set name `invented-v1`. When this spec was written they also played every question in the file, within the package's own time limit, so a large bank that never repeats a question could not be made by writing content alone (verified 28 November; affects AW-355). D-163 changes how a quiz chooses and ends its questions.
+- Timing follows D-163 and [ADR 0027](../decisions/0027-timed-mini-games-end-by-their-own-rules-and-a-stall-backstop.md): a healthy game ends by its own rules, a stuck one is caught after twice the current step's answer time, and the story's mini-game limit is only a last resort.
 
 ---
 
@@ -102,7 +102,7 @@ Those of AW-372 (with the change above) and AW-374. In short:
 3. Server-only files never reach the browser, checked in the room and in the screen build.
 4. `engine/` product code is unchanged.
 5. The skill names `play` at its playtest step and `validate` suggests it.
-6. Changing a question time or question within the documented limits leaves the tests passing. A live package whose answer and reveal seconds, plus 2 seconds per question, reach the story's mini-game limit fails a test (D-162).
+6. Changing a question time or question within the documented limits leaves the tests passing. Timing limits are those of D-163 and ADR 0027.
 7. A new reader runs the room within 15 minutes using only the guide.
 8. Five test requests in each of Claude Code and Codex lead to the expected command.
 9. One sentence to two phones playing the changed game takes under 5 minutes.

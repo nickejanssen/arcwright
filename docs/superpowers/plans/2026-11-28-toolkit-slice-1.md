@@ -15,6 +15,8 @@ supersedes: []
 
 > **Status: approved** by the founder on 28 November 2026: "Approved" (D-161). Start Task 1 now. Do not start Tasks 2 to 5 before the 1 December test.
 >
+> **Timing changed after approval.** D-163 and [ADR 0027](../../decisions/0027-timed-mini-games-end-by-their-own-rules-and-a-stall-backstop.md) replace any timing limit written in this plan, including its test code and the guide text in Task 5. Check them before copying either.
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers-extended-cc:subagent-driven-development (recommended) or superpowers-extended-cc:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One sentence to an AI ends with two phones playing a changed Battle of Wits within 5 minutes.
@@ -78,8 +80,7 @@ supersedes: []
 - [ ] The number of tests in `engine/tests/test_battle_of_wits.py` and `tests/test_play_battle_of_wits.py` is unchanged and all pass.
 - [ ] With `choice_seconds` set to 15 in the live package, `python -m pytest -q` and `npm test --prefix dashboard` pass.
 - [ ] With every live question replaced (new prompts and option IDs), both commands pass.
-- [ ] A live package whose time limit is too small, or is 75 seconds or more, fails a live-package test.
-- [ ] Added later (D-162): a live package whose answer and reveal seconds, plus 2 seconds per question, reach 75 fails a live-package test.
+- [ ] A live package whose time limit is too small for its questions fails a live-package test. Story limits follow D-163 and ADR 0027.
 
 **Verify:** `python -m pytest engine/tests/test_battle_of_wits.py engine/tests/test_battle_of_wits_live_package.py engine/tests/test_agency_race_1a.py tests/test_play_battle_of_wits.py -q` → all pass
 
@@ -1494,10 +1495,8 @@ Limits:
 
 - The time limit must cover every question: answer time plus reveal time, added
   up. Today that is 59 of 65 seconds.
-- Keep the time limit under 75 seconds. The full game stops a mini-game there.
-- Answer time plus reveal time, plus 2 spare seconds per question, must also
-  stay under 75. Today that is 65. `play --check` does not test this; the test
-  suite does.
+- The story's own time limit is a last resort. A stuck game is caught earlier,
+  after twice the current step's answer time (D-163, ADR 0027).
 - Every question in the file is played, in order. A fourth question does not fit
   today's limits.
 - Each question has exactly four options. A `choice` question names one correct

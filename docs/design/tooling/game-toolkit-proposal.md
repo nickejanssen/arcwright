@@ -69,7 +69,7 @@ AI:   Changed and checked. Starting the room.
       Later changes: if the room is open, just press Play again.
 ```
 
-In slice 1 the play command runs a trial round before the room opens, so a time limit that is too small is reported before anyone joins. Today the room only complains when someone presses start. The 75-second limit in the full story was found on 28 November, correcting an earlier version of this example.
+In slice 1 the play command runs a trial round before the room opens, so a time limit that is too small is reported before anyone joins. Today the room only complains when someone presses start. The story's own time limit was found on 28 November, correcting an earlier version of this example; D-163 has since changed story timing.
 
 ## Now, next and later
 
