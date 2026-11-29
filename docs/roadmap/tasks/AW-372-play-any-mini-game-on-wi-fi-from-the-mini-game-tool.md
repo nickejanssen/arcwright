@@ -19,7 +19,9 @@ supersedes: []
 **Product:** Shared (Arcwright mini-game tooling; Nightcap packages are the first users)  
 **Owner:** One build session, after founder approval of its plan  
 **GitHub issue:** [#520](https://github.com/nickejanssen/arcwright/issues/520)  
-**Target date:** To be scheduled by the founder. Recommended after the fixes the 1 December test needs (D-156)
+**Target date:** Plan approved 28 November 2026 (D-161). Built the same day after the founder agreed to start early ([#527](https://github.com/nickejanssen/arcwright/issues/527#issuecomment-7247310803)); merged in [#539](https://github.com/nickejanssen/arcwright/pull/539). No physical phone has been used yet
+
+**Spec and plan (approved 28 November, D-161):** [spec 0096](../../specs/0096-toolkit-slice-1.md), [build plan](../../superpowers/plans/2026-11-28-toolkit-slice-1.md)  
 
 ## Plain-English Summary
 
@@ -51,7 +53,7 @@ Today Battle of Wits has its own launcher, `python -m scripts.play_battle_of_wit
 2. A second package with a server-side resolver starts with the same command, or the plan names exactly what a package must provide and why the second one cannot yet.
 3. Server-only files never reach the browser, for every package (the PR #506 tests, generalised).
 4. `engine/` gains no reference to Nightcap or any game title.
-5. The mini-game skill's lifecycle names `play` at the playtest step, and `status` or `onboard` suggests it for a playable package (tested).
+5. The mini-game skill's lifecycle names `play` at the playtest step, and `validate` suggests it for a playable package (tested). Changed from `status` or `onboard` with the plan approval (D-161): neither reaches a playable package.
 6. A package missing what `play` needs fails with a one-line plain explanation naming the missing piece (tested).
 
 ## Tests/Verification

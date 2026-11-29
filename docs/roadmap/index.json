@@ -3661,6 +3661,22 @@
       }
     },
     {
+      "id": "AW-374",
+      "title": "Make Slice 1 Of The Toolkit Usable: Guide, AI Skill And Tests",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-372"
+      ],
+      "path": "docs/roadmap/tasks/AW-374-make-slice-1-of-the-toolkit-usable-guide-ai-skill-and-tests.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 527,
+        "url": "https://github.com/nickejanssen/arcwright/issues/527"
+      }
+    },
+    {
       "id": "AW-376",
       "title": "Battle Of Wits Plays Until There Is A Winner",
       "milestone": "M7",
