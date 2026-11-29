@@ -3703,6 +3703,135 @@
         "issue_number": 537,
         "url": "https://github.com/nickejanssen/arcwright/issues/537"
       }
+    },
+    {
+      "id": "AW-378",
+      "title": "One Start Command That Asks Game Or Mini-Game, Then Which",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [
+        "AW-367",
+        "AW-372"
+      ],
+      "path": "docs/roadmap/tasks/AW-378-one-start-command-that-asks-game-or-mini-game.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 549,
+        "url": "https://github.com/nickejanssen/arcwright/issues/549"
+      }
+    },
+    {
+      "id": "AW-379",
+      "title": "Toolkit M1: Pretend Players And A Run Report",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-378"
+      ],
+      "path": "docs/roadmap/tasks/AW-379-toolkit-m1-pretend-players-and-a-run-report.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 551,
+        "url": "https://github.com/nickejanssen/arcwright/issues/551"
+      }
+    },
+    {
+      "id": "AW-380",
+      "title": "Toolkit M2: Change Content And Timing, Variants, Assets And Previews",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-379"
+      ],
+      "path": "docs/roadmap/tasks/AW-380-toolkit-m2-change-content-and-timing-variants-assets-and-previews.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 552,
+        "url": "https://github.com/nickejanssen/arcwright/issues/552"
+      }
+    },
+    {
+      "id": "AW-381",
+      "title": "Toolkit M3: Honest Ready Label And Managing Mini-Games",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-380"
+      ],
+      "path": "docs/roadmap/tasks/AW-381-toolkit-m3-honest-ready-label-and-managing-mini-games.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 553,
+        "url": "https://github.com/nickejanssen/arcwright/issues/553"
+      }
+    },
+    {
+      "id": "AW-382",
+      "title": "Toolkit M4: Safe Rooms And Safe Publishing",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-381"
+      ],
+      "path": "docs/roadmap/tasks/AW-382-toolkit-m4-safe-rooms-and-safe-publishing.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 554,
+        "url": "https://github.com/nickejanssen/arcwright/issues/554"
+      }
+    },
+    {
+      "id": "AW-383",
+      "title": "Toolkit M5: The Full arcwright Command",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-382"
+      ],
+      "path": "docs/roadmap/tasks/AW-383-toolkit-m5-the-full-arcwright-command.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 555,
+        "url": "https://github.com/nickejanssen/arcwright/issues/555"
+      }
+    },
+    {
+      "id": "AW-384",
+      "title": "Toolkit M6: Standing Board And Playtest Notes To Results",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-383"
+      ],
+      "path": "docs/roadmap/tasks/AW-384-toolkit-m6-standing-board-and-playtest-notes-to-results.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 556,
+        "url": "https://github.com/nickejanssen/arcwright/issues/556"
+      }
+    },
+    {
+      "id": "AW-385",
+      "title": "Toolkit M7: New Games",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-384"
+      ],
+      "path": "docs/roadmap/tasks/AW-385-toolkit-m7-new-games.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 557,
+        "url": "https://github.com/nickejanssen/arcwright/issues/557"
+      }
     }
   ],
   "superseded_sources": [
