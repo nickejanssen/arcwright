@@ -134,6 +134,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-01** AW-394 (#584) and AW-395 (#585) filed (documents only): the case 1a build gaps from the as-built map (#579), each to be fixed or replaced once the case 1a flow is approved; and Couch Race hint names still in `engine/scoring/events.py`. This line is in the same pull request as its change.
 - **2026-12-01** Records tidy (documents only): 19 M7 issues that had no GitHub milestone now have M7 (AW-372, AW-373 and AW-375 to AW-391); the AW-369, AW-370 and AW-371 task files now state their milestone in the form `scripts/roadmap_status.py` reads; "Where things stand" leads with the case 1a fun priority and the deploy freeze. This line is in the same pull request as its change.
 - **2026-12-01** D-166 (documents only): pull requests that publish pages need the founder's own merge approval; recorded on #554 and in the handoff. This line is in the same pull request as its change.
 - **2026-12-01** Orchestrator handoff refresh (documents only): new starter prompt (case 1a fun first, then Codex toolkit reviews), in-flight state to 1 December with deploys disabled and M0 to M2 merged, M3 in progress, a new waiting list, two lessons and a new first reply. This line is in the same pull request as its change.

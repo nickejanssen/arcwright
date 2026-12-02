@@ -3916,6 +3916,38 @@
         "issue_number": 569,
         "url": "https://github.com/nickejanssen/arcwright/issues/569"
       }
+    },
+    {
+      "id": "AW-394",
+      "title": "Resolve The Case 1a Build Gaps Found In The As-Built Map",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-390"
+      ],
+      "path": "docs/roadmap/tasks/AW-394-resolve-the-case-1a-build-gaps-found-in-the-as-built-map.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 584,
+        "url": "https://github.com/nickejanssen/arcwright/issues/584"
+      }
+    },
+    {
+      "id": "AW-395",
+      "title": "Remove Couch Race Hint Names From The Engine",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "S",
+      "depends_on": [
+        "AW-393"
+      ],
+      "path": "docs/roadmap/tasks/AW-395-remove-couch-race-hint-names-from-the-engine.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 585,
+        "url": "https://github.com/nickejanssen/arcwright/issues/585"
+      }
     }
   ],
   "superseded_sources": [
