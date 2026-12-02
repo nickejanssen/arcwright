@@ -153,6 +153,14 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 2. **The first case's state is unknown here.** Branch `claude/lido-case-and-spec-followups` had unpushed work on 15 November. AW-305 waits on it.
 3. **The mini-games are now a design-and-build job, not a tweak** (D-136): distinct mechanics designed for 2 to 4 players (AW-337, size L), several per round (AW-344) and solo mini-games (AW-345), all wanted in session 1 as A/B variants (D-137, AW-346). This adds an estimated 6 to 10 build days (inferred). The core variant gates the dates; extra variants that are not ready are simply not played.
 
+## Fun gap session held (2 December 2026)
+
+The founder walked the case 1a map with the orchestrator. His words are verbatim in `docs/design/fun-redesign/fun-gap-session-2026-12-02.md` (#591). Confirmed decisions: **D-167** a different mini-game every round, always (replaces D-151's 1a exception); **D-168** Battle of Wits is themed trivia plus humorous 5th-grade logic in Vesper's voice, not about the case (replaces D-146's mix); **D-169** the investigation is shared on the TV, private reading stays on phones (replaces D-134). Direction to fold into the flow: a lobby with music and animations until the host starts; a staged story opening, then the how-to; investigation mixes the shared TV, interrogation ("likely needs care"), mini-games for clues and private phone reading. New inspirations: Slow Horses and Archer. Nightcap is the platform game and each case brings its own theme, so never ask him to pick one "Nightcap style".
+
+He called the Battle of Wits mock "very encouraging" and asked for "more detail, examples, and mocks". The orchestrator then built the full storyboard: #593, published privately at https://claude.ai/artifact/We1Lkb2itE27WzsbsovLaE (55 screens, The Lido in the agency version, four different mini-games, three interrogation textures, solution withheld, 13 open questions with recommendations on the last screen). **Next:** his reactions to the storyboard, then the approved case 1a experience flow. Prep running at handoff: a draft Lido mood board and interrogation design research, each as its own documents PR linking #570.
+
+**Two lessons from the session:** ask nothing he has already decided (query the nightcap-sme agent, the GDD ledger and the decisions log first; he said "Did you look before asking?" twice), and remember that cases 1 and 2 may be read under D-153.
+
 ## Overnight prep for AW-390 (1 to 2 December 2026)
 
 The founder approved the plan in the orchestrator session ("I like your plan") and asked for research, vetted options and prep while he was on his phone, using usage until the weekly reset. Nothing below is decided. All of it is input for the fun gap session. Toolkit M3 merged as #574 (by the previous orchestrator); M4 onward continue as before.
@@ -262,8 +270,8 @@ The founder approved running Claude Code and Codex side by side ("Approve the sp
 
 Before asking, check the issue and the child session: he often approves there directly.
 
-1. When to hold the fun gap session for AW-390 (replay case 1a together, with the #579 map). Recommend first, before anything else is built.
-2. Which style direction from the #587 mock, and how loud the score is (the art direction says "not a game show"; the 1a plan wants a loud scoreboard).
+1. His reactions to the case 1a storyboard (#593) and its 13 open questions (the Lido mood board, interrogation, four mini-games, Vesper's lines). The fun gap session itself is done (#591).
+2. How loud the score is (the art direction says "not a game show"; the 1a plan wants a loud scoreboard).
 3. The fun-bar conflicts in #582: confirming facts before the accusation, a visible "I got you" moment against opportunity-only prizes, and a mini-game every round (D-113) against story-triggered windows.
 4. The art path and budget (#577): zero spend now, a paid style test with one illustrator (about $50 to $300) once the flow is approved, serious spend only after fun is proven. Recommend that order.
 5. Vesper's voice: `docs/design/the-host.md` rules out text-to-speech in v1; any voice needs him to change that rule.
