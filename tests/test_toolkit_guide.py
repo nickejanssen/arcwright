@@ -46,7 +46,6 @@ def test_every_command_works(monkeypatch, tmp_path, capsys):
     shutil.copytree(ROOT / package, checkout / package)
     asset = tmp_path / "card.png"
     asset.write_bytes(b"guide asset fixture")
-    approvals = {}
     assert commands()
     for command in commands():
         if command in SETUP:
@@ -54,7 +53,7 @@ def test_every_command_works(monkeypatch, tmp_path, capsys):
         elif command == START:
             check_start(command, monkeypatch)
         elif command.startswith(f"{START} minigame "):
-            check_minigame(command, checkout, asset, approvals, monkeypatch, capsys)
+            check_minigame(command, checkout, asset, monkeypatch, capsys)
         elif command.startswith(f"python {TOOL} "):
             args = shlex.split(command)[2:]
             parsed = tool.build_parser().parse_args(args)
@@ -96,13 +95,9 @@ def check_start(command, monkeypatch):
     ]
 
 
-def check_minigame(command, checkout, asset, approvals, monkeypatch, capsys):
+def check_minigame(command, checkout, asset, monkeypatch, capsys):
     args = shlex.split(command)[2:]
     _, verb, name, *_ = args
-    apply = "--apply" in args
-    if apply:
-        assert args[-1] == "<preview-id>", command
-        args[-1] = approvals[tuple(args[:-2])]
     if verb == "add-asset":
         file_arg = args.index("--file") + 1
         assert args[file_arg] == r"C:\art\card.png"
@@ -135,11 +130,25 @@ def check_minigame(command, checkout, asset, approvals, monkeypatch, capsys):
     data = result["data"]
 
     if verb in {"edit", "variant", "new-version", "add-asset"}:
-        assert status == (0 if apply else 3), (command, result)
-        assert data["applied"] is apply
+        assert status == 3, (command, result)
+        assert data["applied"] is False
         assert data["changes"], command
-        if not apply:
-            approvals[tuple(args)] = data["preview_id"]
+        apply_line = result["errors"][0]["next_step"].splitlines()[-1]
+        if apply_line.startswith("& "):
+            quoted = re.findall(r"'((?:[^']|'')*)'", apply_line)
+            apply_args = [arg.replace("''", "'") for arg in quoted[2:]]
+        else:
+            apply_args = shlex.split(apply_line)[2:]
+        assert apply_args == [
+            *args,
+            "--root",
+            str(checkout),
+            "--json",
+            "--apply",
+            data["preview_id"],
+        ]
+        assert arcwright.main(apply_args) == 0, (command, capsys.readouterr())
+        assert json.loads(capsys.readouterr().out)["data"]["applied"] is True
     elif verb == "preview":
         assert status == 0, (command, result)
         assert previews == [{"/", "/api/preview", "/assets"}]

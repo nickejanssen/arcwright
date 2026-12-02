@@ -97,18 +97,16 @@ The room keeps using the last good build while you fix it.
 
 ## Change settings and questions
 
-Run an edit once to see the old and new values and get a preview ID.
-Run the same command with `--apply` and the printed ID to save it.
+Run an edit once to see the old and new values. To save the change, copy and run
+the complete apply command printed beneath the preview.
 If a file changes in the meantime, run the preview again. A preview returns
 exit code 3 until the change is applied. Add `--json` for the same result as JSON.
 
 ```powershell
 python scripts/arcwright.py minigame edit battle-of-wits --set rules.choice_seconds=12
-python scripts/arcwright.py minigame edit battle-of-wits --set rules.choice_seconds=12 --apply <preview-id>
 ```
 
-Replace `<preview-id>` with the printed ID, without the angle brackets. Use
-`--content path/to/questions.json` to replace a question bank with the same
+Use `--content path/to/questions.json` to replace a question bank with the same
 JSON structure as the original. The toolkit checks the edited rules and content
 by starting a pretend round before it offers an apply ID.
 
@@ -116,7 +114,12 @@ by starting a pretend round before it offers an apply ID.
 
 ```powershell
 python scripts/arcwright.py minigame variant battle-of-wits --to quick-wits --title "Quick Wits" --set rules.max_questions=2
-python scripts/arcwright.py minigame variant battle-of-wits --to quick-wits --title "Quick Wits" --set rules.max_questions=2 --apply <preview-id>
+```
+
+Review the change and copy the complete apply command that PowerShell shows.
+Once it says **Applied quick-wits**, run these commands.
+
+```powershell
 python scripts/arcwright.py minigame play quick-wits --simulate 2
 python scripts/arcwright.py minigame play quick-wits
 ```
@@ -141,7 +144,12 @@ For a build check without serving the page, add `--check`.
 
 ```powershell
 python scripts/arcwright.py minigame new-version quick-wits --to 0.2.0
-python scripts/arcwright.py minigame new-version quick-wits --to 0.2.0 --apply <preview-id>
+```
+
+Copy and run the apply command shown under the version preview. Then run the
+saved version or add an asset.
+
+```powershell
 python scripts/arcwright.py minigame play quick-wits --version 0.1.0 --simulate 2
 python scripts/arcwright.py minigame add-asset quick-wits --file "C:\art\card.png" --source "Made in-house" --licence "CC0-1.0"
 ```

@@ -57,6 +57,14 @@ def test_edit_preview_requires_matching_input_and_valid_rules(checkout, capsys):
     }
     preview = result["data"]["preview_id"]
     assert load_mini_game_package(package).definition.rules["choice_seconds"] == 12
+    status, stale = invoke(
+        checkout, capsys, "edit", *settings, "--apply=YOUR_PREVIEW_ID"
+    )
+    assert status == 3
+    command = stale["errors"][0]["next_step"].splitlines()[-1]
+    assert preview in command
+    assert "YOUR_PREVIEW_ID" not in command
+    assert command.count("--apply") == 1
     assert (
         invoke(
             checkout,

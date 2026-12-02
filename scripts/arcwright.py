@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
+import shlex
 import subprocess
 import sys
 from collections import Counter
@@ -452,6 +454,20 @@ def start(options: argparse.Namespace) -> dict[str, Any]:
     return result
 
 
+def apply_command(argv: list[str], preview_id: str) -> str:
+    command = [sys.executable, str(Path(__file__).resolve())]
+    remaining = iter(argv)
+    for arg in remaining:
+        if arg == "--apply":
+            next(remaining)
+        elif not arg.startswith("--apply="):
+            command.append(arg)
+    command.extend(("--apply", preview_id))
+    if os.name == "nt":
+        return "& " + " ".join("'" + arg.replace("'", "''") + "'" for arg in command)
+    return shlex.join(command)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = StartParser(
@@ -570,7 +586,8 @@ def main(argv: list[str] | None = None) -> int:
                         "The change is ready to review."
                         if not options.apply
                         else "The preview ID does not match this change.",
-                        f"Run the same command with --apply {data['preview_id']} after reviewing it.",
+                        "After reviewing, copy and run this command.\n"
+                        + apply_command(argv, data["preview_id"]),
                     )
             elif any(
                 (
