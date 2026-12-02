@@ -16,7 +16,7 @@ supersedes: []
 
 **Status**: Draft. Not approved. Nothing here is built or decided. The open questions at the end are for the founder.
 
-**Author**: Claude Code (Spec Author) | **Date**: 2026-12-01 | **Task**: AW-393 (review and approve this spec), under AW-390 ([#570](https://github.com/nickejanssen/arcwright/issues/570))
+**Author**: Claude Code (Spec Author) | **Date**: 2026-12-01 | **Task**: AW-393 ([#581](https://github.com/nickejanssen/arcwright/issues/581), review and approve this spec), under AW-390 ([#570](https://github.com/nickejanssen/arcwright/issues/570))
 
 **Canonical path**: `docs/specs/0098-staged-story-moments.md`
 

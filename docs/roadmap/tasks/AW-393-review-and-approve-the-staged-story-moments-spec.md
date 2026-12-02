@@ -18,7 +18,7 @@ supersedes: []
 **Size:** S
 **Product:** Shared
 **Owner:** The founder (review, answers, approval), with the orchestrator recording the answers
-**GitHub issue:** to be linked when created
+**GitHub issue:** [#581](https://github.com/nickejanssen/arcwright/issues/581). Parent: AW-390 ([#570](https://github.com/nickejanssen/arcwright/issues/570))
 **Target date:** Before the slice 1 plan; ideally alongside the AW-390 design session
 
 ## Plain-English Summary
