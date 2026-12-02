@@ -14,7 +14,7 @@ supersedes: []
 
 # AW-369: Keep Authored-Case Validation From Freezing The API
 
-- **Milestone / Epic:** M7 / M7-B
+**Milestone / Epic:** M7 / M7-B
 - **Size:** M
 - **Product:** Shared
 - **Owner:** One build session after founder approval of its plan
