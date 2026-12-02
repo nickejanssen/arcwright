@@ -249,7 +249,7 @@ Checked by reading code on 2026-11-16. Nothing was run. Line numbers will drift.
 +--------------------------------------------------------------+
 ```
 
-- **Shows:** the round title, a large clock, who is ready. Nothing moves except the clock (see "How the feelings answer shapes the layout"). Nothing else is shown here: Q2 answered, option 1 (D-134).
+- **Shows:** the round title, a large clock, who is ready, and the investigation shared on the TV, with private reading still on phones. D-169 (2 December 2026) replaced the quiet TV of D-134; what the TV shows is designed in the case 1a experience flow, which the founder has not yet approved, so the screen stays as built until then.
 - **Feeds:** the room view (gap, Part M) and phase events (spec 0093).
 - **Never on the TV:** what anyone chose, how many investigations anyone has spent or has left, what anyone found, or any menu item. Spec 0093 already sends the TV no content from a choice; this spec adds that the TV draws no count either. A rival activity feed is item 4 of the if-it-fits list and is not in this spec.
 
@@ -500,7 +500,7 @@ You chose "I outsmarted you": players feel clever and competitive, and the best 
 
 | Where | When the phone and the TV compete | What wins | Why |
 | --- | --- | --- | --- |
-| Thinking time (screens 6 and 7) | The TV could show activity, jokes or rival moves; the phone needs attention to read and choose | **The phone.** The TV goes quiet: title, clock, ready. No sound, no new text, no animation except the clock | Private thinking wins. Watching rivals is "playing each other", which ranks lower and is an if-it-fits item |
+| Thinking time (screens 6 and 7) | The TV could show activity, jokes or rival moves; the phone needs attention to read and choose | **The phone for private reading.** The TV carries the shared investigation (D-169, replacing the quiet TV of D-134; design pending) | Private reading wins on the phone. Watching rivals is "playing each other", which ranks lower and is an if-it-fits item |
 | Last Call (13 and 14) | Same | **The phone.** The TV shows only the countdown and who has locked | Private thinking wins. Pressure is on deciding, not on watching others (GDD) |
 | A phase ends while a player is mid-choice | The engine moves on; the phone could jump away | **The phone finishes its moment.** A finding already shown stays on screen with "Time's up. It's in your notebook." The theory form locks by rule (spec 0094), and the phone says so | Nobody loses a thought to a screen change |
 | The accused, the Truth and the Verdict (16, 4, 17) | The phone could show the private result at once | **The TV.** Phones show "Eyes up" until the TV's Verdict has landed, then the private result appears | The big public reveal wins. The groan needs everyone looking at the same screen at the same second |
@@ -731,7 +731,7 @@ The walkthrough cannot confirm anything about the new screens, which do not exis
 
 **Unknowns**
 - How the founder's TV and phones behave (W1 to W12).
-- Whether a quiet TV during thinking time feels tense or dead in the room. Q2 is answered with the quiet TV (D-134); session 1 tests it.
+- What the TV shows while players investigate. D-169 replaced the quiet TV (D-134) with a shared investigation; the design is pending the founder's approval of the case 1a experience flow.
 - How long each staged reveal step should hold. Configuration, tuned at the founder TV run.
 
 ---
@@ -820,6 +820,8 @@ Recorded from the founder's answers in session on 2026-11-18. Decision row: D-13
 ---
 
 # Q2 Answered: A Quiet TV During Thinking Time (2026-11-18)
+
+**Replaced on 2026-12-02 by D-169:** the investigation is shared on the TV too, with private reading still on phones. This section is kept as the record of the earlier answer.
 
 Recorded from the founder's answer in session on 2026-11-18. Decision row: D-134. Also recorded on issue #355. This answers Q2 only; it does not approve this spec.
 

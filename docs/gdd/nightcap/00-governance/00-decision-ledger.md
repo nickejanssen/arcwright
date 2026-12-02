@@ -122,6 +122,8 @@ The assistant may recommend and challenge. It may not silently decide.
 
 - Competitive pulse, not strategic center.
 - Fun first: skinned to the story when natural, openly a game when not; solo, pair or group (D-143, 2026-11-19).
+- A variety of mini-games, like Mario Party: a different mini-game every round, always, story-triggered as appropriate, with no exception for any version (D-167, 2026-12-02). Battle of Wits is one of them: fun trivia from the case's world plus themed, humorous logic questions at about a 5th-grade level, in Vesper's voice, not about the case (D-168, 2026-12-02).
+- The investigation is shared on the TV as well as read privately on phones; the quiet TV of D-134 is replaced (D-169, 2026-12-02). What the TV shows is pending the case 1a experience flow.
 - Broad eccentric-investigator/spy skill portfolio.
 - Investigator archetype emerges from play rather than preselection.
 - Graduated ranking.

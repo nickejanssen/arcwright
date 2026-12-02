@@ -102,6 +102,8 @@ Objective factual organization is allowed; meaningful deductive relationships re
 
 Minigames are the competitive pulse. Major beats must reconnect to murder-facing state, are **opportunity-first**, and emerge through story-triggered competitive windows.
 
+Nightcap has a variety of mini-games like Mario Party: a different one every round, story-triggered as appropriate, never repeated (D-167). Battle of Wits is only one of them, fun themed trivia and humorous logic in Vesper's voice, not about the case (D-168). The investigation is shared on the TV as well as read privately on phones (D-169).
+
 A major minigame should feel like an investigative action occurring in the fiction rather than an unexplained generic mode. First-use framing should make clear what players are doing, what is contested, and what the result changes afterward without interpreting the clue.
 
 They create big tactical swings with short half-lives and cannot substitute for legitimate murder proof. A temporary privilege may expire while information legitimately learned through it remains known.
