@@ -16,13 +16,13 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-11-29, by the orchestrator session of 27 to 29 November 2026. Read "In flight at handoff (29 November 2026)" and "Lessons from 27 to 29 November" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
+Last updated: 2026-12-02, by the orchestrator session of 1 to 2 December 2026. Read "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
 
 ## Starting a new Claude orchestrator
 
 **The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, using Opus. Paste this:
 
-> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md`, then `docs/roadmap/operations/orchestrator-handoff.md` in full; its "The prompt" section is your brief, and "In flight at handoff" and "Lessons from 27 November to 1 December" are the newest state and rules. Your main job is making case 1a fun (AW-390, #570): the founder's first playtest on 1 December found it "didnt feel like a game at all". You also review and merge Codex's toolkit milestone pull requests (spec 0097, M3 onward). Then run `git fetch origin`, `gh pr list --state open`, `gh workflow list --all` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
+> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md`, then `docs/roadmap/operations/orchestrator-handoff.md` in full; its "The prompt" section is your brief, and "In flight at handoff" and "Lessons from 27 November to 2 December" are the newest state and rules, with "Overnight prep for AW-390" the newest of all. Your main job is making case 1a fun (AW-390, #570): the founder's first playtest on 1 December found it "didnt feel like a game at all". You also review and merge Codex's toolkit milestone pull requests (spec 0097, M3 onward). Then run `git fetch origin`, `gh pr list --state open`, `gh workflow list --all` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
 
 ## If Claude is out of usage: Codex takes over
 
@@ -153,6 +153,30 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 2. **The first case's state is unknown here.** Branch `claude/lido-case-and-spec-followups` had unpushed work on 15 November. AW-305 waits on it.
 3. **The mini-games are now a design-and-build job, not a tweak** (D-136): distinct mechanics designed for 2 to 4 players (AW-337, size L), several per round (AW-344) and solo mini-games (AW-345), all wanted in session 1 as A/B variants (D-137, AW-346). This adds an estimated 6 to 10 build days (inferred). The core variant gates the dates; extra variants that are not ready are simply not played.
 
+## Overnight prep for AW-390 (1 to 2 December 2026)
+
+The founder approved the plan in the orchestrator session ("I like your plan") and asked for research, vetted options and prep while he was on his phone, using usage until the weekly reset. Nothing below is decided. All of it is input for the fun gap session. Toolkit M3 merged as #574 (by the previous orchestrator); M4 onward continue as before.
+
+**Open pull requests, all documents only, all checks green on 2 December.** Founder review first; merge after he has read and commented. Each is a draft, not a decision.
+
+| PR | What | Key point |
+| --- | --- | --- |
+| #579 | `docs/design/fun-redesign/case-1a-as-built.md` | Moment-by-moment map. About 21 minutes; 38 percent investigate with only a clock on the TV; 30 percent five quizzes on the same 3 invented questions; no Vesper on screen; no art or sound files; line libraries unused |
+| #578 | `party-game-benchmarks.md` | Candidate fun-bar criteria F1 to F14 with evidence, the founder's inspirations mapped, and three GDD conflicts |
+| #582 | `docs/conventions/fun-bar.md` (draft) | Must-pass core of 7, a test script, 5 conflicts with options and recommendations, 9 open questions |
+| #580 | `market-and-trends.md`, `dead-mans-party-teardown.md` | Verdict "narrow, do not drop"; closest rival Netflix's Dead Man's Party (Knives Out, TV and phones, December 2025), thin but free |
+| #577 | `production-stack-and-assets.md`, `vetted-asset-and-tool-options.md` | Three budget tiers; vetted shortlist per category with licence links checked 1 December and 30-minute try-outs; licence traps (Artlist, XTTS, Midjourney, itch.io); Vesper's no-text-to-speech rule blocks any voice choice |
+| #583 | `docs/specs/0098-staged-story-moments.md` (draft), AW-393 (#581) | The missing D-070 capability. First slice: stage the case 1a opening scene with plain CSS motion, phase start time added to the room view; 8 founder questions |
+| #587 | `docs/design/fun-redesign/mocks/` | Tap-through Battle of Wits round mock in three styles, published privately for the founder at https://claude.ai/artifact/4tGi8SEWbNXGuxbFeKs1js |
+
+**Merged:** #576 (19 M7 milestones fixed on GitHub, task-file milestone lines, HANDOVER priority) and #586 (AW-394, #584: case 1a build gaps from the map; AW-395, #585: Couch Race hint names in `engine/scoring/events.py`).
+
+**Founder brief:** a one-page summary with the decisions in order and the draft re-plan is published privately at https://claude.ai/artifact/6fz3J9uyHv2NBtYirAzkVq.
+
+**Draft re-plan (a proposal, not recorded as a decision).** Keep the dates as checkpoints and move the bar: by 5 December the fun gap session is held and the fun bar, style direction and case 1a flow are approved; by about 12 December the founder replays a redesigned slice on the TV (staged opening scene, one round, the new Battle of Wits); by 15 December or the week after, case 1a end to end with friends. Case 2 and versions 1b to 1e wait until he calls case 1a fun. Inferred; depends on his answers.
+
+**Unclear request:** he asked to use "the knowledge base, game gene, and the internat". Nothing called "game gene" exists in the repo or the skills; the orchestrator used the `game-trend-skills` plugin and asked him to say if he meant something else.
+
 ## In flight at handoff (1 December 2026)
 
 Main is `f6419e8` or later. Check `gh pr list --state open`; the live answer wins. **Deploys are off:** the Deploy API, Deploy Web and Nightcap Playtest Pages workflows were disabled on 1 December at the founder's word ("I dont want to risk anything", #554). Merges deploy nothing; re-enable only with his yes. **D-166:** any pull request that publishes pages needs his own merge approval, not yours. **Also merged 29 November to 1 December:** #550 and #558 (spec 0097, D-164), #561 (AW-386), #562 (toolkit M0: `python scripts/arcwright.py` picker), #563 (M1: `--simulate`, `--reload`), #568 (M2: edit, variant, add-asset, new-version, preview; ADR 0029, D-165), #566, #567, #571 (AW-388 to AW-390 and this handoff).
@@ -238,16 +262,24 @@ The founder approved running Claude Code and Codex side by side ("Approve the sp
 
 Before asking, check the issue and the child session: he often approves there directly.
 
-1. When to hold the fun gap session for AW-390 (replay case 1a together). Recommend first, before anything else is built.
-2. The asset route: open-source packs first (his suggestion), AI generation only with a budget he approves.
-3. Re-planning the 5 and 15 December targets now that case 1a is not fun yet.
-4. Codex's toolkit milestone questions as they come (outline check, gates, try-outs).
-5. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended; and the #389 recap and #503 copy lines (low priority).
+1. When to hold the fun gap session for AW-390 (replay case 1a together, with the #579 map). Recommend first, before anything else is built.
+2. Which style direction from the #587 mock, and how loud the score is (the art direction says "not a game show"; the 1a plan wants a loud scoreboard).
+3. The fun-bar conflicts in #582: confirming facts before the accusation, a visible "I got you" moment against opportunity-only prizes, and a mini-game every round (D-113) against story-triggered windows.
+4. The art path and budget (#577): zero spend now, a paid style test with one illustrator (about $50 to $300) once the flow is approved, serious spend only after fun is proven. Recommend that order.
+5. Vesper's voice: `docs/design/the-host.md` rules out text-to-speech in v1; any voice needs him to change that rule.
+6. The staged story moments spec questions (#583, AW-393).
+7. The draft re-plan of the 5 and 15 December targets (above).
+8. Codex's toolkit milestone questions as they come (outline check, gates, try-outs).
+9. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended; and the #389 recap and #503 copy lines (low priority).
 
-## Lessons from 27 November to 1 December (newest first; these come before the older lessons)
+## Lessons from 27 November to 2 December (newest first; these come before the older lessons)
 
 | What went wrong | The rule now |
 | --- | --- |
+| Child sessions cannot be started or even proposed while the founder talks to the orchestrator over Remote Control from his phone | Run research and drafting as background agents of the orchestrator, each in its own worktree, on the model the guardrails name; keep builds for real sessions he starts from the desktop |
+| A first research pass named sites and quoted licences from memory | For options the founder will choose between, require each licence or price page fetched that day with its link, named items rather than sites, and a short try-out |
+| `node team-ai/runtime/dist/cli.js validate-kb` fails in a fresh worktree because `dist/` is not built | Run `npm ci` and `npm run build` in `team-ai/runtime` first, or rely on the `team-ai` CI check, which builds it |
+| Two Opus agents running at once filled the 5-hour usage window, and one stalled for hours until it reset | Check the 5-hour window, not only the weekly one, before starting more than one Opus agent |
 | Merges touching `engine/**` or `nightcap-web/**` redeployed the live API and website automatically, unnoticed for a week | Check which workflows a merge triggers before merging; deploys stay disabled until the founder says otherwise (#554) |
 | Months of tested, merged work produced a game the founder said "didnt feel like a game at all" | Tests and merges are not progress on fun. Design with him first; done means he plays it and calls it fun |
 | Mini-games were built to pass tests and the founder found Battle of Wits not fun: "no content, no immersion, and no excitement" (AW-389) | A mini-game is done only when the founder plays it on a TV and phones and says it is fun. Design it with him first (fun bar, then a storyboard), then build |
