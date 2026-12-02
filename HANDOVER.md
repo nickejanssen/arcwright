@@ -133,6 +133,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-01** Orchestrator handoff refresh (documents only): new starter prompt (case 1a fun first, then Codex toolkit reviews), in-flight state to 1 December with deploys disabled and M0 to M2 merged, M3 in progress, a new waiting list, two lessons and a new first reply. This line is in the same pull request as its change.
 - **2026-12-01** AW-390 (#570) filed (documents only): first founder playtest of case 1a with two players. It did not feel like a game (no visible story, timer-driven pacing, boring quiz, generic look and writing). The handoff now makes the whole-game redesign the next orchestrator's main job, open-source assets first. Deploy API, Deploy Web and Playtest Pages workflows are disabled on GitHub since 1 December (#554). This line is in the same pull request as its change.
 - **2026-12-01** AW-380 (#552), toolkit M2: adds guarded content and setting changes, variants, asset provenance, version history and local phone and TV previews. Includes AW-388 cleanup. Founder two-phone try-out and feedback are pending.
 - **2026-11-29** Orchestrator handoff (documents only): adds the mini-game fun plan for the next orchestrator (AW-389 first, then the other three mini-games, against one fun bar the founder approves), updates the toolkit item to M0 and M1 merged, and adds two lessons. This line is in the same pull request as its change.
