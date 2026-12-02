@@ -16,6 +16,32 @@ from typing import Any
 
 HOST_SCRIPT = Path("scripts/host_game.py")
 MINIGAME_SCRIPT = Path("docs/skills/arcwright-minigame/scripts/minigame_tool.py")
+READINESS_VERBS = (
+    "check",
+    "record",
+    "promote",
+    "demote",
+    "add",
+    "remove",
+    "retire",
+    "copy",
+    "rename",
+    "delete",
+)
+READINESS_OPTIONS = (
+    "all",
+    "players",
+    "played",
+    "verdict",
+    "date",
+    "note",
+    "redacted",
+    "review",
+    "fingerprint",
+    "sign_off",
+    "arc",
+    "beat",
+)
 
 
 class StartError(Exception):
@@ -217,6 +243,15 @@ def simulate(package: Path, players: int) -> dict[str, Any]:
 
 def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
     root = checkout_root(options.root)
+    if options.verb in READINESS_VERBS:
+        return readiness_command(root, options)
+    if any(getattr(options, key) for key in READINESS_OPTIONS):
+        raise StartError(
+            2,
+            "bad_input",
+            "These options are for readiness commands.",
+            "Run minigame check --help.",
+        )
     if options.game or options.case or options.minigame:
         raise StartError(
             2, "bad_input", "Use one mini-game name.", "Run minigame --help."
@@ -352,7 +387,110 @@ def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
         ) from exc
 
 
+def readiness_command(root: Path, options: argparse.Namespace) -> dict[str, Any]:
+    source_root = str(Path(__file__).resolve().parents[1])
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+    try:
+        from scripts.toolkit_management import manage
+    except ImportError as exc:
+        raise StartError(
+            4,
+            "setup",
+            "The toolkit's Python packages are missing.",
+            "Run python -m pip install -r requirements.txt.",
+        ) from exc
+    try:
+        allowed = {
+            "check": {"all", "version", "review", "fingerprint"},
+            "record": {
+                "version",
+                "players",
+                "verdict",
+                "note",
+                "redacted",
+                "played",
+                "date",
+            },
+            "promote": {"to", "sign_off", "fingerprint"},
+            "demote": {"to"},
+            "add": {"game", "arc", "beat"},
+            "remove": {"game", "arc", "beat", "version"},
+            "retire": set(),
+            "copy": {"version", "to", "title"},
+            "rename": {"to", "title"},
+            "delete": set(),
+        }[options.verb]
+        allowed |= {"command", "verb", "package", "root", "json", "help"}
+        if options.verb != "check":
+            allowed.add("apply")
+        unexpected = [
+            key
+            for key, value in vars(options).items()
+            if value not in (None, False, []) and key not in allowed
+        ]
+        if unexpected:
+            raise ValueError(
+                "Unexpected options for this command: "
+                + ", ".join("--" + key.replace("_", "-") for key in unexpected)
+            )
+        games = load_games(root)
+        packages = list_minigames(root, games)
+        if options.all:
+            if (
+                options.package
+                or options.version
+                or options.review
+                or options.fingerprint
+            ):
+                raise ValueError(
+                    "Use check --all without a package, version, or review."
+                )
+            reports = [
+                manage(root, games, package, options) for package in packages.values()
+            ]
+            return {
+                "reports": reports,
+                "check_passed": bool(reports)
+                and all(report["check_passed"] for report in reports),
+            }
+        if options.review and not options.fingerprint:
+            raise ValueError(
+                "Run check first, then give the reviewed fingerprint with --fingerprint."
+            )
+        name = choose(
+            "mini-game",
+            {key: key for key in packages},
+            options.package,
+            False,
+            "<name>",
+        )
+        return manage(root, games, packages[name], options)
+    except ValueError as exc:
+        raise StartError(
+            2,
+            "bad_input",
+            str(exc),
+            "Check the requested package, evidence and options.",
+        ) from exc
+    except OSError as exc:
+        raise StartError(
+            1,
+            "package_write_failed",
+            str(exc),
+            "Close anything using the package, then retry. Restore a reported backup before retrying.",
+        ) from exc
+
+
 def start(options: argparse.Namespace) -> dict[str, Any]:
+    if any(getattr(options, key) for key in READINESS_OPTIONS):
+        raise StartError(
+            2,
+            "bad_input",
+            "Readiness options are for mini-game commands.",
+            "Run minigame check --help.",
+        )
     root = checkout_root(options.root)
     games = load_games(root)
     interactive = sys.stdin.isatty() and not options.json
@@ -481,13 +619,47 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "verb",
-        choices=["play", "edit", "variant", "add-asset", "new-version", "preview"],
+        choices=[
+            "play",
+            "edit",
+            "variant",
+            "add-asset",
+            "new-version",
+            "preview",
+            *READINESS_VERBS,
+        ],
         nargs="?",
     )
     parser.add_argument("package", nargs="?")
     parser.add_argument("--game", help="Game ID")
     parser.add_argument("--case", help="Case name")
     parser.add_argument("--minigame", help="Mini-game package name")
+    parser.add_argument(
+        "--all", action="store_true", help="Check all registered mini-games"
+    )
+    parser.add_argument("--players", type=int, help="Number of people who played")
+    parser.add_argument(
+        "--played", action="store_true", help="Confirm that people played this version"
+    )
+    parser.add_argument(
+        "--verdict", choices=["pass", "needs-work"], help="Play record verdict"
+    )
+    parser.add_argument("--date", help="When the play happened (YYYY-MM-DD)")
+    parser.add_argument(
+        "--note", help="Optional short play note with no names or identifying details"
+    )
+    parser.add_argument(
+        "--redacted",
+        action="store_true",
+        help="Confirm that the play note contains no identifying details",
+    )
+    parser.add_argument("--review", help="GitHub comment confirming manual checks")
+    parser.add_argument("--fingerprint", help="Reviewed fingerprint printed by check")
+    parser.add_argument(
+        "--sign-off", help="GitHub comment with the founder's version-specific sign-off"
+    )
+    parser.add_argument("--arc", help="Registered arc ID to place the mini-game in")
+    parser.add_argument("--beat", help="Beat ID to place the mini-game in")
     parser.add_argument("--version", help="Select a saved mini-game version")
     parser.add_argument("--to", help="New variant ID or new version number")
     parser.add_argument("--title", help="Display name for a variant")
@@ -571,7 +743,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             if options.command == "minigame":
-                if not options.verb or not options.package:
+                if not options.verb or (not options.package and not options.all):
                     raise StartError(
                         2,
                         "bad_input",
@@ -579,7 +751,14 @@ def main(argv: list[str] | None = None) -> int:
                         "Run minigame --help, or use minigame play <name>.",
                     )
                 data = minigame_command(options)
-                if data.get("applied") is False:
+                if data.get("check_passed") is False:
+                    error = StartError(
+                        1,
+                        "check_failed",
+                        "Readiness is incomplete.",
+                        "Fix or review the reported items and check again.",
+                    )
+                elif data.get("applied") is False:
                     error = StartError(
                         3,
                         "confirmation_required",
@@ -644,6 +823,20 @@ def main(argv: list[str] | None = None) -> int:
     elif data and "changes" in data:
         print(f"{'Applied' if data['applied'] else 'Preview for'} {data['package']}:")
         print(json.dumps(data["changes"], ensure_ascii=False, indent=2))
+        if error:
+            print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
+    elif data and "check_passed" in data:
+        reports = data.get("reports", [data])
+        if not reports:
+            print("No registered mini-games were found.")
+        for report in reports:
+            print(f"{report['item']} {report.get('version', '')}".rstrip())
+            if report.get("fingerprint"):
+                print(f"  Fingerprint: {report['fingerprint']}")
+            for name, check in report["checks"].items():
+                print(
+                    f"  {name.replace('_', ' ')} [{check['status']}] {check['message']}"
+                )
         if error:
             print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
     elif error:

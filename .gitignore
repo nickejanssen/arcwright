@@ -32,6 +32,7 @@ evals/reports/*
 
 # Local mini-game staging and rollback folders
 _toolkit-*/
+/.arcwright-toolkit/
 
 # Local environment - contains API keys, never commit
 .env

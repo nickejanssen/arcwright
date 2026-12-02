@@ -226,6 +226,9 @@ git restore nightcap/mini_games/battle-of-wits
 
 ## When you need a build session
 
+Use [Check and manage mini-game readiness](mini-game-readiness.md) to record a
+real play, check a draft, and mark a reviewed version ready.
+
 A new kind of question, a new rule, a different look, or a second playable
 mini-game. Ask your AI to file it as a task.
 
