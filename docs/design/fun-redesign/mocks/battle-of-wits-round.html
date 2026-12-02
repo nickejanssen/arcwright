@@ -1,0 +1,1109 @@
+<title>Battle of Wits Round Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;700&family=Rozha+One&display=swap');
+
+:root {
+  color-scheme: dark;
+  --page: #0c0b0d;
+  --chrome-1: #151417;
+  --chrome-2: #1e1c21;
+  --chrome-line: #34303a;
+  --chrome-ink: #ece7de;
+  --chrome-muted: #a8a196;
+  --stage-0: #0b0a0c;
+  --stage-1: #141217;
+  --stage-2: #1d1a21;
+  --ink: #efeae0;
+  --ink-muted: #a69f94;
+  --line: #36313b;
+  --glow: #d4a853;
+  --narrator: #d8c79c;
+  --private: #8fb4c9;
+  --accuse: #7a2230;
+  --accuse-ink: #e0808c;
+  --ok: #5fa97f;
+  --ok-ink: #86c9a2;
+  --paper: #efe3c7;
+  --paper-ink: #231c14;
+  --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+[data-style="noir"] {
+  --stage-0: #06080c;
+  --stage-1: #0c1118;
+  --stage-2: #131a24;
+  --ink: #e4eaf2;
+  --ink-muted: #8d9aab;
+  --line: #233040;
+  --glow: #f4a94e;
+  --narrator: #e4eaf2;
+  --private: #3ed0f0;
+  --accuse: #e23f72;
+  --accuse-ink: #f07ea1;
+  --ok: #3bd48f;
+  --ok-ink: #6fe3ae;
+  --paper: #dfe8f2;
+  --paper-ink: #0b1119;
+  --display: 'Space Grotesk', 'Arial Narrow', Arial, sans-serif;
+}
+[data-style="ring"] {
+  --stage-0: #0d0907;
+  --stage-1: #17100c;
+  --stage-2: #221813;
+  --ink: #f3e9d4;
+  --ink-muted: #b3a48a;
+  --line: #3e2e24;
+  --glow: #e29431;
+  --narrator: #efe3c7;
+  --private: #7fb1a9;
+  --accuse: #8e2830;
+  --accuse-ink: #e2737c;
+  --ok: #8a9f5c;
+  --ok-ink: #b5c98a;
+  --paper: #efe3c7;
+  --paper-ink: #2a160f;
+  --display: 'Rozha One', Rockwell, 'Courier New', serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); }
+body { color: var(--chrome-ink); font-family: var(--ui); }
+
+.wrap {
+  background: var(--page);
+  color: var(--chrome-ink);
+  font-family: var(--ui);
+  min-height: 100svh;
+  padding-top: 12px;
+  padding-bottom: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1360px;
+  margin: 0 auto;
+  overflow-x: hidden;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+
+/* ---------- chrome ---------- */
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; border-bottom: 1px solid var(--chrome-line); padding-bottom: 10px; }
+.top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+.top p { margin: 0; font-size: 13px; color: var(--chrome-muted); }
+.tag { display: inline-block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--page); background: var(--chrome-muted); padding: 2px 6px; margin-right: 6px; vertical-align: 1px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 12px 0; align-items: flex-end; }
+.group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.group > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-muted); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--chrome-line); }
+.seg button { background: var(--chrome-1); border: 0; border-right: 1px solid var(--chrome-line); padding: 8px 12px; font-size: 13px; min-height: 40px; text-align: left; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--chrome-ink); color: var(--page); }
+.seg button small { display: block; font-size: 11px; opacity: .75; }
+#mute { background: var(--chrome-1); border: 1px solid var(--chrome-line); padding: 8px 12px; min-height: 40px; font-size: 13px; }
+
+/* ---------- stage layout ---------- */
+.stage { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+[data-view="both"] .stage { grid-template-columns: minmax(0, 1fr) 300px; }
+[data-view="tv"] .phone-wrap, [data-view="phone"] .tv-wrap { display: none; }
+[data-view="phone"] .stage { justify-items: center; }
+.frame-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--chrome-muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.tv-wrap, .phone-wrap { min-width: 0; width: 100%; }
+.phone-wrap { max-width: 340px; }
+
+/* ---------- TV ---------- */
+.tv {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--stage-0);
+  color: var(--ink);
+  border: 1px solid #000;
+  box-shadow: 0 0 0 6px #050505, 0 0 0 7px var(--chrome-line);
+  overflow: hidden;
+  isolation: isolate;
+}
+.tv-inner {
+  position: absolute; inset: 0;
+  font-size: clamp(11px, 1.85cqw, 30px);
+  padding: 3.2em 4.5em 3em;
+  display: flex; flex-direction: column; gap: .9em;
+  overflow: auto;
+  z-index: 2;
+}
+.tvbar { position: absolute; top: 1em; left: 1.6em; right: 1.6em; display: flex; justify-content: space-between; gap: 1em; font-family: var(--ui); font-size: .72em; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-muted); z-index: 3; }
+.tvbar b { color: var(--glow); font-weight: 600; }
+
+/* ---------- phone ---------- */
+.phone {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  border: 10px solid #000;
+  border-radius: 34px;
+  background: var(--stage-1);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--chrome-line);
+  overflow: hidden;
+}
+.phone-inner { position: absolute; inset: 0; padding: 30px 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow: auto; font-size: 17px; }
+.phone .notch { position: absolute; top: 8px; left: 50%; width: 70px; height: 6px; margin-left: -35px; background: #000; border-radius: 3px; z-index: 3; }
+.ph-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.ph-head b { color: var(--private); font-weight: 600; }
+.ph-big { font-family: var(--ui); font-size: 22px; font-weight: 600; line-height: 1.25; margin: 0; }
+.ph-note { font-size: 15px; color: var(--ink-muted); margin: 0; line-height: 1.4; }
+.ph-center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+
+/* ---------- caption ---------- */
+.caption { margin-top: 14px; border-top: 1px solid var(--chrome-line); padding-top: 12px; display: grid; gap: 6px; }
+.cap-beat { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-muted); }
+.cap-crit { font-size: 16px; font-weight: 600; line-height: 1.35; margin: 0; }
+.cap-crit code { font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--page); background: var(--glow); padding: 1px 5px; margin-right: 4px; vertical-align: 1px; }
+.cap-look { font-size: 15px; margin: 0; line-height: 1.45; color: var(--chrome-ink); }
+.cap-sound { font-size: 13px; color: var(--chrome-muted); margin: 0; }
+
+.nav { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--chrome-line); margin-top: 12px; z-index: 5; }
+.nav button { min-height: 48px; padding: 0 18px; border: 1px solid var(--chrome-line); background: var(--chrome-1); font-size: 15px; font-weight: 600; }
+.nav #next { background: var(--chrome-ink); color: var(--page); border-color: var(--chrome-ink); margin-left: auto; min-width: 120px; }
+.nav button:disabled { opacity: .4; cursor: default; }
+.nav .count { font-size: 13px; color: var(--chrome-muted); font-variant-numeric: tabular-nums; }
+.dots { display: flex; gap: 3px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.dots i { width: 8px; height: 3px; background: var(--chrome-line); display: block; }
+.dots i.on { background: var(--chrome-ink); }
+
+/* ---------- shared stage pieces ---------- */
+.who { font-family: var(--ui); font-size: .66em; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 .3em; }
+.vesper { font-family: var(--display); color: var(--narrator); font-size: 1.55em; line-height: 1.28; margin: 0; max-width: 30em; }
+.vesper.big { font-size: 2.1em; }
+.vesper.amb { font-size: 1.05em; opacity: .92; }
+.ui-line { font-family: var(--ui); font-size: 1em; color: var(--ink-muted); margin: 0; }
+.title-card { font-family: var(--display); font-size: 4.2em; line-height: 1; margin: 0; color: var(--glow); letter-spacing: .02em; }
+.spacer { flex: 1; }
+.row { display: flex; gap: 1em; flex-wrap: wrap; align-items: flex-start; }
+
+.chips { display: flex; gap: 1em; flex-wrap: wrap; }
+.chip { display: flex; align-items: center; gap: .6em; padding: .45em .8em .45em .45em; border: 1px solid var(--line); background: var(--stage-1); min-width: 9.5em; position: relative; }
+.mono { width: 2.2em; height: 2.2em; display: grid; place-items: center; font-family: var(--display); font-size: 1em; color: var(--stage-0); background: var(--glow); flex: none; }
+.nm { font-family: var(--ui); font-weight: 600; font-size: .95em; }
+.nm small { display: block; font-weight: 400; font-size: .72em; color: var(--ink-muted); letter-spacing: .08em; text-transform: uppercase; }
+.chip.out { opacity: .45; }
+.chip.win { border-color: var(--glow); box-shadow: 0 0 0 1px var(--glow), 0 0 2em -0.6em var(--glow); }
+.lives { display: inline-flex; gap: .3em; margin-left: auto; }
+.life { width: .8em; height: .8em; border: 2px solid var(--glow); background: var(--glow); display: block; position: relative; transform: rotate(45deg); }
+.life.lost { background: transparent; border-color: var(--ink-muted); opacity: .6; }
+
+.q { font-family: var(--ui); font-weight: 700; font-size: 1.7em; line-height: 1.2; margin: 0; max-width: 24em; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: .6em 1.2em; max-width: 36em; }
+.opt { display: flex; gap: .7em; align-items: baseline; font-size: 1.1em; padding: .4em 0; border-bottom: 1px solid var(--line); }
+.opt b { font-family: var(--display); color: var(--glow); }
+
+.meter { display: inline-flex; align-items: stretch; border: 1px solid var(--glow); font-family: var(--ui); }
+.meter .lbl { padding: .4em .7em; font-size: .78em; line-height: 1.3; max-width: 17em; color: var(--ink); }
+.meter .lbl b { display: block; font-size: .8em; letter-spacing: .14em; text-transform: uppercase; color: var(--glow); }
+.meter .num { background: var(--glow); color: var(--stage-0); font-weight: 700; font-size: 1.9em; padding: 0 .4em; display: grid; place-items: center; font-variant-numeric: tabular-nums; min-width: 2.2em; }
+.meter.hot .num { background: var(--accuse); color: var(--ink); }
+
+.picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; }
+.pick { border: 1px solid var(--line); background: var(--stage-1); padding: .7em .8em; min-height: 5.2em; display: flex; flex-direction: column; gap: .3em; position: relative; }
+.pick .p-who { font-size: .72em; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-muted); }
+.pick .p-ans { font-family: var(--display); font-size: 1.35em; color: var(--ink); line-height: 1.15; }
+.mark { position: absolute; top: .5em; right: .6em; font-family: var(--ui); font-weight: 700; font-size: .75em; letter-spacing: .12em; padding: .15em .45em; }
+.mark.ok { background: var(--ok); color: var(--stage-0); }
+.mark.no { background: var(--accuse); color: var(--ink); }
+.pick.is-ok { border-color: var(--ok); }
+.pick.is-no { border-color: var(--accuse); }
+
+.stamp { font-family: var(--display); font-size: 2.3em; color: var(--stage-0); background: var(--glow); padding: .1em .45em; display: inline-block; align-self: flex-start; }
+.ruled { border-top: 1px solid var(--line); padding-top: .8em; }
+
+.howto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1em; }
+.howto .step { border-top: 2px solid var(--glow); padding-top: .6em; }
+.howto .n { font-family: var(--display); color: var(--glow); font-size: 1.6em; line-height: 1; }
+.howto .t { font-size: 1em; font-weight: 600; margin: .3em 0 .5em; }
+.howto svg { width: 100%; height: 4.2em; display: block; }
+
+.scene { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 1.6em; align-items: start; }
+.scene svg.fig { width: 100%; height: auto; display: block; }
+.clock { font-family: var(--ui); font-weight: 700; font-size: 1.1em; color: var(--glow); letter-spacing: .1em; }
+.objs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9em; }
+.obj { border: 1px solid var(--line); background: var(--stage-1); padding: .6em; text-align: center; }
+.obj svg { width: 100%; height: 3.6em; display: block; }
+.obj span { font-size: .78em; color: var(--ink-muted); display: block; margin-top: .3em; }
+.quote { font-family: var(--display); font-size: 1.6em; color: var(--narrator); }
+
+.stand { display: grid; gap: .55em; max-width: 40em; }
+.srow { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: 1em; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: .5em; }
+.srow .pl { font-family: var(--display); font-size: 1.8em; color: var(--glow); line-height: 1; }
+.srow .chip { width: 100%; }
+.srow .gy { font-size: .85em; color: var(--ink-muted); }
+
+.prize { border: 1px solid var(--glow); padding: .9em 1.1em; max-width: 34em; background: var(--stage-1); }
+.prize h3 { margin: 0 0 .3em; font-family: var(--display); font-weight: 600; font-size: 1.4em; color: var(--glow); }
+.prize p { margin: 0; line-height: 1.4; }
+.change { border-left: 3px solid var(--private); padding-left: .9em; max-width: 36em; }
+.change b { display: block; font-size: .72em; letter-spacing: .16em; text-transform: uppercase; color: var(--private); }
+.change p { margin: .2em 0 0; line-height: 1.4; }
+
+/* phone pieces */
+.pbtn { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; min-height: 56px; padding: 10px 14px; background: var(--stage-2); border: 1px solid var(--line); color: var(--ink); font-size: 17px; }
+.pbtn b { font-family: var(--display); color: var(--glow); font-weight: 600; min-width: 1em; }
+.pbtn[aria-pressed="true"] { background: var(--private); color: var(--stage-0); border-color: var(--private); }
+.pbtn[aria-pressed="true"] b { color: var(--stage-0); }
+.pbtn:disabled { cursor: default; }
+.pbtn.ghost { background: transparent; border-style: dashed; min-height: 44px; font-size: 15px; color: var(--ink-muted); }
+.pq { font-size: 20px; font-weight: 700; line-height: 1.25; margin: 0; }
+.pmeter { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-muted); border: 1px solid var(--line); padding: 6px 10px; }
+.pmeter b { font-size: 22px; color: var(--glow); font-variant-numeric: tabular-nums; }
+.plives { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.plives .life { width: 16px; height: 16px; }
+.card { border: 1px solid var(--private); padding: 14px; background: var(--stage-2); }
+.card h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--private); }
+.card p { margin: 0; line-height: 1.4; font-size: 16px; }
+.field { border-bottom: 2px solid var(--private); padding: 8px 2px; font-size: 20px; font-weight: 600; }
+.glance { font-size: 14px; color: var(--ink); background: var(--stage-2); border-left: 3px solid var(--private); padding: 8px 10px; margin: 0; }
+.mocknote { font-size: 13px; color: var(--ink-muted); border-top: 1px dashed var(--line); padding-top: 8px; margin: 0; }
+.eye { width: 64px; height: 64px; }
+
+/* ---------- staging ---------- */
+.st { opacity: 0; animation: rise .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }
+.st.pop { animation-name: pop; }
+.st.flip { animation-name: flip; }
+@keyframes rise { from { opacity: 0; transform: translateY(.6em); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(1.25); } 60% { opacity: 1; transform: scale(.97); } 100% { opacity: 1; transform: none; } }
+@keyframes flip { from { opacity: 0; transform: perspective(40em) rotateX(80deg); } to { opacity: 1; transform: none; } }
+.fade-out { animation: fadeout .5s ease both; animation-delay: var(--d, 0s); }
+@keyframes fadeout { to { opacity: .35; } }
+.crack { animation: crack .6s ease both; animation-delay: var(--d, 0s); }
+@keyframes crack { 0% { } 40% { transform: rotate(45deg) scale(1.5); } 100% { background: transparent; border-color: var(--ink-muted); opacity: .6; transform: rotate(45deg); } }
+.thinking::after { content: ''; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+/* ---------- style A: deco quiz night (Seance 1928) ---------- */
+[data-style="deco"] .tv { background:
+  radial-gradient(ellipse 60% 55% at 50% -5%, rgba(212,168,83,.22), transparent 70%),
+  var(--stage-0); }
+[data-style="deco"] .tv::before { content: ''; position: absolute; left: 50%; bottom: -60%; width: 120%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
+  background: repeating-conic-gradient(from -90deg, rgba(212,168,83,.07) 0 4deg, transparent 4deg 9deg); z-index: 0; -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); }
+[data-style="deco"] .tv::after { content: ''; position: absolute; inset: .8em; border: 1px solid rgba(212,168,83,.45); outline: 1px solid rgba(212,168,83,.25); outline-offset: 4px; z-index: 1; pointer-events: none; }
+[data-style="deco"] .mono { border-radius: 50%; background: transparent; color: var(--glow); border: 1px solid var(--glow); box-shadow: inset 0 0 0 3px var(--stage-1), inset 0 0 0 4px rgba(212,168,83,.5); }
+[data-style="deco"] .nm { font-variant: small-caps; letter-spacing: .06em; }
+[data-style="deco"] .title-card { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 3.4em; }
+[data-style="deco"] .card { border-color: var(--private); background: linear-gradient(var(--stage-2), var(--stage-2)) padding-box; box-shadow: inset 0 3px 0 var(--private); }
+[data-style="deco"] .phone { background: radial-gradient(ellipse 90% 40% at 50% 0%, rgba(212,168,83,.12), transparent 70%), var(--stage-1); }
+
+/* ---------- style B: rain-lit case board (Neon Noir) ---------- */
+[data-style="noir"] .tv { background:
+  radial-gradient(circle at 12% 8%, rgba(244,169,78,.30), transparent 22%),
+  linear-gradient(180deg, #0a0f16, var(--stage-0) 60%); }
+[data-style="noir"] .tv::before { content: ''; position: absolute; inset: -20% 0 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(103deg, transparent 0 17px, rgba(160,215,245,.055) 17px 18px);
+  animation: rain 1.1s linear infinite; }
+@keyframes rain { from { transform: translate(0, 0); } to { transform: translate(-8px, 36px); } }
+[data-style="noir"] .tv::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; z-index: 0;
+  background: linear-gradient(0deg, rgba(62,208,240,.08), transparent); }
+[data-style="noir"] .chip { background: rgba(12,17,24,.85); border-color: var(--private); clip-path: polygon(0 0, calc(100% - .7em) 0, 100% .7em, 100% 100%, .7em 100%, 0 calc(100% - .7em)); }
+[data-style="noir"] .mono { background: transparent; color: var(--private); border: 1px solid var(--private); font-family: var(--ui); font-weight: 700; }
+[data-style="noir"] .title-card { color: var(--ink); text-transform: uppercase; font-weight: 700; letter-spacing: .06em; text-shadow: -.04em 0 var(--accuse), .04em 0 var(--private); }
+[data-style="noir"] .pick, [data-style="noir"] .obj { background: rgba(12,17,24,.85); }
+[data-style="noir"] .pick::before, [data-style="noir"] .obj::before { content: ''; position: absolute; top: -.35em; left: 50%; width: .55em; height: .55em; margin-left: -.27em; border-radius: 50%; background: var(--accuse); box-shadow: 0 0 .5em var(--accuse); }
+[data-style="noir"] .obj { position: relative; }
+[data-style="noir"] .vesper { text-shadow: 0 0 1.2em rgba(62,208,240,.18); }
+[data-style="noir"] .stamp { background: transparent; color: var(--glow); border: 2px solid var(--glow); text-transform: uppercase; letter-spacing: .04em; }
+[data-style="noir"] .phone { background: linear-gradient(170deg, #0f1620, var(--stage-0)); }
+[data-style="noir"] .card { border-color: var(--private); box-shadow: inset 0 -2.4em 2em -2em rgba(62,208,240,.25); }
+[data-style="noir"] .pbtn { font-family: var(--ui); }
+
+/* ---------- style C: ringmaster spotlight (Big Top 1899) ---------- */
+[data-style="ring"] .tv { background:
+  radial-gradient(ellipse 34% 75% at 50% 18%, rgba(255,214,150,.20), transparent 70%),
+  radial-gradient(ellipse 50% 14% at 50% 96%, rgba(226,148,49,.18), transparent 70%),
+  var(--stage-0); }
+[data-style="ring"] .tv::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(142,40,48,.95) 0 .9em, rgba(90,20,26,.95) .9em 1.8em) left / 3.6em 100% no-repeat,
+    repeating-linear-gradient(90deg, rgba(90,20,26,.95) 0 .9em, rgba(142,40,48,.95) .9em 1.8em) right / 3.6em 100% no-repeat; }
+[data-style="ring"] .tv::after { content: ''; position: absolute; top: .5em; left: 4.2em; right: 4.2em; height: .7em; z-index: 1;
+  background: radial-gradient(circle, #ffd58a 0 .18em, rgba(226,148,49,.5) .22em, transparent .32em) 0 0 / 1.4em .7em repeat-x;
+  animation: bulbs 1.6s steps(2) infinite; }
+@keyframes bulbs { 50% { opacity: .55; } }
+[data-style="ring"] .tv-inner { padding-left: 5.6em; padding-right: 5.6em; }
+[data-style="ring"] .tvbar { left: 5em; right: 5em; top: 2em; }
+[data-style="ring"] .chip { background: var(--paper); color: var(--paper-ink); border: 0; outline: 1px solid var(--paper); outline-offset: 2px; }
+[data-style="ring"] .chip .nm { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+[data-style="ring"] .chip .nm small { color: #6b5440; font-family: var(--ui); }
+[data-style="ring"] .mono { border-radius: 50%; background: var(--accuse); color: var(--paper); }
+[data-style="ring"] .chip .life { border-color: var(--accuse); background: var(--accuse); border-radius: 50%; transform: none; }
+[data-style="ring"] .chip .life.lost { background: transparent; border-color: #8a7560; }
+[data-style="ring"] .life { border-radius: 50%; transform: none; }
+[data-style="ring"] .title-card { text-transform: uppercase; color: var(--paper); text-shadow: 0 .06em 0 var(--accuse), 0 0 .6em rgba(226,148,49,.5); }
+[data-style="ring"] .stamp { background: var(--accuse); color: var(--paper); }
+[data-style="ring"] .pick { background: var(--stage-1); }
+[data-style="ring"] .phone { background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255,214,150,.13), transparent 70%), var(--stage-1); }
+[data-style="ring"] .card { background: var(--paper); color: var(--paper-ink); border: 0; -webkit-mask: radial-gradient(circle at 0 50%, transparent 9px, #000 10px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, #000 10px) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 50%, transparent 9px, #000 10px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, #000 10px) right / 51% 100% no-repeat; padding: 14px 22px; }
+[data-style="ring"] .card h4 { color: var(--accuse); }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 899px) {
+  [data-view="both"] .stage { grid-template-columns: minmax(0, 1fr); }
+  [data-view="both"] .phone-wrap { display: none; }
+  #view-both { display: none; }
+  .tv { aspect-ratio: auto; min-height: 64svh; box-shadow: 0 0 0 4px #050505, 0 0 0 5px var(--chrome-line); }
+  .tv-inner { position: relative; inset: auto; font-size: 14px; padding: 3.4em 1.3em 1.6em; min-height: 64svh; overflow: visible; }
+  .tvbar { left: 1.2em; right: 1.2em; }
+  [data-style="ring"] .tv::before { background-size: 1.1em 100%, 1.1em 100%; }
+  [data-style="ring"] .tv-inner { padding-left: 2em; padding-right: 2em; }
+  [data-style="ring"] .tvbar { left: 1.8em; right: 1.8em; }
+  [data-style="ring"] .tv::after { left: 1.6em; right: 1.6em; }
+  .vesper { font-size: 1.35em; }
+  .vesper.big { font-size: 1.6em; }
+  .title-card, [data-style="deco"] .title-card { font-size: 2.4em; }
+  .q { font-size: 1.4em; }
+  .howto { grid-template-columns: 1fr 1fr; }
+  .scene { grid-template-columns: 7em minmax(0, 1fr); gap: 1em; }
+  .picks { grid-template-columns: 1fr; }
+  .opts { grid-template-columns: 1fr; }
+  .phone { height: auto; min-height: 64svh; border-width: 6px; border-radius: 26px; }
+  .phone-inner { position: relative; inset: auto; min-height: calc(64svh - 12px); }
+  .phone-wrap { max-width: none; }
+  .nav button { padding: 0 14px; }
+  .dots { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st, .st.pop, .st.flip { animation-name: fadeonly; animation-duration: .3s; }
+  @keyframes fadeonly { from { opacity: 0; } to { opacity: 1; } }
+  .crack { animation-name: crackstill; }
+  @keyframes crackstill { to { background: transparent; border-color: var(--ink-muted); opacity: .6; } }
+  [data-style="noir"] .tv::before, [data-style="ring"] .tv::after { animation: none; }
+  .thinking::after { animation: none; content: '...'; }
+}
+</style>
+
+<div class="wrap" id="app" data-style="deco" data-view="both">
+  <header class="top">
+    <h1><span class="tag">Throwaway mock</span>Battle of Wits, one round</h1>
+    <p>Design sketch for the founder. Not product code. Placeholder art and sound.</p>
+  </header>
+
+  <div class="controls">
+    <div class="group">
+      <span>Style direction</span>
+      <div class="seg" role="group" aria-label="Style direction">
+        <button id="style-deco" data-style-btn="deco" aria-pressed="true">A. Deco quiz night<small>Seance 1928 board</small></button>
+        <button id="style-noir" data-style-btn="noir" aria-pressed="false">B. Rain-lit case board<small>Neon Noir board</small></button>
+        <button id="style-ring" data-style-btn="ring" aria-pressed="false">C. Ringmaster spotlight<small>Big Top 1899 board</small></button>
+      </div>
+    </div>
+    <div class="group">
+      <span>Show</span>
+      <div class="seg" role="group" aria-label="Which screen">
+        <button id="view-both" data-view-btn="both" aria-pressed="true">Both</button>
+        <button id="view-tv" data-view-btn="tv" aria-pressed="false">TV view</button>
+        <button id="view-phone" data-view-btn="phone" aria-pressed="false">Phone view</button>
+      </div>
+    </div>
+    <div class="group">
+      <span>Sound</span>
+      <button id="mute" aria-pressed="false">Sound on</button>
+    </div>
+  </div>
+
+  <main class="stage">
+    <section class="tv-wrap" aria-label="TV screen">
+      <div class="frame-label"><span>TV, the shared screen</span><span id="tv-hint"></span></div>
+      <div class="tv"><div class="tvbar"><span id="tvbar-l"></span><b id="tvbar-r"></b></div><div class="tv-inner" id="tv"></div></div>
+    </section>
+    <section class="phone-wrap" aria-label="Phone screen">
+      <div class="frame-label"><span>Phone, Detective Ash (you)</span></div>
+      <div class="phone"><div class="notch"></div><div class="phone-inner" id="phone"></div></div>
+    </section>
+  </main>
+
+  <section class="caption" aria-live="polite">
+    <div class="cap-beat" id="cap-beat"></div>
+    <p class="cap-crit" id="cap-crit"></p>
+    <p class="cap-look" id="cap-look"></p>
+    <p class="cap-sound" id="cap-sound"></p>
+  </section>
+
+  <nav class="nav" aria-label="Beats">
+    <button id="back">Back</button>
+    <button id="replay">Replay beat</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <span class="count" id="count"></span>
+    <button id="next">Next</button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- style data ---------------- */
+  var STYLES = {
+    deco: {
+      name: 'Deco quiz night', board: 'Seance 1928', role: 'Master of Ceremonies',
+      place: 'The Agency, the back parlour',
+      intro: 'Good evening, detectives. A client has walked in, and she will hire exactly one of you. Wonderful. Of course, the other two will have to go on living with that.',
+      sting: 'muted brass sting, then a candle hush', prizeTitle: 'Telegram', prizeName: 'The client’s telegram'
+    },
+    noir: {
+      name: 'Rain-lit case board', board: 'Neon Noir', role: 'the fixer who runs the back room',
+      place: 'The Agency, third floor, the sign half lit',
+      intro: 'Rain again. There is a client in the doorway and she is hiring one of you. One. The other two can keep the umbrella.',
+      sting: 'neon hum, then one low note', prizeTitle: 'Key card', prizeName: 'The client’s key card'
+    },
+    ring: {
+      name: 'Ringmaster spotlight', board: 'Big Top 1899', role: 'Ringmaster',
+      place: 'The Agency, tonight a ring',
+      intro: 'Detectives! Rivals! Colleagues, heaven help us! A client has arrived and she will choose ONE of you. The other two, I am so sorry, will be choosing a hobby.',
+      sting: 'drum roll and a cymbal', prizeTitle: 'Ticket', prizeName: 'The client’s ticket'
+    }
+  };
+
+  var PLAYERS = [
+    { id: 'ash', name: 'Ash', note: 'you' },
+    { id: 'quill', name: 'Quill', note: 'friend' },
+    { id: 'moth', name: 'Moth', note: 'friend' }
+  ];
+
+  var app = document.getElementById('app');
+  var tvEl = document.getElementById('tv');
+  var phEl = document.getElementById('phone');
+  var state = { beat: 0, style: 'deco', picks: {}, timers: [], tick: null };
+
+  function S() { return STYLES[state.style]; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function d(sec) { return ' style="--d:' + sec + 's"'; }
+
+  function lives(n, total, crackAt) {
+    var h = '<span class="lives" aria-label="' + n + ' of ' + total + ' lives">';
+    for (var i = 0; i < total; i++) {
+      var lost = i >= n;
+      var cr = (crackAt !== undefined && i === crackAt);
+      h += '<i class="life' + (lost && !cr ? ' lost' : '') + (cr ? ' crack' : '') + '"' + (cr ? d(crackAtDelay) : '') + '></i>';
+    }
+    return h + '</span>';
+  }
+  var crackAtDelay = 0;
+
+  function chip(p, n, opts) {
+    opts = opts || {};
+    crackAtDelay = opts.crackDelay || 0;
+    return '<div class="chip' + (opts.cls ? ' ' + opts.cls : '') + '"' + (opts.delay !== undefined ? ' ' : '') + (opts.attr || '') + '>' +
+      '<span class="mono">' + p.name[0] + '</span><span class="nm">' + p.name + '<small>' + (opts.sub || 'Detective') + '</small></span>' +
+      (n === null ? '' : lives(n, 2, opts.crack)) + '</div>';
+  }
+  function chipsRow(arr, extra) { return '<div class="chips' + (extra ? ' ' + extra : '') + '">' + arr.join('') + '</div>'; }
+
+  function vesper(text, cls, delay) {
+    return '<div class="st"' + d(delay || 0) + '><p class="who">Vesper</p><p class="vesper' + (cls ? ' ' + cls : '') + '">' + text + '</p></div>';
+  }
+
+  function meter(label, sub, from, id) {
+    return '<div class="meter" id="' + id + '"><div class="lbl"><b>' + label + '</b>' + sub + '</div><div class="num" data-from="' + from + '">' + from + '</div></div>';
+  }
+
+  function picksRow(rows) {
+    return '<div class="picks">' + rows.map(function (r) {
+      return '<div class="pick st flip ' + (r.res ? '' : '') + '"' + d(r.at) + ' data-res="' + r.res + '" data-res-at="' + r.resAt + '">' +
+        '<span class="p-who">' + r.who + '</span><span class="p-ans">' + r.ans + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------------- art ---------------- */
+  function figSVG() {
+    return '<svg class="fig" viewBox="0 0 120 200" role="img" aria-label="Placeholder: a woman in a grey coat, one red glove on her left hand">' +
+      '<rect x="6" y="6" width="108" height="190" fill="none" stroke="currentColor" stroke-opacity=".25"/>' +
+      '<circle cx="60" cy="42" r="15" fill="#8c8a86"/>' +
+      '<path d="M40 30 q20 -16 40 0 l-4 4 h-32z" fill="#3a3836"/>' +
+      '<path d="M36 62 q24 -8 48 0 l8 110 h-64z" fill="#6f6d6a"/>' +
+      '<path d="M37 66 l-10 62" stroke="#6f6d6a" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M83 66 l10 62" stroke="#6f6d6a" stroke-width="9" stroke-linecap="round"/>' +
+      '<circle cx="27" cy="131" r="6" fill="#c9b8a2"/>' +
+      '<circle cx="93" cy="131" r="7" fill="#c8202f"/>' +
+      '<text x="93" y="152" font-size="9" fill="currentColor" text-anchor="middle" font-family="Inter, sans-serif">her left</text>' +
+      '</svg>';
+  }
+  function keySVG() { return '<svg viewBox="0 0 80 40" aria-hidden="true"><path d="M8 20 h22" stroke="#c9a54e" stroke-width="4"/><circle cx="8" cy="20" r="6" fill="none" stroke="#c9a54e" stroke-width="3"/><path d="M34 8 h36 l6 12 -6 12 h-36z" fill="#e9dfc8"/><circle cx="40" cy="20" r="2.5" fill="#333"/><text x="57" y="25" font-size="14" font-weight="700" text-anchor="middle" fill="#222" font-family="Inter, sans-serif">14</text></svg>'; }
+  function matchSVG() { return '<svg viewBox="0 0 80 40" aria-hidden="true"><rect x="14" y="4" width="52" height="32" fill="#2b2b2b" stroke="#c9a54e"/><text x="40" y="18" font-size="7" text-anchor="middle" fill="#e9dfc8" font-family="Inter, sans-serif" letter-spacing="1">THE</text><text x="40" y="28" font-size="8" font-weight="700" text-anchor="middle" fill="#e9dfc8" font-family="Inter, sans-serif">LANTERN CLUB</text></svg>'; }
+  function photoSVG() { return '<svg viewBox="0 0 80 40" aria-hidden="true"><path d="M10 4 h28 l-4 8 5 7 -5 8 4 9 h-28z" fill="#bdb6a8"/><path d="M46 4 h26 v32 h-26 l4 -9 -5 -8 5 -7z" fill="#bdb6a8" transform="translate(4 3) rotate(6 60 20)"/><circle cx="24" cy="18" r="6" fill="#8a8478"/></svg>'; }
+
+  function howSVG(k) {
+    if (k === 1) return '<svg viewBox="0 0 120 50" aria-hidden="true"><rect x="45" y="8" width="30" height="30" fill="#c8202f"/></svg>';
+    if (k === 2) return '<svg viewBox="0 0 120 50" aria-hidden="true"><rect x="45" y="2" width="30" height="46" rx="4" fill="none" stroke="currentColor"/><rect x="50" y="20" width="20" height="8" fill="currentColor" opacity=".8"/><circle cx="72" cy="30" r="5" fill="none" stroke="currentColor"/></svg>';
+    if (k === 3) return '<svg viewBox="0 0 120 50" aria-hidden="true"><rect x="40" y="16" width="14" height="14" transform="rotate(45 47 23)" fill="currentColor"/><rect x="66" y="16" width="14" height="14" transform="rotate(45 73 23)" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    return '<svg viewBox="0 0 120 50" aria-hidden="true"><path d="M40 38 l6 -22 10 12 4 -16 4 16 10 -12 6 22z" fill="currentColor"/></svg>';
+  }
+
+  /* ---------------- beats ---------------- */
+  var BEATS = [
+    {
+      label: 'Start here',
+      crit: '<code>How to use</code> One round of Battle of Wits for three detectives, start to finish, in 14 beats.',
+      look: 'Tap Next to go forward and Back to go back. Switch the style direction at the top at any beat and compare. Each beat names the fun-bar line it is meant to pass, so you can say pass or fail as you go. You are Detective Ash on the phone; Quill and Moth are invented friends and their answers are scripted.',
+      sound: 'Sound starts on your first tap. Mute is at the top.',
+      bar: ['Not a real case', 'Mock'],
+      tv: function () {
+        return '<div class="spacer"></div><p class="title-card st pop">Battle of Wits</p>' +
+          '<p class="ui-line st"' + d(.4) + '>A throwaway mock of one round. Three detectives, two lives each, one client to win.</p>' +
+          '<p class="ui-line st"' + d(.8) + '>Style: ' + S().name + ', from the ' + S().board + ' mood board. Vesper plays ' + S().role + '.</p><div class="spacer"></div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Nightcap</span><b>Mock</b></div><div class="ph-center"><p class="ph-big">You are Detective Ash.</p><p class="ph-note">This is your phone. The TV is the shared screen everyone watches. Tap Next below to begin.</p></div>';
+      }
+    },
+    {
+      label: 'Join',
+      crit: '<code>G1</code> The first minute pulls you in: a place, a host, and every player knows their first action.',
+      look: 'Look for: does arriving feel like walking into a place, not a lobby? Is it clear the next thing is to look at the TV?',
+      sound: 'Sound: a soft chime as each detective joins.',
+      sfx: [[300, 'join'], [1300, 'join'], [2300, 'join']],
+      bar: ['Room WREN', 'Joining'],
+      tv: function () {
+        return '<p class="ui-line st">' + S().place + '. Placeholder room.</p>' +
+          vesper('Three detectives, one desk, and the heating is broken again. Come in.', '', .2) +
+          '<div class="spacer"></div>' +
+          chipsRow([
+            '<div class="st"' + d(.3) + '>' + chip(PLAYERS[0], null, { sub: 'Joined' }) + '</div>',
+            '<div class="st"' + d(1.3) + '>' + chip(PLAYERS[1], null, { sub: 'Joined' }) + '</div>',
+            '<div class="st"' + d(2.3) + '>' + chip(PLAYERS[2], null, { sub: 'Joined' }) + '</div>'
+          ]) +
+          '<p class="ui-line st"' + d(2.8) + '>Everyone is in. The host takes it from here.</p>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Room WREN</span><b>Join</b></div>' +
+          '<p class="ph-note">Your detective name</p><div class="field">Ash</div>' +
+          '<div class="card st"' + d(.4) + '><h4>You are in</h4><p>Look up at the TV. Vesper is about to start.</p></div>';
+      }
+    },
+    {
+      label: 'How to play, ten seconds',
+      crit: '<code>M1</code> Ten-second start: a first-timer knows what to do within about ten seconds, without reading rules.',
+      look: 'Look for: after this demo, would a friend who has never played know what to do? Try the practice tap on the phone.',
+      sound: 'Sound: a light tick per step, a ding when the Intern gets it right.',
+      sfx: [[200, 'tick'], [2400, 'tick'], [3600, 'right'], [4800, 'tick'], [7000, 'tick']],
+      bar: ['How to play', 'Demo'],
+      tv: function () {
+        return vesper('Allow me. The Intern will demonstrate. The Intern is paid in biscuits.', 'amb', 0) +
+          '<div class="howto">' +
+          '<div class="step st"' + d(.2) + '><div class="n">1</div><div class="t">Watch the scene. Once.</div>' + howSVG(1) + '</div>' +
+          '<div class="step st"' + d(2.4) + '><div class="n">2</div><div class="t">Tap what you saw.</div>' + howSVG(2) + '<p class="ui-line">The Intern taps: red square. Correct.</p></div>' +
+          '<div class="step st"' + d(4.8) + '><div class="n">3</div><div class="t">Wrong costs a life. You have two.</div>' + howSVG(3) + '</div>' +
+          '<div class="step st"' + d(7) + '><div class="n">4</div><div class="t">Last detective standing wins the client.</div>' + howSVG(4) + '</div>' +
+          '</div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Practice</span><b>Does not count</b></div>' +
+          '<p class="pq">What did you see on the TV?</p>' +
+          answerButtons('practice', ['Red square', 'Blue circle', 'Green star', 'Nothing']) +
+          '<p class="ph-note" id="practice-msg">Tap one to try it.</p>';
+      }
+    },
+    {
+      label: 'Staged intro',
+      crit: '<code>M2</code> Staged intro, <code>M6</code> host line at the intro: the host names the story event, the stakes, and how to play, in under about 20 seconds.',
+      look: 'Look for: do you know what started this, and what is at stake, without anyone explaining rules? Does Vesper sound like a person, not a system?',
+      sound: function () { return 'Sound: ' + S().sting + ' (placeholder synth).'; },
+      sfx: [[100, 'sting'], [4300, 'title']],
+      bar: ['The client', 'Intro'],
+      tv: function () {
+        return '<div class="spacer"></div>' + vesper(S().intro, 'big', .1) +
+          vesper('She has agreed to let you prove it. Watch closely. She will not do it twice.', '', 2.6) +
+          '<p class="title-card st pop"' + d(4.3) + '>Battle of Wits</p><div class="spacer"></div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Battle of Wits</span><b>Starting</b></div><div class="ph-center">' + eyeSVG() + '<p class="ph-big">Eyes on the TV.</p><p class="ph-note">Vesper is speaking. Your phone stays quiet until it is your turn.</p></div>';
+      }
+    },
+    {
+      label: 'What you just saw',
+      crit: '<code>M9</code> Every question is answerable from what the player sees. <code>G2</code> The story moves.',
+      look: 'Look for: after seeing this once, could you answer three questions about it? Is it short enough to hold in your head?',
+      sound: 'Sound: a clock tick, a door, three soft object thuds, a door again.',
+      sfx: [[100, 'tick'], [900, 'door'], [3200, 'thud'], [4200, 'thud'], [5200, 'thud'], [6600, 'sting2'], [8400, 'door']],
+      bar: ['What you just saw', 'Scene'],
+      tv: function () {
+        return '<div class="scene"><div class="st"' + d(.9) + '>' + figSVG() + '</div><div style="display:flex;flex-direction:column;gap:.7em">' +
+          '<p class="clock st"' + d(.1) + '>9:41 pm. The agency door opens.</p>' +
+          '<p class="vesper st"' + d(1.4) + '>A woman in a grey coat. One red glove, on her left hand.</p>' +
+          '<p class="ui-line st"' + d(2.8) + '>She puts three things on the desk.</p>' +
+          '<div class="objs">' +
+          '<div class="obj st pop"' + d(3.2) + '>' + keySVG() + '<span>A brass key, tag 14</span></div>' +
+          '<div class="obj st pop"' + d(4.2) + '>' + matchSVG() + '<span>A matchbook</span></div>' +
+          '<div class="obj st pop"' + d(5.2) + '>' + photoSVG() + '<span>A photo, torn in half</span></div>' +
+          '</div>' +
+          '<p class="st"' + d(6.6) + '><span class="ui-line">She checks the clock and says:</span> <span class="quote">“Four minutes.”</span></p>' +
+          '<p class="ui-line st"' + d(8.4) + '>She leaves. The door stays open behind her.</p>' +
+          '</div></div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Battle of Wits</span><b>Watch</b></div><div class="ph-center">' + eyeSVG() + '<p class="ph-big">Watch the TV.</p><p class="ph-note">You will be asked about what you see. It plays once.</p></div>';
+      }
+    },
+    {
+      label: 'Build-up: stakes and lives',
+      crit: '<code>M8</code> A reason to care about winning, <code>M3</code> build-up.',
+      look: 'Look for: before the first question, can you say what the winner gets in the story? Does it feel like something is about to happen?',
+      sound: 'Sound: a slow heartbeat that starts here and quickens later.',
+      sfx: [[0, 'heart'], [900, 'heart'], [1800, 'heart'], [2700, 'heart'], [3600, 'heart']],
+      bar: ['The stakes', 'Build-up'],
+      tv: function () {
+        return '<div class="prize st"' + d(.1) + '><h3>The prize: she talks to the winner first.</h3><p>The winner interviews the client before anyone else this round, and gets one extra investigation.</p></div>' +
+          vesper('Two lives each. Lose both and you watch from the coat rack. The last detective standing gets her first.', '', 1.4) +
+          '<div class="spacer"></div>' +
+          '<div class="st"' + d(2.6) + '>' + chipsRow([chip(PLAYERS[0], 2), chip(PLAYERS[1], 2), chip(PLAYERS[2], 2)]) + '</div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Battle of Wits</span><b>Ash</b></div><div class="ph-center">' +
+          '<div class="plives"><span>Your lives</span>' + lives(2, 2) + '</div>' +
+          '<div class="card"><h4>What you can win</h4><p>First interview with the client, plus one extra investigation.</p></div>' +
+          '<p class="ph-note">Get ready. The first question is next.</p></div>';
+      }
+    },
+    {
+      label: 'Question 1',
+      crit: '<code>G4</code> Every timer has a reason players can name. <code>M9</code> answerable, with a rescue for a stuck player.',
+      look: 'Look for: can you say why there are 15 seconds? Answer on the phone. The halfway line from Vesper is the timer’s heartbeat.',
+      sound: 'Sound: taxi meter ticks, louder in the last five seconds.',
+      timer: { id: 'm1', from: 15 },
+      sfx: [[7600, 'chime']],
+      bar: ['Question 1', '3 still in'],
+      tv: function () {
+        return '<div class="row" style="justify-content:space-between;align-items:center">' +
+          '<p class="who" style="margin:0">Question 1</p>' +
+          meter('Her taxi is idling', 'She leaves if nobody answers in time.', 15, 'm1') + '</div>' +
+          '<p class="q st"' + d(.1) + '>Which hand wore the red glove?</p>' +
+          '<div class="opts st"' + d(.4) + '>' +
+          '<div class="opt"><b>A</b>Left hand</div><div class="opt"><b>B</b>Right hand</div>' +
+          '<div class="opt"><b>C</b>Both hands</div><div class="opt"><b>D</b>No glove</div></div>' +
+          '<div class="spacer"></div>' +
+          '<div class="st"' + d(7.5) + '>' + vesper('Halfway. The meter does not care about your feelings.', 'amb', 0) + '</div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Question 1</span><b>Ash</b></div>' +
+          '<div class="pmeter"><span>Her taxi is idling</span><b class="num" data-from="15" data-mirror="m1">15</b></div>' +
+          '<p class="pq">Which hand wore the red glove?</p>' +
+          answerButtons('q1', ['Left hand', 'Right hand', 'Both hands', 'No glove']) +
+          '<button class="pbtn ghost" id="glance-q1">Stuck? Glance back at the scene (once per game)</button>' +
+          '<p class="glance" id="glance-q1-txt" hidden>9:41. Grey coat. One red glove, on her left hand.</p>';
+      }
+    },
+    {
+      label: 'Lock-in',
+      crit: '<code>G6</code> Nobody is idle: after you lock in, there is still something to watch with a stake.',
+      look: 'Look for: after you lock in, is there tension in waiting for the others? Vesper teases by detective name only.',
+      sound: 'Sound: a lock click for each detective; Moth locks last.',
+      timer: { id: 'm2', from: 7 },
+      sfx: [[300, 'lock'], [1100, 'lock'], [3600, 'lock']],
+      bar: ['Question 1', 'Locking in'],
+      tv: function () {
+        return '<div class="row" style="justify-content:space-between;align-items:center"><p class="who" style="margin:0">Question 1</p>' +
+          meter('Her taxi is idling', 'She leaves if nobody answers in time.', 7, 'm2') + '</div>' +
+          '<p class="q">Which hand wore the red glove?</p>' +
+          '<div class="chips">' +
+          '<div class="st"' + d(.3) + '>' + chip(PLAYERS[0], 2, { sub: 'Locked' }) + '</div>' +
+          '<div class="st"' + d(1.1) + '>' + chip(PLAYERS[1], 2, { sub: 'Locked' }) + '</div>' +
+          '<div>' + chip(PLAYERS[2], 2, { sub: '<span id="moth-state" class="thinking">Thinking</span>' }) + '</div></div>' +
+          vesper('Ash has locked. Quill has locked. Moth is thinking. Moth, the taxi is not.', '', 1.6);
+      },
+      ph: function () {
+        var p = state.picks.q1 || 'Left hand';
+        return '<div class="ph-head"><span>Question 1</span><b>Locked</b></div><div class="ph-center">' +
+          '<div class="card"><h4>Your answer is locked</h4><p>' + esc(p) + '</p></div>' +
+          '<p class="ph-note">You cannot change it now. Watch the TV: who else has locked?</p>' +
+          '<p class="ph-note">Ash: locked<br>Quill: locked<br>Moth: <span id="moth-state-ph">thinking</span></p></div>';
+      },
+      after: function () { later(3600, function () { setText('moth-state', 'Locked', true); setText('moth-state-ph', 'locked'); }); }
+    },
+    {
+      label: 'Staged reveal',
+      crit: '<code>M4</code> The reveal is the show and takes longer than the answer. <code>M5</code> a visible “I got you”.',
+      look: 'Look for: does the reveal take longer than answering did (about 8 seconds here against about 4 to answer)? Does it say who beat whom?',
+      sound: 'Sound: drum roll under the picks, a bright hit for right, a dull thud for wrong.',
+      sfx: [[0, 'roll'], [1300, 'flip'], [2500, 'flip'], [3700, 'flip'], [5000, 'reveal'], [5700, 'right'], [5900, 'wrong']],
+      bar: ['Question 1', 'Reveal'],
+      tv: function () {
+        return vesper('Let us see what you saw.', 'amb', 0) +
+          '<p class="q">Which hand wore the red glove?</p>' +
+          picksRow([
+            { who: 'Quill', ans: 'Left hand', at: 1.3, res: 'ok', resAt: 5.7 },
+            { who: 'Moth', ans: 'Right hand', at: 2.5, res: 'no', resAt: 5.9 },
+            { who: 'Ash', ans: 'Left hand', at: 3.7, res: 'ok', resAt: 5.7 }
+          ]) +
+          '<div class="st pop"' + d(5) + '><span class="stamp">Her left hand.</span></div>' +
+          vesper('Ash and Quill, well watched. Moth saw a different woman. A better-dressed one, I hope.', '', 6.6);
+      },
+      ph: function () {
+        var p = state.picks.q1;
+        var note = (p && p !== 'Left hand') ? '<p class="mocknote">You tapped “' + esc(p) + '”. In this scripted mock Ash answers Left hand, so the story plays out the same.</p>' : '';
+        return '<div class="ph-head"><span>Question 1</span><b>Reveal</b></div><div class="ph-center">' +
+          '<p class="ph-note st">Watch the TV.</p>' +
+          '<div class="card st"' + d(5.7) + '><h4>Correct</h4><p>You keep both lives. You beat Moth on this one.</p></div>' + note + '</div>';
+      },
+      after: function () { schedMarks(); }
+    },
+    {
+      label: 'Lives lost',
+      crit: '<code>M5</code> who beat whom, <code>G5</code> what you did mattered.',
+      look: 'Look for: is losing a life felt, not just shown? Would Moth’s player groan here?',
+      sound: 'Sound: a falling two-note sting as the life breaks.',
+      sfx: [[900, 'lose']],
+      bar: ['Question 1', 'Lives'],
+      tv: function () {
+        return '<div class="spacer"></div><div class="chips">' +
+          chip(PLAYERS[0], 2) + chip(PLAYERS[1], 2) +
+          chip(PLAYERS[2], 1, { crack: 1, crackDelay: .9, cls: 'st', attr: '' }) + '</div>' +
+          vesper('Moth drops to one life. Moth, the coat rack has a lovely view.', 'big', 1.6) +
+          '<p class="ui-line st"' + d(2.8) + '>Ash 2 lives, Quill 2 lives, Moth 1 life. Next question.</p><div class="spacer"></div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Standing</span><b>Ash</b></div><div class="ph-center">' +
+          '<div class="plives"><span>Your lives</span>' + lives(2, 2) + '</div>' +
+          '<p class="ph-note">Ash 2, Quill 2, Moth 1. You are level first with Quill.</p></div>';
+      }
+    },
+    {
+      label: 'Question 2, fast-forward',
+      crit: '<code>M3</code> Build-up: tension rises in the middle, and the host speaks during play (<code>M6</code>).',
+      look: 'Look for: does the middle feel like it is rising, not repeating? Shown fast in this mock; in play it gets the same full reveal as question 1.',
+      sound: 'Sound: the heartbeat is back, faster.',
+      sfx: [[0, 'heart'], [600, 'heart'], [1200, 'heart'], [1800, 'heart'], [2600, 'reveal'], [3000, 'wrong'], [3900, 'lose']],
+      bar: ['Question 2', '3 still in'],
+      tv: function () {
+        return '<p class="who" style="margin:0">Question 2</p><p class="q">What number was on the key tag?</p>' +
+          picksRow([
+            { who: 'Ash', ans: '14', at: .4, res: 'ok', resAt: 2.9 },
+            { who: 'Quill', ans: '41', at: .8, res: 'no', resAt: 3.0 },
+            { who: 'Moth', ans: '14', at: 1.2, res: 'ok', resAt: 2.9 }
+          ]) +
+          '<div class="st pop"' + d(2.6) + '><span class="stamp">14.</span></div>' +
+          '<div class="chips st"' + d(3.9) + '>' + chip(PLAYERS[0], 2) + chip(PLAYERS[1], 1) + chip(PLAYERS[2], 1) + '</div>' +
+          vesper('Quill read it upside down. Moth gets even. Everyone is on one life except Ash, which is suspicious, and I say it with love.', 'amb', 4.6);
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Question 2</span><b>Ash</b></div><div class="ph-center">' +
+          '<div class="card st"' + d(2.9) + '><h4>Correct</h4><p>14. You keep both lives.</p></div>' +
+          '<p class="ph-note st"' + d(3.9) + '>Ash 2, Quill 1, Moth 1. You lead.</p></div>';
+      },
+      after: function () { schedMarks(); }
+    },
+    {
+      label: 'Final question',
+      crit: '<code>M3</code> a bigger final question gives the game a finish. <code>G4</code> the shorter timer has a reason.',
+      look: 'Look for: does this feel bigger than question 1? Can you say why the timer is shorter?',
+      sound: 'Sound: heartbeat under the meter, the meter ticks faster.',
+      timer: { id: 'm3', from: 10 },
+      sfx: [[0, 'title']],
+      bar: ['Final question', '3 still in'],
+      tv: function () {
+        return '<div class="row" style="justify-content:space-between;align-items:center">' +
+          '<p class="title-card st pop" style="font-size:2.2em">Final question</p>' +
+          meter('The taxi is pulling away', 'Ten seconds, then she is gone.', 10, 'm3') + '</div>' +
+          '<p class="q st"' + d(.6) + '>What did she say as she left?</p>' +
+          '<div class="opts st"' + d(.9) + '>' +
+          '<div class="opt"><b>A</b>“Four minutes.”</div><div class="opt"><b>B</b>“Forty minutes.”</div>' +
+          '<div class="opt"><b>C</b>“Room fourteen.”</div><div class="opt"><b>D</b>“Tell no one.”</div></div>' +
+          '<div class="spacer"></div>' +
+          '<div class="st"' + d(1.2) + '>' + chipsRow([chip(PLAYERS[0], 2), chip(PLAYERS[1], 1), chip(PLAYERS[2], 1)]) + '</div>';
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Final question</span><b>Ash</b></div>' +
+          '<div class="pmeter"><span>The taxi is pulling away</span><b class="num" data-from="10" data-mirror="m3">10</b></div>' +
+          '<p class="pq">What did she say as she left?</p>' +
+          answerButtons('q3', ['“Four minutes.”', '“Forty minutes.”', '“Room fourteen.”', '“Tell no one.”']);
+      }
+    },
+    {
+      label: 'Final reveal',
+      crit: '<code>M4</code> staged reveal, <code>M5</code> a named “I got you”.',
+      look: 'Look for: the hold before Ash’s answer. Does the room know who won before Vesper says it, and does she still make it land?',
+      sound: 'Sound: long drum roll, a hit per pick, a fanfare for the winner.',
+      sfx: [[0, 'roll'], [1500, 'flip'], [2300, 'wrong'], [3500, 'flip'], [5600, 'flip'], [6700, 'reveal'], [7300, 'wrong'], [7600, 'win']],
+      bar: ['Final question', 'Reveal'],
+      tv: function () {
+        return vesper('One of you heard her. Let us find out which.', 'amb', 0) +
+          picksRow([
+            { who: 'Quill', ans: '“Room fourteen.”', at: 1.5, res: 'no', resAt: 2.3 },
+            { who: 'Moth', ans: '“Forty minutes.”', at: 3.5, res: 'no', resAt: 7.3 },
+            { who: 'Ash', ans: '“Four minutes.”', at: 5.6, res: 'ok', resAt: 7.3 }
+          ]) +
+          '<div class="st pop"' + d(6.7) + '><span class="stamp">“Four minutes.”</span></div>' +
+          vesper('Moth was close. Moth was thirty-six minutes close. Ash, she is yours.', 'big', 8.2);
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Final question</span><b>Reveal</b></div><div class="ph-center">' +
+          '<p class="ph-note st">Watch the TV.</p>' +
+          '<div class="card st pop"' + d(7.6) + '><h4>You won the client</h4><p>Last detective standing.</p></div></div>';
+      },
+      after: function () { schedMarks(); }
+    },
+    {
+      label: 'Standings',
+      crit: '<code>M5</code> every player can name who they beat, or who beat them. <code>G7</code> you know where you are.',
+      look: 'Look for: does every detective, not only the winner, get a moment of beating someone?',
+      sound: 'Sound: three low chimes, one per place.',
+      sfx: [[300, 'chime'], [1300, 'chime'], [2300, 'chime']],
+      bar: ['Standings', 'Round 1 of 3'],
+      tv: function () {
+        return '<p class="who">Standings</p><div class="stand">' +
+          '<div class="srow st"' + d(2.3) + '><span class="pl">1</span><div>' + chip(PLAYERS[0], 2, { cls: 'win', sub: 'Last one standing' }) + '</div><span class="gy">Beat Moth on Q1, Quill on Q2, both on the final</span></div>' +
+          '<div class="srow st"' + d(1.3) + '><span class="pl">2=</span><div>' + chip(PLAYERS[1], 0, { sub: 'Out on the final' }) + '</div><span class="gy">Beat Moth on Q1</span></div>' +
+          '<div class="srow st"' + d(.3) + '><span class="pl">2=</span><div>' + chip(PLAYERS[2], 0, { sub: 'Out on the final' }) + '</div><span class="gy">Beat Quill on Q2</span></div>' +
+          '</div>' + vesper('Second place is shared. Quill and Moth may settle it in the car.', '', 3.2);
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Standings</span><b>1st</b></div><div class="ph-center">' +
+          '<p class="ph-big">You came first.</p>' +
+          '<div class="card"><h4>Your moments</h4><p>Q1: you beat Moth.<br>Q2: you beat Quill.<br>Final: you beat both.</p></div></div>';
+      }
+    },
+    {
+      label: 'The prize, and back to the case',
+      crit: '<code>M8</code> players see what winning changed. <code>M10</code> a clear finish, then back to the story.',
+      look: 'Look for: can you say in one sentence what winning changed in the case? Does it hand back to the story cleanly?',
+      sound: 'Sound: a card slide to Ash’s phone, then the case music returns (placeholder chord).',
+      sfx: [[600, 'slide'], [3800, 'sting']],
+      bar: ['Back to the case', 'Round 1 of 3'],
+      tv: function () {
+        return '<div class="row" style="align-items:center">' + chip(PLAYERS[0], 2, { cls: 'win', sub: 'Wins the client' }) +
+          '<div class="prize st"' + d(.6) + ' style="flex:1;min-width:12em"><h3>' + S().prizeName + ' goes to Ash.</h3><p>First interview with the client, plus one extra investigation.</p></div></div>' +
+          '<div class="change st"' + d(1.8) + '><b>What this changes in the case</b><p>Ash questions the client first this round. Quill and Moth go after, and hear only what Ash chooses to share.</p></div>' +
+          vesper('The client has chosen. The other two may choose to be gracious. Back to the case. Her taxi, of course, has already gone.', '', 3.4);
+      },
+      ph: function () {
+        return '<div class="ph-head"><span>Your case file</span><b>New</b></div>' +
+          '<div class="card st pop"' + d(.6) + '><h4>' + S().prizeTitle + '</h4><p>The client will see you first. Ask her one question before anyone else.</p></div>' +
+          '<div class="card st"' + d(1.2) + '><h4>Bonus</h4><p>One extra investigation this round.</p></div>' +
+          '<p class="ph-note st"' + d(3.4) + '>End of the mock round. In the game, the case picks up here.</p>';
+      }
+    }
+  ];
+
+  function eyeSVG() {
+    return '<svg class="eye" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32 q28 -26 56 0 q-28 26 -56 0z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="32" r="9" fill="currentColor"/></svg>';
+  }
+
+  function answerButtons(q, opts) {
+    var letters = 'ABCD';
+    return '<div style="display:grid;gap:8px">' + opts.map(function (o, i) {
+      var on = state.picks[q] === o;
+      return '<button class="pbtn" id="ans-' + q + '-' + letters[i].toLowerCase() + '" data-q="' + q + '" data-a="' + esc(o) + '" aria-pressed="' + on + '"><b>' + letters[i] + '</b>' + o + '</button>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------------- sound ---------------- */
+  var ctx = null, muted = false, master = null;
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = .55; master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  var VOICE = {
+    deco: { wave: 'triangle', root: 392 },
+    noir: { wave: 'sine', root: 220 },
+    ring: { wave: 'sawtooth', root: 330 }
+  };
+  function tone(f, t, dur, g, type, f2) {
+    var o = ctx.createOscillator(), a = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = type || VOICE[state.style].wave;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    lp.type = 'lowpass'; lp.frequency.value = state.style === 'ring' ? 2200 : 3200;
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(g, t + .015);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(a); a.connect(master);
+    o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(t, dur, g, freq) {
+    var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var s = ctx.createBufferSource(), a = ctx.createGain(), bp = ctx.createBiquadFilter();
+    s.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = freq || 1200;
+    a.gain.value = g; s.connect(bp); bp.connect(a); a.connect(master); s.start(t);
+  }
+  function play(cue) {
+    if (muted) return;
+    if (!audio()) return;
+    var t = ctx.currentTime + .01, r = VOICE[state.style].root;
+    switch (cue) {
+      case 'join': tone(r * 2, t, .35, .12); tone(r * 3, t + .08, .4, .08); break;
+      case 'tick': noise(t, .03, .35, 3000); break;
+      case 'lock': noise(t, .04, .5, 900); tone(r, t, .08, .12, 'square'); break;
+      case 'right': tone(r * 2, t, .25, .16); tone(r * 2.52, t + .09, .35, .14); break;
+      case 'wrong': tone(r / 2, t, .45, .2, 'sine', r / 2.6); noise(t, .12, .3, 300); break;
+      case 'lose': tone(r * 1.5, t, .3, .14, null, r * 1.4); tone(r, t + .28, .6, .16, null, r * .7); break;
+      case 'heart': tone(58, t, .16, .5, 'sine', 40); tone(58, t + .2, .14, .35, 'sine', 40); break;
+      case 'door': noise(t, .35, .35, 500); tone(110, t, .3, .1, 'sine', 80); break;
+      case 'thud': tone(140, t, .18, .3, 'sine', 70); noise(t, .06, .25, 700); break;
+      case 'flip': noise(t, .07, .4, 2200); break;
+      case 'chime': tone(r * 1.5, t, .9, .1, 'sine'); tone(r * 2.25, t + .02, .9, .05, 'sine'); break;
+      case 'slide': noise(t, .25, .25, 4000); tone(r * 2, t + .2, .3, .1); break;
+      case 'reveal': tone(r, t, .5, .14); tone(r * 1.26, t, .5, .1); tone(r * 1.5, t, .7, .1); break;
+      case 'roll':
+        for (var i = 0; i < 26; i++) noise(t + i * .045, .05, .12 + i * .008, state.style === 'ring' ? 700 : 1400);
+        if (state.style === 'noir') tone(55, t, 1.3, .08, 'sawtooth');
+        break;
+      case 'title':
+        if (state.style === 'ring') { noise(t, .9, .35, 6000); tone(r, t, .5, .1); }
+        else { tone(r, t, .6, .12); tone(r * 1.5, t + .05, .7, .1); tone(r * 2, t + .1, .9, .08); }
+        break;
+      case 'sting':
+        if (state.style === 'noir') { tone(60, t, 1.4, .06, 'sawtooth'); tone(r / 2, t + .3, 1.2, .2, 'sine'); }
+        else if (state.style === 'ring') { for (var k = 0; k < 18; k++) noise(t + k * .04, .05, .2, 700); noise(t + .75, 1, .35, 6000); }
+        else { tone(r, t, .5, .12); tone(r * 1.19, t + .12, .5, .1); tone(r * 1.5, t + .24, .9, .1); }
+        break;
+      case 'sting2': tone(r * 1.5, t, .5, .1); tone(r * 1.2, t + .25, .8, .1); break;
+      case 'win':
+        [1, 1.26, 1.5, 2].forEach(function (m, j) { tone(r * m, t + j * .12, .5, .12); });
+        tone(r * 2, t + .5, 1.1, .12); break;
+    }
+  }
+
+  /* ---------------- scheduling ---------------- */
+  function later(ms, fn) { state.timers.push(setTimeout(fn, ms)); }
+  function clearAll() {
+    state.timers.forEach(clearTimeout); state.timers = [];
+    if (state.tick) { clearInterval(state.tick); state.tick = null; }
+  }
+  function setText(id, txt, stop) {
+    var el = document.getElementById(id); if (!el) return;
+    el.textContent = txt; if (stop) el.classList.remove('thinking');
+  }
+  function schedMarks() {
+    var picks = tvEl.querySelectorAll('.pick[data-res]');
+    Array.prototype.forEach.call(picks, function (p) {
+      var at = parseFloat(p.getAttribute('data-res-at')) * 1000;
+      later(at, function () {
+        var ok = p.getAttribute('data-res') === 'ok';
+        p.classList.add(ok ? 'is-ok' : 'is-no');
+        var m = document.createElement('span');
+        m.className = 'mark st pop ' + (ok ? 'ok' : 'no');
+        m.textContent = ok ? 'RIGHT' : 'WRONG';
+        p.appendChild(m);
+      });
+    });
+  }
+  function runTimer(cfg) {
+    var n = cfg.from;
+    function paint() {
+      var nodes = document.querySelectorAll('#' + cfg.id + ' .num, [data-mirror="' + cfg.id + '"]');
+      Array.prototype.forEach.call(nodes, function (el) { el.textContent = n; });
+      var m = document.getElementById(cfg.id);
+      if (m) m.classList.toggle('hot', n <= 5);
+    }
+    paint();
+    state.tick = setInterval(function () {
+      n -= 1;
+      if (n < 0) { clearInterval(state.tick); state.tick = null; return; }
+      paint();
+      if (n <= 5 && n > 0) play('tick');
+      if (n === 0) play('wrong');
+    }, 1000);
+  }
+
+  /* ---------------- render ---------------- */
+  function render(withSound) {
+    clearAll();
+    var b = BEATS[state.beat];
+    tvEl.innerHTML = b.tv();
+    phEl.innerHTML = b.ph();
+    tvEl.scrollTop = 0; phEl.scrollTop = 0;
+    document.getElementById('tvbar-l').textContent = b.bar[0];
+    document.getElementById('tvbar-r').textContent = b.bar[1];
+    document.getElementById('cap-beat').textContent = 'Beat ' + state.beat + ' of ' + (BEATS.length - 1) + ': ' + b.label;
+    document.getElementById('cap-crit').innerHTML = b.crit;
+    document.getElementById('cap-look').textContent = b.look;
+    document.getElementById('cap-sound').textContent = typeof b.sound === 'function' ? b.sound() : b.sound;
+    document.getElementById('count').textContent = state.beat + ' / ' + (BEATS.length - 1);
+    document.getElementById('back').disabled = state.beat === 0;
+    var nx = document.getElementById('next');
+    nx.disabled = state.beat === BEATS.length - 1;
+    nx.textContent = state.beat === 0 ? 'Start' : (state.beat === BEATS.length - 1 ? 'End' : 'Next');
+    var dots = document.getElementById('dots'); var h = '';
+    for (var i = 1; i < BEATS.length; i++) h += '<i class="' + (i <= state.beat ? 'on' : '') + '"></i>';
+    dots.innerHTML = h;
+    if (b.timer) runTimer(b.timer);
+    if (withSound && b.sfx) b.sfx.forEach(function (s) { later(s[0], function () { play(s[1]); }); });
+    if (b.after) b.after();
+  }
+
+  function go(delta) {
+    var nb = Math.max(0, Math.min(BEATS.length - 1, state.beat + delta));
+    if (nb === state.beat) return;
+    audio();
+    state.beat = nb; render(true);
+  }
+
+  function setStyle(s) {
+    state.style = s; app.setAttribute('data-style', s);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-style-btn]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-style-btn') === s)); });
+    try { localStorage.setItem('bow-mock-style', s); } catch (e) {}
+    render(state.beat > 0);
+  }
+  function setView(v) {
+    app.setAttribute('data-view', v);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view-btn]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view-btn') === v)); });
+  }
+
+  document.getElementById('next').addEventListener('click', function () { go(1); });
+  document.getElementById('back').addEventListener('click', function () { go(-1); });
+  document.getElementById('replay').addEventListener('click', function () { audio(); render(true); });
+  document.getElementById('mute').addEventListener('click', function () {
+    muted = !muted; this.setAttribute('aria-pressed', String(muted)); this.textContent = muted ? 'Sound off' : 'Sound on';
+    if (!muted) audio();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-style-btn]'), function (b) {
+    b.addEventListener('click', function () { audio(); setStyle(b.getAttribute('data-style-btn')); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view-btn]'), function (b) {
+    b.addEventListener('click', function () { setView(b.getAttribute('data-view-btn')); });
+  });
+  phEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    audio();
+    if (btn.id === 'glance-q1') {
+      var t = document.getElementById('glance-q1-txt');
+      if (t) { t.hidden = false; btn.disabled = true; btn.textContent = 'Glance used'; later(2500, function () { t.hidden = true; }); }
+      return;
+    }
+    var q = btn.getAttribute('data-q'); if (!q) return;
+    state.picks[q] = btn.getAttribute('data-a');
+    Array.prototype.forEach.call(phEl.querySelectorAll('[data-q="' + q + '"]'), function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
+    play('lock');
+    if (q === 'practice') {
+      var msg = document.getElementById('practice-msg');
+      if (msg) msg.textContent = btn.getAttribute('data-a') === 'Red square' ? 'Right. That is all it takes. Nothing counts yet.' : 'That is how you answer. It was the red square. Nothing counts yet.';
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight') go(1);
+    if (e.key === 'ArrowLeft') go(-1);
+  });
+
+  var narrow = window.matchMedia('(max-width: 899px)');
+  if (narrow.matches) setView('tv');
+  narrow.addEventListener && narrow.addEventListener('change', function (m) {
+    if (m.matches && app.getAttribute('data-view') === 'both') setView('tv');
+  });
+  try { var saved = localStorage.getItem('bow-mock-style'); if (saved && STYLES[saved]) { state.style = saved; } } catch (e) {}
+  var hash = {};
+  (location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) hash[p[0]] = p[1]; });
+  if (hash.s && STYLES[hash.s]) state.style = hash.s;
+  if (hash.b && BEATS[+hash.b]) state.beat = +hash.b;
+  if (hash.v && /^(both|tv|phone)$/.test(hash.v)) setView(hash.v);
+  setStyle(state.style);
+})();
+</script>
