@@ -40,20 +40,47 @@ See milestone M3 in `docs/specs/0097-toolkit-completion.md`, including its decis
 
 **Founder input:** approval of spec 0097; answers to this milestone's outline check and decision gates; try-out notes from his PC.
 
-**Current phase and next gate:** not started. Next gate: the founder approves spec 0097 in his own words on #523.
+**Current phase and next gate:** Build approved. The founder's real play and try-out notes are the next gate.
 
 **Review instructions:** the pull request description holds the plan; the founder tries it with the steps Codex gives (folder, commands, what he should see).
 
-**Approval evidence:** none yet. Plan approval does not cover the try-out; the milestone is done only after the founder has used it and the worst three points of friction are fixed.
+**Approval evidence:** Spec 0097 approval is on [#523](https://github.com/nickejanssen/arcwright/issues/523#issuecomment-7259280251). The founder's [outline feedback](https://github.com/nickejanssen/arcwright/issues/553#issuecomment-7332929924), [play-record approval](https://github.com/nickejanssen/arcwright/issues/553#issuecomment-7332953763) and [plan approval](https://github.com/nickejanssen/arcwright/issues/553#issuecomment-7333107273) are on #553.
 
-**Outstanding owner actions:** approve spec 0097; answer the gates; run the try-out.
+**Outstanding owner actions:** Run the try-out and share friction notes.
+
+## Approved Build Plan
+
+- Add the M3 commands to `scripts/arcwright.py`. Put readiness and play-record
+  logic in a toolkit module under `scripts/`. Reuse the existing loader,
+  registered rules, authored content and local engine safety checks.
+- Report each check with its evidence and next action. Require human evidence
+  where the toolkit cannot verify a criterion. Store checks and short play
+  records in an ignored local evidence folder. Tie records and sign-off to the
+  exact version and a fingerprint of its inputs. The note is optional and
+  must be redacted by the person entering it, with no player names or IDs.
+- Use the existing preview-and-apply flow for status, placement and package
+  changes. Require a passing current check, a real play record and the
+  founder's recorded sign-off for promotion. When returning a locked version
+  to draft, make a new draft while preserving the locked version.
+- Use explicit registered game and arc placement for add and remove. Simulate
+  edits on fixture arcs and refuse changes that would break a released game
+  or leave a retired version in use. Confirm current dependencies before
+  rename or delete. Fail closed for deletion when play history is uncertain.
+- Add focused tests beside the toolkit tests and update the guide and handover.
+  Cover every verb, stale evidence, blocking safety results, missing rules,
+  names-free records, used versions and failed apply. The founder's own
+  try-out supplies the real play evidence for the milestone.
+
+The main risks are treating missing evidence as a pass, mutating locked
+versions, or overwriting a placement change. Verify all three in temporary
+fixtures. This plan uses no paid calls, migrations or external publishing.
 
 ## Acceptance Criteria
 
 - [ ] One real mini-game goes from draft to ready with a play record.
-- [ ] Promotion is refused without real rules and passing checks.
-- [ ] Content safety is checked before ready.
-- [ ] Play records hold no player names, and the founder's data answer is recorded first.
+- [x] Promotion is refused without real rules and passing checks.
+- [x] Content safety is checked before ready.
+- [x] Play records have no player name or ID fields and require attestation for optional notes. The founder approved recording before implementation.
 - [ ] The design's quality bar is met, `docs/toolkit/` is updated, and the founder has tried it on a real game.
 
 ## Tests/Verification

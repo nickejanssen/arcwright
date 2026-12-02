@@ -109,6 +109,9 @@ migration.
 
 **Gates:** may the toolkit save that short play record (your later Q3)? Recommended: yes.
 
+The founder answered [“Yes” on #553](https://github.com/nickejanssen/arcwright/issues/553#issuecomment-7332953763)
+to saving the version, date, player count, verdict and a brief note, with no player names.
+
 ### M4. Safe rooms and safe publishing (X4, AW-382)
 
 **You get:** join code and host-only start; `--local` (this PC only); drafts left out of the public build; `playtest build`, `publish`, `cancel`, `take-down`, `set-current`; a cost shown before any paid step.

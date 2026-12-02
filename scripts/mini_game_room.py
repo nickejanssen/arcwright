@@ -619,6 +619,8 @@ def select_room_port(port: int | None, *, diagnostics_to_stderr: bool = False) -
 
 def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
     """Check the package, build its screen and run the room until Ctrl+C."""
+    from scripts.toolkit_readiness import remember_use
+
     validated = asyncio.run(_trial_package(package))
     loaded, _ = validated
     port = select_room_port(port)
@@ -627,6 +629,10 @@ def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
         app = create_app(
             Path(build), package=loaded.package_path, reload=reload, validated=validated
         )
+        try:
+            remember_use(loaded.package_path)
+        except (ValueError, OSError) as exc:
+            raise NotPlayable(str(exc)) from exc
         print(f"{loaded.manifest.title} is ready.", flush=True)
         print(f"Open on this PC: http://localhost:{port}", flush=True)
         print(f"Open on phones on the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)

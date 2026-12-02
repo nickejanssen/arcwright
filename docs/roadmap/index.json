@@ -3902,6 +3902,20 @@
         "issue_number": 570,
         "url": "https://github.com/nickejanssen/arcwright/issues/570"
       }
+    },
+    {
+      "id": "AW-391",
+      "title": "Design A Visual Game And Mini-Game Testing Tool",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": ["AW-381"],
+      "path": "docs/roadmap/tasks/AW-391-design-a-visual-game-and-mini-game-testing-tool.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 569,
+        "url": "https://github.com/nickejanssen/arcwright/issues/569"
+      }
     }
   ],
   "superseded_sources": [
