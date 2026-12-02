@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from contextlib import suppress
 from copy import deepcopy
 from datetime import UTC, datetime
 from functools import partial
@@ -369,12 +370,16 @@ def acquire_preview_lock(lock: Path) -> None:
                 if owner.is_symlink() or owner.resolve() != owner:
                     raise ValueError(busy)
                 pid = int(owner.read_text(encoding="ascii"))
+                if not 0 < pid <= 0x7FFFFFFF or process_alive(pid):
+                    raise ValueError(busy)
+                if (
+                    list(lock.iterdir()) != [owner]
+                    or owner.is_symlink()
+                    or int(owner.read_text(encoding="ascii")) != pid
+                ):
+                    raise ValueError(busy)
             except (OSError, ValueError) as exc:
                 raise ValueError(busy) from exc
-            if not 0 < pid <= 0x7FFFFFFF or process_alive(pid):
-                raise ValueError(busy)
-            if list(lock.iterdir()) != [owner]:
-                raise ValueError(busy)
             owner.unlink()
             lock.rmdir()
             try:
@@ -401,8 +406,11 @@ def command(root: Path, args: argparse.Namespace) -> dict:
     try:
         return _command(root, state, args)
     finally:
-        (lock / "pid").unlink()
-        lock.rmdir()
+        # Cleanup must preserve the command's result if the filesystem is busy.
+        with suppress(OSError):
+            (lock / "pid").unlink(missing_ok=True)
+        with suppress(OSError):
+            lock.rmdir()
 
 
 def _command(root: Path, state: Path, args: argparse.Namespace) -> dict:

@@ -245,6 +245,63 @@ def test_a_dead_preview_owner_is_recovered(capsys, project, monkeypatch):
     assert not lock.with_name("preview.lock-recovery").exists()
 
 
+def test_stale_preview_recovery_preserves_a_new_owner(capsys, project, monkeypatch):
+    root, _ = project
+    lock = root / toolkit_publishing.STATE / "preview.lock"
+    lock.mkdir(parents=True)
+    owner = lock / "pid"
+    owner.write_text("12345", encoding="ascii")
+
+    def replace_owner(pid):
+        assert pid == 12345
+        owner.write_text("23456", encoding="ascii")
+        return False
+
+    monkeypatch.setattr(toolkit_publishing, "process_alive", replace_owner)
+    code, result = invoke(capsys, root, "build")
+    assert code == 2 and str(lock) in result["errors"][0]["message"]
+    assert owner.read_text(encoding="ascii") == "23456"
+    assert not lock.with_name("preview.lock-recovery").exists()
+
+
+@pytest.mark.parametrize("cleanup_failure", ["missing", "unlink", "rmdir"])
+def test_preview_lock_cleanup_preserves_command_result(
+    capsys, project, monkeypatch, cleanup_failure
+):
+    root, _ = project
+    lock = root / toolkit_publishing.STATE / "preview.lock"
+    owner = lock / "pid"
+    original_command = toolkit_publishing._command
+    original_unlink = Path.unlink
+    original_rmdir = Path.rmdir
+
+    def denied_unlink(path, *args, **kwargs):
+        if path == owner:
+            raise PermissionError("PID file is busy")
+        return original_unlink(path, *args, **kwargs)
+
+    def denied_rmdir(path):
+        if path == lock:
+            raise PermissionError("Lock folder is busy")
+        return original_rmdir(path)
+
+    def finish_command(*args):
+        result = original_command(*args)
+        if cleanup_failure == "missing":
+            owner.unlink()
+        elif cleanup_failure == "unlink":
+            monkeypatch.setattr(Path, "unlink", denied_unlink)
+        else:
+            monkeypatch.setattr(Path, "rmdir", denied_rmdir)
+        return result
+
+    monkeypatch.setattr(toolkit_publishing, "_command", finish_command)
+    code, result = invoke(capsys, root, "build")
+    assert code == 0, result
+    if cleanup_failure == "missing":
+        assert not lock.exists()
+
+
 def test_a_live_or_unknown_lock_is_preserved(capsys, project):
     root, _ = project
     lock = root / toolkit_publishing.STATE / "preview.lock"
