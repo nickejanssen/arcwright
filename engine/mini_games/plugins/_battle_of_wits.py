@@ -163,11 +163,7 @@ class BattleOfWitsPlugin:
         if not snapshot.min_players <= len(participants) <= snapshot.max_players:
             raise ValueError("Battle of Wits requires 1 to 8 seated players")
         question_set = snapshot.resolved_content.get("question_set")
-        if (
-            snapshot.definition_version != "0.1.0"
-            or not isinstance(question_set, str)
-            or not question_set
-        ):
+        if not isinstance(question_set, str) or not question_set:
             raise ValueError("unknown Battle of Wits question set")
         questions = _QUESTIONS.validate_python(
             snapshot.resolved_content.get("questions")

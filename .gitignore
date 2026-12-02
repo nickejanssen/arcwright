@@ -30,6 +30,9 @@ evals/reports/*
 /dashboard/vite.config.js
 /dashboard/vite.config.d.ts
 
+# Local mini-game staging and rollback folders
+_toolkit-*/
+
 # Local environment - contains API keys, never commit
 .env
 

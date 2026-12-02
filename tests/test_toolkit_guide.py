@@ -4,12 +4,13 @@ import importlib.util
 import json
 import re
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from scripts import arcwright, mini_game_simulation
+from scripts import arcwright, mini_game_preview, mini_game_room, mini_game_simulation
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/toolkit/play-a-mini-game.md"
@@ -38,14 +39,21 @@ def commands() -> list[str]:
 
 def test_every_command_works(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(ROOT)
+    checkout = tmp_path / "checkout"
+    (checkout / "config").mkdir(parents=True)
+    shutil.copy2(ROOT / "config/games.json", checkout / "config/games.json")
+    package = Path("nightcap/mini_games/battle-of-wits")
+    shutil.copytree(ROOT / package, checkout / package)
+    asset = tmp_path / "card.png"
+    asset.write_bytes(b"guide asset fixture")
     assert commands()
     for command in commands():
         if command in SETUP:
             assert (ROOT / SETUP[command]).is_file(), command
         elif command == START:
             check_start(command, monkeypatch)
-        elif command.startswith(f"{START} minigame play "):
-            check_minigame(command, monkeypatch, capsys)
+        elif command.startswith(f"{START} minigame "):
+            check_minigame(command, checkout, asset, monkeypatch, capsys)
         elif command.startswith(f"python {TOOL} "):
             args = shlex.split(command)[2:]
             parsed = tool.build_parser().parse_args(args)
@@ -54,7 +62,9 @@ def test_every_command_works(monkeypatch, tmp_path, capsys):
                 continue  # Opening the room is tested in test_mini_game_play_command.
             assert tool.main(args) == 0, command
         elif command == UNDO:
-            check_undo(tmp_path)
+            undo_repo = tmp_path / "undo"
+            undo_repo.mkdir()
+            check_undo(undo_repo)
         else:
             raise AssertionError(f"untested guide command: {command}")
 
@@ -85,32 +95,80 @@ def check_start(command, monkeypatch):
     ]
 
 
-def check_minigame(command, monkeypatch, capsys):
-    args = [*shlex.split(command)[2:], "--root", str(ROOT)]
+def check_minigame(command, checkout, asset, monkeypatch, capsys):
+    args = shlex.split(command)[2:]
+    _, verb, name, *_ = args
+    if verb == "add-asset":
+        file_arg = args.index("--file") + 1
+        assert args[file_arg] == r"C:\art\card.png"
+        args[file_arg] = str(asset)
     calls = []
+    previews = []
 
     def launch(root, script, args, *, as_json):
         calls.append((root, script, args, as_json))
         return 0
 
+    def build_preview(_package, output, *, diagnostics_to_stderr):
+        assert diagnostics_to_stderr
+        (output / "assets").mkdir()
+
+    def serve_preview(app, *, host, port, log_level):
+        assert host == "127.0.0.1"
+        assert port == 8766
+        previews.append({route.path for route in app.routes})
+
     with monkeypatch.context() as patch:
         patch.chdir(ROOT.parent)
         patch.setattr(arcwright, "launch", launch)
+        patch.setattr(mini_game_room, "build_screens", build_preview)
+        patch.setattr(mini_game_room, "select_room_port", lambda *a, **kw: 8766)
+        patch.setattr(mini_game_preview.uvicorn, "run", serve_preview)
         capsys.readouterr()
-        assert arcwright.main(args) == 0, command
+        status = arcwright.main([*args, "--root", str(checkout), "--json"])
+        result = json.loads(capsys.readouterr().out)
+    data = result["data"]
 
-    if "--simulate" in args:
+    if verb in {"edit", "variant", "new-version", "add-asset"}:
+        assert status == 3, (command, result)
+        assert data["applied"] is False
+        assert data["changes"], command
+        apply_line = result["errors"][0]["next_step"].splitlines()[-1]
+        if apply_line.startswith("& "):
+            quoted = re.findall(r"'((?:[^']|'')*)'", apply_line)
+            apply_args = [arg.replace("''", "'") for arg in quoted[2:]]
+        else:
+            apply_args = shlex.split(apply_line)[2:]
+        assert apply_args == [
+            *args,
+            "--root",
+            str(checkout),
+            "--json",
+            "--apply",
+            data["preview_id"],
+        ]
+        assert arcwright.main(apply_args) == 0, (command, capsys.readouterr())
+        assert json.loads(capsys.readouterr().out)["data"]["applied"] is True
+    elif verb == "preview":
+        assert status == 0, (command, result)
+        assert previews == [{"/", "/api/preview", "/assets"}]
+        assert data["surfaces"] == ["phone", "shared_display"]
+        assert data["counts_as_playtest"] is False
+    elif verb == "play" and "--simulate" in args:
+        assert status == 0, (command, result)
         assert calls == []
-        report = capsys.readouterr().out
-        assert "with 4 pretend players" in report
-        assert "Final standings" in report
+        count = int(args[args.index("--simulate") + 1])
+        assert len(data["players"]) == count
+        assert data["standings"]
+        assert data["accepted_submissions"] >= count
     else:
+        assert verb == "play" and status == 0, (command, result)
         assert calls == [
             (
-                ROOT,
+                checkout,
                 arcwright.MINIGAME_SCRIPT,
-                ["play", "nightcap/mini_games/battle-of-wits", "--reload"],
-                False,
+                ["play", f"nightcap/mini_games/{name}", *args[3:]],
+                True,
             )
         ]
 

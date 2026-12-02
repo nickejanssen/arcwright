@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
@@ -9,6 +10,7 @@ from typing import TypeVar
 from pydantic import ValidationError
 
 from engine.mini_games.models import (
+    MINI_GAME_VERSION_PATTERN,
     MiniGameDefinition,
     MiniGameLifecycle,
     MiniGameManifest,
@@ -28,11 +30,26 @@ class LoadedMiniGame:
     definition: MiniGameDefinition
 
 
-def load_mini_game_package(package_path: Path) -> LoadedMiniGame:
+def load_mini_game_package(
+    package_path: Path, *, version: str | None = None
+) -> LoadedMiniGame:
     """Load and cross-check one package without executing client or runtime code."""
+    if version is not None and not re.fullmatch(MINI_GAME_VERSION_PATTERN, version):
+        raise MiniGamePackageError("Choose a valid mini-game version.")
     resolved_package = package_path.resolve()
-    manifest_path = resolved_package / "manifest.json"
+    manifest_path = _resolve_package_child(resolved_package, "manifest.json")
     manifest = _load_model(manifest_path, MiniGameManifest)
+    if version is not None and version != manifest.current_version:
+        archive = _resolve_package_child(resolved_package, f"versions/{version}")
+        if not archive.is_dir():
+            raise MiniGamePackageError(f"Mini-game version {version} is unavailable.")
+        loaded = load_mini_game_package(archive)
+        if (
+            loaded.manifest.game_id != manifest.game_id
+            or loaded.manifest.current_version != version
+        ):
+            raise MiniGamePackageError("Version archive does not match the package.")
+        return loaded
     definition_path = _resolve_package_child(resolved_package, manifest.definition_path)
     definition = _load_model(definition_path, MiniGameDefinition)
 

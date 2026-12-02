@@ -4,7 +4,61 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer.ts";
+import type { MiniGameContext } from "../src/mini-game-kit/index";
+import { mountPreview } from "../src/standalone-preview";
 import { mountRoom } from "../src/standalone-room";
+
+test("preview switches phone and TV pretend states without joining a room", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  const window = new Window({ url: "http://localhost:8766" });
+  window.document.write(html);
+  const root = window.document.querySelector("main")!;
+  const contexts: MiniGameContext[] = [];
+  const surfaces = {
+    phone: { runtimeState: { player: { pretend: { lives: 1 } } } },
+    shared_display: { runtimeState: {} },
+  };
+  await mountPreview(
+    root as unknown as HTMLElement,
+    {
+      gameId: "quick-wits",
+      mount(stage, context) {
+        contexts.push(context);
+        stage.append(stage.ownerDocument.createElement("h2"));
+        return { update() {}, handleEvent() {}, unmount() {} };
+      },
+    },
+    async (request) => {
+      assert.equal(request, "/api/preview");
+      return Response.json({
+        definition: { game_id: "quick-wits" },
+        participantId: "seat",
+        characterId: "pretend",
+        frames: [
+          { label: "Opening", remainingMs: 2000, surfaces },
+          { label: "Later", remainingMs: null, surfaces },
+        ],
+      });
+    },
+  );
+  assert.equal(root.querySelector("form")!.hidden, true);
+  assert.match(root.querySelector("#room-setup")!.textContent!, /Preview only/);
+  assert.equal(contexts[0].characterId, "pretend");
+  const surface = root.querySelector<HTMLSelectElement>("#preview-surface")!;
+  surface.value = "shared_display";
+  surface.dispatchEvent(new window.Event("change"));
+  assert.equal(contexts[1].surface, "shared_display");
+  assert.equal(contexts[1].characterId, "");
+  assert.deepEqual(contexts[1].state.runtimeState, {});
+  const frame = root.querySelector<HTMLSelectElement>("#preview-state")!;
+  frame.value = "1";
+  frame.dispatchEvent(new window.Event("change"));
+  assert.equal(contexts[2].state.deadlineAt, null);
+  assert.equal((await contexts[2].submit({})).isAccepted, false);
+});
 
 test("a source page gives room directions and waits for the client before enabling Join", async () => {
   const html = await readFile(

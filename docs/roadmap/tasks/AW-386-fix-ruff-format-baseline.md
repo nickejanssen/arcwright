@@ -3,7 +3,7 @@ id: productroadmap.roadmap.tasks.aw-386-fix-ruff-format-baseline
 namespace: product-roadmap
 title: "AW-386: Fix the Ruff format baseline"
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-02-28"
 sensitivity: internal
 source: authored
@@ -20,6 +20,7 @@ supersedes: []
 **Owner:** One build session after founder approval
 **GitHub issue:** [#559](https://github.com/nickejanssen/arcwright/issues/559)
 **Target date:** Before AW-378 review
+**Delivery status:** Done in [PR #561](https://github.com/nickejanssen/arcwright/pull/561), merged at `69c0a07`.
 
 ## Plain-English Summary
 
@@ -39,8 +40,8 @@ Format the three named files with the CI-pinned Ruff version in a separate chang
 
 ## Acceptance Criteria
 
-- [ ] `python -m ruff format --check engine api scripts` passes with Ruff 0.15.14.
-- [ ] The change preserves behavior and adds no dependencies.
+- [x] `python -m ruff format --check engine api scripts` passes with Ruff 0.15.14.
+- [x] The change preserves behavior and adds no dependencies.
 
 ## Tests/Verification
 

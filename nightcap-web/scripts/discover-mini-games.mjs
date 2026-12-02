@@ -75,7 +75,7 @@ async function findPackages() {
       }
       continue;
     }
-    if (name === "_template") continue;
+    if (name.startsWith("_")) continue;
     const pkg = await tryReadPackage(pkgDir);
     if (pkg) packages.push(pkg);
   }
@@ -122,7 +122,10 @@ function buildRegistryBindingsContents(packages) {
     );
   }
   for (const pkg of packages) {
-    lines.push(`defaultRegistry.register(${importIdentifier(pkg.gameId)});`);
+    const renderer = importIdentifier(pkg.gameId);
+    lines.push(
+      `defaultRegistry.register({ gameId: ${JSON.stringify(pkg.gameId)}, mount: ${renderer}.mount.bind(${renderer}) });`,
+    );
   }
   return lines.join("\n") + "\n";
 }

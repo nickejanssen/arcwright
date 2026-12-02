@@ -550,7 +550,9 @@ def create_app(
     return app
 
 
-def build_screens(loaded: LoadedMiniGame, out: Path) -> None:
+def build_screens(
+    loaded: LoadedMiniGame, out: Path, *, diagnostics_to_stderr: bool = False
+) -> None:
     node = shutil.which("node")
     vite = ROOT / "dashboard/node_modules/vite/bin/vite.js"
     if node is None or not vite.is_file():
@@ -569,7 +571,8 @@ def build_screens(loaded: LoadedMiniGame, out: Path) -> None:
         "--emptyOutDir",
     ]
     environment = {**os.environ, "ROOM_RENDERER": str(loaded.package_path / RENDERER)}
-    if subprocess.run(command, cwd=ROOT, env=environment).returncode:
+    stdout = sys.stderr if diagnostics_to_stderr else None
+    if subprocess.run(command, cwd=ROOT, env=environment, stdout=stdout).returncode:
         raise NotPlayable("the phone screen did not build. See the messages above.")
 
 
@@ -593,7 +596,7 @@ def rebuild_screens(loaded: LoadedMiniGame, assets: Path) -> None:
         (target / "index.html").replace(assets / "index.html")
 
 
-def select_room_port(port: int | None) -> int:
+def select_room_port(port: int | None, *, diagnostics_to_stderr: bool = False) -> int:
     if port is not None:
         if not 1 <= port <= 65535:
             raise NotPlayable("choose a port from 1 to 65535.")
@@ -605,7 +608,11 @@ def select_room_port(port: int | None) -> int:
     for candidate in range(default, default + 10):
         if not port_busy(candidate):
             if candidate != default:
-                print(f"Port {default} is in use. Using port {candidate}.", flush=True)
+                print(
+                    f"Port {default} is in use. Using port {candidate}.",
+                    file=sys.stderr if diagnostics_to_stderr else None,
+                    flush=True,
+                )
             return candidate
     raise NotPlayable("ports 8765 to 8774 are all busy. Choose a free --port.")
 

@@ -82,6 +82,13 @@ const leaks: [string, Record<string, string>][] = [
     },
   ],
   [
+    "imports server content from a saved version",
+    {
+      "client/renderer.ts": `import bank from "../versions/0.1.0/server/bank.json";\n${screen("bank")}`,
+      "versions/0.1.0/server/bank.json": '{"marker":"private-version-content"}',
+    },
+  ],
+  [
     "globs server files",
     {
       "client/renderer.ts": `const banks = import.meta.glob("../server/*.json", { eager: true });\n${screen("banks")}`,
