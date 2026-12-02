@@ -27,7 +27,7 @@ Commercial games are a bar to beat, never something to copy. This file records m
 
 ## How to read the labels
 
-- **Verified**: stated in a source I opened and read, linked in section 5.
+- **Verified**: stated in a source I opened and read, linked in section 7.
 - **Search-only**: stated in a search-result summary of a page I did not open. Weaker evidence.
 - **Recollection**: I know it from general knowledge of the game and did not find a source for it in this research. Likely, but check before relying on it.
 - **Inferred**: my own conclusion from the facts above it.
@@ -167,7 +167,7 @@ Each is a pass or fail question a person can answer after playing once. Suggeste
 | F6 | **Staged reveal.** Each key answer, vote or discovery has build-up, beat, result and reaction, and takes longer than the input did. | Time input versus reveal for the five biggest moments. | Pattern 4 |
 | F7 | **A visible "I got you".** After each round every player can point to a specific moment where they outsmarted someone or were outsmarted, shown on screen. | Ask each player for their best moment; blank answers fail. | Fibbage, Decrypto, Among Us |
 | F8 | **The story moves every few minutes.** In any 5-minute stretch something changes in the case, and players can say what. | Pause at random: "what do we know now that we did not know 5 minutes ago?" | Her Story, Consulting Detective; Hunt A Killer as the failure case |
-| F9 | **You know if you were right.** Players can tell whether a clue, guess or answer mattered, with feedback tied to what they did. | Ask "did anything you did change what happened?" | Pattern 8 |
+| F9 | **You know your action mattered.** Players can tell what each action changed (a clue found, an opportunity won or lost, a lie caught), with feedback tied to what they did. This is about consequence, not about whether a theory is correct (see section 6, conflict 1). | Ask "did anything you did change what happened?" | Pattern 8 |
 | F10 | **Nobody is out or idle.** No player waits more than about 60 seconds with nothing to do or influence. | Observer logs idle stretches per player. | TMP ghosts, Clocktower dead vote |
 | F11 | **Moments you remember.** Without prompting, each player names three specific moments afterwards, and laughs, groans or arguments were heard during play. | Debrief with no prompts; count moments and heard reactions. | Jackbox streamer-watching |
 | F12 | **One look, one sound.** Art, host voice, music and UI feel like one world, with nothing that looks like a generic template. | Show three screenshots to a stranger: same game? Plus the founder's own "AI slop" check. | Pattern 9 |
@@ -190,7 +190,7 @@ These are **proposals for the founder**. Nothing here is decided.
 4. **A one-verb, ten-second rule for every round.** (Pattern 1.) If a round needs a rules screen, restage it as a host demo.
 5. **A named rival and a score.** (1.10.) Consulting Detective turns failure into a joke by comparing you to a rival with a number. Nightcap could compare the group's deduction to a count of its own, in its own words.
 6. **Nobody is out.** (Pattern 6.) Idle or eliminated players keep a role (a voting ghost, a clue-holder). Check against the 2 to 4 player scaling in the GDD.
-7. **Close the loop on right and wrong.** (Pattern 8.) After each clue or accusation the host confirms what it meant. No silent boxes.
+7. **Close the loop on consequence.** (Pattern 8.) After each clue, action or accusation the host says what changed. It must not say whether a theory is right: the GDD forbids correctness confirmation before final commitment (section 6, conflict 1). No silent boxes.
 8. **One night, with a marked midpoint.** (Pattern 7.) The sources point to a clear arc of roughly 30 to 45 minutes. The founder should set the target; the GDD holds the number.
 9. **Art on a budget through one constraint.** (Pattern 9.) Pick one visual treatment and apply it everywhere. This supports the founder's open-source pack idea only if one pack, or a few with a shared treatment, is chosen, not a mix of styles.
 
@@ -216,14 +216,100 @@ Proposal for the founder, to settle in the fun gap session.
 
 ---
 
-## 5. Sources
+## 5. The founder's inspirations against the fun bar
+
+Repo sources (Verified): the fourteen inspirations and their first lessons are in `docs/product/2026-11-15-reset-audit.md` section 3. The founder called that mapping "accurate but simplistic"; the deeper study is task AW-315 (open, due 2027-01-30). This section does not replace AW-315. It only asks what each inspiration teaches about F1 to F14. Web evidence is labelled as in section 1; the link from each inspiration to a criterion is Inferred.
+
+### 5.1 Jackbox
+
+Covered in sections 1.1 to 1.4. Teaches F1, F2, F3 (illusion of awareness), F5 (lie for me), F6, F7 and F11. The recorded first lesson (phones, room code, humour) is already Nightcap's shape. The gap is host-driven pacing and staged reveals, not the platform.
+
+### 5.2 Mario Party
+
+- **What it does.** Board turns, then a mini-game after each full round or on certain spaces, in free-for-all, 2v2, 1v3 and duel formats. Coins from winners; end-of-game bonus stars for things like most mini-games won. Stars can be stolen and items can set traps, which creates swings. Games run a set 20, 40 or 60 turns. (Verified, [Wikipedia](https://en.wikipedia.org/wiki/Mario_Party).)
+- **What critics say.** The series leans on luck: IGN is quoted as saying it is "dictated by the dice roll," and some entries were called too long or too short. (Verified, same.)
+- **Teaches.** F7 and F6: the swing is the point, but it must be visible and staged. F13: a fixed turn count tells players the end. F10: a mini-game for everyone each round keeps all four players active. Warning for the founder's "big swings, short half-life" law: luck-driven swings were the series' main complaint, so the swing should come from player choices (F7), not dice.
+- **Decision it informs.** The beat rule (D-113, a mini-game after every round).
+
+### 5.3 It Takes Two and Split Fiction
+
+- **What the makers say.** The director designs co-op games around two players from the start rather than adding co-op later, and wanted communication to be essential. He pushed for many mechanics and set pieces because repeated mechanics would become "less special." (Verified, [Wikipedia, It Takes Two](https://en.wikipedia.org/wiki/It_Takes_Two_(video_game)).) Abilities are tied to each chapter's theme, and each mechanic takes months of polishing for sequences that may last only minutes. (Verified, [Wikipedia, Split Fiction](https://en.wikipedia.org/wiki/Split_Fiction).)
+- **What critics say.** GameSpot praised pacing because new ideas arrive often. (Verified, It Takes Two page.) Split Fiction drew near-universal praise for multiplayer. Script and tone were more mixed. (Verified.)
+- **Teaches.** F1 and F14: a new verb each scene, taught in place. F8: the story changes with the mechanic. F11: set pieces create remembered moments. F10: both players always have a job. Counterpoint: Nightcap uses a repeating mini-game loop, so it cannot change verbs every scene without a large content cost; the choice is how many distinct verbs session 1 needs.
+- **Decision it informs.** The two-player floor and the "do not use one mechanic three times in session 1" caution already in the audit.
+
+### 5.4 Murdle
+
+- **What it is.** A daily murder-mystery puzzle website and book series modelled on logic grid puzzles; it was a UK Christmas 2023 bestseller and won a British Book Award in 2024. (Verified, [Wikipedia](https://en.wikipedia.org/wiki/Murdle).) The page does not say how first-timers learn or how answers are checked, so those points are not researched here; recall of a grid you fill in and then check is a Recollection.
+- **Teaches.** F8 and F9: small steps of deduction, each step reducing the field. F1: one clear task. The risk is that a group evening is not a solo puzzle.
+- **Decision it informs.** The Daily Case idea and the one-player question (the audit keeps solo out of sessions 1 to 3).
+
+### 5.5 Dungeon Crawler Carl
+
+- **What it is.** A novel series where the dungeon's controlling system gives crawlers information, adjusts difficulty and manages rewards, including loot boxes for achievements. The contest is streamed to the universe as a game show, and crawlers chase audience favor to attract sponsors. (Verified, [Wikipedia](https://en.wikipedia.org/wiki/Dungeon_Crawler_Carl).) Critics call it funny and never boring, with some jokes and repetition criticised. (Verified.)
+- **Teaches.** F3, F7 and F12: the host as voice that comments, rewards and judges every action. The "audience" idea also supports F11 (staged moments with a show feel) and F4 (a game-show clock has a reason). Vesper's design already shares this: she is a character who runs the evening, with a signature "shift" (`docs/design/the-host.md` section 2) and a wink to the couch (section 6.2). The Wink and Reveal are two of her three beats; the fun bar asks for host presence in every segment, not three moments.
+- **Decision it informs.** How often Vesper speaks, and how much of the system (rewards, rank) she announces.
+
+### 5.6 Others that bear on party fun
+
+- **Civilization V, RollerCoaster Tycoon.** "One more turn" and the replay goal (D-116). Teaches F13 and F11: a clear end and memorable moments drive a second game. (Recorded lesson only; not researched.)
+- **Unravel 2.** Built for two. Same lesson as It Takes Two for F10. (Recorded lesson only.)
+- **Skyrim, No Man's Sky, Pokemon, Roblox, Minecraft.** Worlds, companions and creation. Little to say about the fun bar for a first evening; Skyrim, No Man's Sky and Pokemon suggest only that the world keeps changing in view (F8). (Recorded lesson only.)
+
+---
+
+## 6. Candidate criteria against the current GDD
+
+Sources: `docs/gdd/nightcap/01-authoritative-gdd/04-minigame-competitive-pulse.md` (MCP), `.../02-investigation-deduction.md` (INV), `.../09-player-count-scaling.md` (PCS), `docs/gdd/nightcap/04-supporting-design/minigame-idea-bank.md` (Idea bank), and `docs/design/the-host.md` (Host). The three most important conflicts come first. These are readings by me for the founder; nothing is decided here.
+
+### 6.1 The three most important conflicts
+
+1. **F9 as first drafted versus "No correctness confirmation before final commitment."** INV, "Evidence & Fairness" forbids telling players that a theory is right before final commitment, and INV "Progressive Contextual Teaching" forbids explaining "whether their emerging theory is correct." A Murdle-style or Consulting Detective-style confirm step is therefore out for the investigation. I reworded F9 to "your action mattered" (what changed), which the GDD allows ("what state or opportunity changed afterward"). Founder decision needed: is that enough to avoid the Hunt A Killer problem of never knowing where you stand?
+2. **F7 (visible "I got you" every round) versus opportunity-first rewards and no hidden outcome manipulation.** MCP, "Reward Boundary" says rewards are priority, access, information, not points, and MCP "Core Laws" says same challenge for all players. The "got you" has to be shown as an opportunity won or lost, in plain view. Most idea-bank cards have rivals play the same fixture independently and compare at a reveal (Idea bank, "Common fixture"), which makes the staged reveal (F6) carry the whole feeling; only the bluff card (Idea bank, "Of Course I Work Here") creates a direct person-versus-person moment.
+3. **Beat rule (D-113, a mini-game after every round) versus a fresh verb per scene (It Takes Two).** MCP "Trigger Model" calls for a story-triggered hybrid, not a scheduled transition, which is a third pull: frequency is listed as still TESTING in MCP. Frequent mini-games plus a narrow pool risks the repetition the audit warns about. The fun bar needs a rule for how many distinct verbs session 1 requires.
+
+### 6.2 Agreements
+
+| Criterion | GDD location | How it agrees |
+|---|---|---|
+| F1, F14 | MCP "Story Fit Rule"; INV "Progressive Contextual Teaching" | The GDD requires plain contextual explanation before first use: what the player is doing, what success or failure changes. Same bar, in the founder's own words. |
+| F12 and the "fun first" attitude | MCP "Story Fit Rule" (D-143) | Fun first, openly a game when that is more natural. Supports a distinct look and voice per moment without forcing story skin. |
+| F8, F9 (as reworded) | MCP "Design Checks" | "If the score screen vanished, what changed in the murder game?" is the same test. |
+| F6, F7 | MCP "Core Laws" | "Big swings, short half-life" fits staged, visible swings. |
+| F3 | Host sections 2, 3, 6 | Vesper's shifts, voice rules and the opening, wink and reveal beats already describe a voice-led tempo. |
+| F10 | PCS "Core-Loop Parity", "Two-Player Espionage" | Parity at every player count is already a rule; F10 turns it into a stopwatch test. |
+| Plain playtest questions | Idea bank, "First playtest question" lines | Same style as F1 to F14. |
+
+### 6.3 Extensions (new to the GDD)
+
+| Criterion | What it adds |
+|---|---|
+| F3 and F4 | The Host document has three signature beats; the fun bar asks for host presence between every beat and a stated reason for each timer. The MCP page has no timer rule. |
+| F5 | The GDD's Accessibility section filters the pool but has no rule for rescuing a stuck player. Compatible if help is open and the same for everyone. |
+| F13 | No GDD page I read sets a session length or a visible progress cue. Needs a number from the founder. |
+| F2 | No one-ask-per-screen rule. |
+| F11 | No test for "memorable moments" in the GDD pages I read. |
+| 4.2 item 1 (questions about people) | A new quiz shape, not in the idea bank or MCP. |
+
+### 6.4 Other tensions
+
+| Candidate | GDD location | Tension |
+|---|---|---|
+| 4.1 item 5, named rival score | MCP "Core Laws": graduated ranking; speed not a standard tie-breaker | Keep it as flavour inside the host's voice, not a second scoreboard. |
+| F10, idle under 60 seconds | PCS "Spotlight / Public Attention" | Spotlight moments mean someone is watching while others wait; F10 asks how long. Open. |
+| F4, timer needs a reason | MCP "Trigger Model" | Natural windows already exist; a timer should come from the story window. Compatible. |
+
+---
+
+## 7. Sources
 
 Opened and read:
 
 - Jackbox design principles: https://builtin.com/media-gaming/jackbox-games-design-party-pack
 - Jackbox directing (PP10): https://jackboxgames.com/blog/behind-the-scenes-of-pp10-directing
 - Trivia Murder Party 3 dev diary 5 (audio): https://www.jackboxgames.com/blog/trivia-murder-party-3-dev-diary-5
-- Wikipedia: Jackbox Party Pack 6, Trivia Murder Party, Fibbage, Among Us, Ultimate Werewolf, Blood on the Clocktower, Mysterium, Decrypto
+- Wikipedia: Jackbox Party Pack 6, Trivia Murder Party, Fibbage, Among Us, Ultimate Werewolf, Blood on the Clocktower, Mysterium, Decrypto, Mario Party, It Takes Two, Split Fiction, Murdle, Dungeon Crawler Carl
+- Repo: `docs/product/2026-11-15-reset-audit.md`, `docs/roadmap/tasks/AW-315-*.md`, the GDD pages named in section 6, `docs/design/the-host.md`
 - Her Story, Game Informer: https://gameinformer.com/b/features/archive/2015/07/03/inside-her-story-the-indie-mystery-game-that-people-can-t-stop-analyzing
 - Obra Dinn, Game Developer: https://gamedeveloper.com/design/for-lucas-pope-i-return-of-the-obra-dinn-i-was-a-bunch-of-appealing-design-problems
 - Obra Dinn, Em Short: https://emshort.blog/2019/06/06/return-of-the-obra-dinn-lucas-pope/
