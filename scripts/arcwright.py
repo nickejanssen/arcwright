@@ -39,6 +39,7 @@ READINESS_OPTIONS = (
     "review",
     "fingerprint",
     "sign_off",
+    "sign_off_quote",
     "arc",
     "beat",
 )
@@ -413,7 +414,7 @@ def readiness_command(root: Path, options: argparse.Namespace) -> dict[str, Any]
                 "played",
                 "date",
             },
-            "promote": {"to", "sign_off", "fingerprint"},
+            "promote": {"to", "sign_off", "sign_off_quote", "fingerprint"},
             "demote": {"to"},
             "add": {"game", "arc", "beat"},
             "remove": {"game", "arc", "beat", "version"},
@@ -658,6 +659,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sign-off", help="GitHub comment with the founder's version-specific sign-off"
     )
+    parser.add_argument(
+        "--sign-off-quote", help="The founder's exact words approving this version"
+    )
     parser.add_argument("--arc", help="Registered arc ID to place the mini-game in")
     parser.add_argument("--beat", help="Beat ID to place the mini-game in")
     parser.add_argument("--version", help="Select a saved mini-game version")
@@ -823,6 +827,8 @@ def main(argv: list[str] | None = None) -> int:
     elif data and "changes" in data:
         print(f"{'Applied' if data['applied'] else 'Preview for'} {data['package']}:")
         print(json.dumps(data["changes"], ensure_ascii=False, indent=2))
+        if data["applied"] and data.get("next_step"):
+            print(data["next_step"])
         if error:
             print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
     elif data and "check_passed" in data:

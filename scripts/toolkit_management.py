@@ -197,7 +197,12 @@ def status_change(
         raise ValueError(
             "Promote a draft to playtest or active, or a playtest version to active."
         )
-    signoff = readiness.review_link(args.sign_off or "")
+    signoff = readiness.review_link(root, args.sign_off or "")
+    quote = args.sign_off_quote or ""
+    if not quote.strip():
+        raise ValueError(
+            "Give the founder's exact approved words with --sign-off-quote."
+        )
     key = readiness.version_fingerprint(loaded)
     if args.fingerprint != key:
         raise ValueError(
@@ -223,7 +228,13 @@ def status_change(
     return {
         "lifecycle": {"before": before, "after": args.to},
         "fingerprint": key,
-        "sign_off": signoff,
+        "sign_off": {
+            "link": signoff,
+            "founder_quote": quote,
+            "version": loaded.definition.version,
+            "fingerprint": key,
+            "lifecycle": args.to,
+        },
         "review": check.get("review"),
         "play_date": record["date"],
     }
@@ -236,6 +247,7 @@ def copy_or_rename(
     with TemporaryDirectory(prefix="_toolkit-", dir=target.parent) as staging:
         staged = Path(staging) / "staged"
         authoring.copy_package(package, staged, history=False)
+        (staged / authoring.SIGN_OFFS_FILENAME).unlink(missing_ok=True)
         manifest = authoring.read_object(staged / "manifest.json")
         manifest.update(
             game_id=target.name,
@@ -313,7 +325,7 @@ def _manage(
             root,
             package,
             args.version,
-            readiness.review_link(args.review) if args.review else None,
+            readiness.review_link(root, args.review) if args.review else None,
             args.fingerprint,
         )
     if verb not in {"record", "copy", "remove"} and loaded.package_path != package:
@@ -391,6 +403,10 @@ def _manage(
         "preview_id": preview_id,
         "applied": False,
     }
+    if verb == "promote":
+        result["next_step"] = (
+            "Include the manifest and readiness-sign-offs.json in the same pull request for the founder to review."
+        )
     if args.apply != preview_id:
         return result
     lock = package.with_name(f"_toolkit-lock-{package.name}")
@@ -428,13 +444,27 @@ def _manage(
             manifest = authoring.read_object(package / "manifest.json")
             manifest["lifecycle"] = changes["lifecycle"]["after"]
             if verb == "promote":
-                readiness.write_private(
-                    readiness.evidence_path(
-                        root, package, f"sign-off-{loaded.definition.version}.json"
-                    ),
-                    changes,
-                )
-            readiness.write_private(package / "manifest.json", manifest)
+                with TemporaryDirectory(
+                    prefix="_toolkit-promote-", dir=package.parent
+                ) as temporary:
+                    staged = Path(temporary) / "staged"
+                    authoring.copy_package(package, staged, history=True)
+                    path = staged / authoring.SIGN_OFFS_FILENAME
+                    signoffs = (
+                        authoring.read_object(path)
+                        if path.is_file()
+                        else {
+                            "schema_version": readiness.FORMAT,
+                            "sign_offs": [],
+                        }
+                    )
+                    signoffs["sign_offs"].append(changes["sign_off"])
+                    authoring.write_json(path, signoffs)
+                    authoring.write_json(staged / "manifest.json", manifest)
+                    load_mini_game_package(staged)
+                    authoring.swap_package(staged, package, lock / "original")
+            else:
+                readiness.write_private(package / "manifest.json", manifest)
         elif verb in {"copy", "rename"}:
             copy_or_rename(root, loaded, path, args)
         else:
@@ -450,4 +480,5 @@ def _manage(
         result["applied"] = True
         return result
     finally:
-        lock.rmdir()
+        if not (lock / "original").exists():
+            lock.rmdir()

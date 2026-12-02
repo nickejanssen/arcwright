@@ -48,7 +48,7 @@ python scripts/arcwright.py minigame record readiness-wits --played --players 2 
 
 Apply the record. Use `needs-work` if the round revealed a problem. An optional
 note needs `--redacted` to confirm that it contains no player names or identifying
-details. Pretend runs do not count. Check reports, records, and sign-off references
+details. Pretend runs do not count. Check reports and play records
 are local in `.arcwright-toolkit/`, which Git ignores. Remove a specific record
 there if it must be withdrawn. A withdrawn record cannot support a new promotion.
 
@@ -56,20 +56,23 @@ there if it must be withdrawn. A withdrawn record cannot support a new promotion
 
 For the current fingerprint, get a GitHub comment that confirms the manual
 checks. The comment should identify the mini-game, version and fingerprint.
-Get a founder sign-off for that version before promotion. The toolkit stores
-the links and checks the fingerprint. Reviewers verify what the comments say.
+Get a founder sign-off for that version before promotion. Review and sign-off
+links must be comments in this repository. Copy the founder's exact words
+from the sign-off. The pull request reviewer checks them against the comment.
 
 ```powershell
 $fingerprint = Read-Host 'Paste the fingerprint printed by check'
 $review = Read-Host 'Paste the GitHub comment link confirming the manual checks'
 python scripts/arcwright.py minigame check readiness-wits --review $review --fingerprint $fingerprint
 $signOff = Read-Host 'Paste the founder sign-off comment link'
-python scripts/arcwright.py minigame promote readiness-wits --to playtest --fingerprint $fingerprint --sign-off $signOff
+$signOffQuote = Read-Host 'Paste the founder’s exact approval words'
+python scripts/arcwright.py minigame promote readiness-wits --to playtest --fingerprint $fingerprint --sign-off $signOff --sign-off-quote $signOffQuote
 ```
 
 All checks and a passing real play record must cover the current inputs.
-After apply, the version is marked **playtest** and locked. Use `--to active`
-with sign-off for release readiness. A promotion changes the label only.
+After apply, the version is marked **playtest** and locked. Include the manifest
+and `readiness-sign-offs.json` in the same pull request for the founder to
+review. Use `--to active` with sign-off for release readiness.
 
 ## Manage placements and packages
 

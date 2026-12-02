@@ -17,6 +17,7 @@ from engine.mini_games.loader import load_mini_game_package
 from engine.mini_games.models import MiniGameDefinition, MiniGameManifest
 
 CHANGE_VERBS = ("edit", "variant", "add-asset", "new-version")
+SIGN_OFFS_FILENAME = "readiness-sign-offs.json"
 EDITABLE_FIELDS = {"duration_seconds", "min_players", "max_players"}
 ASSET_SUFFIXES = {
     ".avif",
@@ -247,6 +248,7 @@ def write_change(staged: Path, args: argparse.Namespace) -> dict[str, Any]:
             title = args.title or args.to.replace("-", " ").title()
             manifest.update(game_id=args.to, title=title, lifecycle="draft")
             definition["game_id"] = args.to
+            (staged / SIGN_OFFS_FILENAME).unlink(missing_ok=True)
             changes["variant"] = {"id": args.to, "title": title}
     MiniGameManifest.model_validate(manifest)
     MiniGameDefinition.model_validate(definition)
@@ -267,6 +269,22 @@ def input_fingerprints(args: argparse.Namespace) -> dict[str, str]:
             file = safe_path(path)
             digests[str(file)] = hashlib.sha256(file.read_bytes()).hexdigest()
     return digests
+
+
+def swap_package(staged: Path, package: Path, backup: Path) -> None:
+    package.rename(backup)
+    try:
+        staged.rename(package)
+    except OSError:
+        try:
+            backup.rename(package)
+        except OSError as exc:
+            raise OSError(
+                f"Could not restore the package. It is preserved at {backup}."
+            ) from exc
+        raise
+    else:
+        shutil.rmtree(backup)
 
 
 def change(package: Path, args: argparse.Namespace) -> dict[str, Any]:
@@ -339,20 +357,7 @@ def change(package: Path, args: argparse.Namespace) -> dict[str, Any]:
                     "The package changed during apply. Run the preview again."
                 )
             if destination == package:
-                backup = lock / "original"
-                package.rename(backup)
-                try:
-                    staged.rename(package)
-                except OSError:
-                    try:
-                        backup.rename(package)
-                    except OSError as exc:
-                        raise OSError(
-                            f"Could not restore the package. It is preserved at {backup}."
-                        ) from exc
-                    raise
-                else:
-                    shutil.rmtree(backup)
+                swap_package(staged, package, lock / "original")
             else:
                 if destination.exists() or destination.is_symlink():
                     raise ValueError(

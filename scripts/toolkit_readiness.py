@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import json
 import re
+import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -18,6 +19,7 @@ from engine.mini_games.resolver import _authored_content
 from engine.safety.l1 import evaluate_l1_hard_stops
 from scripts.toolkit_authoring import (
     MISSING_PROVENANCE,
+    SIGN_OFFS_FILENAME,
     VAGUE_LICENCES,
     VAGUE_SOURCES,
     package_files,
@@ -45,6 +47,8 @@ def version_fingerprint(loaded: LoadedMiniGame) -> str:
     files: dict[str, str] = {}
     for file in package_files(loaded.package_path, history=False):
         relative = file.relative_to(loaded.package_path).as_posix()
+        if relative == SIGN_OFFS_FILENAME:
+            continue  # The approval documents the inputs and is not one of them.
         contents = file.read_bytes()
         if file.suffix.lower() in {
             ".json",
@@ -95,7 +99,35 @@ def write_private(path: Path, contents: dict[str, Any]) -> None:
             temp.unlink(missing_ok=True)
 
 
-def review_link(value: str) -> str:
+def origin_repository(root: Path) -> str:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(
+            "Set a GitHub origin remote before recording a review."
+        ) from exc
+    remote = result.stdout.strip()
+    if remote.startswith("git@github.com:"):
+        remote = "ssh://git@github.com/" + remote.removeprefix("git@github.com:")
+    link = urlsplit(remote)
+    path = link.path.removeprefix("/").removesuffix("/").removesuffix(".git")
+    if (
+        result.returncode
+        or link.scheme not in {"https", "ssh"}
+        or link.hostname != "github.com"
+        or not re.fullmatch(r"[\w.-]+/[\w.-]+", path)
+    ):
+        raise ValueError("Set a GitHub origin remote before recording a review.")
+    return path.casefold()
+
+
+def review_link(root: Path, value: str) -> str:
     link = urlsplit(value)
     if (
         link.scheme != "https"
@@ -107,6 +139,8 @@ def review_link(value: str) -> str:
         or link.query
     ):
         raise ValueError("Give the HTTPS link to the specific GitHub review comment.")
+    if "/".join(link.path.split("/")[1:3]).casefold() != origin_repository(root):
+        raise ValueError("Review comments must belong to this repository's origin.")
     return value
 
 
@@ -231,7 +265,7 @@ def check_package(
         if previous.get("fingerprint") == report["fingerprint"] and previous.get(
             "review"
         ):
-            review = review_link(previous["review"])
+            review = review_link(root, previous["review"])
 
     result("package", "pass", "Manifest, definition and declared files load.")
     try:

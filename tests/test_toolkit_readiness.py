@@ -1,5 +1,8 @@
 import json
+import subprocess
+from pathlib import Path
 
+import pytest
 from test_toolkit_authoring import checkout as checkout
 from test_toolkit_authoring import invoke
 
@@ -9,6 +12,18 @@ from scripts.toolkit_authoring import read_object, write_json
 
 REVIEW = "https://github.com/example/toolkit/issues/1#issuecomment-123"
 SIGNOFF = "https://github.com/example/toolkit/issues/1#issuecomment-124"
+QUOTE = "Approved for playtest at this fingerprint."
+
+
+@pytest.fixture
+def github_origin(checkout):
+    root, _ = checkout
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "remote", "add", "origin", "git@github.com:Example/Toolkit.git"],
+        cwd=root,
+        check=True,
+    )
 
 
 def apply(checkout, capsys, verb, *args, name="battle-of-wits"):
@@ -40,11 +55,22 @@ def checked(checkout, capsys):
     return fingerprint
 
 
-def test_readiness_requires_current_checks_real_record_and_signoff(checkout, capsys):
+def test_readiness_requires_current_checks_real_record_and_signoff(
+    checkout, capsys, github_origin, monkeypatch
+):
     root, package = checkout
     fingerprint = checked(checkout, capsys)
     assert invoke(checkout, capsys, "check")[0] == 0
-    flags = ("--to", "playtest", "--fingerprint", fingerprint, "--sign-off", SIGNOFF)
+    flags = (
+        "--to",
+        "playtest",
+        "--fingerprint",
+        fingerprint,
+        "--sign-off",
+        SIGNOFF,
+        "--sign-off-quote",
+        QUOTE,
+    )
     assert invoke(checkout, capsys, "promote", *flags)[0] == 2
     assert (
         invoke(checkout, capsys, "record", "--players", "2", "--verdict", "pass")[0]
@@ -110,8 +136,63 @@ def test_readiness_requires_current_checks_real_record_and_signoff(checkout, cap
     assert read_object(package / "manifest.json")["lifecycle"] == "draft"
     screen.write_bytes(original)
 
-    apply(checkout, capsys, "promote", *flags)
+    assert invoke(checkout, capsys, "promote", *flags[:-2])[0] == 2
+    assert (
+        invoke(
+            checkout,
+            capsys,
+            "promote",
+            *flags[:-3],
+            SIGNOFF.replace("/example/", "/outside/"),
+            *flags[-2:],
+        )[0]
+        == 2
+    )
+    original_rename = Path.rename
+
+    def fail_swap(source, destination):
+        if source.name == "staged" and destination == package:
+            raise PermissionError("File is in use")
+        return original_rename(source, destination)
+
+    path = package / "readiness-sign-offs.json"
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "rename", fail_swap)
+        failed, _ = invoke(
+            checkout,
+            capsys,
+            "promote",
+            *flags,
+            "--apply",
+            preview["data"]["preview_id"],
+        )
+    assert failed == 1
+    assert not path.exists()
+    assert read_object(package / "manifest.json")["lifecycle"] == "draft"
+
+    status, applied = invoke(
+        checkout, capsys, "promote", *flags, "--apply", preview["data"]["preview_id"]
+    )
+    assert status == 0, applied
+    assert "pull request for the founder to review" in applied["data"]["next_step"]
+    assert read_object(path) == {
+        "schema_version": 1,
+        "sign_offs": [
+            {
+                "link": SIGNOFF,
+                "founder_quote": QUOTE,
+                "version": "0.1.0",
+                "fingerprint": fingerprint,
+                "lifecycle": "playtest",
+            }
+        ],
+    }
     assert read_object(package / "manifest.json")["lifecycle"] == "playtest"
+    status, current = invoke(checkout, capsys, "check")
+    assert status == 0 and current["data"]["fingerprint"] == fingerprint
+
+    apply(checkout, capsys, "copy", "--to", "copy-without-signoff")
+    assert not (package.with_name("copy-without-signoff") / path.name).exists()
     apply(checkout, capsys, "demote", "--to", "0.2.0")
     assert read_object(package / "manifest.json")["lifecycle"] == "draft"
     assert (
@@ -119,7 +200,7 @@ def test_readiness_requires_current_checks_real_record_and_signoff(checkout, cap
     )
 
 
-def test_check_all_and_safety_failure(checkout, capsys, monkeypatch):
+def test_check_all_and_safety_failure(checkout, capsys, monkeypatch, github_origin):
     root, package = checkout
     status = arcwright.main(
         ["minigame", "check", "--all", "--root", str(root), "--json"]
@@ -128,6 +209,18 @@ def test_check_all_and_safety_failure(checkout, capsys, monkeypatch):
     assert status == 1
     assert len(report["data"]["reports"]) == 1
     fingerprint = report["data"]["reports"][0]["fingerprint"]
+    assert (
+        invoke(
+            checkout,
+            capsys,
+            "check",
+            "--review",
+            REVIEW.replace("/toolkit/", "/other-repo/"),
+            "--fingerprint",
+            fingerprint,
+        )[0]
+        == 2
+    )
     monkeypatch.setattr(toolkit_readiness, "evaluate_l1_hard_stops", lambda _: object())
     status, report = invoke(
         checkout, capsys, "check", "--review", REVIEW, "--fingerprint", fingerprint
@@ -145,6 +238,8 @@ def test_check_all_and_safety_failure(checkout, capsys, monkeypatch):
             fingerprint,
             "--sign-off",
             SIGNOFF,
+            "--sign-off-quote",
+            QUOTE,
         )[0]
         == 2
     )
