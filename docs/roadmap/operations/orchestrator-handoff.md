@@ -22,7 +22,7 @@ Last updated: 2026-11-29, by the orchestrator session of 27 to 29 November 2026.
 
 **The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, using Opus. Paste this:
 
-> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md`, then `docs/roadmap/operations/orchestrator-handoff.md` in full; its "The prompt" section is your brief, and "In flight at handoff" and "Lessons from 27 to 29 November" are the newest state and rules. Then run `git fetch origin`, `gh pr list --state open` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
+> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md`, then `docs/roadmap/operations/orchestrator-handoff.md` in full; its "The prompt" section is your brief, and "In flight at handoff" and "Lessons from 27 November to 1 December" are the newest state and rules. Your main job is making case 1a fun (AW-390, #570): the founder's first playtest on 1 December found it "didnt feel like a game at all". You also review and merge Codex's toolkit milestone pull requests (spec 0097, M3 onward). Then run `git fetch origin`, `gh pr list --state open`, `gh workflow list --all` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
 
 ## If Claude is out of usage: Codex takes over
 
@@ -153,9 +153,9 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 2. **The first case's state is unknown here.** Branch `claude/lido-case-and-spec-followups` had unpushed work on 15 November. AW-305 waits on it.
 3. **The mini-games are now a design-and-build job, not a tweak** (D-136): distinct mechanics designed for 2 to 4 players (AW-337, size L), several per round (AW-344) and solo mini-games (AW-345), all wanted in session 1 as A/B variants (D-137, AW-346). This adds an estimated 6 to 10 build days (inferred). The core variant gates the dates; extra variants that are not ready are simply not played.
 
-## In flight at handoff (29 November 2026)
+## In flight at handoff (1 December 2026)
 
-Main is `c810a92` or later. Check `gh pr list --state open`; the live answer wins. Days left: 2 to 1 December, 6 to 5 December, 16 to 15 December.
+Main is `f6419e8` or later. Check `gh pr list --state open`; the live answer wins. **Deploys are off:** the Deploy API, Deploy Web and Nightcap Playtest Pages workflows were disabled on 1 December at the founder's word ("I dont want to risk anything", #554). Merges deploy nothing; re-enable only with his yes. **Also merged 29 November to 1 December:** #550 and #558 (spec 0097, D-164), #561 (AW-386), #562 (toolkit M0: `python scripts/arcwright.py` picker), #563 (M1: `--simulate`, `--reload`), #568 (M2: edit, variant, add-asset, new-version, preview; ADR 0029, D-165), #566, #567, #571 (AW-388 to AW-390 and this handoff).
 
 **Merged 28 and 29 November** (each with an independent review, all six checks, zero open threads, and a check that every added line reached main):
 
@@ -172,7 +172,7 @@ Main is `c810a92` or later. Check `gh pr list --state open`; the live answer win
 
 **Next, in order**
 
-1. **Top priority, founder, now (it is merged and ready):** first real run of `python scripts/host_game.py` (the "Your steps" list in the AW-367 plan on #511, and the cheat sheet). Then the full case 1a test on a TV and phones (AW-301, #354) for 1 December. Collect his notes and file each as a task and issue (D-119). The manual test was put on hold for this on 29 November because the old steps were too complicated.
+1. **Done 1 December:** the founder ran case 1a with one other player through the one-command start. It worked technically and failed as a game; his notes are AW-390 (#570). A full run on physical phones with two strangers is still to come, after the redesign.
 2. **The game is not fun yet: the next orchestrator's first and main job (AW-390, #570; AW-389, #565 for the mini-games).** On 1 December the founder and one other player played case 1a. His summary: "we are no where near even the bar of entertainment value of jackbox games such as murder mystery trivia", and "It didnt feel like a game at all." Findings (full words in AW-390): no visible story, "timer after time" with no understanding of what to do, a boring Battle of Wits, disjointed, UI, art, style and writing that "felt like AI slop". Scope is "the whole game, story pacing and mini-games." Verified gap: written direction exists (12 mood boards, 15 line libraries, art direction, host design), but there are no image, sound or video files and no tool to stage a story moment (D-070). Assets: the founder doubts we have the AI resources for art and points to open-source packs ("art, characters, settings, animations"); start there, record source and licence for each with the toolkit's asset records, and propose AI generation only with a budget he approves. Use commercial party games as a bar to beat, never something to copy. Order: a fun gap session with him (replay case 1a, mark the moments that should excite), then one experience flow and storyboard for case 1a he approves, then the asset choice, then a writing pass, then the build. Re-plan the 5 and 15 December targets with him; do not rush unfun content to meet them. Mini-games follow the plan below.
 
    **Mini-games (AW-389, #565).** On 29 November the founder played Battle of Wits through the toolkit and said: "it just seems like a question is in front of me, a timer is there, and theres no content, no immersion, and no excitement" (full words in the AW-389 task). He said the redesign starts with the next orchestrator, and that "there are multiple other minigames that need to be made and so far you are failing at this one." Every mini-game the five versions need is still a draft: Battle of Wits, Search and Find, Lock Picking and a bluffing game (`docs/design/session-1-variants/README.md`; packages under `nightcap/mini_games/`, all labelled draft). Plan:
@@ -182,7 +182,7 @@ Main is `c810a92` or later. Check `gh pr list --state open`; the live answer win
    4. **Repeat for the other three mini-games**, one at a time, each against the same fun bar.
    5. **Hold AW-355 (#464, the question bank)** until the fun bar says what a good question is.
    6. **Done means the founder plays it on a TV and phones and says it is fun, in his own words.** Passing tests is not done.
-3. **Toolkit (AW-373, #523; spec 0097, D-164): Codex builds milestones M0 to M7.** Merged: M0 picker (`python scripts/arcwright.py`, #562) and M1 pretend players and `--reload` (#563). Next: M2 (AW-380, #552) to M7 (AW-385, #557), one Codex pull request each. Review each with an independent reviewer, re-review the fixes, check the founder's outline answer and try-out are recorded on the milestone issue, then merge under D-157. AW-388 (#564) holds four small M0 leftovers. Codex's usage meter rises fast; tell it to run focused tests and ask before live browser runs. Codex must not check out branches in the main folder.
+3. **Toolkit (AW-373, #523; spec 0097, D-164): Codex builds milestones M0 to M7 from the prompt in spec 0097; the founder relays its messages.** Merged: M0 (#562), M1 (#563), M2 (#568). **In progress at handoff: M3 (AW-381, #553)**, then M4 (#554, include making deploys run only on his go), M5 (#555), M6 (#556), M7 (#557). For each pull request: run an independent review (the `reviewer` agent), post findings as one PR comment, give the founder a ready-to-paste message for Codex, re-check the diff against your list (Codex has reported "ready" with fixes missing), confirm his outline answer, gate answers and try-out are recorded on the milestone issue, then merge under D-157. Codex's five-hour usage meter climbs fast: tell it to run focused tests and ask before live browser runs. It must not check out branches in the main folder. AW-388 (#564) leftovers are folded into M2. AW-387 (#560, npm audit) is open.
 4. **Battle of Wits question bank (AW-355, #464):** only 3 questions exist, so a knockout quiz runs out of questions before a winner. About 40 are needed. Still to ask the founder, as a single question: should AI draft them for him to edit? Recommend yes. **Held:** wait for the mini-game fun bar (item 2) before writing more questions.
 5. **Founder reviews still open:** the #389 recap lines; the four #503 copy lines.
 6. **Later toolkit slices:** items tracked on #523, including `status` and `onboard` suggesting `play` (AW-372 AC5).
@@ -238,16 +238,18 @@ The founder approved running Claude Code and Codex side by side ("Approve the sp
 
 Before asking, check the issue and the child session: he often approves there directly.
 
-1. After his 30 November run: his notes from the one-command start and the case 1a test.
-2. Trying toolkit slice 1 on a real mini-game change (this starts the toolkit's next stage).
-3. Whether AI drafts the Battle of Wits question bank for him to edit (#464). Recommend yes.
-4. The #389 recap lines and the four #503 copy lines.
-5. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended.
+1. When to hold the fun gap session for AW-390 (replay case 1a together). Recommend first, before anything else is built.
+2. The asset route: open-source packs first (his suggestion), AI generation only with a budget he approves.
+3. Re-planning the 5 and 15 December targets now that case 1a is not fun yet.
+4. Codex's toolkit milestone questions as they come (outline check, gates, try-outs).
+5. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended; and the #389 recap and #503 copy lines (low priority).
 
-## Lessons from 27 to 29 November (newest first; these come before the older lessons)
+## Lessons from 27 November to 1 December (newest first; these come before the older lessons)
 
 | What went wrong | The rule now |
 | --- | --- |
+| Merges touching `engine/**` or `nightcap-web/**` redeployed the live API and website automatically, unnoticed for a week | Check which workflows a merge triggers before merging; deploys stay disabled until the founder says otherwise (#554) |
+| Months of tested, merged work produced a game the founder said "didnt feel like a game at all" | Tests and merges are not progress on fun. Design with him first; done means he plays it and calls it fun |
 | Mini-games were built to pass tests and the founder found Battle of Wits not fun: "no content, no immersion, and no excitement" (AW-389) | A mini-game is done only when the founder plays it on a TV and phones and says it is fun. Design it with him first (fun bar, then a storyboard), then build |
 | Codex reported "ready" with only one of five review fixes done | Re-read the diff against the review list before merging; never trust a "ready" message alone |
 | Asked the founder twice for approvals he had already given in child sessions (#536, AW-367) | Check the issue and the child session before asking |
@@ -348,7 +350,8 @@ Conclusion first. Plain words, no invented shorthand, no em dashes. Label claims
 
 ## Your first reply
 
-1. Confirm what you read, that main is pulled and reindexed in the main checkout, and which pull requests and child sessions are open.
-2. Check whether the founder has run `python scripts/host_game.py` and the case 1a test (AW-301, #354). If he has, turn his notes into tasks and issues (D-119) and plan the fixes for 5 December.
-3. Give the progress block.
-4. Ask the one decision he needs to make next. Unless something more urgent has come up, that is whether AI drafts the Battle of Wits questions for him to edit (#464).
+1. Confirm what you read, that main is pulled in the main checkout, which pull requests and child sessions are open, and that the three deploy workflows are still disabled.
+2. Say in two or three sentences what the founder's 1 December playtest found (AW-390) and what you will do about it.
+3. Report where Codex's toolkit milestone stands (open pull request, waiting on whom).
+4. Give the progress block.
+5. Ask the one decision he needs to make next. Unless something more urgent has come up, that is when to hold the fun gap session for case 1a.
