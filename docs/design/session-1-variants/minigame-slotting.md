@@ -34,7 +34,7 @@ Status is **built** (a package exists in `nightcap/mini_games/`, verified by rea
 | # | Game | What it is | Status | Declared players | Build class | Primary skill | Also uses |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Search and Find** | Everyone searches the same busy scene on their phone and taps hidden items | New. Nearest built: Scene Sweep (evidence search race, draft, 4 to 8, 105 s, no screen) | Target 1 to 8 | One drawn scene, a phone screen | Observation | - |
-| 2 | **Battle of Wits** | Timed trivia, logic, mental math and case questions; fastest correct ranks first | New | Target 1 to 8 | Text only, plus written questions | Deduction | Expertise |
+| 2 | **Battle of Wits** | Timed themed trivia and humorous logic questions in Vesper's voice (D-168), not about the case; fastest correct ranks first | New | Target 1 to 8 | Text only, plus written questions | Deduction | Expertise |
 | 3 | **Lock Picking** | Pick a lock on your phone; solo, pair or group | New. Nearest built: Evidence Locker #402 (clue-gated lock breach, 1 player, 60 s, active) | Built: 1. Target 1 to 8 | Adapt the built game; a group start | Tradecraft | - |
 | 4 | **Crime Scene Smash** | Match-3 clue race with a shared leaderboard | Built, active | 4 to 8, 90 s | Needs a 2 to 4 range | Observation | - |
 | 5 | **Tell Me Something True** | Truth-and-lie bluffing with a spotlight on one player | Built, draft | 4 to 8, 240 s | Needs a 2 to 4 range; a screen mismatch is filed as AW-351 | Interrogation | Undercover |
@@ -87,7 +87,7 @@ C is the control, M a main game, S a side game (an anytime game), A an alternate
 | # | Game | 1a Agency race | 1b Newcomers | 1c Story and intrigue | 1d Deduction and puzzles | 1e Variety |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Search and Find | C | C | C | C | C |
-| 2 | Battle of Wits | M, repeated | M, easy questions | A | M, logic only | M (mixed) |
+| 2 | Battle of Wits | M, one of several (D-167) | M, easy questions | A | M, logic only | M (mixed) |
 | 3 | Lock Picking | A | - | S (solo find) | M (everyone), S | S (anytime) |
 | 4 | Crime Scene Smash | A | - | - | - | - |
 | 5 | Tell Me Something True | - | - | A | - | M (bluffing) |
