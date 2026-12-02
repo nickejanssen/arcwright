@@ -143,10 +143,10 @@ For a build check without serving the page, add `--check`.
 python scripts/arcwright.py minigame new-version quick-wits --to 0.2.0
 python scripts/arcwright.py minigame new-version quick-wits --to 0.2.0 --apply <preview-id>
 python scripts/arcwright.py minigame play quick-wits --version 0.1.0 --simulate 2
-python scripts/arcwright.py minigame add-asset quick-wits --file C:\art\card.png --source "Made in-house" --licence "CC0-1.0"
+python scripts/arcwright.py minigame add-asset quick-wits --file "C:\art\card.png" --source "Made in-house" --licence "CC0-1.0"
 ```
 
-Use the same preview-and-apply steps for an asset. The package records its
+Replace the example path with your asset's path. Use the same preview-and-apply steps for an asset. The package records its
 source and licence in `asset-sources.json`. Use existing art you have permission
 to use. The toolkit rejects a missing or unknown source or licence. Adding a
 file makes it available to the package. A screen must refer to it for players to

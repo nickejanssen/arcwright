@@ -30,7 +30,7 @@ def checkout(tmp_path):
         encoding="utf-8",
     )
     fixture = (
-        Path(__file__).resolve().parents[2]
+        Path(__file__).resolve().parents[1]
         / "engine/tests/fixtures/mini_games/battle-of-wits"
     )
     package = root / "example/mini_games/battle-of-wits"
