@@ -213,6 +213,134 @@ def simulate(package: Path, players: int) -> dict[str, Any]:
         ) from exc
 
 
+def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
+    root = checkout_root(options.root)
+    if options.game or options.case or options.minigame:
+        raise StartError(
+            2, "bad_input", "Use one mini-game name.", "Run minigame --help."
+        )
+    if options.verb == "play" and not any(
+        (
+            options.version,
+            options.check,
+            options.apply,
+            options.set,
+            options.content,
+            options.to,
+            options.title,
+            options.file,
+            options.source,
+            options.licence,
+        )
+    ):
+        options.minigame = options.package
+        return start(options)
+    packages = list_minigames(root, load_games(root))
+    name = choose(
+        "mini-game", {key: key for key in packages}, options.package, False, "<name>"
+    )
+    package = packages[name]
+    source_root = str(Path(__file__).resolve().parents[1])
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
+    try:
+        from engine.mini_games.loader import load_mini_game_package
+        from scripts.toolkit_authoring import CHANGE_VERBS, change, safe_path
+    except ImportError as exc:
+        raise StartError(
+            4,
+            "setup",
+            "The toolkit's Python packages are missing.",
+            "Run python -m pip install -r requirements.txt.",
+        ) from exc
+    try:
+        package = safe_path(package)
+        if options.verb in CHANGE_VERBS:
+            if (
+                options.port is not None
+                or options.simulate is not None
+                or options.reload
+                or options.check
+            ):
+                raise ValueError("Room options are only for play or preview.")
+            if (options.set or options.content) and options.verb not in {
+                "edit",
+                "variant",
+            }:
+                raise ValueError("Use --set and --content with edit or variant.")
+            if options.to and options.verb not in {"variant", "new-version"}:
+                raise ValueError("Use --to with variant or new-version.")
+            if options.title and options.verb != "variant":
+                raise ValueError("Use --title with variant.")
+            if (
+                options.file or options.source or options.licence
+            ) and options.verb != "add-asset":
+                raise ValueError("Use --file, --source and --licence with add-asset.")
+            return change(package, options)
+        if any(
+            (
+                options.apply,
+                options.set,
+                options.content,
+                options.to,
+                options.title,
+                options.file,
+                options.source,
+                options.licence,
+            )
+        ):
+            raise ValueError(
+                "Use change options with edit, variant, add-asset, or new-version."
+            )
+        loaded = load_mini_game_package(package, version=options.version)
+        if options.verb == "preview":
+            if options.reload or options.simulate is not None:
+                raise ValueError("Use --simulate or --reload with play.")
+            from scripts.mini_game_preview import preview
+
+            return preview(loaded.package_path, options.port, check=options.check)
+        if options.check and (
+            options.port is not None or options.reload or options.simulate is not None
+        ):
+            raise ValueError("Run play --check without other room options.")
+        if options.simulate is not None:
+            return simulate(loaded.package_path, options.simulate)
+        args = ["play", str(loaded.package_path)]
+        if options.port is not None:
+            args.extend(["--port", str(options.port)])
+        if options.reload:
+            args.append("--reload")
+        if options.check:
+            args.append("--check")
+        status = launch(root, MINIGAME_SCRIPT, args, as_json=options.json)
+        if status:
+            raise StartError(
+                status,
+                "launch_failed",
+                "The room could not start.",
+                "Check the launcher output and retry.",
+            )
+        return {
+            "kind": "mini-game",
+            "minigame": name,
+            "version": loaded.definition.version,
+        }
+    except ValueError as exc:
+        raise StartError(
+            2,
+            "bad_input",
+            str(exc),
+            "Check the package and options, then run the command again.",
+        ) from exc
+    except ImportError as exc:
+        raise StartError(
+            4,
+            "setup",
+            "The toolkit's Python packages are missing.",
+            "Run python -m pip install -r requirements.txt.",
+        ) from exc
+
+
 def start(options: argparse.Namespace) -> dict[str, Any]:
     root = checkout_root(options.root)
     games = load_games(root)
@@ -318,19 +446,45 @@ def start(options: argparse.Namespace) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = StartParser(
-        description="Start a game or a mini-game playtest.",
-        epilog="Examples: python scripts/arcwright.py start --minigame battle-of-wits; python scripts/arcwright.py minigame play battle-of-wits --simulate 4",
+        description="Start a playtest or work on a mini-game package.",
+        epilog="Example: python scripts/arcwright.py start --minigame battle-of-wits",
         add_help=False,
         allow_abbrev=False,
     )
     parser.add_argument(
         "command", choices=["start", "minigame"], nargs="?", default="start"
     )
-    parser.add_argument("verb", choices=["play"], nargs="?")
+    parser.add_argument(
+        "verb",
+        choices=["play", "edit", "variant", "add-asset", "new-version", "preview"],
+        nargs="?",
+    )
     parser.add_argument("package", nargs="?")
     parser.add_argument("--game", help="Game ID")
     parser.add_argument("--case", help="Case name")
     parser.add_argument("--minigame", help="Mini-game package name")
+    parser.add_argument("--version", help="Select a saved mini-game version")
+    parser.add_argument("--to", help="New variant ID or new version number")
+    parser.add_argument("--title", help="Display name for a variant")
+    parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Change a setting such as rules.lives=3",
+    )
+    parser.add_argument(
+        "--content", type=Path, help="JSON file with replacement authored content"
+    )
+    parser.add_argument("--file", type=Path, help="Asset file to add")
+    parser.add_argument("--source", help="Where the asset came from")
+    parser.add_argument("--licence", help="Licence or permission covering the asset")
+    parser.add_argument(
+        "--apply", metavar="PREVIEW_ID", help="Apply the exact change previously shown"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="Check play or preview without serving"
+    )
     parser.add_argument(
         "--simulate",
         type=int,
@@ -357,6 +511,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         options = parser.parse_args(argv)
         if options.help:
+            examples = {
+                "play": "play battle-of-wits --simulate 2",
+                "edit": "edit battle-of-wits --set rules.choice_seconds=12",
+                "variant": "variant battle-of-wits --to quick-wits --set rules.max_questions=2",
+                "add-asset": "add-asset quick-wits --file card.png --source Studio --licence CC0-1.0",
+                "new-version": "new-version quick-wits --to 0.2.0",
+                "preview": "preview quick-wits --version 0.1.0",
+            }
+            if options.command == "minigame":
+                example = examples.get(options.verb, examples["play"])
+                parser.epilog = (
+                    f"Example: python scripts/arcwright.py minigame {example}"
+                )
             if not options.json:
                 parser.print_help()
                 return 0
@@ -379,26 +546,47 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             if options.command == "minigame":
-                if (
-                    options.verb != "play"
-                    or not options.package
-                    or options.minigame is not None
-                ):
+                if not options.verb or not options.package:
                     raise StartError(
                         2,
                         "bad_input",
-                        "Choose a mini-game to play.",
-                        "Use minigame play <name>.",
+                        "Choose a mini-game command and name.",
+                        "Run minigame --help, or use minigame play <name>.",
                     )
-                options.minigame = options.package
-            elif options.verb is not None or options.package is not None:
+                data = minigame_command(options)
+                if data.get("applied") is False:
+                    error = StartError(
+                        3,
+                        "confirmation_required",
+                        "The change is ready to review."
+                        if not options.apply
+                        else "The preview ID does not match this change.",
+                        f"Run the same command with --apply {data['preview_id']} after reviewing it.",
+                    )
+            elif any(
+                (
+                    options.verb,
+                    options.package,
+                    options.version,
+                    options.to,
+                    options.title,
+                    options.set,
+                    options.content,
+                    options.file,
+                    options.source,
+                    options.licence,
+                    options.apply,
+                    options.check,
+                )
+            ):
                 raise StartError(
                     2,
                     "bad_input",
                     "Start takes mini-game names as flags.",
                     "Use start --minigame <name> or minigame play <name>.",
                 )
-            data = start(options)
+            else:
+                data = start(options)
     except StartError as exc:
         error = exc
     except (EOFError, KeyboardInterrupt):
@@ -427,8 +615,17 @@ def main(argv: list[str] | None = None) -> int:
                 }
             )
         )
+    elif data and "changes" in data:
+        print(f"{'Applied' if data['applied'] else 'Preview for'} {data['package']}:")
+        print(json.dumps(data["changes"], ensure_ascii=False, indent=2))
+        if error:
+            print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
     elif error:
         print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
+    elif data and data.get("preview_checked"):
+        print(
+            "Phone and TV preview built and checked. This does not count as a playtest."
+        )
     elif data and data.get("simulated"):
         print(
             f"Simulated {data['minigame']} with {len(data['players'])} pretend players. This run does not count as a playtest."

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, normalizePath, type Plugin } from "vite";
@@ -11,7 +11,7 @@ const renderer = realpathSync.native(requested);
 const packageDir = dirname(dirname(renderer));
 // Windows paths differ only in letter case, so compare in lower case.
 const key = (path: string) => normalizePath(path).toLowerCase();
-const privateDirs = ["server", "definitions"].map(
+const privateDirs = ["server", "definitions", "versions"].map(
   (name) => `${key(resolve(packageDir, name))}/`,
 );
 // Case files hold a story's solution. Any folder named "cases" is refused,
@@ -25,9 +25,15 @@ const isCaseFile = (path: string) =>
     const inside = key(relative(root, path)).split("/");
     return inside[0] !== ".." && inside.includes("cases");
   });
-const isPrivate = (path: string) =>
+const isPrivatePath = (path: string) =>
   isCaseFile(path) ||
+  /\/mini_games\/[^/]+\/(?:versions\/[^/]+\/)?(?:server|definitions)\//.test(
+    key(path),
+  ) ||
   privateDirs.some((dir) => `${key(path)}/`.startsWith(dir));
+const isPrivate = (path: string) =>
+  isPrivatePath(path) ||
+  (existsSync(path) && isPrivatePath(realpathSync.native(path)));
 const kind = (path: string) => (isCaseFile(path) ? "case" : "package");
 
 function screenFiles(dir: string): string[] {
@@ -62,7 +68,7 @@ function keepPrivateFilesOut(): Plugin {
     // Catches whatever was written another way, such as a glob or a full path.
     load(id) {
       const file = id.split("?")[0];
-      if (isPrivate(file) || /\/mini_games\/[^/]+\/server\//.test(key(file))) {
+      if (isPrivate(file)) {
         this.error(
           `The phone screen imports a private ${kind(file)} file: ${file}`,
         );

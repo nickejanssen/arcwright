@@ -93,6 +93,14 @@ Order is my recommendation. Each line under "Done when" is an acceptance criteri
 2. Versions. Recommended: one label per version, a version covers settings, content, screens and rules, older versions stay loadable, and a version locks when it becomes `playtest`. Changing the package format needs your approval.
 3. Lift D-102 for previews and ready checks only (your later Q4). Recommended: yes.
 
+The founder approved all three M2 decisions on [#552](https://github.com/nickejanssen/arcwright/issues/552).
+The founder separately [approved version history](https://github.com/nickejanssen/arcwright/issues/552#issuecomment-7331831142).
+Under [ADR 0029](../decisions/0029-mini-game-package-version-history.md), the current manifest stays in place. A saved version has its own manifest,
+definition, authored inputs, screens and assets under the package's
+`versions/<version>/` directory. Existing packages load as before. The toolkit
+edits current drafts and keeps prior snapshots read-only. There is no database
+migration.
+
 ### M3. Honest "ready" and managing mini-games (X3, AW-381)
 
 **You get:** `check` and `check --all`, `record` (a short play record with no player names), `promote`, `demote`, `add` and `remove` from a game, `retire`, `copy`, `rename`, `delete` (drafts never played only).

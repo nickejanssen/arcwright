@@ -25,6 +25,10 @@ supersedes: []
 
 **Accepted**
 
+The founder approved a narrow exception for spec 0097 M2 phone and TV previews
+and M3 readiness checks. Approval is recorded on
+[#552](https://github.com/nickejanssen/arcwright/issues/552#issuecomment-7264794889).
+
 ---
 
 # Context

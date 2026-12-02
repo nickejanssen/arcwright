@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mini-game room</title>
     <meta name="room-revision" content="__ROOM_REVISION__" />
+    <meta name="room-mode" content="__ROOM_MODE__" />
     <link rel="stylesheet" href="./room.css" />
   </head>
   <body>
@@ -44,7 +45,14 @@
     <script type="module">
       import renderer from "@room-renderer";
       import { mountRoom } from "../src/standalone-room";
-      mountRoom(document.querySelector("main"), renderer);
+      import { mountPreview } from "../src/standalone-preview";
+      const root = document.querySelector("main");
+      const mode = document.querySelector('meta[name="room-mode"]').content;
+      if (mode === "preview") {
+        mountPreview(root, renderer);
+      } else {
+        mountRoom(root, renderer);
+      }
     </script>
   </body>
 </html>

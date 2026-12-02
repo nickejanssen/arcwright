@@ -75,6 +75,7 @@ When proposing changes:
 - `0027-timed-mini-games-end-by-their-own-rules-and-a-stall-backstop.md` - D-163 and AW-376: a timed mini-game ends by its own rules; a step unchanged for twice its time cancels the run as `stalled`; version 1a's mini-game limit becomes a 600-second last resort with a 10-second result hold; Battle of Wits plays to a winner with lives
 
 - `0028-recover-lobby-joins-and-resume-without-generation.md` - AW-368: durable seat retries and locked lobby capacity, with authored resume text when generation fails
+- `0029-mini-game-package-version-history.md` - AW-380: keep each saved mini-game version playable alongside the existing manifest
 
 ## Current Decision Categories
 

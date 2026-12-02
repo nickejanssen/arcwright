@@ -1,6 +1,6 @@
 // Finds every mini-game package's own renderer and definition. A new package
 // under nightcap/mini_games/<game-id>/ needs no edit here: its renderer is
-// found by path and registered by the game ID it declares.
+// found by path and registered under the package ID, including variants.
 //
 // The dashboard's Vite config maps @arcwright/mini-game-kit to the copy of the
 // kit in src/mini-game-kit, which is what package renderers import.
@@ -27,9 +27,13 @@ const definitionLoaders = import.meta.glob<MiniGameDefinition>(
 export function registerPackageRenderers(
   registry: RendererRegistry = defaultRegistry,
 ): RendererRegistry {
-  for (const module of Object.values(rendererModules)) {
+  for (const [path, module] of Object.entries(rendererModules)) {
+    const parts = path.split("/");
+    const gameId = parts[parts.length - 3];
     const renderer = module.default;
-    if (!registry.has(renderer.gameId)) registry.register(renderer);
+    if (!registry.has(gameId)) {
+      registry.register({ gameId, mount: renderer.mount.bind(renderer) });
+    }
   }
   return registry;
 }

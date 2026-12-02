@@ -34,6 +34,7 @@ form:not([hidden]) {
 }
 
 input,
+select,
 button {
   box-sizing: border-box;
   min-height: 44px;
@@ -58,13 +59,24 @@ button:disabled {
 }
 
 button:focus-visible,
+select:focus-visible,
 input:focus-visible {
   outline: 3px solid #98d1f2;
   outline-offset: 3px;
 }
 
-#game h2 {
+#game:not([data-preview-surface]) h2 {
   display: none;
+}
+
+main:has([data-preview-surface="shared_display"]) {
+  width: min(100%, 72rem);
+}
+
+section[aria-label="Preview controls"] {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
 }
 
 #message:empty {

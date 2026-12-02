@@ -40,20 +40,20 @@ See milestone M2 in `docs/specs/0097-toolkit-completion.md`, including its decis
 
 **Founder input:** approval of spec 0097; answers to this milestone's outline check and decision gates; try-out notes from his PC.
 
-**Current phase and next gate:** not started. Next gate: the founder approves spec 0097 in his own words on #523.
+**Current phase and next gate:** Build authorized. The founder's Windows try-out and friction notes follow the pull request.
 
 **Review instructions:** the pull request description holds the plan; the founder tries it with the steps Codex gives (folder, commands, what he should see).
 
-**Approval evidence:** none yet. Plan approval does not cover the try-out; the milestone is done only after the founder has used it and the worst three points of friction are fixed.
+**Approval evidence:** Spec 0097 approval is on #523. The three milestone decisions and separate version-history approval are on [#552](https://github.com/nickejanssen/arcwright/issues/552).
 
-**Outstanding owner actions:** approve spec 0097; answer the gates; run the try-out.
+**Outstanding owner actions:** Run the try-out and give feedback before milestone sign-off.
 
 ## Acceptance Criteria
 
 - [ ] A variant of a December mini-game reaches two phones with no engine change.
-- [ ] Edits show before and after and refuse values the rules cannot use.
-- [ ] Assets record source and licence; unknown ownership cannot be published.
-- [ ] The rules-location, versions and D-102 gates are answered by the founder and recorded on the issue.
+- [x] Edits show before and after and refuse values the rules cannot use.
+- [ ] Assets record source and licence; unknown ownership cannot be published. M2 records provenance and refuses unknown entries. The publish gate is tested with publishing.
+- [x] The rules-location, versions and D-102 gates are answered by the founder and recorded on the issue.
 - [ ] The design's quality bar is met, `docs/toolkit/` is updated, and the founder has tried it on a real game.
 
 ## Tests/Verification
