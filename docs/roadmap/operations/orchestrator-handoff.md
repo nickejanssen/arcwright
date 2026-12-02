@@ -155,7 +155,7 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 
 ## In flight at handoff (1 December 2026)
 
-Main is `f6419e8` or later. Check `gh pr list --state open`; the live answer wins. **Deploys are off:** the Deploy API, Deploy Web and Nightcap Playtest Pages workflows were disabled on 1 December at the founder's word ("I dont want to risk anything", #554). Merges deploy nothing; re-enable only with his yes. **Also merged 29 November to 1 December:** #550 and #558 (spec 0097, D-164), #561 (AW-386), #562 (toolkit M0: `python scripts/arcwright.py` picker), #563 (M1: `--simulate`, `--reload`), #568 (M2: edit, variant, add-asset, new-version, preview; ADR 0029, D-165), #566, #567, #571 (AW-388 to AW-390 and this handoff).
+Main is `f6419e8` or later. Check `gh pr list --state open`; the live answer wins. **Deploys are off:** the Deploy API, Deploy Web and Nightcap Playtest Pages workflows were disabled on 1 December at the founder's word ("I dont want to risk anything", #554). Merges deploy nothing; re-enable only with his yes. **D-166:** any pull request that publishes pages needs his own merge approval, not yours. **Also merged 29 November to 1 December:** #550 and #558 (spec 0097, D-164), #561 (AW-386), #562 (toolkit M0: `python scripts/arcwright.py` picker), #563 (M1: `--simulate`, `--reload`), #568 (M2: edit, variant, add-asset, new-version, preview; ADR 0029, D-165), #566, #567, #571 (AW-388 to AW-390 and this handoff).
 
 **Merged 28 and 29 November** (each with an independent review, all six checks, zero open threads, and a check that every added line reached main):
 
