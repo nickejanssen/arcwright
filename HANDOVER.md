@@ -134,6 +134,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-02** Handoff hard limit corrected (documents only): cases 1 and 2 may be read for theme, setting and characters under D-153; solutions still never go into GitHub or anything players read. This line is in the same pull request as its change.
 - **2026-12-02** Orchestrator handoff refresh (documents only): overnight AW-390 prep recorded (open research PRs #577 to #583 and #587, the founder brief, a draft re-plan of the dates, the decision queue in order) and four new lessons. This line is in the same pull request as its change.
 - **2026-12-01** AW-394 (#584) and AW-395 (#585) filed (documents only): the case 1a build gaps from the as-built map (#579), each to be fixed or replaced once the case 1a flow is approved; and Couch Race hint names still in `engine/scoring/events.py`. This line is in the same pull request as its change.
 - **2026-12-01** Records tidy (documents only): 19 M7 issues that had no GitHub milestone now have M7 (AW-372, AW-373 and AW-375 to AW-391); the AW-369, AW-370 and AW-371 task files now state their milestone in the form `scripts/roadmap_status.py` reads; "Where things stand" leads with the case 1a fun priority and the deploy freeze. This line is in the same pull request as its change.
