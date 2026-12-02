@@ -3916,6 +3916,16 @@
         "issue_number": 569,
         "url": "https://github.com/nickejanssen/arcwright/issues/569"
       }
+    },
+    {
+      "id": "AW-393",
+      "title": "Review And Approve The Staged Story Moments Spec",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-393-review-and-approve-the-staged-story-moments-spec.md",
+      "epic_id": "M7-C"
     }
   ],
   "superseded_sources": [
