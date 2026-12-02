@@ -138,7 +138,11 @@ Players type or speak questions. A model picks the relevant fact and replies, as
 - **Risk.** High. This is where Vaudeville's reviews went wrong, and the testbed still had 6.27% hallucinations with a tree. Four players typing at one TV is also awkward (inferred).
 - **D-090 fit.** Weak. The catch becomes unpredictable, so the staged squirm cannot be guaranteed.
 
-## Recommendation (proposal for the founder, not a decision)
+## Founder decision (D-170, 2 December 2026)
+
+The founder accepted the recommendation below. The orchestrator restated it as: case 1a starts with fully authored lines; AI wording comes only after the first rehearsal shows the squirm lands; no free-typed questions in version 1. His words: "I like your recommendation." and, confirming that reading, "That's what I meant. Don't skimp on the research." Questions 1 and 2 below remain open.
+
+## Recommendation (accepted as D-170)
 
 Take **Option B**, built so it falls back to **Option A** per case. Ship the first playable with authored lines and add AI-composed wording only after Rehearsal 1 shows the squirm reads. Skip free text (C) for v1.
 
