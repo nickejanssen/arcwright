@@ -153,6 +153,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pans .pbtn { font-weight: 700; color: var(--ink); border: none; }
 .pans .pbtn.c0 { background: var(--amber); } .pans .pbtn.c1 { background: var(--tile-2); } .pans .pbtn.c2 { background: var(--cream); } .pans .pbtn.c3 { background: var(--red); color: var(--paper); }
 .pans .pbtn.sel { outline: 3px solid var(--paper); outline-offset: 2px; }
+.pans .pbtn.struck { opacity: .3; text-decoration: line-through; cursor: not-allowed; }
+.hearts { letter-spacing: 2px; color: var(--red); font-style: normal; }
+.hearts .lost { color: var(--grey); }
+.chip.out { opacity: .5; text-decoration: line-through; }
+.chip.break { animation: heartbreak .6s ease 2; }
+@keyframes heartbreak { 50% { transform: scale(1.15); background: var(--red); } }
 .res { font-family: var(--disp); font-size: 26px; text-align: center; }
 .res.ok { color: var(--ok); } .res.no { color: var(--bad); }
 
@@ -210,6 +216,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .list { display: flex; flex-wrap: wrap; gap: 4px; }
 .list span { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); }
 .list span.got { background: var(--ok); color: var(--ink); text-decoration: line-through; }
+.sf { position: relative; }
+.sf .hit.taken { cursor: not-allowed; }
+.freeze { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(13,25,32,.74); font-family: var(--disp); font-size: 26px; color: var(--cream); border-radius: 8px; }
+.freeze small { font-family: var(--ui); font-size: 12px; color: var(--cream-dim); }
+.wob { animation: wob .25s 3; }
+@keyframes wob { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.sfgrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6cqw; flex: 1; min-height: 0; }
+.sfgrid .sf { height: 100%; min-height: 0; }
+.sfgrid .sf svg { height: 100%; width: auto; max-width: 100%; }
+.sfside { display: flex; flex-direction: column; gap: 1cqw; min-height: 0; }
+.sfside .list span { font-size: clamp(9px, 1.3cqw, 16px); }
+.replay { display: flex; gap: 2cqw; align-items: center; background: rgba(9,17,22,.9); border-radius: 8px; padding: 1cqw 1.4cqw; font-size: clamp(11px, 1.7cqw, 22px); }
+.replay svg { width: clamp(54px, 10cqw, 130px); flex: none; }
 .broom { height: 1.4cqw; min-height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
 .broom i { display: block; height: 100%; width: 100%; background: var(--red); transform-origin: left; transform: scaleX(0); animation: sweep 30s linear forwards; }
 @keyframes sweep { to { transform: scaleX(1); } }
@@ -285,6 +304,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .cast { grid-template-columns: repeat(2, 1fr); }
   .strip, .lockrow { grid-template-columns: repeat(2, 1fr); }
   .answers { grid-template-columns: minmax(0, 1fr); }
+  .sfgrid { grid-template-columns: minmax(0, 1fr); }
+  .sfgrid .sf svg { height: auto; width: 100%; max-width: 260px; margin: 0 auto; }
   .row { grid-template-columns: 2em 5.5em 1fr 3.6em; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -358,13 +379,20 @@ const DD = {
   'D-087': 'Race-master moods: countdown, evidence, nudge, superlative',
   'D-090': 'Interrogation must land the catch and the squirm',
   'D-123': 'The dysfunctional agency framing is part of the thin version',
+  'D-125': 'Ties among solvers: mini-games won, then placings, then shared; never speed',
   'D-126': 'A mini-game win gives one extra investigation, never case information',
   'D-136': 'No mechanic repeats in a playthrough',
   'D-138': 'Last Call in agency words: case report, Exhibit A, performance reviews',
   'D-143': 'Mini-games are skinned to the story when natural',
   'D-145': 'No fixed count of rounds or games',
   'D-146': '1a is the agency race building to a final race',
+  'D-152': 'Search and Find is the control game; the final race runs straight into Last Call and only counts in the existing tie-break',
   'D-153': 'Founder accepts spoilers on case 1; the solution still stays out of this page',
+  'D-163': 'Battle of Wits: 2 lives, play until one agent is left (or 15 questions); no speed tie-break',
+  'D-170': 'Interrogation: authored lines first; no free-typed questions in v1',
+  'D-142': 'Mechanics span 1 to 8 players; 2 to 4 is the tuning target',
+  'PR-597': 'Mini-game plan (draft research, PR #597)',
+  'PR-598': 'GameGene research (draft research, PR #598)',
   'D-167': 'A different mini-game every round, always, story-triggered',
   'D-168': 'Battle of Wits is themed trivia and humorous logic in Vesper\'s voice, not about the case',
   'D-169': 'The investigation is shared on the TV too; private reading stays on phones',
@@ -499,8 +527,17 @@ const PEOPLE = {
   peggy: { n: 'Mrs Peggy Allsop', r: 'Runs the cafe hatch. Counts cups', coat: 'f-red', hair: 'scarf', acc: 'cup', skin: 'f-skin' },
   len: { n: 'Len Purkiss', r: 'Chairman, since 1957', coat: 'f-navy', hair: 'side', acc: 'none', skin: 'f-skin' }
 };
-function cameo(k, big) {
+function cameo(k, big, mood) {
   const p = PEOPLE[k];
+  if (mood) {
+    const face = {
+      listen: `<circle cx="88" cy="96" r="3.5" class="f-ink"/><circle cx="112" cy="96" r="3.5" class="f-ink"/><path d="M80 86 L95 84 M105 84 L120 86" class="s-ink" stroke-width="3"/><path d="M92 119 H108" class="f-none s-ink" stroke-width="3" stroke-linecap="round"/>`,
+      smug: `<path d="M83 97 Q88 93 93 97 M107 97 Q112 93 117 97" class="f-none s-ink" stroke-width="3"/><path d="M80 84 L95 88 M105 82 L120 80" class="s-ink" stroke-width="3"/><path d="M90 118 Q102 124 112 114" class="f-none s-ink" stroke-width="3" stroke-linecap="round"/>`,
+      squirm: `<circle cx="84" cy="97" r="3.5" class="f-ink"/><circle cx="108" cy="97" r="3.5" class="f-ink"/><path d="M80 82 L95 88 M105 88 L120 82" class="s-ink" stroke-width="3"/><path d="M88 120 q4 -4 8 0 t8 0 t8 0" class="f-none s-ink" stroke-width="3" stroke-linecap="round"/><path d="M130 76 q5 9 0 13 q-5 -4 0 -13z" class="f-tile2"/>`,
+      shut: `<path d="M83 97 H93 M107 97 H117" class="s-ink" stroke-width="3"/><path d="M80 87 H95 M105 87 H120" class="s-ink" stroke-width="3"/><path d="M92 120 H108" class="f-none s-ink" stroke-width="4" stroke-linecap="round"/>`
+    }[mood];
+    if (face) return cameo(k, big).replace(/<circle cx="88" cy="96"[\s\S]*?stroke-linecap="round"\/>/, face);
+  }
   let hair = '';
   if (p.hair === 'bun') hair = `<circle cx="100" cy="58" r="18" class="f-brown"/><path d="M66 92 Q100 52 134 92 L134 84 Q100 60 66 84Z" class="f-brown"/>`;
   if (p.hair === 'side') hair = `<path d="M64 88 Q70 54 104 56 Q134 58 136 86 Q120 70 92 74 Z" class="f-ink2"/>`;
@@ -524,21 +561,33 @@ function cameo(k, big) {
 /* ---------- art: search and find scene ---------- */
 const ITEMS = [
   { id: 'gnome', n: 'Garden gnome', x: 66, y: 112 }, { id: 'teeth', n: 'False teeth', x: 286, y: 84 },
-  { id: 'sweets', n: 'Packet of Spangles', x: 214, y: 318 }, { id: 'roller', n: 'Hair roller', x: 84, y: 430 },
-  { id: 'harmonica', n: 'Mouth organ', x: 270, y: 476 }, { id: 'camera', n: 'Instamatic camera', x: 168, y: 196 }
+  { id: 'sun', n: 'Sunglasses', x: 168, y: 196 }, { id: 'duck', n: 'Toy duck', x: 300, y: 214 },
+  { id: 'flip', n: 'One flip-flop', x: 116, y: 300 }, { id: 'sweets', n: 'Bag of sweets', x: 224, y: 330 },
+  { id: 'cap', n: 'Flowery swimming cap', x: 312, y: 410 }, { id: 'goggles', n: 'Swimming goggles', x: 76, y: 432 },
+  { id: 'harmonica', n: 'Mouth organ', x: 250, y: 486 }, { id: 'bowtie', n: 'Bow tie', x: 150, y: 520 }
 ];
+const IT = id => ITEMS.find(x => x.id === id);
 function itemArt(id) {
   switch (id) {
     case 'gnome': return `<path d="M-10 -6 L0 -30 L10 -6Z" class="f-red"/><circle cx="0" cy="0" r="8" class="f-skin"/><path d="M-8 4 Q0 18 8 4Z" class="f-cream"/><rect x="-9" y="8" width="18" height="16" rx="4" class="f-tile3"/>`;
     case 'teeth': return `<path d="M-16 0 Q0 -14 16 0 Q0 8 -16 0Z" class="f-pink"/><rect x="-12" y="-6" width="24" height="5" class="f-cream"/>`;
-    case 'sweets': return `<rect x="-14" y="-8" width="28" height="16" rx="2" class="f-mus"/><rect x="-14" y="-2" width="28" height="4" class="f-red"/>`;
-    case 'roller': return `<rect x="-13" y="-6" width="26" height="12" rx="6" class="f-pink"/><circle cx="-5" cy="0" r="2" class="f-ink"/><circle cx="3" cy="0" r="2" class="f-ink"/>`;
+    case 'sweets': return `<path d="M-14 -9 L14 -9 L11 10 L-11 10Z" class="f-mus"/><rect x="-14" y="-2" width="28" height="4" class="f-red"/><circle cx="-4" cy="-14" r="3" class="f-red"/><circle cx="4" cy="-13" r="3" class="f-tile2"/>`;
     case 'harmonica': return `<rect x="-16" y="-6" width="32" height="12" rx="2" class="f-grey"/><g class="f-ink">${[-11,-5,1,7].map(x => `<rect x="${x}" y="-2" width="3" height="4"/>`).join('')}</g>`;
-    case 'camera': return `<rect x="-15" y="-9" width="30" height="18" rx="2" class="f-ink"/><circle cx="2" cy="0" r="6" class="f-grey"/><rect x="-12" y="-15" width="9" height="7" class="f-cream"/>`;
+    case 'sun': return `<circle cx="-8" cy="0" r="7" class="f-ink"/><circle cx="8" cy="0" r="7" class="f-ink"/><path d="M-1 -2 Q0 -5 1 -2 M-15 -2 L-19 -6 M15 -2 L19 -6" class="f-none s-ink" stroke-width="2"/>`;
+    case 'goggles': return `<ellipse cx="-8" cy="0" rx="7" ry="5" class="f-tile2 s-ink" stroke-width="2"/><ellipse cx="8" cy="0" rx="7" ry="5" class="f-tile2 s-ink" stroke-width="2"/><path d="M-15 0 Q-22 10 0 12 Q22 10 15 0" class="f-none s-ink" stroke-width="2"/>`;
+    case 'duck': return `<ellipse cx="0" cy="5" rx="14" ry="9" class="f-mus"/><circle cx="7" cy="-6" r="7" class="f-mus"/><path d="M13 -6 L20 -4 L13 -2Z" class="f-amber"/><circle cx="8" cy="-8" r="1.5" class="f-ink"/>`;
+    case 'flip': return `<ellipse cx="0" cy="0" rx="8" ry="17" class="f-red"/><path d="M-6 -4 L0 -12 L6 -4" class="f-none s-cream" stroke-width="2.5"/>`;
+    case 'cap': return `<path d="M-15 6 Q-15 -14 0 -14 Q15 -14 15 6Z" class="f-cream"/><circle cx="-6" cy="-5" r="3.5" class="f-red"/><circle cx="5" cy="-8" r="3.5" class="f-amber"/><circle cx="7" cy="1" r="3" class="f-tile2"/>`;
+    case 'bowtie': return `<path d="M-15 -8 L-2 0 L-15 8Z M15 -8 L2 0 L15 8Z" class="f-navy"/><rect x="-3" y="-3" width="6" height="6" class="f-red"/>`;
   }
   return '';
 }
-function searchScene() {
+function stampSvg(id, k, faded) {
+  const it = IT(id), col = { w: 'f-amber', r: 'f-tile2', a: 'f-red', f: 'f-mus' }[k];
+  return `<g transform="translate(${it.x} ${it.y + 14}) rotate(-8)" opacity="${faded ? .45 : 1}" class="sfstamp" data-st="${id}"><rect x="-30" y="-10" width="60" height="20" rx="3" class="${col} s-ink" stroke-width="2"/><text x="0" y="5" text-anchor="middle" class="t-ui f-ink" font-size="13">${A[k]}</text></g>`;
+}
+function searchScene(tv) {
+  const u = uid();
   let seed = 20761976; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let clutter = '';
   for (let k = 0; k < 70; k++) {
@@ -550,68 +599,110 @@ function searchScene() {
     else if (t === 4) clutter += `<circle cx="${x}" cy="${y}" r="6" class="f-grey"/>`;
     else clutter += `<rect x="${x}" y="${y}" width="14" height="9" rx="3" class="f-ink2" transform="rotate(${r} ${x} ${y})"/>`;
   }
-  const hits = ITEMS.map(it => `<g class="hit" data-item="${it.id}" transform="translate(${it.x} ${it.y})" role="button" tabindex="0" aria-label="${it.n}"><rect x="-22" y="-32" width="44" height="58" class="f-none" pointer-events="all"/>${itemArt(it.id)}<circle class="ring" r="24"/></g>`).join('');
-  return `<svg viewBox="0 0 360 560" aria-label="The pool floor after the dance"><defs><pattern id="sft" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" class="f-tile2"/><path d="M30 0H0V30" class="f-none s-cream" stroke-width="2" opacity=".6"/></pattern></defs><rect width="360" height="560" fill="url(#sft)"/>${clutter}${hits}</svg>`;
+  const hits = ITEMS.map(it => tv
+    ? `<g transform="translate(${it.x} ${it.y})">${itemArt(it.id)}</g>`
+    : `<g class="hit" data-item="${it.id}" transform="translate(${it.x} ${it.y})" role="button" tabindex="0" aria-label="${it.n}"><rect x="-22" y="-32" width="44" height="58" class="f-none" pointer-events="all"/>${itemArt(it.id)}<circle class="ring" r="24"/></g>`).join('');
+  return `<svg viewBox="0 0 360 560" ${tv ? 'aria-hidden="true"' : 'aria-label="The pool floor after the dance"'}><defs><pattern id="sft${u}" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" class="f-tile2"/><path d="M30 0H0V30" class="f-none s-cream" stroke-width="2" opacity=".6"/></pattern></defs><rect width="360" height="560" fill="url(#sft${u})" class="floor"/>${clutter}${hits}<g class="stamps"></g></svg>`;
+}
+function region(it) { return (it.y < 187 ? 'top' : it.y > 373 ? 'bottom' : 'middle') + (it.x < 120 ? ' left' : it.x > 240 ? ' right' : ''); }
+/* Search and Find script: rival claims (seconds after the broom starts). Wren's taps are real. */
+const SF_PLAN = [[3.1, 'f', 'gnome'], [4.8, 'r', 'teeth'], [6.4, 'f', 'sun'], [8.3, 'a', 'harmonica'], [11.2, 'f', 'bowtie'], [12.9, 'r', 'flip'], [17.5, 'f', 'duck'], [26.5, 'a', 'cap'], [27.0, 'r', 'sweets']];
+const SF_WREN = [[6.7, 'w', 'sun'], [9.0, 'w', 'goggles'], [14.2, 'w', 'sweets'], [21.0, 'w', 'cap']];
+function sfResult() {
+  const sf = STATE.sf || { claims: {}, taps: [] };
+  const mine = sf.taps.length ? sf.taps : SF_WREN;
+  const ev = mine.concat(SF_PLAN).slice().sort((x, y) => x[0] - y[0]);
+  const claims = {};
+  ev.forEach(([t, k, id]) => { if (!claims[id]) claims[id] = { k, t }; });
+  const n = { w: 0, r: 0, a: 0, f: 0 };
+  Object.keys(claims).forEach(id => n[claims[id].k]++);
+  const wTap = sf.taps.length ? sf.nearTap : 6.7;
+  let near;
+  if (claims.sun.k === 'w') near = { win: 'w', lose: 'f', tw: claims.sun.t, tl: 6.4 };
+  else near = { win: 'f', lose: 'w', tw: 6.4, tl: wTap && wTap - 6.4 < 3 ? wTap : 6.7, scripted: !(wTap && wTap - 6.4 < 3) };
+  return { claims, n, near, scripted: !sf.taps.length };
 }
 
-/* ---------- Battle of Wits data ---------- */
+/* ---------- Battle of Wits data (D-163: two lives, last agent standing) ---------- */
 const QS = [
   { kind: 'The era', q: 'It is the summer of 1976. No rain since June. Reservoirs like saucers. In three days, and I happen to know this, the government will appoint a Minister for Drought. What happens shortly after?',
     a: ['It rains. A lot.', 'He bans tea.', 'The Thames is sold to France.', 'He moves to Wales.'], right: 0,
-    intro: 'Question one, out of the biscuit tin. The Association has asked this every closing night since 1957. Nobody has ever got it right, because it was always about the weather, and the weather always changes.',
-    rev: 'It rains. Within weeks the papers are calling him the Minister for Floods. Some men simply have the touch.',
-    p: { w: [0, 3.1], r: [0, 2.4], a: [0, 4.0], f: [2, 1.9] } },
+    intro: 'Question one, out of the biscuit tin. The Association has asked it every closing night since 1957. Think about what always happens the moment someone official takes charge of the weather.',
+    rev: 'It rains. Within weeks the papers call him the Minister for Floods. Detective Wren said he bans tea, and loses a heart. Wren has met a government before, clearly.',
+    p: { w: 1, r: 0, a: 0, f: 0 } },
   { kind: 'Crime lore', q: 'Fingerprints, agents. Scotland Yard has filed them since 1901. Which animal has fingerprints so like ours that a crime lab could, at a glance, mix them up?',
-    a: ['The otter', 'The koala', 'The tortoise', 'A man from the council'], right: 1,
-    intro: 'Question two. Crime lore, my favourite. Somebody fetch Mr Rudge a chair; he will want to hear this one.',
-    rev: 'The koala. No koala has ever been charged with anything. No koala has ever been asked. Detective Rook said otter, out of loyalty to the swimming club, and the swimming club thanks you.',
-    p: { w: [1, 2.2], r: [0, 3.3], a: [1, 1.8], f: [1, 5.2] } },
-  { kind: 'The setting', q: 'Britain built lidos by the dozen in the 1930s, Tilverton\'s among them. The word was borrowed from a famous bathing beach near which city?',
+    a: ['The otter', 'The koala', 'The tortoise', 'A man from the council'], right: 1, help: [2, 3],
+    intro: 'Question two, crime lore. Detective Wren is in last place, so Wren\'s phone has two wrong answers crossed out. The agency calls that charity. Wren may call it what Wren likes.',
+    rev: 'The koala. No koala has ever been charged with anything. Detective Rook said otter, out of loyalty to the swimming club, and is down to one heart.',
+    p: { w: 1, r: 0, a: 1, f: 1 } },
+  { kind: 'The setting', q: 'Britain built lidos by the dozen in the 1930s. The word is Italian, borrowed from a famous bathing beach near which city?',
     a: ['Venice', 'Nice', 'Blackpool', 'Lisbon'], right: 0,
-    intro: 'Question three, about where you are standing. Or, given the circumstances, where you are trying not to stand.',
-    rev: 'Venice. The Lido is a long strip of sand across the lagoon. Tilverton named its pool after it. Venice has never returned the favour.',
-    p: { w: [0, 2.9], r: [0, 2.0], a: [0, 2.5], f: [2, 3.0] } },
-  { kind: 'Logic', q: 'Four people queue at the tea hatch: the vicar, the milkman, a lollipop lady and the ice-cream man. The milkman is not first. The lollipop lady stands right behind the vicar. The ice-cream man is last, because nobody will stand near him. Who is first?',
-    a: ['The vicar', 'The milkman', 'The lollipop lady', 'The ice-cream man'], right: 0,
-    intro: 'Question four. Logic. Take a breath. Mrs Allsop solves this one every Saturday with her eyes shut.',
-    rev: 'The vicar. If the vicar were second, the milkman would have to be first, and the milkman is not first. Vicars are always first to the tea. It is the only race they are allowed to win.',
-    p: { w: [0, 6.1], r: [1, 4.4], a: [0, 5.0], f: [0, 7.9] } },
-  { kind: 'Deduction', dbl: true, q: 'Tilverton has a gnome thief. Monday: the gnome at number 3 goes missing. Wednesday: number 7. Friday: number 11. The thief keeps to a pattern. Which house should hide its gnome on Sunday?',
+    intro: 'Question three, about where you are standing. The question gives you a clue. Most questions are not that generous.',
+    rev: 'Venice. Ashcombe said Blackpool, which is many things, but not Italian. Finch said Lisbon. That is a heart each, and now every agent is on one. I could not have planned it better. I did try.',
+    p: { w: 0, r: 0, a: 2, f: 3 } },
+  { kind: 'Logic', q: 'Four swimmers on the starting blocks, lanes 1 to 4: the vicar, the milkman, the postman and the ice-cream man. The milkman is not in lane 1. The postman is in the lane just after the vicar. The ice-cream man is in lane 4, as he brought his van. Who is in lane 1?',
+    a: ['The vicar', 'The milkman', 'The postman', 'The ice-cream man'], right: 0,
+    intro: 'Question four. Logic, and everyone is on one heart. Read it twice. Swim once.',
+    rev: 'The vicar. If the vicar were in lane 2, the milkman would be in lane 1, and he is not. Detectives Rook and Finch are out. They may stay, and heckle, quietly.',
+    p: { w: 0, r: 1, a: 0, f: 2 } },
+  { kind: 'Deduction', sd: true, q: 'Tilverton has a gnome thief. Monday: the gnome at number 3 goes missing. Wednesday: number 7. Friday: number 11. The thief keeps to a pattern. Which house should hide its gnome on Sunday?',
     a: ['Number 13', 'Number 15', 'Number 17', 'All of them'], right: 1,
-    intro: 'Last question, double points, and the quiz can still turn. A crime wave, agents. Small, but sincere.',
-    rev: 'Number 15. Four houses every two days. The man at number 15 has been told, and has taken his gnome indoors and made it a cup of tea.',
-    p: { w: [1, 5.5], r: [2, 3.9], a: [1, 4.8], f: [3, 2.0] } }
+    intro: 'Sudden death. Two agents, one heart each, and a crime wave. Small, but sincere.',
+    rev: 'Number 15: four houses every two days. Detective Wren said 17, one house too far. Detective Ashcombe is the last agent standing. Number 15 has taken its gnome indoors and made it a cup of tea.',
+    p: { w: 2, a: 1 } }
 ];
-function qPts(q, k) { const [c, t] = q.p[k]; if (c !== q.right) return 0; return (100 + Math.round((10 - t) * 10)) * (q.dbl ? 2 : 1); }
-const TOT = { w: 0, r: 0, a: 0, f: 0 };
-QS.forEach(q => Object.keys(TOT).forEach(k => { TOT[k] += qPts(q, k); }));
-const STATE = { pick: {}, found: [], alibi: 2, accuse: 'rudge', survey: {} };
-const ALIBIS = ['I was at the tea hatch, defending a teaspoon.', 'I was in the gents, reading the whole of the Tilverton Evening Post.', 'I was dancing the Gay Gordons with Mr Rudge. He leads.'];
+const AG4 = ['w', 'r', 'a', 'f'];
+const LIVES = [];
+(function () {
+  let l = { w: 2, r: 2, a: 2, f: 2 };
+  QS.forEach(q => {
+    const before = Object.assign({}, l), after = Object.assign({}, l);
+    const alive = AG4.filter(k => before[k] > 0);
+    const wrong = alive.filter(k => q.p[k] !== q.right);
+    const allOut = wrong.length === alive.length && alive.every(k => before[k] === 1);
+    if (!allOut) wrong.forEach(k => { after[k] = before[k] - 1; });
+    LIVES.push({ before, after, alive });
+    l = after;
+  });
+})();
+const hearts = n => `<span class="hearts">${'&#9829;'.repeat(Math.max(0, n))}<span class="lost">${'&#9825;'.repeat(2 - Math.max(0, n))}</span></span>`;
+const STATE = { pick: {}, sf: null, alibi: 0, accuse: 'rudge', survey: {}, lockWin: 'r' };
+const LIES = ['I was at the tea hatch, defending a teaspoon.', 'I was in the gents, reading the whole of the Tilverton Evening Post.', 'I was dancing the Gay Gordons with the bandleader\'s mother. She leads.'];
+const TRUTHS = { w: ['I lost a shoe at the shallow end and found it in the band\'s trombone case.', 'I ate three portions of chips and regret none of them.'] };
 
-function standings(rows, unit, winNote) {
-  return `<div class="stand">${rows.map((r, i) => `<div class="row ${i === rows.length - 1 ? 'win' : ''}" data-s="${i + 1}"><span class="pl">${rows.length - i}${['st', 'nd', 'rd', 'th'][Math.min(3, rows.length - i - 1)]}</span>${ag(r[0])}<span class="bar" style="color:var(--a-${r[0]});transform:scaleX(${(r[1] / rows[rows.length - 1][1]).toFixed(2)});transform-origin:left"></span><span class="pts">${r[1]}${unit || ''}</span></div>`).join('')}</div>${winNote || ''}`;
+/* standings, last to first; equal values share a rank */
+function standings(rows, unit, winNote, labels) {
+  const max = Math.max.apply(null, rows.map(r => r[1])) || 1;
+  const rank = v => 1 + rows.filter(r => r[1] > v).length;
+  const ord = n => n + (['st', 'nd', 'rd'][n - 1] || 'th');
+  return `<div class="stand">${rows.map((r, i) => { const rk = rank(r[1]), shared = rows.filter(x => x[1] === r[1]).length > 1;
+    return `<div class="row ${rk === 1 ? 'win' : ''}" data-s="${i + 1}"><span class="pl">${ord(rk)}${shared ? '=' : ''}</span>${ag(r[0])}<span class="bar" style="color:var(--a-${r[0]});transform:scaleX(${Math.max(.04, r[1] / max).toFixed(2)});transform-origin:left"></span><span class="pts">${labels ? labels[i] : r[1] + (unit || '')}</span></div>`; }).join('')}</div>${winNote || ''}`;
 }
 
 function qScreen(n) {
-  const q = QS[n];
-  const keys = ['w', 'r', 'a', 'f'];
+  const q = QS[n], L = LIVES[n];
+  const lifeChips = (lv, cls) => AG4.map(k => `<span class="chip ${lv[k] === 0 ? 'out' : ''} ${cls && L.before[k] !== L.after[k] ? 'break' : ''}">${ag(k)} ${hearts(lv[k])}</span>`).join('');
+  const helped = q.help && L.before.w < Math.min(L.before.r, L.before.a, L.before.f);
   return {
-    id: 'r1-q' + (n + 1), ch: 'r1', t: `Battle of Wits, question ${n + 1} of 5 (${q.kind.toLowerCase()})`, steps: 2, stepSfx: [null, 'lock', 'reveal'], music: 'quiz',
-    tv: () => `${head(`Battle of Wits &middot; Question ${n + 1} of 5`, q.kind + (q.dbl ? ' &middot; double points' : ''), q.dbl ? 'gold' : '')}
-      <div class="timer" id="qtimer"><i></i></div>
-      <div class="qcard">${q.dbl ? '<span class="stamp dbl">DOUBLE</span>' : ''}${q.q}</div>
-      <div class="answers" id="answers">${q.a.map((x, i) => `<div class="ans c${i} ${i === q.right ? 'right' : ''}"><i>${'ABCD'[i]}</i>${x}<span class="who" data-s="2">${keys.filter(k => q.p[k][0] === i).map(k => `<span style="background:var(--a-${k})" title="${A[k]}"></span>`).join('')}</span></div>`).join('')}</div>
-      <div class="locks" data-s="1">${keys.map(k => `<span class="chip">${ag(k)} locked ${q.p[k][1].toFixed(1)}s</span>`).join('')}</div>
+    id: 'r1-q' + (n + 1), ch: 'r1', t: q.sd ? `Battle of Wits, question ${n + 1}: sudden death` : `Battle of Wits, question ${n + 1} (${q.kind.toLowerCase()})`, steps: 2, stepSfx: [null, 'lock', 'reveal'], music: 'quiz',
+    tv: () => `${head(`Battle of Wits &middot; Question ${n + 1}`, q.sd ? 'Sudden death' : q.kind, q.sd ? 'hot' : '')}
+      <div class="timer" id="qtimer"><i style="animation-duration:15s"></i></div>
+      <div class="qcard">${q.sd ? '<span class="stamp dbl">SUDDEN DEATH</span>' : ''}${q.q}</div>
+      <div class="answers" id="answers">${q.a.map((x, i) => `<div class="ans c${i} ${i === q.right ? 'right' : ''}"><i>${'ABCD'[i]}</i>${x}<span class="who" data-s="2">${L.alive.filter(k => q.p[k] === i).map(k => `<span style="background:var(--a-${k})" title="${A[k]}"></span>`).join('')}</span></div>`).join('')}</div>
+      <div class="locks" data-h="2">${lifeChips(L.before)}</div>
+      <div class="locks" data-s="2">${lifeChips(L.after, 1)}</div>
       <div data-h="1">${V(q.intro)}</div>
+      <div data-s="1" data-h="2" class="locks">${L.alive.map(k => `<span class="chip">${ag(k)} locked</span>`).join('')}</div>
       <div data-s="2">${V(q.rev, 'dry')}</div>`,
-    ph: () => `${pbar('&middot; Battle of Wits', `Q${n + 1} of 5`)}<p class="note">Tap your answer. Ten seconds: the quiz rule since 1957.</p>
-      <div class="pans" id="pans">${q.a.map((x, i) => `<button type="button" class="pbtn c${i}" id="btn-q${n + 1}-${'abcd'[i]}" data-i="${i}">${'ABCD'[i]}. ${x}</button>`).join('')}</div>
+    ph: () => `${pbar('&middot; Battle of Wits', `Q${n + 1} &middot; ${hearts(L.before.w)}`)}<p class="note">${L.before.w === 0 ? 'You are out. Watch, and heckle.' : 'Fifteen seconds. The question ends early once everyone has locked.'}</p>
+      ${helped ? '<p class="note" style="color:var(--amber)">Catch-up help: you are in last place, so two wrong answers are crossed out.</p>' : ''}
+      <div class="pans" id="pans">${q.a.map((x, i) => { const st = helped && q.help.indexOf(i) >= 0; return `<button type="button" class="pbtn c${i} ${st ? 'struck' : ''}" id="btn-q${n + 1}-${'abcd'[i]}" data-i="${i}" ${st ? 'disabled aria-disabled="true"' : ''}>${'ABCD'[i]}. ${x}</button>`; }).join('')}</div>
       <div data-s="1" class="note" id="qlock">Locked in. Eyes up.</div>
       <div data-s="2" id="qres"></div>`,
     init(api) {
       const pans = document.getElementById('pans');
       pans.addEventListener('click', e => {
-        const b = e.target.closest('button'); if (!b) return;
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
         STATE.pick[n] = +b.dataset.i;
         pans.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
         api.sfx('tap'); if (api.step() === 0) api.next();
@@ -622,16 +713,25 @@ function qScreen(n) {
       if (s >= 1) document.getElementById('qtimer').classList.add('stop');
       if (s >= 2) {
         document.getElementById('answers').classList.add('rev');
-        const mine = STATE.pick[n] != null ? STATE.pick[n] : q.p.w[0];
-        const ok = mine === q.right;
-        document.getElementById('qres').innerHTML = `<p class="res ${ok ? 'ok' : 'no'}">${ok ? 'Right' : 'Not this time'}</p><p class="note">${STATE.pick[n] == null ? 'You did not tap, so the script answered for Wren. ' : ''}Right answer: ${'ABCD'[q.right]}. ${q.a[q.right]}${ok ? ` Scripted Wren scores ${qPts(q, 'w')} for speed.` : ''}</p>`;
+        const mine = STATE.pick[n];
+        const ok = mine === q.right, sw = q.p.w === q.right;
+        document.getElementById('qres').innerHTML = `<p class="res ${ok ? 'ok' : 'no'}">${mine == null ? 'No answer' : ok ? 'Right' : 'Wrong: a heart gone'}</p><p class="note">Right answer: ${'ABCD'[q.right]}, "${q.a[q.right]}". In the script, Wren ${q.p.w == null ? 'is already out' : sw ? 'got it right' : 'got it wrong'} and has ${L.after.w} of 2 hearts.</p>`;
         setTimeout(() => window.__sb && window.__sb.sfx(ok ? 'right' : 'wrong'), 700);
       }
     },
-    cap: { fun: n === 4 ? ['M3', 'M4'] : n === 3 ? ['M9', 'M1'] : ['M4', 'M9'], d: ['D-168'], kind: 'example',
-      look: n === 3 ? 'A themed logic question at about a 5th-grade level. Can every player answer it from the screen alone (M9)? The reveal explains the reasoning in one sentence so nobody feels cheated.'
-        : n === 4 ? 'The last question is worth double, so the standings can still flip (M3). Ashcombe and Wren are 6 points apart going in.'
-        : 'The reveal takes longer than the answer did: lock-in chips, then answer, then who picked what, then Vesper\'s line (M4). Tap an answer on the phone to play along.' }
+    cap: n === 0 ? { fun: ['M4', 'M9'], d: ['D-163', 'D-168', 'PR-597', 'PR-598'], kind: 'example',
+        look: 'Lives, not points. The reveal still takes longer than the answer: lock-in chips (theatre only, no times), then the answer, then who picked what, then a heart breaks on the TV. Tap an answer on the phone to play along.',
+        why: 'The two research notes disagree here: GameGene research (#598) kept five questions, speed points and a double-points last question; the mini-game plan (#597) follows D-163. Recorded decisions win, so this version has two lives, no speed scoring, 15 seconds a question, and play until one agent is left.' }
+      : n === 1 ? { fun: ['M9', 'M3'], d: ['D-163', 'PR-597'], kind: 'example',
+        look: 'Catch-up help, shown once: Wren is alone in last place, so Wren\'s phone has two wrong answers crossed out, and Vesper says so out loud. Help comes from the rules everyone knows, never from hidden luck.',
+        open: 'When several agents share last place, this mock gives nobody help. The built rules need to say which.' }
+      : n === 2 ? { fun: ['M9', 'M3'], d: ['D-168', 'PR-598'], kind: 'example',
+        look: 'Non-UK check: the question tells you the word is Italian, so a player who has never heard of a lido can still reason to Venice. Blackpool is there because it is funny to pick, not because you need to know it.' }
+      : n === 3 ? { fun: ['M9', 'M1'], d: ['D-168', 'D-163'], kind: 'example',
+        look: 'A themed logic question at about a 5th-grade level, answerable from the screen alone (M9). The reveal gives the reasoning in one sentence. Two agents go out here; at 4 players, knocked-out agents watch, which is fine for one question but would breach "nobody idle" (G6) if the quiz ran long.',
+        open: 'Should knocked-out agents keep answering as ghosts for fun? That is not in the D-163 rules, so it would be a rules change.' }
+      : { fun: ['M3', 'M5'], d: ['D-163', 'PR-597'], kind: 'example',
+        look: 'The climax comes from the decided rules, not a new scoring rule: the last two agents on one heart each, sudden death. At 2 players the whole quiz is a duel, and nobody loses a heart when both would go out together, so it always ends with a winner.' }
   };
 }
 
@@ -710,45 +810,42 @@ const S = [
   art: () => office({}),
   tv: () => `${head('22:31', 'Back at the agency')}
     <div class="grow"></div>
-    ${V('The station has been telephoned. A sergeant is on his way from the far side of town, which in Tilverton is twenty minutes, or forty if the level crossing is down. And here is the awkward part. This week four people at that dance each hired one of you, about four small matters, and not one of you mentioned it in the office. The agency is paid once, agents. By whoever names the killer. <b>The commission is open.</b>')}`,
+    ${V('The station has been telephoned. A sergeant is on his way from the far side of town, which in Tilverton is twenty minutes, or forty if the level crossing is down. And here is the awkward part. This week four people at that dance each hired one of you, about four small matters, and not one of you mentioned it in the office. The agency is paid once, agents. By whoever names the killer. <b>The commission is open.</b>')}
+    <p class="mid fadein d4" style="text-align:center">Name the killer, win the fee.<br><span class="sub">Mini-games win looks, never answers.</span></p>`,
   ph: () => `${pbar('&middot; private', 'Your client')}<div class="card"><h4>Telegram</h4>TO DETECTIVE WREN STOP YOUR CLIENT THIS WEEK MRS P ALLSOP OF THE CAFE HATCH STOP ELEVEN TEASPOONS MISSING SINCE JUNE STOP SHE SUSPECTS EVERYONE STOP TONIGHT SHE SUSPECTS MORE STOP</div>
     <p class="note">Example, invented for this mock. In the real game each agent's private thread is the case's own text, and it does matter.</p>`,
   cap: { fun: ['G1', 'G5'], d: ['D-123', 'D-146', 'D-070'], kind: 'example',
-    look: 'The second shift: grave back to jubilant, because there is a game to play. The agency gives the race its reason: one fee, four rivals. Each phone gets a private client in a typed telegram.',
+    look: 'The second shift: grave back to jubilant, because there is a game to play. The agency gives the race its reason: one fee, four rivals. The screen ends on the stake in one line (M8). Each phone gets a private client in a typed telegram.',
     open: 'The private threads in the case file are real clue material, so this mock shows an invented harmless one instead.' } },
 
 /* HOW TO PLAY */
-{ id: 'howto-loop', ch: 'howto', t: 'How to play: one round in three pictures',
-  art: () => office({}),
-  tv: () => `${head('How a round works', 'Ten seconds')}
-    <div class="strip"><div class="fadein"><h3>1. Scene</h3><p>Something happens at the Lido. Watch the TV.</p></div><div class="fadein d1"><h3>2. Investigate</h3><p>Look at places and question people from your phone. What you find is private. The board on the TV shows where everyone went.</p></div><div class="fadein d2"><h3>3. Mini-game</h3><p>A different one every round. Win it and you get an extra look.</p></div></div>
-    <div class="prog fadein d3"><span class="now">Round 1</span><span>Round 2</span><span>Round 3</span><span>Final race</span><span>Last Call: name the killer</span></div>
-    ${V('The rules, agents, are on the screen in a sensible font. I don\'t do rules. I do evenings.', 'dry')}`,
-  ph: () => `${pbar('', '6 looks')}<p class="ptitle">Your phone is your notebook</p><div class="card paper">Tap a place to look at it, or a person to question them. Each costs one look. You have six.</div><div class="card paper">What you find stays on your phone unless you share it.</div><div class="card paper">At Last Call you name who did it and how, and show one piece of proof.</div>`,
-  cap: { fun: ['M1', 'G1', 'G7'], d: ['Dir-2', 'D-126', 'D-169'], kind: 'example',
-    look: 'Three panels, one sentence each, readable in ten seconds. The UI explains the rules in plain type; Vesper stays in character and refuses to (host bible, section 3). The strip along the bottom tells people how long the evening is.' } },
-{ id: 'howto-practice', ch: 'howto', t: 'How to play: a free practice look',
+{ id: 'howto-practice', ch: 'howto', t: 'How to play: one round, and a free practice look',
   art: () => board({ w: 'hatch' }),
-  tv: () => `${head('Practice look', 'Free, this once')}
+  tv: () => `${head('How a round works', 'Practice look: free')}
+    <div class="strip"><div class="fadein"><h3>1. Scene</h3><p>Watch the TV.</p></div><div class="fadein d1"><h3>2. Investigate</h3><p>Tap places and people. Two looks.</p></div><div class="fadein d2"><h3>3. Mini-game</h3><p>Win it: one extra look.</p></div></div>
+    <div class="prog fadein d3"><span class="now">Round 1: Battle of Wits</span><span>Round 2: Before the Broom</span><span>Round 3: Alibi Hour</span><span>Final race: The Locked Hut</span><span>Last Call</span></div>
     <div class="grow"></div>
-    <div id="practice-tv" class="feed" style="align-self:flex-end;max-width:40%"><span>${ag('w')} is practising. Bless.</span></div>
-    ${V('A free look, agents. The only free thing in this agency, apart from the advice, which is worth what you pay for it.', 'dry')}`,
-  ph: () => `${pbar('', 'Practice')}<p class="ptitle">Try it</p><p class="note">Tap the cafe hatch.</p>${['Sun terrace', 'Cafe hatch', 'Bandstand'].map((x, i) => `<button type="button" class="pbtn" id="btn-practice-${i}" data-p="${i}">${x}</button>`).join('')}<div id="practice-out"></div>`,
+    <div id="practice-tv" class="feed" style="align-self:flex-end;max-width:46%"><span>${ag('w')} is practising.</span></div>
+    ${V('The rules are on the screen in a sensible font. I don\'t do rules. I do evenings.', 'dry')}`,
+  ph: () => `${pbar('', 'Practice')}<p class="ptitle">Try it</p><p class="note">Tap the cafe hatch.</p>${['Sun terrace', 'Cafe hatch', 'Bandstand'].map((x, i) => `<button type="button" class="pbtn" id="btn-practice-${i}" data-p="${i}">${x}</button>`).join('')}<div id="practice-out"></div>
+    <button type="button" class="pbtn" id="btn-skip-howto">We have played before: skip</button><p class="note">Host only. Shown when anyone in the room has finished a case.</p>`,
   init(api) {
     document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('sel', x === b)); api.sfx('tap');
-      document.getElementById('practice-out').innerHTML = `<div class="card fadein">${b.dataset.p === '1' ? 'The hatch is shut. A sign says: "NO CUPS LEAVE THIS HATCH. P. ALLSOP." Somebody has added, in a different pen, "PLEASE."' : 'Nice. In the game that would cost one look. This one is free.'}</div>`;
+      document.getElementById('practice-out').innerHTML = `<div class="card fadein">${b.dataset.p === '1' ? 'The hatch is shut. A sign says: "NO CUPS LEAVE THIS HATCH. P. ALLSOP." Somebody has added, in a different pen, "PLEASE."' : 'Nice. In the game that costs one look. This one is free.'}</div>`;
       document.getElementById('practice-tv').innerHTML = `<span>${ag('w')} looked at the ${b.textContent.toLowerCase()}. Practice only.</span>`;
     }));
+    document.getElementById('btn-skip-howto').addEventListener('click', () => { api.sfx('stamp'); api.jump('r1-beat'); });
   },
-  cap: { fun: ['M1', 'G5'], d: ['Dir-2'], kind: 'example',
-    look: 'Show, do not tell: one tap teaches the whole investigate step. The TV mirrors the tap so the room sees it worked.' } },
+  cap: { fun: ['M1', 'G1', 'G7'], d: ['Dir-2', 'D-126', 'D-167', 'PR-598', 'PR-597'], kind: 'example',
+    look: 'The old three-panel rules screen and the practice look are now one screen: the free look is the lesson. Each panel is eight words or fewer. The strip names all four mini-games, so players know the shape of the evening (G7). The host phone has a skip for groups who have played before.',
+    why: 'GameGene research (#598) offered "merge, or cut each panel to eight words"; this does both, because teaching by playing beats reading (Sakurai, Marvel Snap).' } },
 { id: 'howto-ready', ch: 'howto', t: 'How to play: ready up, and what winning means',
   art: () => office({}),
   tv: () => `${head('Ready?', 'Waiting for 1 more')}
     <div class="grow"></div>
-    <div class="locks">${['w', 'r', 'a', 'f'].map((k, i) => `<span class="chip dropin d${i}">${ag(k)} ${k === 'f' ? '...' : 'ready'}</span>`).join('')}</div>
-    <p class="mid fadein d2">Name the killer and show how.<br>Mini-games win you looks, never answers.</p>
+    <div class="locks">${AG4.map((k, i) => `<span class="chip dropin d${i}">${ag(k)} ${k === 'f' ? '...' : 'ready'}</span>`).join('')}</div>
+    <p class="mid fadein d2">Name the killer and show how.<br>Mini-games win looks, never answers.</p>
     ${V('Detective Finch is reading the instructions. All of them. Including, I suspect, the back.', 'dry')}`,
   ph: () => `${pbar('', '')}<button type="button" class="pbtn big" id="btn-ready">I'm ready</button><p class="note">A first nudge comes from Vesper on the TV naming nobody; only if someone stays stuck does she name them (host bible, nudge ladder).</p>`,
   init(api) { document.getElementById('btn-ready').addEventListener('click', () => { api.sfx('stamp'); api.go(+1); }); },
@@ -758,205 +855,249 @@ const S = [
 /* ROUND 1 */
 { id: 'r1-beat', ch: 'r1', t: 'Round 1 opens: "May I go home?"', sfx: 'whoosh',
   art: () => lido({ dark: false }),
-  tv: () => `${head('Round 1 of 3', 'The sergeant: about 20 minutes away')}
-    <div class="grow"></div><p class="big dropin">Round one</p><p class="sub fadein d1">Nobody leaves until the sergeant says so.</p>
+  tv: () => `${head('Round 1 of 3', 'Two looks each')}
+    <div class="grow"></div><p class="big dropin">Round one</p><p class="sub fadein d1">The round ends when everyone has used their looks or tapped Done.</p>
     ${V('Mr Rudge of the District Council has asked, twice, whether he may go home. Bernard Tolley has shut the gate and is standing in front of it with his arms folded. The answer, Mr Rudge, appears to be no.')}`,
-  ph: () => `${pbar('&middot; round 1', '6 looks &middot; 4:00')}<p class="ptitle">The gate is shut</p><div class="card paper">Clock: <b>4:00</b>. Why: that is how long until the sergeant's car gets here. When it does, the round ends.</div>`,
-  cap: { fun: ['G2', 'G4'], d: ['D-167', 'D-070'], kind: 'example',
-    look: 'Every round opens on a story beat, not a menu. The clock has a reason players can say out loud: the sergeant\'s car.' } },
+  ph: () => `${pbar('&middot; round 1', '2 looks')}<p class="ptitle">The gate is shut</p><div class="card paper">Two looks this round. Use them, or tap <b>Done</b>. If the round runs long, the sergeant's car appears as a one-minute clock.</div>`,
+  cap: { fun: ['G2', 'G4'], d: ['D-167', 'D-070', 'PR-598'], kind: 'example',
+    look: 'Every round opens on a story beat, not a menu. No countdown on screen: the round ends when the looks are spent or everyone taps Done. The sergeant still gives the story a clock, but it only appears in the last minute (round 2 shows it).',
+    why: 'This answers "timer after timer" from 1 December. Among Us cut its constant crisis to leave time to talk; a backstop clock keeps the reason players can say out loud (G4).' } },
 { id: 'r1-board', ch: 'r1', t: 'Round 1: the shared board on the TV', steps: 2, stepSfx: [null, 'chime', 'chime'],
   art: () => board({ r: 'terrace', a: 'gate', f: 'band', w: 'floor' }),
-  tv: () => `${head('Investigate', '3:12 left')}
+  tv: () => `${head('Investigate', 'Done: 0 of 4')}
     <div class="cols"><div></div><div class="wall">
       <div class="fact"><small>Seen by everyone</small>Miss Gaunt tore her programme in two after words with the chairman.</div>
       <div class="fact"><small>Seen by everyone</small>Mr Rudge paced the sun terrace, heel to toe, writing it down.</div>
       <div class="fact"><small>Seen by everyone</small>22:00 lights off. 22:17 the chairman found in the diving pit.</div>
       <div class="feed"><span>${ag('r')} looked at the sun terrace.</span><span data-s="1">${ag('f')} is questioning Mr Wragg.</span><span data-s="2">${ag('a')} looked at the gate. Found something. Kept it.</span></div>
     </div></div>
-    ${V('Detective Rook has gone straight to the terrace. Either a hunch, or the only part of Tilverton with a view.', 'dry')}`,
-  ph: () => `${pbar('&middot; round 1', '6 looks &middot; 3:12')}<p class="ptitle">Where next?</p>${['Sun terrace', 'Pool floor', 'Cafe hatch', 'Bandstand', 'Committee room', 'Gate'].map((x, i) => `<button type="button" class="pbtn" id="btn-look-${i}">${x} <span class="note">1 look</span></button>`).join('')}<p class="note">People: Miss Gaunt, Mr Rudge, Bernard Tolley, Mr Wragg, Mrs Allsop, Vic Lomas.</p>`,
+    ${V('Detective Rook has gone straight to the terrace. A hunch, or the only part of Tilverton with a view.', 'dry')}`,
+  ph: () => `${pbar('&middot; round 1', '2 looks')}<p class="ptitle">Where next?</p>${['Sun terrace', 'Pool floor', 'Cafe hatch', 'Bandstand', 'Committee room', 'Gate'].map((x, i) => `<button type="button" class="pbtn" id="btn-look-${i}">${x} <span class="note">1 look</span></button>`).join('')}<p class="note">People: Miss Gaunt, Mr Rudge, Bernard Tolley, Mr Wragg, Mrs Allsop, Vic Lomas.</p><button type="button" class="pbtn" id="btn-done-r1">Done for this round</button>`,
   cap: { fun: ['G2', 'G6', 'G7'], d: ['D-169', 'Dir-3'], kind: 'example',
-    look: 'The TV is no longer quiet while people investigate (D-169). It shows the site plan, where each agent went, the facts everyone saw, and a live feed. It says THAT someone found something, never WHAT. Vesper reacts to moves.',
+    look: 'The TV is no longer quiet while people investigate (D-169). It shows the site plan, where each agent went, the facts everyone saw, a live feed, and how many agents are Done. It says THAT someone found something, never WHAT. Vesper reacts to moves.',
     open: 'How much of a private look the TV may show (place only, or place plus "found something") is not decided.' } },
-{ id: 'r1-interrogate', ch: 'r1', t: 'Round 1: interrogation, the smooth one (Mr Rudge)', steps: 3, stepSfx: [null, 'type', 'type', 'sting'],
-  art: () => lido({}),
-  tv: () => `${head('Questioning', 'Detective Wren with Mr Rudge')}
-    <div class="int"><div class="cameo">${cameo('rudge', 1)}<p class="name">Mr Rudge</p><p class="role">District Council</p></div>
-    <div class="say"><div class="iq">${ag('w')}: Why were you pacing the sun terrace?</div>
-      <div class="ia" data-s="1">Fourteen paces by nine. I was asked to measure the terrace. I measured the terrace. I am not able to comment on why at this time.</div>
-      <div class="iq" data-s="2">${ag('w')}: Who asked you?</div>
-      <div class="ia" data-s="2">The District. The District is a body, Detective. It does not have a name. It has a letterhead.</div></div></div>
-    <div data-s="3">${V('Mr Rudge has been in that suit since a quarter to seven, in eighty degrees. Whatever else he is hiding, it is not a sense of proportion.', 'dry')}</div>`,
-  ph: () => `${pbar('&middot; questioning Mr Rudge', '5 looks')}<p class="note">Pick a question. One follow-up is free.</p><button type="button" class="pbtn sel" id="btn-ask-1">Why were you pacing the sun terrace?</button><button type="button" class="pbtn" id="btn-ask-2">What did you think of Mr Purkiss?</button><button type="button" class="pbtn" id="btn-ask-3">Where were you at ten?</button><div data-s="2" class="pbtn sel">Follow-up: Who asked you?</div><div data-s="3" class="card paper"><h4>Your notes</h4>Rudge: measured the terrace, 14 by 9. Won't say who asked.</div>`,
-  cap: { fun: ['G2', 'G10'], d: ['D-090', 'Dir-3', 'D-169'], kind: 'open',
-    look: 'Texture 1 of 3: a smooth deflector who answers without answering. The asker picks from a short list and gets one free follow-up; the answer goes into their notes automatically.',
-    open: 'You flagged interrogation as needing care. Open: a fixed question list or typed questions; whether the TV shows the exchange to everyone (as here) or only who is being questioned; and how the catch-and-squirm moment (D-090) is staged. Round 2 shows a catch.' } },
 { id: 'r1-private', ch: 'r1', t: 'Round 1: a private finding on the phone', sfx: 'chime',
   art: () => board({ w: 'floor', r: 'terrace', a: 'gate', f: 'band' }),
-  tv: () => `${head('Investigate', '1:40 left')}
+  tv: () => `${head('Investigate', 'Done: 1 of 4')}
     <div class="grow"></div>
     <div class="feed" style="align-self:flex-end;max-width:46%"><span>${ag('w')} looked at the pool floor.</span><span><b>Found something. Is keeping it.</b></span></div>
-    ${V('Detective Wren has found something and gone very still. In my experience, agents, that is either a clue or cramp.', 'dry')}`,
-  ph: () => `${pbar('&middot; pool floor', '4 looks')}<p class="ptitle">You found</p><div class="card paper"><h4>Half a programme, torn clean across</h4>On the back, in a schoolmistress's hand: "Otters. Tues. 6.30am. WHERE NOW?" Underlined three times.</div><p class="note">Example, invented for this mock: not a clue from the case file.</p><button type="button" class="pbtn" id="btn-share">Share with the table</button><button type="button" class="pbtn sel" id="btn-keep">Keep it to myself</button>`,
+    ${V('Detective Wren has found something and gone very still. Nobody look at Wren. Everybody is looking at Wren.', 'dry')}`,
+  ph: () => `${pbar('&middot; pool floor', '1 look left')}<p class="ptitle">You found</p><div class="card paper"><h4>Half a programme, torn clean across</h4>On the back, in a schoolmistress's hand: "Otters. Tues. 6.30am. WHERE NOW?" Underlined three times.</div><p class="note">Example, invented for this mock: not a clue from the case file.</p><button type="button" class="pbtn" id="btn-share">Share with the table</button><button type="button" class="pbtn sel" id="btn-keep">Keep it to myself</button>`,
   cap: { fun: ['G5', 'G2'], d: ['D-169', 'Dir-3'], kind: 'example',
-    look: 'Private reading stays on the phone. The TV shows the room that Wren found something, which is a story beat in itself (everyone now wants to know what).' } },
+    look: 'Private reading stays on the phone. The TV shows the room that Wren found something, which is a story beat in itself (everyone now wants to know what). Wren now holds a finding to show a suspect, which the next screen uses.' } },
+{ id: 'r1-interrogate', ch: 'r1', t: 'Round 1: interrogation, the smooth one (Mr Rudge), and a wrong finding', steps: 3, stepSfx: [null, 'type', 'clunk', 'type'],
+  art: () => lido({}),
+  tv: () => `${head('Questioning', 'Detective Wren with Mr Rudge')}
+    <div class="int"><div class="cameo" id="cam-r1">${cameo('rudge', 1, 'listen')}<p class="name">Mr Rudge</p><p class="role">District Council</p></div>
+    <div class="say"><div class="iq">${ag('w')}: Why were you pacing the sun terrace?</div>
+      <div class="ia" data-s="1">Fourteen paces by nine. I was asked to measure the terrace. I measured the terrace. I am not able to comment on why at this time.</div>
+      <div class="iq" data-s="2">${ag('w')} shows: half a programme, found on the pool floor.</div>
+      <div class="ia" data-s="2">A dance programme. The District does not attend dances, Detective. It sends a representative, and the representative does not dance.</div>
+      <span class="chip" data-s="2" style="align-self:flex-start">No reaction. Wrong finding for this witness.</span></div></div>
+    <div data-s="3">${V('Mr Rudge has been in that suit since a quarter to seven, in eighty degrees. Whatever else he is hiding, it is not a sense of proportion.', 'dry')}</div>`,
+  ph: () => `${pbar('&middot; questioning Mr Rudge', 'last look')}<p class="note">Pick a question. No typing.</p><button type="button" class="pbtn sel" id="btn-ask-1">Why were you pacing the sun terrace?</button><button type="button" class="pbtn" id="btn-ask-2">What did you think of Mr Purkiss?</button><button type="button" class="pbtn" id="btn-ask-3">Where were you at ten?</button>
+    <div data-s="1"><button type="button" class="pbtn" id="btn-show-r1">Show a finding</button></div>
+    <div data-s="2" class="pbtn sel">Shown: half a programme</div>
+    <div data-s="3" class="card paper"><h4>Your notes</h4>Rudge: measured the terrace, 14 by 9. Won't say who asked. The programme meant nothing to him.</div>`,
+  onStep(s) { const c = document.getElementById('cam-r1'); if (c) c.firstElementChild.outerHTML = cameo('rudge', 1, s >= 1 ? 'smug' : 'listen'); },
+  cap: { fun: ['G2', 'G10', 'G5'], d: ['D-170', 'D-090', 'Dir-3', 'PR-598'], kind: 'example',
+    look: 'Texture 1 of 3: a smooth deflector. Questions and findings are picked from lists (D-170: authored lines, no free typing). The TV shows the suspect\'s face reacting while the question is read: listening, then smug. Showing the wrong finding costs nothing but gets a funny authored deflection, never silence.',
+    why: 'GameGene research (#598) put the wrong-finding path in round 2. It sits here instead, because Wren\'s first finding is the natural thing to try on the first suspect, and round 2 then shows the same button landing the catch.' } },
 { id: 'r1-trigger', ch: 'r1', t: 'Round 1 mini-game intro: Battle of Wits', sfx: 'ring', music: 'quiz',
   art: () => office({ ring: true }),
   tv: () => `${head('Telephone for the agency', 'The sergeant')}
-    <div class="grow"></div><p class="big dropin">Battle of Wits</p><p class="sub fadein d1">The closing-night quiz that never happened. Five questions. Winner: an extra look.</p>
-    ${V('The sergeant is stuck at the level crossing behind the 22:40 goods train, which in Tilverton is a very long train. So. The Association\'s closing-night quiz was due at half past ten. The cards are still in the biscuit tin. <b>I have the biscuit tin.</b>')}`,
+    <div class="grow"></div><p class="big dropin">Battle of Wits</p><p class="sub fadein d1">The closing-night quiz that never happened. Two lives each. Last agent standing wins an extra look.</p>
+    ${V('The sergeant is stuck at the level crossing behind the 22:40 goods train, all of it. So. The Association\'s closing-night quiz was due at half past ten. The cards are still in the biscuit tin. <b>I have the biscuit tin.</b>')}`,
   ph: () => lookup('Battle of Wits is about to start'),
-  cap: { fun: ['M2', 'M8'], d: ['D-167', 'D-143', 'D-168'], kind: 'example',
-    look: 'The story causes the mini-game: a delay, a biscuit tin, an unplayed quiz. The stake is named before it starts (one extra look).' } },
-{ id: 'r1-howto', ch: 'r1', t: 'Battle of Wits: the ten-second how-to', steps: 1, stepSfx: [null, 'right'], music: 'quiz',
+  cap: { fun: ['M2', 'M8'], d: ['D-167', 'D-143', 'D-168', 'D-163'], kind: 'example',
+    look: 'The story causes the mini-game: a delay, a biscuit tin, an unplayed quiz. The stake is named before it starts (one extra look). At 2 players this is a duel.' } },
+{ id: 'r1-howto', ch: 'r1', t: 'Battle of Wits: the ten-second how-to', steps: 1, stepSfx: [null, 'wrong'], music: 'quiz',
   art: () => office({}),
   tv: () => `${head('How to play', 'Ten seconds')}
-    <div class="qcard">Sample: Which is wetter, a pool or a drought?</div>
+    <div class="qcard">Practice: Which is wetter, a pool or a drought?</div>
     <div class="answers"><div class="ans c0 right"><i>A</i>A pool<span class="who" data-s="1"><span style="background:var(--a-r)"></span><span style="background:var(--a-a)"></span></span></div><div class="ans c1"><i>B</i>A drought</div></div>
-    <p class="mid" data-s="1">Right and fast climbs. Five questions. The last counts double.</p>
-    ${V('Answer on your phone. Quickly, correctly, or ideally both. Detective Rook has already answered. Detective Rook answers everything.', 'dry')}`,
-  ph: () => `${pbar('&middot; practice', '')}<div class="pans"><button type="button" class="pbtn c0" id="btn-demo-a">A. A pool</button><button type="button" class="pbtn c1" id="btn-demo-b">B. A drought</button></div><p class="note">Practice question. It does not count.</p>`,
+    <p class="mid" data-s="1">${hearts(1)} Wrong costs a life. Last agent standing.</p>
+    ${V('Two hearts each. Detective Rook has already answered the practice question. Twice.', 'dry')}`,
+  ph: () => `${pbar('&middot; practice', hearts(2))}<div class="pans"><button type="button" class="pbtn c0" id="btn-demo-a">A. A pool</button><button type="button" class="pbtn c1" id="btn-demo-b">B. A drought</button></div><p class="note">Practice. It does not count. Fifteen seconds a question.</p>`,
   init(api) { ['a', 'b'].forEach(x => document.getElementById('btn-demo-' + x).addEventListener('click', e => { e.target.classList.add('sel'); api.sfx('tap'); if (api.step() === 0) api.next(); })); },
-  cap: { fun: ['M1', 'M2'], d: ['D-168'], kind: 'example',
-    look: 'A silly practice question shows the whole rule: phones answer, the TV shows who picked what, faster right answers climb.' } },
+  cap: { fun: ['M1', 'M2'], d: ['D-163', 'D-168', 'PR-597'], kind: 'example',
+    look: 'A silly practice question shows the whole rule: phones answer, the TV shows who picked what, and a wrong answer breaks a heart. Six words on screen. No speed points anywhere.',
+    why: 'GameGene research (#598) suggested "speed counts from when your phone shows it". Not applied: D-163 and the 22 November direction have no speed scoring at all, which also removes the slow-phone problem.' } },
 qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
 { id: 'r1-standings', ch: 'r1', t: 'Battle of Wits: the standings, last to first', steps: 4, stepSfx: [null, 'drum', 'drum', 'drum', 'reveal'], music: 'quiz',
   art: () => office({}),
   tv: () => `${head('Battle of Wits', 'Final standings')}
-    ${standings([['f', TOT.f], ['r', TOT.r], ['w', TOT.w], ['a', TOT.a]], '')}
-    <div data-h="4">${V('Last to first, agents, the way the agency does its appraisals.', 'dry')}</div>
-    <div data-s="4">${V(`Detective Ashcombe wins by ${TOT.a - TOT.w} points, on the strength of a koala and a gnome. Detective Wren, so close. Detective Finch answered the last question in two seconds flat, and the answer was "all of them". I admire the confidence. I cannot reward it.`)}</div>`,
-  ph: () => `${pbar('&middot; Battle of Wits', 'Result')}<div data-s="3"><p class="res">2nd</p><p class="note">${TOT.a - TOT.w} points behind Ashcombe. The gnome question decided it.</p></div>`,
-  cap: { fun: ['M4', 'M5'], d: ['D-168', 'D-087'], kind: 'example',
-    look: 'Standings revealed one row at a time, last place first, with a drum roll. The "I got you" is visible: Ashcombe beat Wren by a few points on the final double question.' } },
+    ${standings([['f', 3], ['r', 3], ['w', 4], ['a', 5]], '', '', ['out Q4', 'out Q4', 'out Q5', 'standing'])}
+    <div data-h="4">${V('Last to first, the way the agency does its appraisals.', 'dry')}</div>
+    <div data-s="4">${V('Detective Ashcombe, last agent standing, on a koala and a swimming vicar. Detective Wren went out on the very last question, which is the worst place to go out. I say that as a friend.')}</div>`,
+  ph: () => `${pbar('&middot; Battle of Wits', 'Result')}<div data-s="3"><p class="res">2nd</p><p class="note">Out on the last question. Ashcombe kept one heart.</p></div>`,
+  cap: { fun: ['M4', 'M5'], d: ['D-163', 'D-168', 'D-087', 'PR-597'], kind: 'example',
+    look: 'Standings revealed one row at a time, last place first, ranked by how long each agent lasted. Rook and Finch went out together, so they share 3rd. The "I got you" is visible: Wren\'s last heart broke on the question where Ashcombe\'s held.' } },
 { id: 'r1-handback', ch: 'r1', t: 'Battle of Wits: the prize, back to the case', sfx: 'stamp',
   art: () => board({ w: 'floor', r: 'terrace', a: 'committee', f: 'band' }),
   tv: () => `${head('Back to the Lido', 'Round 1 ends')}
     <div class="grow"></div>
     <div class="feed" style="align-self:flex-end;max-width:46%"><span>${ag('a')}: <b>+1 look</b>, used at once. Where? Not saying.</span></div>
-    ${V('Detective Ashcombe takes the extra look, goes wherever Detective Ashcombe likes, and tells nobody where. Very agency. Meanwhile the goods train has moved one carriage. <b>Round two.</b>')}`,
-  ph: () => `${pbar('&middot; round 1 over', '4 looks left')}<p class="note">Ashcombe used the prize look. The board shows Ashcombe moved; it does not show what was found.</p>`,
+    ${V('Detective Ashcombe takes the extra look and tells nobody where. Very agency. Meanwhile the goods train has moved one carriage. <b>Round two.</b>')}`,
+  ph: () => `${pbar('&middot; round 1 over', '')}<p class="note">Ashcombe used the prize look. The board shows Ashcombe moved; it does not show what was found.</p>`,
   cap: { fun: ['M8', 'M10', 'G5'], d: ['D-126'], kind: 'example',
     look: 'The prize happens on screen, where everyone can see it, then the story picks up where it left off (the train). Winning gave a look, never an answer.' } },
 
 /* ROUND 2 */
 { id: 'r2-beat', ch: 'r2', t: 'Round 2 opens: lights up for the clear-up', sfx: 'clunk',
   art: () => lido({}),
-  tv: () => `${head('Round 2 of 3', 'Peggy sweeps the floor in 3:00')}
+  tv: () => `${head('Round 2 of 3', 'Two looks each')}
     <div class="grow"></div><p class="big dropin">Round two</p>
     ${V('Somebody has put the lights back on, and Mrs Peggy Allsop has come out of the cafe hatch with a broom. Peggy has policed the hosepipe ban in her street single-handed since July. She is not about to be stopped by a murder.')}`,
-  ph: () => `${pbar('&middot; round 2', '4 looks &middot; 3:00')}<p class="ptitle">Peggy is sweeping</p><div class="card paper">Clock: <b>3:00</b>. Why: Peggy is working her way across the pool floor, and whatever is on it ends up in her dustpan.</div>`,
+  ph: () => `${pbar('&middot; round 2', '2 looks')}<p class="ptitle">Peggy is sweeping</p><div class="card paper">Two looks this round. Peggy is working her way along the poolside; if the round runs long, she becomes the clock.</div>`,
   cap: { fun: ['G2', 'G4'], d: ['D-167', 'D-070'], kind: 'example',
-    look: 'A new story beat, and a new reason for the clock. Round 2 already knows what its mini-game will be about.' } },
+    look: 'A new story beat, and a new reason for the backstop clock. Round 2 already knows what its mini-game will be about.' } },
 { id: 'r2-board', ch: 'r2', t: 'Round 2: what changed, and a nudge',
   art: () => board({ w: 'hatch', r: 'pit', a: 'committee', f: 'cubicles' }),
-  tv: () => `${head('Since round 1', '2:20 left')}
+  tv: () => `${head('Since round 1', 'Done: 1 of 4')}
     <div class="cols"><div></div><div class="wall">
       <div class="fact"><small>New since round 1</small>Mr Rudge measured the sun terrace for the District. Won't say why. (Wren asked.)</div>
       <div class="fact"><small>New since round 1</small>Wren found something on the pool floor. Kept it.</div>
       <div class="fact"><small>New since round 1</small>Ashcombe won the quiz and took an extra look. Somewhere.</div>
       <div class="feed"><span>${ag('f')} has not moved for a minute.</span></div></div></div>
-    ${V('Detective Finch has gone quiet, which in my long experience means one of two things: nothing, or everything. The room would love to know which.')}`,
-  ph: () => `${pbar('&middot; round 2', '4 looks &middot; 2:20')}<p class="note">Finch's phone, step 3 of the nudge ladder if Finch stays stuck: "Not sure where to go? Tap a person to question them."</p>`,
+    ${V('Detective Finch has stood by the cubicles for a full minute. Finch, the cubicles will not confess.')}`,
+  ph: () => `${pbar('&middot; round 2', '2 looks')}<p class="note">Finch's phone, step 3 of the nudge ladder if Finch stays stuck: "Not sure where to go? Tap a person to question them."</p>`,
   cap: { fun: ['G2', 'G6', 'G3'], d: ['D-169', 'D-087', 'D-081'], kind: 'example',
     look: 'Each round opens its board with "what changed" so anyone can answer "what do we know now that we did not five minutes ago" (G2). Vesper nudges a quiet agent by detective name, warmly.' } },
 { id: 'r2-interrogate', ch: 'r2', t: 'Round 2: interrogation with a catch (Miss Gaunt)', steps: 3, stepSfx: [null, 'type', 'sting', 'stamp'],
   art: () => lido({}),
   tv: () => `${head('Questioning', 'Detective Wren with Miss Gaunt')}
-    <div class="int"><div class="cameo">${cameo('gaunt', 1)}<p class="name">Miss Gaunt</p><p class="role">Games mistress</p></div>
+    <div class="int"><div class="cameo" id="cam-r2">${cameo('gaunt', 1, 'listen')}<p class="name">Miss Gaunt</p><p class="role">Games mistress</p></div>
     <div class="say"><div class="iq">${ag('w')}: Why did you tear up your programme?</div>
       <div class="ia" data-s="1">Because it had his name on the front, and I was not prepared to hold it. I should like that written down exactly as I said it.</div>
       <div class="iq" data-s="2">${ag('w')} shows: half a programme, found on the pool floor. You kept half.</div>
       <div class="ia squirm" data-s="2">...I kept the half with the Otters on it. That is not the same thing at all, and you know it is not.</div></div></div>
     <div data-s="3">${V('Miss Gaunt has corrected the grammar of her own statement. Noted, Detective. Exactly as she said it.', 'dry')}</div>`,
-  ph: () => `${pbar('&middot; questioning Miss Gaunt', '3 looks')}<button type="button" class="pbtn sel" id="btn-ask-g1">Why did you tear up your programme?</button><div data-s="1"><p class="note">You hold something that bears on this. Show it?</p><button type="button" class="pbtn sel" id="btn-show-prog">Show: half a programme</button></div><div data-s="3" class="card paper"><h4>Your notes</h4>Gaunt kept "the half with the Otters on it". Rattled when shown.</div>`,
-  cap: { fun: ['M5', 'G5', 'G10'], d: ['D-090', 'Dir-3'], kind: 'open',
-    look: 'Texture 2 of 3: the catch. A private finding from round 1 is shown to a suspect and she squirms (shake, red outline, sound). Vesper notes it without saying whether it means anything; she never confirms a lie.',
-    open: 'Is "show a finding to a suspect" the right way to make the catch? The real version needs authored reactions per finding per suspect, and D-090 makes this a quality gate. Example lines only; nothing here is the case\'s text.' } },
-{ id: 'r2-private', ch: 'r2', t: 'Round 2: your client\'s thread', sfx: 'chime',
+  ph: () => `${pbar('&middot; questioning Miss Gaunt', '1 look left')}<button type="button" class="pbtn sel" id="btn-ask-g1">Why did you tear up your programme?</button><div data-s="1"><button type="button" class="pbtn" id="btn-show-prog">Show a finding</button></div><div data-s="2" class="pbtn sel">Shown: half a programme</div><div data-s="3" class="card paper"><h4>Your notes</h4>Gaunt kept "the half with the Otters on it". Rattled when shown.</div>`,
+  onStep(s) { const c = document.getElementById('cam-r2'); if (c) c.firstElementChild.outerHTML = cameo('gaunt', 1, s >= 2 ? 'squirm' : s >= 1 ? 'shut' : 'listen'); },
+  cap: { fun: ['M5', 'G5', 'G10'], d: ['D-170', 'D-090', 'Dir-3', 'PR-598'], kind: 'example',
+    look: 'Texture 2 of 3: the catch. The same "Show a finding" button from round 1, this time on the right witness: her face changes on the TV (a reaction pose), the line shakes, a sound lands. Vesper notes it without saying whether it means anything; she never confirms a lie. All lines are authored (D-170).',
+    open: 'D-170 leaves two things open: a fixed set of authored squirm performances per suspect, and a Vesper hint when a table keeps showing wrong findings. Example lines only; nothing here is the case\'s text.' } },
+{ id: 'r2-private', ch: 'r2', t: 'Round 2: your client\'s thread, and the last-minute clock', sfx: 'chime',
   art: () => board({ w: 'hatch', r: 'pit', a: 'committee', f: 'cubicles' }),
-  tv: () => `${head('Investigate', '0:50 left')}
+  tv: () => `${head('Investigate', 'Last minute: Peggy reaches the cafe in 0:50', 'hot')}
+    <div class="broom"><i style="animation-duration:50s"></i></div>
     <div class="grow"></div><div class="feed" style="align-self:flex-end;max-width:46%"><span>${ag('w')} looked at the cafe hatch.</span><span>Found something. Laughed, quietly.</span></div>
     ${V('Detective Wren is in the cafe hatch, counting. I don\'t know what. I don\'t think I want to.', 'dry')}`,
-  ph: () => `${pbar('&middot; cafe hatch', '2 looks')}<p class="ptitle">You found</p><div class="card paper"><h4>The cutlery drawer</h4>Nine teaspoons, all present and polished. Pencilled on the drawer in Peggy's hand: "11 missing." Somebody is wrong about teaspoons.</div><p class="note">Example, invented: your client's small matter, played for comedy. Not a case clue.</p>`,
-  cap: { fun: ['G5', 'G10'], d: ['D-169'], kind: 'example',
-    look: 'Each agent\'s private client gives them a thread of their own to pull, which is where the agency comedy lives (the Slow Horses and Archer feel: competent people, petty problems).' } },
+  ph: () => `${pbar('&middot; cafe hatch', 'no looks left')}<p class="ptitle">You found</p><div class="card paper"><h4>The cutlery drawer</h4>Nine teaspoons, all present and polished. Pencilled on the drawer in Peggy's hand: "11 missing." Somebody is wrong about teaspoons.</div><p class="note">Example, invented: your client's small matter, played for comedy. Not a case clue.</p>`,
+  cap: { fun: ['G5', 'G10', 'G4'], d: ['D-169', 'PR-598'], kind: 'example',
+    look: 'Each agent\'s private client gives them a thread of their own to pull, which is where the agency comedy lives (Slow Horses and Archer: competent people, petty problems). This round ran long, so the backstop clock has appeared: Peggy\'s broom, one minute, with a reason anyone can say.' } },
 { id: 'r2-trigger', ch: 'r2', t: 'Round 2 mini-game intro: Search and Find, "Before the Broom"', sfx: 'broom', music: 'chase',
   art: () => lido({}),
   tv: () => `${head('Peggy has reached the shallow end', '')}
-    <div class="grow"></div><p class="big dropin">Before the Broom</p><p class="sub fadein d1">Search and Find. Same floor on every phone. Grab the six things on the list before Peggy sweeps them up. Most found wins an extra look.</p>
+    <div class="grow"></div><p class="big dropin">Before the Broom</p><p class="sub fadein d1">Search and Find. Ten things on the floor. Each one goes to whoever taps it first. Most claims wins an extra look.</p>
     ${V('Peggy sweeps the way other people hold grudges: thoroughly, and from one end to the other. Get to that floor before her broom does.')}`,
   ph: () => lookup('Search and Find is about to start'),
-  cap: { fun: ['M2', 'M8'], d: ['D-167', 'D-143', 'D-136'], kind: 'example',
-    look: 'A different mechanic from round 1 (D-167, D-136), skinned to a real moment in the story: the clear-up.' } },
+  cap: { fun: ['M2', 'M8'], d: ['D-167', 'D-143', 'D-136', 'D-152'], kind: 'example',
+    look: 'A different mechanic from round 1 (D-167, D-136), skinned to a real moment in the story: the clear-up. Search and Find is the control game, played with the same rules in every version (D-152).' } },
 { id: 'r2-howto', ch: 'r2', t: 'Search and Find: the ten-second how-to', music: 'chase',
   art: () => lido({}),
   tv: () => `${head('How to play', 'Ten seconds')}
-    <div class="strip"><div class="fadein"><h3>Look</h3><p>The pool floor is on your phone. Everyone has the same one.</p></div><div class="fadein d1"><h3>Tap</h3><p>Tap a thing from the list to grab it.</p></div><div class="fadein d2"><h3>Beat the broom</h3><p>The broom crosses the TV. When it reaches the end, the floor is clean.</p></div></div>
+    <div class="strip"><div class="fadein"><h3>Look</h3><p>Same floor on every phone.</p></div><div class="fadein d1"><h3>Tap</h3><p>First tap claims it.</p></div><div class="fadein d2"><h3>Beat the broom</h3><p>Most claims wins.</p></div></div>
     <div class="broom"><i></i></div>
-    ${V('Six things. One broom. No pushing, Detective Rook.', 'dry')}`,
-  ph: () => `${pbar('&middot; Search and Find', '')}<p class="note">On the next screen the floor is live: tap the six things.</p><div class="list">${ITEMS.map(x => `<span>${x.n}</span>`).join('')}</div>`,
-  cap: { fun: ['M1'], d: ['Dir-4'], kind: 'example', look: 'Three words carry the rule: look, tap, beat the broom.' } },
-{ id: 'r2-play', ch: 'r2', t: 'Search and Find: play (tap the floor on the phone)', music: 'chase',
+    ${V('Ten things. One broom. No pushing, Detective Rook.', 'dry')}`,
+  ph: () => `${pbar('&middot; Search and Find', '')}<p class="note">Next screen the floor is live. A wrong tap freezes your phone for a moment.</p><div class="list">${ITEMS.map(x => `<span>${x.n}</span>`).join('')}</div>`,
+  cap: { fun: ['M1'], d: ['Dir-4', 'PR-597'], kind: 'example', look: 'Three panels, three to five words each: look, tap, beat the broom.' } },
+{ id: 'r2-play', ch: 'r2', t: 'Search and Find: play (claim things on the phone floor)', music: 'chase',
   art: () => lido({}),
-  tv: () => `${head('Before the Broom', 'Peggy is sweeping')}
+  tv: () => `${head('Before the Broom', 'Peggy is sweeping', '')}
     <div class="broom"><i></i></div>
-    <div class="locks" id="sf-tv">${['w', 'r', 'a', 'f'].map(k => `<span class="chip" data-k="${k}">${ag(k)} <b>0</b>/6</span>`).join('')}</div>
-    <div class="grow"></div>
-    <div id="sf-v">${V('Peggy is at the bandstand end. Somebody has dropped their teeth. I would like to say I am surprised.', 'dry')}</div>`,
-  ph: () => `${pbar('&middot; Search and Find', '<span id="sf-count">0</span>/6')}<div class="list" id="sf-list">${ITEMS.map(x => `<span data-i="${x.id}">${x.n}</span>`).join('')}</div><div class="sf" id="sf">${searchScene()}</div>`,
+    <div class="sfgrid"><div class="sf" id="sf-tvscene">${searchScene(true)}</div>
+      <div class="sfside"><div class="locks" id="sf-tv">${AG4.map(k => `<span class="chip" data-k="${k}">${ag(k)} <b>0</b></span>`).join('')}</div>
+      <div class="list" id="sf-tvlist">${ITEMS.map(x => `<span data-i="${x.id}">${x.n}</span>`).join('')}</div>
+      <span class="chip hot" id="sf-ten" style="display:none;align-self:flex-start">10 seconds left!</span>
+      <div id="sf-v">${V('Peggy is at the bandstand end. Somebody has dropped their teeth. I would like to say I am surprised.', 'dry')}</div></div></div>`,
+  ph: () => `${pbar('&middot; Search and Find', 'Yours: <span id="sf-count">0</span>')}<div class="list" id="sf-list">${ITEMS.map(x => `<span data-i="${x.id}">${x.n}</span>`).join('')}</div><div class="sf" id="sf">${searchScene(false)}</div><p class="note" id="sf-msg">Tap a thing from the list. First tap claims it.</p>`,
   init(api) {
-    const sf = document.getElementById('sf');
-    const mark = g => {
-      if (!g || g.classList.contains('found')) return;
-      g.classList.add('found'); api.sfx('right');
-      if (STATE.found.indexOf(g.dataset.item) < 0) STATE.found.push(g.dataset.item);
-      document.querySelector(`#sf-list [data-i="${g.dataset.item}"]`).classList.add('got');
-      document.getElementById('sf-count').textContent = STATE.found.length;
-      document.querySelector('#sf-tv [data-k="w"] b').textContent = STATE.found.length;
+    const sf = document.getElementById('sf'), t0 = performance.now(), now = () => (performance.now() - t0) / 1000;
+    STATE.sf = { claims: {}, taps: [] };
+    let frozen = false, over = false;
+    const msg = t => { const m = document.getElementById('sf-msg'); if (m) m.textContent = t; };
+    const claim = (id, k, t) => {
+      if (STATE.sf.claims[id]) return false;
+      STATE.sf.claims[id] = { k, t };
+      if (k === 'w') STATE.sf.taps.push([t, 'w', id]);
+      const g = sf.querySelector(`[data-item="${id}"]`); g.classList.add('taken'); if (k === 'w') g.classList.add('found');
+      sf.querySelector('.stamps').insertAdjacentHTML('beforeend', stampSvg(id, k));
+      const tvs = document.querySelector('#sf-tvscene .stamps'); if (tvs) tvs.insertAdjacentHTML('beforeend', stampSvg(id, k));
+      document.querySelectorAll(`#sf-list [data-i="${id}"], #sf-tvlist [data-i="${id}"]`).forEach(x => x.classList.add('got'));
+      const c = {}; Object.values(STATE.sf.claims).forEach(v => { c[v.k] = (c[v.k] || 0) + 1; });
+      AG4.forEach(a => { const b = document.querySelector(`#sf-tv [data-k="${a}"] b`); if (b) b.textContent = c[a] || 0; });
+      document.getElementById('sf-count').textContent = c.w || 0;
+      api.sfx(k === 'w' ? 'right' : 'pin');
+      return true;
     };
-    sf.addEventListener('click', e => mark(e.target.closest('.hit')));
-    sf.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark(e.target.closest('.hit')); } });
-    STATE.found.slice().forEach(id => { const g = sf.querySelector(`[data-item="${id}"]`); if (g) { g.classList.add('found'); document.querySelector(`#sf-list [data-i="${id}"]`).classList.add('got'); } });
-    document.getElementById('sf-count').textContent = STATE.found.length;
-    document.querySelector('#sf-tv [data-k="w"] b').textContent = STATE.found.length;
-    const plan = { f: [2, 4, 5, 7, 9, 11], r: [3, 6, 9, 12], a: [4, 8, 12] };
-    Object.keys(plan).forEach(k => plan[k].forEach((t, i) => api.later(() => { const b = document.querySelector(`#sf-tv [data-k="${k}"] b`); if (b) b.textContent = i + 1; }, t * 1000)));
-    api.later(() => { const v = document.getElementById('sf-v'); if (v) v.innerHTML = V('Detective Finch has five and is moving like a heron. Detective Rook has found the false teeth and is, I am told, not keeping them.'); api.sfx('chime'); }, 9000);
+    const tap = g => {
+      if (over || frozen) return;
+      if (!g) {
+        frozen = true; api.sfx('wrong'); sf.classList.add('wob');
+        sf.insertAdjacentHTML('beforeend', '<div class="freeze" id="sf-freeze">Frozen<small>Wrong tap: 1.5 seconds</small></div>');
+        api.later(() => { frozen = false; sf.classList.remove('wob'); const f = document.getElementById('sf-freeze'); if (f) f.remove(); }, 1500);
+        return;
+      }
+      const id = g.dataset.item, c = STATE.sf.claims[id];
+      if (c) { if (id === 'sun' && c.k !== 'w') STATE.sf.nearTap = now(); msg(`${IT(id).n}: claimed by ${A[c.k]} first.`); api.sfx('tap'); return; }
+      claim(id, 'w', now()); msg(`Yours: ${IT(id).n}.`);
+    };
+    sf.addEventListener('click', e => tap(e.target.closest('.hit')));
+    sf.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const g = e.target.closest('.hit'); if (g) tap(g); } });
+    SF_PLAN.forEach(([t, k, id]) => api.later(() => { if (!over) claim(id, k, t); }, t * 1000));
+    api.later(() => {
+      const left = ITEMS.filter(x => !STATE.sf.claims[x.id]);
+      const v = document.getElementById('sf-v');
+      if (v) v.innerHTML = V(left.length ? 'Halfway, and a hint for everyone. ' + left.slice(0, 3).map(x => `${x.n}: ${region(x)}.`).join(' ') : 'Halfway, and the floor is bare. Peggy is almost disappointed.');
+      api.sfx('chime');
+    }, 15000);
+    api.later(() => { const t = document.getElementById('sf-ten'); if (t) t.style.display = ''; api.sfx('siren'); }, 20000);
+    api.later(() => { over = true; msg('Peggy has swept the floor. Next screen: results.'); api.sfx('broom'); }, 30000);
   },
-  cap: { fun: ['M3', 'G6'], d: ['Dir-4', 'D-070'], kind: 'example',
-    look: 'Playable: tap the six things on the phone floor (keyboard: Tab then Enter). The TV shows everyone\'s count climbing and the broom advancing; Vesper calls the race halfway (M3). The other agents\' counts are scripted.' } },
-{ id: 'r2-reveal', ch: 'r2', t: 'Search and Find: the reveal and the prize', steps: 4, stepSfx: [null, 'drum', 'drum', 'drum', 'reveal'], music: 'chase',
+  cap: { fun: ['M3', 'M5', 'G6'], d: ['D-152', 'Dir-4', 'PR-597', 'PR-598'], kind: 'example',
+    look: 'Playable: claim things on the phone floor (keyboard: Tab, then Enter). Each of the ten things goes to whoever taps it first, and their name stamps onto it on both screens, so the standings add up to ten. The TV shows the whole floor, the list and the counts. A tap on empty floor freezes your phone for 1.5 seconds. At half time Vesper gives everyone the same hints; at 20 seconds the TV calls "10 seconds left!". Rival claims are scripted.',
+    why: 'GameGene research (#598) wanted a mis-tap to only wobble; the mini-game plan (#597) and the 22 November direction want a short freeze. The freeze is kept, short, because it stops tap-everywhere spamming, which would make the race luck. Full scene and stamps on the TV come from #597: it is what makes the race watchable and the near miss visible (M5).',
+    open: 'At 2 players use about 8 things; at 4, about 10. Tune both in play.' } },
+{ id: 'r2-reveal', ch: 'r2', t: 'Search and Find: the reveal, the closest claim, and the prize', steps: 5, stepSfx: [null, 'drum', 'drum', 'drum', 'reveal', 'sting'], music: 'chase',
   art: () => lido({}),
-  tv: () => `${head('Before the Broom', 'Results')}
-    ${standings([['a', 3], ['r', 4], ['w', 5], ['f', 6]], ' found')}
+  tv: () => {
+    const R = sfResult(), rows = AG4.map(k => [k, R.n[k]]).sort((x, y) => x[1] - y[1]);
+    const top = Math.max.apply(null, AG4.map(k => R.n[k])), winners = AG4.filter(k => R.n[k] === top);
+    const nr = R.near, gap = Math.abs(nr.tl - nr.tw).toFixed(1);
+    return `${head('Before the Broom', 'Results')}
+    ${standings(rows, ' claimed')}
+    <div class="replay" data-s="5"><svg viewBox="-40 -40 80 80" aria-hidden="true">${itemArt('sun')}<g transform="translate(0 22) rotate(-8)"><rect x="-30" y="-10" width="60" height="20" rx="3" class="${{ w: 'f-amber', f: 'f-mus' }[nr.win]}"/><text y="5" text-anchor="middle" class="t-ui f-ink" font-size="13">${A[nr.win]}</text></g><g transform="translate(6 32) rotate(6)" opacity=".4"><rect x="-30" y="-10" width="60" height="20" rx="3" class="${{ w: 'f-amber', f: 'f-mus' }[nr.lose]}"/><text y="5" text-anchor="middle" class="t-ui f-ink" font-size="13">${A[nr.lose]}</text></g></svg>
+      <span><b>Closest claim, replayed:</b> the sunglasses. ${A[nr.win]} at ${nr.tw.toFixed(1)} s, ${A[nr.lose]} at ${nr.tl.toFixed(1)} s. ${gap} seconds in it.${nr.scripted && !R.scripted ? ' (Scripted near miss: you did not reach for them.)' : ''}</span></div>
     <div data-h="4">${V('Last to first. The broom has spoken.', 'dry')}</div>
-    <div data-s="4">${V('Detective Finch, all six, and the camera snatched a whisker before Detective Wren got there. An extra look for Finch. And somebody brought a garden gnome to a dance. I have questions. None of them are about the murder.')}</div>`,
-  ph: () => `${pbar('&middot; Search and Find', 'Result')}<div data-s="3"><p class="res">2nd</p><p class="note" id="sf-res"></p></div>`,
-  onStep(s) { if (s >= 3) { const n = STATE.found.length; document.getElementById('sf-res').textContent = `You grabbed ${n} of 6 on the last screen. The script has Wren on 5, beaten to the camera by Finch.`; } },
-  cap: { fun: ['M4', 'M5', 'M8'], d: ['D-126', 'D-087'], kind: 'example',
-    look: 'Same staged reveal shape as round 1 so it is learnable, with a different "I got you": Finch beat Wren to one item by a second. The gnome is a callback to the quiz.' } },
+    <div data-s="4" data-h="5">${V(`${winners.map(k => 'Detective ' + A[k]).join(' and ')}, ${top} claimed, and an extra look${winners.length > 1 ? ' each' : ''}. Somebody also brought a garden gnome to a dance. I have questions. None of them are about the murder.`)}</div>`; },
+  ph: () => `${pbar('&middot; Search and Find', 'Result')}<div data-s="3"><p class="note" id="sf-res"></p></div>`,
+  onStep(s) { if (s >= 3) { const R = sfResult(); document.getElementById('sf-res').textContent = R.scripted ? `You did not claim anything on the last screen, so the script played Wren: ${R.n.w} claimed.` : `You claimed ${R.n.w} of 10.`; } },
+  cap: { fun: ['M4', 'M5', 'M8'], d: ['D-126', 'D-087', 'PR-597'], kind: 'example',
+    look: 'Same staged reveal shape as round 1, so it is learnable. Ties share a rank. The last beat replays the closest claim with both names and the gap in tenths of a second: the "I got you" with evidence on screen. If you beat the script, the result and the prize follow what you did.' } },
 { id: 'r2-handback', ch: 'r2', t: 'Round 2 ends: back to the case', sfx: 'stamp',
   art: () => board({ w: 'hatch', r: 'pit', a: 'committee', f: 'gate' }),
-  tv: () => `${head('Back to the Lido', 'Round 2 ends')}
-    <div class="grow"></div><div class="feed" style="align-self:flex-end;max-width:46%"><span>${ag('f')}: <b>+1 look</b>, used at the gate.</span></div>
-    ${V('Detective Finch takes the extra look and goes to the gate, where Bernard is still standing with his arms folded. The floor is clean. Peggy is satisfied. Peggy is never satisfied. <b>Round three.</b>')}`,
-  ph: () => `${pbar('&middot; round 2 over', '2 looks left')}<p class="note">Two looks left for the last round. Spend them well, or spend them on teaspoons.</p>`,
-  cap: { fun: ['M10', 'G5'], d: ['D-126'], kind: 'example', look: 'Short hand-back, one line of story, one visible consequence.' } },
+  tv: () => { const R = sfResult(), top = Math.max.apply(null, AG4.map(k => R.n[k])), win = AG4.filter(k => R.n[k] === top);
+    return `${head('Back to the Lido', 'Round 2 ends')}
+    <div class="grow"></div><div class="feed" style="align-self:flex-end;max-width:46%">${win.map(k => `<span>${ag(k)}: <b>+1 look</b>, used at once.</span>`).join('')}</div>
+    ${V(`${win.map(k => 'Detective ' + A[k]).join(' and ')} take${win.length > 1 ? '' : 's'} the prize look. The floor is clean, and Peggy has found something new to disapprove of. <b>Round three.</b>`)}`; },
+  ph: () => `${pbar('&middot; round 2 over', '')}<p class="note">Two fresh looks next round. Spend them well, or spend them on teaspoons.</p>`,
+  cap: { fun: ['M10', 'G5'], d: ['D-126'], kind: 'example', look: 'Short hand-back, one line of story, one visible consequence. Items on the floor were fun only: claiming them released no case facts.' } },
 
 /* ROUND 3 */
 { id: 'r3-beat', ch: 'r3', t: 'Round 3 opens: "Where were you at ten?"', sfx: 'ring',
   art: () => lido({}),
-  tv: () => `${head('Round 3 of 3', 'The sergeant: about 8 minutes away')}
+  tv: () => `${head('Round 3 of 3', 'Two looks each')}
     <div class="grow"></div><p class="big dropin">Round three</p><p class="sub fadein d1">Round 3 of 3. Then the final race. Then Last Call.</p>
     ${V('The sergeant has rung again from the box at the level crossing. When he gets here he will ask everyone one question: where were you at ten o\'clock? He means the committee. He also, agents, means you.')}`,
-  ph: () => `${pbar('&middot; round 3', '2 looks &middot; 3:00')}<p class="ptitle">Last round</p><div class="card paper">Clock: <b>3:00</b>. Why: the train has gone and the sergeant is driving again.</div>`,
+  ph: () => `${pbar('&middot; round 3', '2 looks')}<p class="ptitle">Last round</p><div class="card paper">Two looks. The train has gone and the sergeant is driving again; if the round runs long, his car is the one-minute clock.</div>`,
   cap: { fun: ['G7', 'G4', 'G2'], d: ['D-167', 'D-145'], kind: 'example',
     look: 'Vesper says plainly how much is left (G7). The story beat also sets up the round\'s mini-game: alibis.' } },
 { id: 'r3-interrogate', ch: 'r3', t: 'Round 3: interrogation, the stonewall (Bernard Tolley)', steps: 3, stepSfx: [null, 'type', 'type', 'sting'],
   art: () => lido({ dark: false }),
   tv: () => `${head('Questioning', 'Detective Wren with Bernard Tolley')}
-    <div class="int"><div class="cameo">${cameo('tolley', 1)}<p class="name">Bernard Tolley</p><p class="role">Baths Superintendent</p></div>
+    <div class="int"><div class="cameo" id="cam-r3">${cameo('tolley', 1, 'shut')}<p class="name">Bernard Tolley</p><p class="role">Baths Superintendent</p></div>
     <div class="say"><div class="iq">${ag('w')}: Mr Tolley, may I ask you about tonight?</div>
       <div class="ia" data-s="1">You've a clipboard.</div>
       <div class="iq" data-s="1">${ag('w')}: I haven't.</div>
@@ -964,100 +1105,119 @@ qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
       <div class="iq" data-s="2">${ag('w')} tries: Tell me about him. About Len.</div>
       <div class="ia" data-s="2">Thirty year of Saturdays, me and Len. He did the talking. I did the rest.</div></div></div>
     <div data-s="3">${V('Bernard Tolley has said very little tonight. He has just spent most of it on his friend.', 'grave')}</div>`,
-  ph: () => `${pbar('&middot; questioning Bernard Tolley', '1 look')}<button type="button" class="pbtn sel" id="btn-ask-t1">Ask about tonight</button><div data-s="1"><p class="note">He won't talk to the job. Try the person?</p><button type="button" class="pbtn sel" id="btn-ask-t2">Ask about Len</button></div><div data-s="3" class="card paper"><h4>Your notes</h4>Tolley: thirty years of Saturdays with Len.</div>`,
-  cap: { fun: ['G10', 'G8'], d: ['D-090', 'GDD-12', 'Dir-3'], kind: 'open',
-    look: 'Texture 3 of 3: a witness who will not talk until asked the right way. No facts traded here, only character. It ends on Vesper\'s quiet register: the death taken seriously.',
-    open: 'Do the three textures (deflect, catch, stonewall) cover what you want from interrogation, or is something missing?' } },
+  ph: () => `${pbar('&middot; questioning Bernard Tolley', '1 look left')}<button type="button" class="pbtn sel" id="btn-ask-t1">Ask about tonight</button><div data-s="1"><p class="note">He won't talk to the job. Try the person?</p><button type="button" class="pbtn sel" id="btn-ask-t2">Ask about Len</button></div><button type="button" class="pbtn" id="btn-show-t">Show a finding</button><div data-s="3" class="card paper"><h4>Your notes</h4>Tolley: thirty years of Saturdays with Len.</div>`,
+  onStep(s) { const c = document.getElementById('cam-r3'); if (c) c.firstElementChild.outerHTML = cameo('tolley', 1, s >= 2 ? 'listen' : 'shut'); },
+  cap: { fun: ['G10', 'G8'], d: ['D-170', 'D-090', 'GDD-12', 'Dir-3'], kind: 'example',
+    look: 'Texture 3 of 3: a witness who will not talk until asked the right way. His face stays shut until the question changes. No facts traded here, only character. It ends on Vesper\'s quiet register: the death taken seriously.' } },
 { id: 'r3-trade', ch: 'r3', t: 'Round 3: another agent offers a trade', sfx: 'chime',
   art: () => board({ w: 'band', r: 'band', a: 'hatch', f: 'gate' }),
-  tv: () => `${head('Investigate', '1:10 left')}
+  tv: () => `${head('Investigate', 'Done: 2 of 4')}
     <div class="grow"></div><div class="feed" style="align-self:flex-end;max-width:46%"><span>${ag('r')} has offered ${ag('w')} a trade.</span></div>
-    ${V('Detective Rook has offered Detective Wren a trade. In this agency that is either the start of a beautiful partnership or the start of an inquiry.', 'dry')}`,
-  ph: () => `${pbar('&middot; private', '1 look')}<div class="card"><h4>From Detective Rook</h4>"Swap? I'll show you mine if you show me yours. No funny business."</div><button type="button" class="pbtn" id="btn-trade-yes">Trade one finding</button><button type="button" class="pbtn" id="btn-trade-no">Decline, politely</button><p class="note">Rook's finding would be case text, so it is not shown here.</p>`,
-  cap: { fun: ['G6', 'G10'], d: ['D-169'], kind: 'open',
-    look: 'Private findings can move between agents, which turns rivals into uneasy partners.',
+    ${V('A trade. How very modern.', 'dry')}`,
+  ph: () => `${pbar('&middot; private', '1 look left')}<div class="card"><h4>From Detective Rook</h4>"Swap? I'll show you mine if you show me yours. No funny business."</div><button type="button" class="pbtn" id="btn-trade-yes">Trade one finding</button><button type="button" class="pbtn" id="btn-trade-no">Decline, politely</button><p class="note">Rook's finding would be case text, so it is not shown here.</p>`,
+  cap: { fun: ['G6', 'G10'], d: ['D-169', 'PR-598'], kind: 'open',
+    look: 'Private findings can move between agents, which turns rivals into uneasy partners. Vesper\'s interjection is five words: by round 3 she speaks less during investigating, while her story lines stay full length.',
     open: 'Is trading in 1a at all? The GDD has espionage and leverage rules (page 07); this mock only shows the moment, not the rules.' } },
 { id: 'r3-trigger', ch: 'r3', t: 'Round 3 mini-game intro: Tell Me Something True, "Alibi Hour"', sfx: 'whoosh', music: 'bluff',
   art: () => office({}),
   tv: () => `${head('Agency rehearsal', '')}
-    <div class="grow"></div><p class="big dropin">Alibi Hour</p><p class="sub fadein d1">Tell Me Something True. Each agent says where they were at ten. Some are lying. Catch them. Fool the rest. Best bluffer or best catcher wins an extra look.</p>
+    <div class="grow"></div><p class="big dropin">Alibi Hour</p><p class="sub fadein d1">Tell Me Something True. Everyone gives an alibi for ten o'clock at once; some are lies. A point for each agent you fool, a point for each lie you catch. Most points wins an extra look.</p>
     ${V('Before the sergeant arrives, the agency will rehearse. Each of you will tell the room where you were at ten o\'clock. Some of you, chosen by me, will be lying. Excellent practice. Terrible for morale.')}`,
   ph: () => lookup('Alibi Hour is about to start'),
-  cap: { fun: ['M2', 'M5', 'M8'], d: ['D-167', 'D-143', 'Dir-4'], kind: 'example',
-    look: 'The third mechanic is player against player: you win by fooling or catching a friend. This gives the strongest "I got you" of the night (fun-bar conflict 2, option C). It is about the agents, not the case, so it gives nothing away.' } },
+  cap: { fun: ['M2', 'M5', 'M8'], d: ['D-167', 'D-143', 'Dir-4', 'PR-597'], kind: 'example',
+    look: 'The third mechanic is player against player: you win by fooling or catching a friend, the strongest "I got you" of the night. It is about the agents, not the case, so it gives nothing away. One scoring rule players can repeat: a point per agent fooled, a point per lie caught.' } },
 { id: 'r3-howto', ch: 'r3', t: 'Alibi Hour: the ten-second how-to', music: 'bluff',
   art: () => office({}),
   tv: () => `${head('How to play', 'Ten seconds')}
-    <div class="strip"><div class="fadein"><h3>Your card</h3><p>Your phone secretly says TRUTH or LIE.</p></div><div class="fadein d1"><h3>Your alibi</h3><p>Pick where you were at ten. It goes on the TV.</p></div><div class="fadein d2"><h3>Vote</h3><p>Everyone else votes: true or lie? Points for catching, points for fooling.</p></div></div>
+    <div class="strip"><div class="fadein"><h3>Your card</h3><p>Phone says TRUTH or LIE.</p></div><div class="fadein d1"><h3>Your alibi</h3><p>Everyone picks at once.</p></div><div class="fadein d2"><h3>Vote</h3><p>Point per agent fooled, per lie caught.</p></div></div>
     ${V('Lie well, agents. It\'s practically the job description.', 'dry')}`,
-  ph: () => `${pbar('&middot; Alibi Hour', '')}<p class="note">You go first.</p>`,
-  cap: { fun: ['M1'], d: ['D-167'], kind: 'example', look: 'Three panels, one line each.' } },
-{ id: 'r3-play', ch: 'r3', t: 'Alibi Hour: Wren in the spotlight', steps: 1, stepSfx: [null, 'lock'], music: 'bluff',
+  ph: () => `${pbar('&middot; Alibi Hour', '')}<p class="note">Vesper deals the cards. At least one agent always gets LIE.</p>`,
+  cap: { fun: ['M1'], d: ['D-167', 'PR-598'], kind: 'example', look: 'Three panels, eight words or fewer each.' } },
+{ id: 'r3-play', ch: 'r3', t: 'Alibi Hour: everyone picks an alibi at once', steps: 1, stepSfx: [null, 'lock'], music: 'bluff',
   art: () => office({}),
-  tv: () => `${head('Alibi Hour', 'Detective Wren in the spotlight')}
-    <div class="spot"><p class="mid">Detective Wren says:</p><div class="alibi" id="alibi-tv">"${ALIBIS[STATE.alibi]}"</div>
-    <div class="votes" data-s="1">${['r', 'a', 'f'].map(k => `<span class="vote">${ag(k)} has voted</span>`).join('')}</div></div>
-    ${V('Detective Wren, the room is listening. The room is also, I notice, squinting.', 'dry')}`,
-  ph: () => `${pbar('&middot; Alibi Hour', 'Your turn')}<div class="card" style="text-align:center"><h4>Your secret card</h4><span class="stamp">LIE</span></div><p class="note">Pick an alibi. Make it believable. Or don't.</p>${ALIBIS.map((x, i) => `<button type="button" class="pbtn ${i === STATE.alibi ? 'sel' : ''}" id="btn-alibi-${i}" data-al="${i}">${x}</button>`).join('')}`,
+  tv: () => `${head('Alibi Hour', 'Everyone is choosing')}
+    <div class="spot"><p class="mid">Where were you at ten?</p>
+    <div class="votes">${AG4.map((k, i) => `<span class="vote" ${k === 'w' ? '' : `data-s="1"`}>${ag(k)} ${k === 'w' ? 'choosing...' : 'ready'}</span>`).join('')}</div></div>
+    ${V('Four alibis, written at once, read one at a time. Nobody gets to copy, Detective Finch.', 'dry')}`,
+  ph: () => `${pbar('&middot; Alibi Hour', 'Your alibi')}<div class="card" style="text-align:center"><h4>Your card, dealt by Vesper</h4><span class="stamp">LIE</span></div><p class="note">Pick a lie. Make it believable. Or don't.</p>${LIES.map((x, i) => `<button type="button" class="pbtn ${i === STATE.alibi ? 'sel' : ''}" id="btn-alibi-${i}" data-al="${i}">${x}</button>`).join('')}
+    <div class="card paper"><h4>If your card said TRUTH</h4>You would pick from your own true evening, written for this game:<br>${TRUTHS.w.map(x => '&middot; ' + x).join('<br>')}</div>`,
   init(api) {
     document.querySelectorAll('[data-al]').forEach(b => b.addEventListener('click', () => {
-      STATE.alibi = +b.dataset.al; document.querySelectorAll('[data-al]').forEach(x => x.classList.toggle('sel', x === b));
-      document.getElementById('alibi-tv').textContent = `"${ALIBIS[STATE.alibi]}"`; api.sfx('tap');
+      STATE.alibi = +b.dataset.al; document.querySelectorAll('[data-al]').forEach(x => x.classList.toggle('sel', x === b)); api.sfx('tap');
+      if (api.step() === 0) api.next();
     }));
   },
-  cap: { fun: ['M5', 'M3'], d: ['Dir-4'], kind: 'example',
-    look: 'Tap an alibi on the phone and it appears on the TV. The others vote on their own phones; the TV only says that they have voted.' } },
-{ id: 'r3-reveal', ch: 'r3', t: 'Alibi Hour: the votes, then the card flips', steps: 4, stepSfx: [null, 'drum', 'drum', 'drum', 'reveal'], music: 'bluff',
+  cap: { fun: ['M5', 'G6'], d: ['Dir-4', 'PR-598', 'PR-597'], kind: 'example',
+    look: 'All four agents choose at the same time, so nobody waits through three turns; the spotlight is only for the reveal. Vesper deals the card, so a cautious table cannot play all truths. A true alibi comes from two or three short, funny facts about each agent\'s own evening, written only for this game and never taken from the case\'s clue material, so a TRUTH can be checked at the reveal.',
+    open: 'At 2 players there is only one voter, so the next screen shows the two-alibi version.' } },
+{ id: 'r3-two', ch: 'r3', t: 'Alibi Hour with two agents: one truth, one lie', steps: 1, stepSfx: [null, 'reveal'], music: 'bluff',
   art: () => office({}),
-  tv: () => `${head('Alibi Hour', 'The verdict on Wren')}
-    <div class="spot"><div class="alibi">"${ALIBIS[STATE.alibi]}"</div>
+  tv: () => `${head('Alibi Hour, 2 players', 'Rook picks the lie')}
+    <div class="spot"><p class="mid">Detective Wren says both of these:</p>
+    <div class="alibi">"${TRUTHS.w[0]}"</div><div class="alibi">"${LIES[2]}"</div>
+    <p class="flip" data-s="1" style="font-size:clamp(16px,3.4cqw,44px)">Rook picked the bandleader's mother. Caught!</p></div>`,
+  ph: () => `${pbar('&middot; 2 players', '')}<p class="note">With two agents, each gives two alibis, one true and one a lie, and the other picks the lie. Same scoring: a point if you fool them, a point if you catch the lie.</p>`,
+  cap: { fun: ['M5', 'M9'], d: ['D-142', 'PR-597'], kind: 'example',
+    look: 'The 2-player version, since 2 to 4 is the tuning target and the founder often tests with one other player. A two-statement Two Truths and a Lie: no coin flip, and it reuses the same package.' } },
+{ id: 'r3-reveal', ch: 'r3', t: 'Alibi Hour: Wren in the spotlight, the votes, then the card flips', steps: 4, stepSfx: [null, 'drum', 'drum', 'drum', 'reveal'], music: 'bluff',
+  art: () => office({}),
+  tv: () => `${head('Alibi Hour', 'First up: Detective Wren')}
+    <div class="spot"><div class="alibi">"${LIES[STATE.alibi]}"</div>
     <div class="votes"><span class="vote" data-s="1">${ag('r')} says TRUE</span><span class="vote" data-s="2">${ag('a')} says LIE</span><span class="vote" data-s="3">${ag('f')} says TRUE</span></div>
     <p class="flip" data-s="4">LIE!</p></div>
-    <div data-s="4">${V('A lie! Detective Wren has fooled Detective Rook and Detective Finch, who will now never know what really happened at ten. Detective Ashcombe was not fooled. Detective Ashcombe is never fooled, and is unbearable about it.')}</div>`,
+    <div data-s="4">${V('A lie! Detective Wren has fooled Detective Rook and Detective Finch, who will now never know what really happened at ten. Detective Ashcombe was not fooled, and would like that minuted.')}</div>`,
   ph: () => `${pbar('&middot; Alibi Hour', '')}<div data-s="4"><p class="res ok">You fooled 2</p><p class="note">+2 for Wren. +1 for Ashcombe for the catch.</p></div>`,
   cap: { fun: ['M4', 'M5'], d: ['D-087', 'D-081'], kind: 'example',
-    look: 'Each vote turns over on its own beat, then the card flips. The reveal is longer than the input, and it is about people in the room.' } },
-{ id: 'r3-result', ch: 'r3', t: 'Alibi Hour: fast-forward, result and prize', steps: 1, stepSfx: [null, 'reveal'], music: 'bluff',
+    look: 'Each vote turns over on its own beat, then the card flips. The reveal is longer than the input, and it is about people in the room. A fooled majority is the loudest moment.' } },
+{ id: 'r3-result', ch: 'r3', t: 'Alibi Hour: all four reveals, result and prize', steps: 2, stepSfx: [null, 'chime', 'reveal'], music: 'bluff',
   art: () => office({}),
-  tv: () => `${head('Alibi Hour', 'After all four turns')}
-    ${standings([['f', 1], ['r', 2], ['a', 3], ['w', 4]], ' pts')}
-    <div data-s="1">${V('Detective Rook claimed to have carried the band\'s drum kit at ten, and Vic Lomas confirms it: one snare drum, badly. Detective Wren wins Alibi Hour, and an extra look. The agency has never been prouder of a liar.')}</div>`,
-  ph: () => `${pbar('&middot; Alibi Hour', 'Result')}<p class="res ok" data-s="1">1st: +1 look</p>`,
-  cap: { fun: ['M8', 'M10'], d: ['D-126', 'D-145'], kind: 'example',
-    look: 'The other three turns are skipped in this mock. Wren wins, so every agent but Rook has won something by now; the final race is Rook\'s last chance.' } },
+  tv: () => `${head('Alibi Hour', 'All four alibis')}
+    <div data-h="2" class="wall">
+      <div class="fact"><small>${A.w}: LIE. Fooled Rook and Finch; Ashcombe caught it</small>Wren +2, Ashcombe +1</div>
+      <div class="fact"><small>${A.r}: TRUE, "I carried the band's drum kit." Vic Lomas confirms: one snare drum, badly</small>Ashcombe voted lie, so Rook +1</div>
+      <div class="fact"><small>${A.a}: LIE, "I was judging the knobbly knees." Wren and Rook caught it; Finch believed it</small>Wren +1, Rook +1, Ashcombe +1</div>
+      <div class="fact"><small>${A.f}: TRUE, "I was holding the door for the band." Everyone believed it</small>Nobody scores</div>
+    </div>
+    <div data-s="2">${standings([['f', 0], ['r', 2], ['a', 2], ['w', 3]], ' pts')}</div>
+    <div data-s="1" data-h="2">${V('Detective Finch told the plain truth and everyone believed it. Not a single point. There is a lesson in that, and this agency will not be learning it.', 'dry')}</div>
+    <div data-s="2">${V('Detective Wren wins Alibi Hour, and an extra look. The agency has never been prouder of a liar.')}</div>`,
+  ph: () => `${pbar('&middot; Alibi Hour', 'Result')}<p class="res ok" data-s="2">1st: +1 look</p>`,
+  cap: { fun: ['M8', 'M10', 'M5'], d: ['D-126', 'D-145', 'PR-598'], kind: 'example',
+    look: 'The other three reveals are shown in short form instead of skipped, so everyone gets their moment. The points add up: four agents fooled plus three lies caught make seven. Rook and Ashcombe share 2nd. Every agent but Rook has now won something; the final race is Rook\'s last chance.' } },
 
 /* FINAL RACE */
 { id: 'final-trigger', ch: 'final', t: 'Final race intro: Lock Picking', sfx: 'siren', music: 'tension',
   art: () => lido({ dark: false }),
   tv: () => `${head('Final race', 'Headlights on the Tilverton road', 'hot')}
-    <div class="grow"></div><p class="big dropin">The Locked Hut</p><p class="sub fadein d1">Lock Picking, everyone at once. First to open it gets two looks before Last Call.</p>
+    <div class="grow"></div><p class="big dropin">The Locked Hut</p><p class="sub fadein d1">Lock Picking, everyone at once. First to open it gets one look in the hut before Last Call.</p>
     ${V('Headlights on the Tilverton road. And the first-aid hut, which holds the Association\'s only telephone directory, its emergency brandy, and possibly something useful, is locked. The St John Ambulance man took the key home at nine. <b>Agents, your hairpins.</b>')}`,
   ph: () => lookup('The final race is about to start'),
-  cap: { fun: ['M2', 'M8', 'M3'], d: ['D-146', 'D-167', 'D-143'], kind: 'open',
-    look: 'The 1a final race: a mechanic not used yet tonight, a bigger prize, and it runs straight into Last Call. The hut and its contents are invented for this mock.',
-    open: 'Prize size: two looks right before Last Call. Too big, right, or should the final race give something else?' } },
+  cap: { fun: ['M2', 'M8', 'M3'], d: ['D-146', 'D-167', 'D-143', 'D-152', 'D-126'], kind: 'open',
+    look: 'The 1a final race: a mechanic not used yet tonight, and it runs straight into Last Call (D-152). Its standing counts only inside the existing tie-break, like any other mini-game, never on its own. The hut and its contents are invented for this mock.',
+    open: 'Prize size. This version shows one look, the D-126 norm, because two looks right before Last Call could make the earlier rounds feel pointless (GameGene research, #598). Two looks, or one look plus first pick, remain options.' } },
 { id: 'final-howto', ch: 'final', t: 'Lock Picking: the ten-second how-to', music: 'tension',
   art: () => lido({}),
   tv: () => `${head('How to play', 'Ten seconds')}
-    <div class="strip"><div class="fadein"><h3>Four pins</h3><p>The lock is on your phone.</p></div><div class="fadein d1"><h3>Tap in the gold</h3><p>A marker slides up and down. Tap when it is in the gold band to set a pin.</p></div><div class="fadein d2"><h3>First open wins</h3><p>Miss, and a pin drops back.</p></div></div>
+    <div class="strip"><div class="fadein"><h3>Four pins</h3><p>The lock is on your phone.</p></div><div class="fadein d1"><h3>Tap the gold</h3><p>Centre stripe sets two.</p></div><div class="fadein d2"><h3>First open wins</h3><p>A miss drops a pin.</p></div></div>
+    <p class="sub fadein d3">Nobody open after 45 seconds? Most pins wins.</p>
     ${V('Gently, agents. It is a lock, not a suspect.', 'dry')}`,
-  ph: () => `${pbar('&middot; Lock Picking', '')}<p class="note">Next screen: the lock is live.</p>`,
-  cap: { fun: ['M1'], d: ['D-167'], kind: 'example', look: 'One verb: tap in the gold.' } },
+  ph: () => `${pbar('&middot; Lock Picking', '')}<p class="note">Next screen: the lock is live. Same speed on every phone.</p>`,
+  cap: { fun: ['M1'], d: ['D-167', 'PR-598', 'PR-597'], kind: 'example', look: 'One verb, tap in the gold, plus one bet: a small cream stripe in the middle of the band sets two pins. Both zones are drawn, so nothing is hidden luck. A time cap with a most-pins result means nobody sits blank.' } },
 { id: 'final-play', ch: 'final', t: 'Lock Picking: play (tap in the gold on the phone)', music: 'tension',
   art: () => lido({ serg: true }),
-  tv: () => `${head('The Locked Hut', 'The panda car is turning in')}
-    <div class="lockrow" id="lk-tv">${['w', 'r', 'a', 'f'].map(k => `<div class="lk" data-k="${k}">${ag(k)}<div class="pins">${'<i></i>'.repeat(4)}</div><span class="note" style="color:var(--cream-dim)">0 of 4</span></div>`).join('')}</div>
+  tv: () => `${head('The Locked Hut', 'Cap 0:45, most pins wins')}
+    <div class="lockrow" id="lk-tv">${AG4.map(k => `<div class="lk" data-k="${k}">${ag(k)}<div class="pins">${'<i></i>'.repeat(4)}</div><span class="note" style="color:var(--cream-dim)">0 of 4</span></div>`).join('')}</div>
     <div class="grow"></div>
-    <div id="lk-v">${V('Detective Finch has three pins and the face of someone defusing a bomb. Detective Rook has gone very quiet. Rook is never quiet.', 'dry')}</div>`,
+    <div id="lk-v">${V('Detective Finch has the face of someone defusing a bomb.', 'dry')}</div>`,
   ph: () => `${pbar('&middot; Lock Picking', '<span id="lk-n">0</span>/4')}
     <svg viewBox="0 0 200 240" aria-hidden="true" style="width:100%;height:auto"><rect x="20" y="20" width="160" height="200" rx="18" class="f-grey"/><rect x="40" y="40" width="120" height="160" rx="8" class="f-ink2"/>
-    <rect x="70" y="90" width="60" height="26" class="f-amber" opacity=".45" id="lk-band"/>
+    <rect x="70" y="90" width="60" height="26" class="f-amber" opacity=".5" id="lk-band"/><rect x="70" y="97" width="60" height="6" class="f-cream" opacity=".9" id="lk-perf"/>
     <g id="lk-pins">${[0, 1, 2, 3].map(i => `<rect x="${54 + i * 26}" y="140" width="14" height="40" rx="4" class="f-cream" data-pin="${i}" opacity=".35"/>`).join('')}</g>
     <rect x="44" y="40" width="112" height="8" class="f-red" id="lk-mark"/></svg>
-    <button type="button" class="pbtn big" id="btn-pick">Set pin</button><p class="note" id="lk-msg">Tap when the red marker is inside the gold band.</p>`,
+    <button type="button" class="pbtn big" id="btn-pick">Set pin</button><p class="note" id="lk-msg">Tap when the red marker is in the gold. The cream stripe sets two pins.</p>`,
   init(api) {
     let set = 0, t0 = performance.now(), raf = 0, done = false;
-    const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.0012 : 0.0026;
+    const speed = 0.0026;
     const mark = document.getElementById('lk-mark'), band = document.getElementById('lk-band'), msg = document.getElementById('lk-msg');
     const bandH = () => 30 - set * 5;
     const place = () => { const h = bandH(); band.setAttribute('y', 100 - h / 2); band.setAttribute('height', h); };
@@ -1065,36 +1225,43 @@ qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
     const pos = () => 40 + (Math.sin((performance.now() - t0) * speed) + 1) / 2 * 152;
     const loop = () => { mark.setAttribute('y', pos()); raf = requestAnimationFrame(loop); };
     loop(); api.onClean(() => cancelAnimationFrame(raf));
+    STATE.lockWin = null;
+    const tvCard = (k, n, note) => { const card = document.querySelector(`#lk-tv [data-k="${k}"]`); if (!card) return; card.querySelectorAll('.pins i').forEach((p, j) => p.classList.toggle('set', j < n)); card.querySelector('.note').textContent = note || (n === 4 ? 'OPEN' : n + ' of 4'); card.classList.toggle('open', n === 4); };
     const show = () => {
       document.getElementById('lk-n').textContent = set;
       document.querySelectorAll('#lk-pins [data-pin]').forEach((p, i) => { p.setAttribute('opacity', i < set ? 1 : .35); p.setAttribute('y', i < set ? 110 : 140); p.setAttribute('class', i < set ? 'f-amber' : 'f-cream'); });
-      const card = document.querySelector('#lk-tv [data-k="w"]'); card.querySelectorAll('.pins i').forEach((p, i) => p.classList.toggle('set', i < set)); card.querySelector('.note').textContent = set === 4 ? 'OPEN' : set + ' of 4'; card.classList.toggle('open', set === 4);
+      tvCard('w', set);
+    };
+    const finish = k => {
+      if (done) return; done = true; STATE.lockWin = k; api.sfx('unlock');
+      const v = document.getElementById('lk-v');
+      if (k === 'w') { msg.textContent = 'Open! You beat the script. Wren takes the hut.'; if (v) v.innerHTML = V('Click. Detective Wren is in, and looking far too pleased about it.'); }
+      else { msg.textContent = 'Rook is in. The race is over.'; if (v) v.innerHTML = V('Click. Detective Rook is in. Rook, who has won nothing all night, will now never stop talking about this.'); }
     };
     document.getElementById('btn-pick').addEventListener('click', () => {
       if (done) return;
       const y = pos() + 4, h = bandH(), top = 100 - h / 2;
-      if (y >= top && y <= top + h) { set++; api.sfx('pin'); if (set === 4) { done = true; api.sfx('unlock'); msg.textContent = 'Open! In the real race this is where a second decides it.'; } }
+      if (y >= 97 && y <= 103) { set = Math.min(4, set + 2); api.sfx('pin'); api.later(() => api.sfx('pin'), 90); msg.textContent = 'Perfect: two pins.'; }
+      else if (y >= top && y <= top + h) { set++; api.sfx('pin'); msg.textContent = 'One pin set.'; }
       else { if (set > 0) set--; api.sfx('wrong'); msg.textContent = 'Missed. A pin dropped.'; }
-      place(); show();
+      place(); show(); if (set === 4) finish('w');
     });
-    const plan = { r: [2.5, 4.5, 7, 9.5], f: [2, 4, 6, 11.5], a: [3, 6.5, 10] };
-    Object.keys(plan).forEach(k => plan[k].forEach((t, i) => api.later(() => {
-      const card = document.querySelector(`#lk-tv [data-k="${k}"]`); if (!card) return;
-      card.querySelectorAll('.pins i').forEach((p, j) => p.classList.toggle('set', j <= i));
-      card.querySelector('.note').textContent = i === 3 ? 'OPEN' : (i + 1) + ' of 4';
-      if (i === 3) { card.classList.add('open'); if (k === 'r') { api.sfx('unlock'); const v = document.getElementById('lk-v'); if (v) v.innerHTML = V('Click. Detective Rook is in. Rook, who has won nothing all night. Rook, who will now never stop talking about this.'); } } else api.sfx('pin');
-    }, t * 1000)));
+    const plan = [[2, 'f', 1], [2.5, 'r', 1], [3, 'a', 1], [4, 'f', 2], [4.5, 'r', 2], [6, 'f', 3], [6.5, 'a', 2], [7, 'r', 3], [8, 'a', 1, 'dropped a pin'], [9.5, 'r', 4], [11, 'a', 2]];
+    plan.forEach(([t, k, n, note]) => api.later(() => { if (done) return; tvCard(k, n, note); if (n === 4) finish(k); else api.sfx(note ? 'wrong' : 'pin'); }, t * 1000));
   },
-  cap: { fun: ['M3', 'M5', 'G4'], d: ['D-146', 'Dir-4'], kind: 'example',
-    look: 'Playable: tap Set pin when the red marker is in the gold band; the band shrinks with each pin. On the TV the sergeant walks along the poolside as the clock (G4), and everyone\'s pins rise. Rook, scripted, opens it at about ten seconds: the Mario Party swing, last place takes the big prize.' } },
+  cap: { fun: ['M3', 'M5', 'G4'], d: ['D-146', 'Dir-4', 'PR-597', 'PR-598'], kind: 'example',
+    look: 'Playable: tap Set pin when the red marker is in the gold band (the band shrinks with each pin); the cream stripe sets two. On the TV the sergeant walks along the poolside as the clock (G4), everyone\'s pins rise, and drops show too (Ashcombe loses one). Rook, scripted, opens it at about ten seconds; beat that and Wren wins instead.',
+    why: 'The first build slowed the marker for anyone with reduced motion turned on, which would have handed them the race. Removed: everyone gets the same speed, and the server would time the pin windows so phone speed cannot matter. The page\'s decorative motion still stops under reduced motion.',
+    open: 'An accessible mode of equal difficulty that does not rely on watching motion still needs designing.' } },
 { id: 'final-reveal', ch: 'final', t: 'Final race: the winner, straight into Last Call', sfx: 'reveal', music: 'tension',
   art: () => lido({ serg: true }),
-  tv: () => `${head('The Locked Hut', 'Rook opened it first')}
-    <div class="grow"></div><p class="big dropin">Rook!</p><p class="sub fadein d1">Two looks, now, before Last Call.</p>
-    ${V('The panda car is at the gate. Detective Rook has the hut open and two looks to use in it. Everyone else: you have what you have. The sergeant is getting out of the car. <b>It is time.</b>')}`,
-  ph: () => `${pbar('&middot; final race', 'Rook won')}<p class="note">On Rook's phone: two looks, 30 seconds. Everyone else's phone: "Last Call is coming. Read your notes."</p>`,
-  cap: { fun: ['M4', 'M10', 'G5'], d: ['D-146', 'D-126'], kind: 'example',
-    look: 'No pause between the race and Last Call: the sergeant arriving is both the end of the race and the start of the countdown, so they feel like one ending.' } },
+  tv: () => { const k = STATE.lockWin === 'w' ? 'w' : 'r';
+    return `${head('The Locked Hut', `${A[k]} opened it first`)}
+    <div class="grow"></div><p class="big dropin">${A[k]}!</p><p class="sub fadein d1">One look in the hut: 30 seconds. Everyone else: read your notes. The sergeant is crossing the car park.</p>
+    ${V(`The panda car is at the gate. Detective ${A[k]} has the hut open and one look to use in it. Everyone else: you have what you have. The sergeant is getting out of the car. <b>It is time.</b>`)}`; },
+  ph: () => `${pbar('&middot; final race', `${A[STATE.lockWin === 'w' ? 'w' : 'r']} won`)}<div class="card paper"><h4>${STATE.lockWin === 'w' ? 'The hut: 30 seconds' : 'While Rook is in the hut: 0:30'}</h4>${STATE.lockWin === 'w' ? 'Your prize look. Tap where to look.' : 'Read your notes. Last Call starts when the sergeant reaches the gate.'}</div>`,
+  cap: { fun: ['M4', 'M10', 'G5', 'G6'], d: ['D-152', 'D-126'], kind: 'example',
+    look: 'No pause between the race and Last Call: the sergeant arriving is both the end of the race and the start of the countdown. While the winner uses the prize look, everyone else has a job with a timer and a reason (read your notes before the sergeant reaches the gate), so nobody is idle.' } },
 
 /* LAST CALL */
 { id: 'lc-open', ch: 'lastcall', t: 'Last Call: the countdown and the case report', sfx: 'sting', music: 'tension',
@@ -1103,7 +1270,7 @@ qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
     <div class="timer"><i style="animation-duration:150s"></i></div>
     <div class="grow"></div>
     ${V('The sergeant is walking down from the gate, and he walks slowly, because he is a sergeant. When he reaches the shallow end, agents, you hand in your reports. Who did it, and how. You have until he gets here.', 'grave')}`,
-  ph: () => `${pbar('&middot; Last Call', '2:30')}<p class="ptitle">Your case report</p><div class="card paper"><h4>To the senior partner</h4>1. Who did it<br>2. How it happened, in a few pieces<br>3. Exhibit A: one piece of proof you found yourself</div><p class="note">Private. Everyone locks at the same time. You cannot change it after.</p>`,
+  ph: () => `${pbar('&middot; Last Call', '2:30')}<p class="ptitle">Your case report</p><div class="card paper"><h4>To the senior partner</h4>1. Who did it<br>2. How and why, built from your own notes<br>3. Exhibit A: one piece of proof you found yourself</div><p class="note">Private. Everyone locks at the same time. You cannot change it after.</p>`,
   cap: { fun: ['G4', 'G3'], d: ['GDD-05', 'D-138', 'D-087'], kind: 'example',
     look: 'Two and a half minutes, and the clock is a person walking: the sergeant crossing the TV. Agency words for the form: a case report to the boss, with an Exhibit A.' } },
 { id: 'lc-accuse', ch: 'lastcall', t: 'Last Call: who did it', music: 'tension',
@@ -1121,19 +1288,20 @@ qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
     <div class="locks">${['w', 'r', 'a', 'f'].map(k => `<span class="chip">${ag(k)} ${k === 'a' ? 'LOCKED' : 'writing...'}</span>`).join('')}</div>
     <div class="grow"></div>
     ${V('One minute. Lock your reports, agents. The sergeant does not take late homework.', 'grave')}`,
-  ph: () => `${pbar('&middot; Last Call', '1:05')}<p class="ptitle">2. How it happened</p>
-    <div class="card paper">${PEOPLE[STATE.accuse].n} <b>then</b> [ piece ] <b>then</b> [ piece ]</div>
-    <div class="list"><span>[case piece, withheld]</span><span>[case piece, withheld]</span><span>[case piece, withheld]</span><span>[case piece, withheld]</span><span>[case piece, withheld]</span></div>
+  ph: () => `${pbar('&middot; Last Call', '1:05')}<p class="ptitle">2. How and why</p>
+    <div class="card paper">${PEOPLE[STATE.accuse].n} did it. <b>How:</b> [ your note ] <b>then</b> [ your note ]. <b>Why:</b> [ your note ].</div>
+    <p class="note">Tap pieces from your own notes to fill the blanks:</p>
+    <div class="list"><span>[your note 1, withheld]</span><span>[your note 2, withheld]</span><span>[your note 3, withheld]</span><span>[your note 4, withheld]</span></div>
     <p class="ptitle" style="font-size:18px">3. Exhibit A</p><div class="card paper">[one proof you own: withheld]</div>
     <button type="button" class="pbtn big" id="btn-lock-report">Lock my report</button>
-    <p class="note">Placeholders on purpose: the real pieces are the case's own and would give the solution away. The pieces offered include things you heard that may be false; the game does not filter them for you.</p>`,
+    <p class="note">Placeholders on purpose: the real pieces are the case's own and would give the solution away. Only things this agent found or heard are offered, including things that may be false; the game does not filter them, and shows nothing about right or wrong before every report is locked.</p>`,
   init(api) { document.getElementById('btn-lock-report').addEventListener('click', () => { api.sfx('stamp'); api.go(+1); }); },
-  cap: { fun: ['G4', 'G5'], d: ['GDD-05', 'D-138', 'D-153'], kind: 'example',
-    look: 'The theory is a few blanks filled by tapping pieces, plus one proof. No typing, no essay. Solution content is replaced with marked placeholders.' } },
+  cap: { fun: ['G4', 'G5'], d: ['GDD-05', 'D-138', 'D-153', 'PR-598'], kind: 'example',
+    look: 'The theory is a short account with blanks, filled by tapping pieces from each agent\'s own notes, plus one proof. No typing, no essay, and no hint of correctness before the lock. Building the account from your own findings is what makes the answer feel earned (Golden Idol checks a written account). Solution content is replaced with marked placeholders.' } },
 { id: 'lc-accused', ch: 'lastcall', t: 'Last Call: the accused, one at a time', steps: 4, stepSfx: [null, 'stamp', 'stamp', 'stamp', 'stamp'], music: 'tension',
   art: () => lido({ dark: true }),
   tv: () => {
-    const rows = [['r', 'gaunt', 'Miss Gaunt would like it written down exactly as Detective Rook said it.'], ['w', STATE.accuse, { gaunt: 'Miss Gaunt would like a word with Detective Wren about grammar.', rudge: 'Mr Rudge is not able to comment on that at this time.', tolley: 'Bernard has said nothing. Bernard was always going to say nothing.', wragg: 'Mr Wragg agrees with Detective Wren first, and will correct Detective Wren second.' }[STATE.accuse]], ['a', 'tolley', 'Bernard has said nothing. Bernard was always going to say nothing.'], ['f', 'wragg', 'Mr Wragg agrees with Detective Finch first, and will correct Detective Finch second.']];
+    const rows = [['r', 'gaunt', 'Miss Gaunt would like it written down exactly as Detective Rook said it.'], ['w', STATE.accuse, { gaunt: 'Miss Gaunt has started correcting Detective Wren\'s spelling.', rudge: 'Mr Rudge is not able to comment on that at this time.', tolley: 'Bernard looks at Detective Wren for a long time, then at the gate.', wragg: 'Mr Wragg reaches for the microphone. Somebody gently takes it away.' }[STATE.accuse]], ['a', 'tolley', 'Bernard has said nothing. Bernard was always going to say nothing.'], ['f', 'wragg', 'Mr Wragg agrees with Detective Finch first, and will correct Detective Finch second.']];
     return `${head('Reports in', 'The accused, one by one')}
     <div class="stand">${rows.map((r, i) => `<div class="row" data-s="${i + 1}" style="grid-template-columns:7em 1fr"><span>${ag(r[0])}</span><span><b>${PEOPLE[r[1]].n}.</b> <span class="sub" style="display:inline">${r[2]}</span></span></div>`).join('')}</div>
     <div class="grow"></div>${V('I read them aloud. I do not say who is right. Not yet.', 'dry')}`; },
@@ -1159,27 +1327,28 @@ qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
   art: () => office({}),
   tv: () => `${head('The Verdict', 'Who gets paid')}
     <div class="grow"></div><p class="mid">The commission goes to: <span data-s="1">[solution withheld]</span></p>
-    <div class="strip" data-s="1"><div><h3>One solved it</h3><p>That agent is paid. One line names the decisive difference.</p></div><div><h3>Several solved it</h3><p>Tie broken by mini-game record: Ashcombe, Finch, Wren and Rook each won one tonight.</p></div><div><h3>Nobody solved it</h3><p>The case beats the agency. Nobody is paid. Again.</p></div></div>
+    <div class="strip" data-s="1"><div><h3>One solved it</h3><p>That agent is paid. One line names the decisive difference.</p></div><div><h3>Several solved it</h3><p>Mini-games won, then placings, then shared; never speed. The final race counts like any other.</p></div><div><h3>Nobody solved it</h3><p>The case beats the agency. Nobody is paid. Again.</p></div></div>
     ${V('Short and plain, agents. [Verdict line: solution withheld.]', 'dry')}`,
   ph: () => `${pbar('&middot; The Verdict', '')}<div class="card paper" data-s="1"><h4>Your report</h4>Accused: ${PEOPLE[STATE.accuse].n}<br>Result: [withheld]</div>`,
-  cap: { fun: ['G8'], d: ['GDD-08', 'GDD-05', 'D-138', 'D-153'], kind: 'example',
-    look: 'Concise. The three possible outcomes are shown as templates. In this script every agent won exactly one mini-game, which makes the tie-break interesting.',
-    open: 'If several solve it and the mini-game record is also tied (as here), what breaks the tie?' } },
+  cap: { fun: ['G8'], d: ['GDD-08', 'GDD-05', 'D-138', 'D-125', 'D-152', 'D-153'], kind: 'example',
+    look: 'Concise. The three possible outcomes are shown as templates. Ties among solvers follow the recorded order (D-125): mini-games won, then placings, then shared. The final race standing sits inside that order and never decides the winner alone (D-152). In the default script each agent won one mini-game, so placings would decide.' } },
 
 /* POSTMORTEM */
-{ id: 'post-reviews', ch: 'post', t: 'Postmortem: performance reviews', steps: 4, stepSfx: [null, 'type', 'type', 'type', 'type'], music: 'lobby',
+{ id: 'post-reviews', ch: 'post', t: 'Postmortem: how your evening went', steps: 4, stepSfx: [null, 'type', 'type', 'type', 'type'], music: 'lobby',
   art: () => office({}),
-  tv: () => `${head('Performance reviews', 'Truthful exaggeration')}
-    <div class="wall">
-      <div class="fact" data-s="1"><small>${A.w}</small>Spent a look on teaspoons for a client who cannot count, then lied to the whole agency about the Gay Gordons so well that two colleagues still believe it. Recommended for: undercover work. Not for: cutlery.</div>
-      <div class="fact" data-s="2"><small>${A.r}</small>Went straight to the terrace, carried a snare drum badly, offered a trade to the one agent already lying to everyone, and then won the only race that mattered. Optimism, rewarded. Once.</div>
-      <div class="fact" data-s="3"><small>${A.a}</small>Won the quiz on a koala and a gnome, took the prize somewhere and told nobody. The agency respects discretion. The agency would like its look back.</div>
-      <div class="fact" data-s="4"><small>${A.f}</small>Found all six things on Peggy's floor, said nothing for a full minute in round two, and answered "all of them" in two seconds. The room has decided the silence meant everything.</div>
-    </div>
-    <div class="grow"></div>${V('The agency doesn\'t hand out certificates. It remembers what you did and forms an opinion.', 'dry')}`,
-  ph: () => `${pbar('&middot; Postmortem', '')}<div class="card"><h4>Your review</h4>Detective Wren. Recommended for: undercover work. Not for: cutlery.</div><p class="note">Every line comes from something the game saw the agent do tonight. Nothing about who was right.</p>`,
-  cap: { fun: ['G10', 'M5'], d: ['GDD-08', 'D-138', 'D-081', 'D-087'], kind: 'example',
-    look: '"Performance reviews" in agency words. Each is built only from things this storyboard showed the agent doing (looks, mini-games, the bluff), heightened for comedy, never invented.' } },
+  tv: () => { const R = sfResult(), lk = STATE.lockWin === 'w' ? 'w' : 'r', sfTop = Math.max.apply(null, AG4.map(k => R.n[k]));
+    const lines = {
+      w: lk === 'w' ? 'Lied about the Gay Gordons so well that two colleagues still believe it, then picked the only lock that mattered. Recommended for: undercover work.' : 'Lied about the Gay Gordons so well that two colleagues still believe it, and went out of the quiz on the very last question. Recommended for: undercover work. Not for: cutlery.',
+      r: lk === 'r' ? 'Said otter out of loyalty, carried a snare drum badly, and won the only race that mattered. Optimism, rewarded. Once.' : 'Said otter out of loyalty, carried a snare drum badly, and lost the race to the hut by a hairpin. Optimism, noted.',
+      a: 'Outlasted three colleagues in the quiz, took the prize look somewhere and told nobody. The agency would like its look back.',
+      f: R.n.f === sfTop ? `Claimed ${R.n.f} things off Peggy's floor, told the plain truth in Alibi Hour, and scored nothing for it. Honesty: a hobby, not a strategy.` : 'Stood by the cubicles for a full minute, told the plain truth in Alibi Hour, and scored nothing for it. Honesty: a hobby, not a strategy.'
+    };
+    return `${head('How your evening went', 'Truthful exaggeration')}
+    <div class="wall">${AG4.map((k, i) => `<div class="fact" data-s="${i + 1}"><small>${A[k]}</small>${lines[k]}</div>`).join('')}</div>
+    <div class="grow"></div>${V('The agency doesn\'t hand out certificates. It remembers what you did and forms an opinion.', 'dry')}`; },
+  ph: () => `${pbar('&middot; Postmortem', '')}<div class="card"><h4>Your evening</h4>Detective Wren. Recommended for: undercover work.</div><p class="note">Every line comes from something the game saw the agent do tonight. Nothing about who was right.</p>`,
+  cap: { fun: ['G10', 'M5'], d: ['GDD-08', 'D-138', 'D-081', 'PR-598'], kind: 'example',
+    look: 'One funny line per agent about how their evening went, like the closing credits players stay to watch. Each is built only from things this storyboard showed the agent doing (mini-games, the bluff, a quiet minute), heightened for comedy, and aimed at the detective, never the person. Lines follow what you did in the playable mini-games.' } },
 { id: 'post-close', ch: 'post', t: 'Postmortem: case closed', sfx: 'clunk', music: 'lobby',
   art: () => lido({ dark: true }),
   tv: () => `${head('Case closed', 'The Lido, 1976')}
@@ -1199,32 +1368,29 @@ qScreen(0), qScreen(1), qScreen(2), qScreen(3), qScreen(4),
     const scale = (id, lab) => `<div class="card paper" data-q="${id}"><h4>${lab}</h4><div class="list">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="pbtn" style="width:auto;padding:6px 12px" id="btn-sv-${id}-${n}" data-v="${n}">${n}</button>`).join('')}</div></div>`;
     const pick = (id, lab, opts) => `<div class="card paper" data-q="${id}"><h4>${lab}</h4><div class="list">${opts.map((o, i) => `<button type="button" class="pbtn" style="width:auto;padding:6px 10px" id="btn-sv-${id}-${i}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
     return `${pbar('&middot; survey', '')}${scale('fun', 'Fun, 1 to 5')}${scale('det', 'Felt like a detective, 1 to 5')}${pick('again', 'Play again?', ['Yes', 'Maybe', 'No'])}${scale('beat', 'How much did you want to beat the others? (1 to 5)')}
-    ${['Battle of Wits', 'Before the Broom', 'Alibi Hour', 'The Locked Hut'].map((g, i) => pick('mg' + i, g, ['Loved', 'Fine', 'Skip'])).join('')}
+    ${['Battle of Wits', 'Before the Broom', 'Alibi Hour', 'The Locked Hut'].map((g, i) => pick('mg' + i, g, ['Loved', 'Fine', 'Skip']) + pick('ag' + i, g + ': play this one again?', ['Yes', 'No'])).join('')}
     ${pick('ask', 'Did you need to ask the host a question during play?', ['Yes', 'No'])}${scale('case', 'I enjoyed this case, 1 to 5')}<p class="note">Questions from the approved survey plus the 1a version question. Tap to answer.</p>`; },
   init(api) { document.querySelectorAll('[data-q]').forEach(q => q.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; q.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); STATE.survey[q.dataset.q] = b.dataset.v; api.sfx('tap'); })); },
   cap: { fun: ['G10'], d: ['D-146'], kind: 'example',
-    look: 'The shared survey, one rating per mini-game, and the 1a question about wanting to beat the others. All taps, on the phone, while the TV shows who is done.' } },
+    look: 'The shared survey, one rating and a play-again yes or no per mini-game, and the 1a question about wanting to beat the others. All taps, on the phone, while the TV shows who is done.' } },
 
 /* OPEN QUESTIONS */
 { id: 'open-questions', ch: 'questions', t: 'Open questions for the founder', layout: 'doc' }
 ];
 
 const DOC = `<h2>Open questions for you</h2>
-<p class="note" style="font-size:14px">Everything above is an example to react to. These are the choices it could not make for you. Each has a recommendation; answer any you like, in any words.</p>
+<p class="note" style="font-size:14px">Everything above is an example to react to. These are the choices it could not make for you. Each has a recommendation; answer any you like, in any words. Answered elsewhere and removed from this list: interrogation (D-170), the Battle of Wits rules (D-163) and the final race tie-break (D-125, D-152). The look now has a draft mood board to react to (PR #595).</p>
 <ol>
-<li><b>The look.</b> There is no mood board for The Lido. This mock invents one from the case itself: a 1930s municipal lido in the 1976 drought, sun-faded pool tiles, festoon bulbs, council signage, with the agency's manila files and typewriter on top. <em>Recommendation: keep this direction and write a proper Lido mood board before any art is made.</em></li>
-<li><b>The agency.</b> "The Marigold Enquiry Agency", above a launderette, with Vesper as its senior partner and the agents' rivals in the same office. <em>Recommendation: keep the setup, rename freely; the name was chosen to sound 1970s and provincial, nothing more.</em></li>
-<li><b>Interrogation, which you flagged as needing care.</b> Shown here as pick-a-question with one free follow-up, three textures (the deflector, the catch, the stonewall) and a catch made by showing a finding to a suspect. Should the TV show the exchange to the room, or only who is being questioned? <em>Recommendation: pick-from-list, shown on the TV, and give interrogation its own mock next, as the fun gap session already planned.</em></li>
-<li><b>Four mini-games in a 30-minute case.</b> Battle of Wits, Before the Broom (Search and Find), Alibi Hour (Tell Me Something True), and The Locked Hut (Lock Picking) as the final race. Is four right, or should 1a drop the final race and go from round 3 straight to Last Call? <em>Recommendation: keep four for the first replay and time it; the final race is the first thing to cut if it runs long.</em></li>
-<li><b>Alibi Hour is about the agents, not the case.</b> It gives the strongest person-against-person moment without leaking anything. Right subject? <em>Recommendation: yes.</em></li>
-<li><b>Final race prize.</b> Two looks just before Last Call, against one look for a normal round. <em>Recommendation: try two; if the winner always solves it, drop to one.</em></li>
-<li><b>Order inside a round.</b> Here it is scene, investigate, interrogate, then the mini-game, so a prize look lands at the start of the next round. Or should the mini-game come first so its prize is used in the same round? <em>Recommendation: mini-game last, as shown; it makes the end of each round a peak.</em></li>
-<li><b>The score shown loudly.</b> Standings are big and staged, but there are no running point totals or buzzers, because the art direction says "not a game show". Carried over from the Battle of Wits mock. <em>Recommendation: keep it this way for 1a.</em></li>
+<li><b>Investigation without a countdown.</b> A round ends when everyone has used their looks or tapped Done; the sergeant (or Peggy's broom) only appears as a clock in the last minute. Right for 1a? <em>Recommendation: yes for the first replay, and time how long rounds actually run.</em></li>
+<li><b>Four mini-games in a 30-minute case.</b> Battle of Wits, Before the Broom, Alibi Hour and The Locked Hut as the final race. Keep four, or go from round 3 straight to Last Call? <em>Recommendation: keep four and time it; the final race is the first thing to cut if it runs long.</em></li>
+<li><b>Final race prize.</b> Shown as one look in the hut, the normal prize. Should it be bigger (two looks, or one look plus first pick) because it is the last chance? <em>Recommendation: one look. A bigger prize right before Last Call risks making the earlier rounds feel pointless; raise it only if the race feels flat.</em></li>
+<li><b>Alibi Hour cards: dealt or chosen?</b> The built package lets each agent choose TRUTH or LIE; this mock has Vesper deal them. <em>Recommendation: deal them, with at least one LIE every round, so a cautious table cannot play all truths and there is always a flip worth watching.</em></li>
+<li><b>Alibi Hour content.</b> True alibis come from two or three short, funny facts about each agent's own evening, written only for this game and never from the case's clue material. At 2 players, each agent gives one true and one false alibi and the other picks the lie. <em>Recommendation: approve both; the facts need a short writing pass checked against the case.</em></li>
+<li><b>Lock Picking's "perfect" stripe.</b> A small stripe in the middle of the gold sets two pins, so a skilled player can take a risk. <em>Recommendation: keep it; drop it if first-timers cannot follow it in ten seconds.</em></li>
+<li><b>Battle of Wits for tables outside the UK.</b> Every era question should be answerable by reasoning from the screen or be funny to get wrong, so an American table is not shut out. <em>Recommendation: yes, keep the British flavour, and read every question for this before approving the bank.</em></li>
+<li><b>Vesper's voice and how often she repeats.</b> Every line here is new and unapproved. Proposed rule: no line repeats within a session, and her interjections get rarer after round 1 while story lines stay. <em>Recommendation: adopt the rule, then mark the three best and three worst lines here; that tunes the writing pass fastest.</em></li>
+<li><b>Order inside a round.</b> Scene, investigate, interrogate, then the mini-game, so a prize look lands at the start of the next round. Or mini-game first, so its prize is used the same round? <em>Recommendation: mini-game last, as shown; it makes the end of each round a peak.</em></li>
 <li><b>Trading findings between agents</b> (round 3). Keep it in 1a, or leave it out until the leverage rules are settled? <em>Recommendation: leave it out of the first replay; show it again later.</em></li>
-<li><b>Vesper's voice.</b> Every line here is new, written for this mock from the host bible and line libraries, with the agency's dry office humour. None is approved. Does she sound like Vesper? Which lines land and which do not? <em>Recommendation: mark the three best and three worst; that tunes the writing pass fastest.</em></li>
-<li><b>Battle of Wits questions.</b> The mix here is era, crime lore, the setting, logic and a pattern puzzle. Question 1 uses something that happens three days after the case date, which Vesper "happens to know". Fine, or off-limits? <em>Recommendation: fine; it is the kind of wink she is allowed once.</em></li>
-<li><b>Lobby music and sound.</b> The placeholders here are a little lounge loop, a dance band, a tense pulse for the races. What should the lobby sound like? <em>Recommendation: 1970s light orchestral or easy listening, licensed from an open library.</em></li>
-<li><b>Tie-breaks.</b> In this script every agent won one mini-game. If two agents solve the murder and their mini-game records tie, what decides it? <em>Recommendation: the final race counts double in the tie-break.</em></li>
 </ol>`;
 
 /* ---------- sound (Web Audio, starts on first tap) ---------- */
@@ -1302,7 +1468,7 @@ function updSound() {
 let idx = 0, step = 0, timers = [], cleans = [];
 const $ = id => document.getElementById(id);
 const api = {
-  sfx: n => sfx(n), next: () => next(), step: () => step, go: d => goto(idx + d),
+  sfx: n => sfx(n), next: () => next(), step: () => step, go: d => goto(idx + d), jump: id => goto(S.findIndex(x => x.id === id)),
   later: (fn, ms) => timers.push(setTimeout(fn, ms)), onClean: fn => cleans.push(fn)
 };
 window.__sb = api;
@@ -1329,7 +1495,7 @@ function render(keepStep) {
     const c = s.cap;
     $('cap').innerHTML = `<h2>${s.t} <span>&middot; ${CH.find(x => x[0] === s.ch)[1]}</span></h2>
       <div class="tags">${c.kind === 'open' ? tag('ex', 'Example') + tag('op', 'Open question') : tag('ex', 'Example')}${(c.fun || []).map(f => tag('fb', `Fun bar ${f}: ${FB[f]}`)).join('')}${(c.d || []).map(d => tag('dd', `${d}: ${DD[d]}`)).join('')}</div>
-      <p><b>What to look at.</b> ${c.look}</p>${c.open ? `<p><b>Open.</b> ${c.open}</p>` : ''}`;
+      <p><b>What to look at.</b> ${c.look}</p>${c.why ? `<p><b>Choice made here.</b> ${c.why}</p>` : ''}${c.open ? `<p><b>Open.</b> ${c.open}</p>` : ''}`;
     if (s.init) s.init(api);
   }
   applySteps();
@@ -1352,7 +1518,7 @@ function next() {
   if (idx < S.length - 1) goto(idx + 1);
 }
 function back() {
-  if (step > 0) { step--; applySteps(); counter(); return; }
+  if (step > 0) { step--; applySteps(); if (S[idx].onStep) S[idx].onStep(step); counter(); return; }
   if (idx > 0) goto(idx - 1);
 }
 function goto(i) { idx = Math.max(0, Math.min(S.length - 1, i)); render(); window.scrollTo({ top: 0, behavior: 'auto' }); }
