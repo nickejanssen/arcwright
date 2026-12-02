@@ -14,7 +14,7 @@ supersedes: []
 
 # AW-370: Keep Timed Phone Controls Available When A Reward Is Unread
 
-- **Milestone / Epic:** M7 / M7-B
+**Milestone / Epic:** M7 / M7-B
 - **Size:** M
 - **Product:** Nightcap
 - **Owner:** One build session after founder approval of the screen behavior and implementation plan

@@ -2,7 +2,7 @@
 
 > Read `AGENTS.md` first, then this file, before touching code. It is the short start-of-session brief for every agent (Claude, Codex, Copilot) and for the founder. If it disagrees with a current source, investigate before acting, then fix this file. Keep it short and link to the owner of each detail.
 
-Last updated: 2026-11-22, checked against main `1ebc2aa`.
+Last updated: 2026-12-01, "Where things stand" first two bullets checked against main `bcd04e2`; other sections were last checked 2026-11-22 against `1ebc2aa`.
 
 ## System map
 
@@ -14,7 +14,8 @@ Keep them apart. Nothing in `engine/` may name Nightcap or assume a murder myste
 
 ## Where things stand
 
-- The older Couch Race remains the playable build. The current Nightcap rebuild has partial screen and engine coverage; case 1 has not completed a TV-and-phone run.
+- **Top priority (2026-12-01): make case 1a fun (AW-390, #570; mini-games AW-389, #565).** On 1 December the founder played case 1a end to end with one other player through `python scripts/host_game.py`. It worked technically and failed as a game ("didnt feel like a game at all"). Tests and merges are not progress on fun: design with the founder first (fun gap session, experience flow and storyboard, assets, writing), then build. Done means he plays it and calls it fun.
+- **Deploys are off** (2026-12-01, #554, D-166): the Deploy API, Deploy Web and Nightcap Playtest Pages workflows are disabled. Merges deploy nothing. Re-enable only with the founder's yes.
 - The first rebuild spec, `docs/specs/0093-engine-spine-for-the-thin-version.md`, was approved on 2026-11-16 (D-124). Its build tasks may write plans; each plan needs the founder's approval before code.
 - The second rebuild spec, `docs/specs/0094-endgame-for-the-thin-version.md` (the endgame), was approved on 2026-11-16 (D-125). A mini-game win gives the top-ranked one extra investigation (D-126, AW-328).
 - **Working rule from the founder (D-127): move fast, stay open to change, and prefer choices that are cheap to undo.** An approved spec is the current best plan, not a fixed contract. If you find a better way, say so on the task's issue with a recommendation; do not build the worse thing in silence and do not change the plan in silence. Hard rules and plan approval still apply.
@@ -133,6 +134,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-01** Records tidy (documents only): 19 M7 issues that had no GitHub milestone now have M7 (AW-372, AW-373 and AW-375 to AW-391); the AW-369, AW-370 and AW-371 task files now state their milestone in the form `scripts/roadmap_status.py` reads; "Where things stand" leads with the case 1a fun priority and the deploy freeze. This line is in the same pull request as its change.
 - **2026-12-01** D-166 (documents only): pull requests that publish pages need the founder's own merge approval; recorded on #554 and in the handoff. This line is in the same pull request as its change.
 - **2026-12-01** Orchestrator handoff refresh (documents only): new starter prompt (case 1a fun first, then Codex toolkit reviews), in-flight state to 1 December with deploys disabled and M0 to M2 merged, M3 in progress, a new waiting list, two lessons and a new first reply. This line is in the same pull request as its change.
 - **2026-12-01** AW-390 (#570) filed (documents only): first founder playtest of case 1a with two players. It did not feel like a game (no visible story, timer-driven pacing, boring quiz, generic look and writing). The handoff now makes the whole-game redesign the next orchestrator's main job, open-source assets first. Deploy API, Deploy Web and Playtest Pages workflows are disabled on GitHub since 1 December (#554). This line is in the same pull request as its change.
