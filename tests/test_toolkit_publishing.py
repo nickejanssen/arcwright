@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from shutil import copytree
 
@@ -111,6 +112,7 @@ def test_publish_checks_source_and_built_preview_before_opening_pr(
     monkeypatch.setattr(
         toolkit_publishing, "open_pr", lambda *args: calls.append(args) or url
     )
+    monkeypatch.setattr(toolkit_publishing, "pull_request_state", lambda *_: "OPEN")
     served = []
     monkeypatch.setattr(
         toolkit_publishing, "serve_preview", lambda *args: served.append(args)
@@ -183,6 +185,80 @@ def test_cancel_revokes_preview_and_take_down_hides_both_routes(
         "before": CURRENT,
         "after": DRAFT,
     }
+
+
+def test_closed_pr_can_be_cancelled_and_rebuilt(capsys, project, monkeypatch):
+    root, _ = project
+    urls = iter(
+        [
+            "https://github.com/example/repo/pull/7",
+            "https://github.com/example/repo/pull/8",
+        ]
+    )
+    monkeypatch.setattr(toolkit_publishing, "open_pr", lambda *_: next(urls))
+    state = {"value": "OPEN"}
+
+    def fake_git(root, *args):
+        if args[:3] == ("git", "remote", "get-url"):
+            return "https://github.com/example/repo.git"
+        assert args == (
+            "gh",
+            "pr",
+            "view",
+            "7",
+            "--repo",
+            "example/repo",
+            "--json",
+            "state",
+        )
+        return json.dumps({"state": state["value"]})
+
+    monkeypatch.setattr(toolkit_publishing, "run", fake_git)
+    applied = apply(capsys, root, "publish", DRAFT)
+    assert applied["next_step"].endswith("/7")
+    assert invoke(capsys, root, "cancel", DRAFT)[0] == 2
+    state["value"] = "MERGED"
+    assert invoke(capsys, root, "cancel", DRAFT)[0] == 2
+    state["value"] = "CLOSED"
+    code, report = invoke(
+        capsys, root, "publish", DRAFT, "--apply", applied["preview_id"]
+    )
+    assert code == 2 and "was closed" in report["errors"][0]["message"]
+    assert apply(capsys, root, "cancel", DRAFT)["changes"]["closed_pr"].endswith("/7")
+    assert apply(capsys, root, "publish", DRAFT)["next_step"].endswith("/8")
+
+
+def test_a_dead_preview_owner_is_recovered(capsys, project, monkeypatch):
+    root, _ = project
+    lock = root / toolkit_publishing.STATE / "preview.lock"
+    lock.mkdir(parents=True)
+    owner = lock / "pid"
+    owner.write_text("12345", encoding="ascii")
+    probes = []
+    monkeypatch.setattr(
+        toolkit_publishing, "process_alive", lambda pid: probes.append(pid) or False
+    )
+    code, result = invoke(capsys, root, "build")
+    assert code == 0, result
+    assert probes == [12345]
+    assert not lock.exists()
+    assert not lock.with_name("preview.lock-recovery").exists()
+
+
+def test_a_live_or_unknown_lock_is_preserved(capsys, project):
+    root, _ = project
+    lock = root / toolkit_publishing.STATE / "preview.lock"
+    lock.mkdir(parents=True)
+    owner = lock / "pid"
+    owner.write_text(str(os.getpid()), encoding="ascii")
+    assert toolkit_publishing.process_alive(os.getpid())
+    code, result = invoke(capsys, root, "build")
+    assert code == 2 and str(lock) in result["errors"][0]["message"]
+    assert owner.read_text(encoding="ascii") == str(os.getpid())
+    owner.unlink()
+    code, result = invoke(capsys, root, "build")
+    assert code == 2 and str(lock) in result["errors"][0]["message"]
+    assert lock.is_dir()
 
 
 def test_publish_pr_stages_only_catalog_from_verified_main(

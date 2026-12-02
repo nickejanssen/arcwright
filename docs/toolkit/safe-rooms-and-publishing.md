@@ -64,7 +64,7 @@ the founder must approve publishing PRs before merge.
 
 | Command | What it does |
 |---|---|
-| `playtest cancel <id>` | Preview and cancel an outstanding local preview. If its PR is already open, close it on GitHub. |
+| `playtest cancel <id>` | Preview and cancel an outstanding local preview. If a PR is still open, close it on GitHub first. After it closes without merging, cancel the local preview before building a new one. |
 | `playtest take-down <id>` | Preview removal of public routes and aliases while retaining the source and history. |
 | `playtest set-current <id>` | Preview switching to a published or archived test. The previous current version stays available as an archived test. |
 
@@ -72,10 +72,16 @@ Apply a take-down or current-test change the same way you apply a publish
 preview. A take-down affects the live site after merge and the next approved
 Pages deployment. Previously downloaded or cached copies may remain.
 
+If PowerShell closes unexpectedly, the next command clears the preview lock
+when it can confirm that its process is gone. If it cannot confirm that,
+the error shows exactly which folder to remove once all playtest commands
+have stopped.
+
 ## Deploy only after explicit approval
 
 Deploy API, Deploy Web and Nightcap Playtest Pages run only from GitHub's
 manual **Run workflow** control on `main` when the founder selects the
-approval checkbox. This is separate from approving or merging a PR. While
-these workflows are disabled in GitHub, leave them disabled until the founder
-explicitly asks to enable them.
+approval checkbox. This is separate from approving or merging a PR.
+The guard checks the GitHub account. Any tool signed in as the founder can
+pass it, so the check cannot establish who operated the account. The
+workflows stay disabled in GitHub. Agents must never enable or run them.

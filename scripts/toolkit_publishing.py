@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -54,6 +55,24 @@ def origin(root: Path) -> str:
             "Set origin to this GitHub repository before opening a pull request."
         )
     return match[1]
+
+
+def pull_request_state(root: Path, url: str) -> str:
+    repository = origin(root)
+    match = re.fullmatch(
+        rf"https://github\.com/{re.escape(repository)}/pull/([1-9][0-9]*)",
+        url,
+        re.IGNORECASE,
+    )
+    if not match:
+        raise ValueError("The saved publishing PR does not belong to this repository.")
+    result = run(
+        root, "gh", "pr", "view", match[1], "--repo", repository, "--json", "state"
+    )
+    state = json.loads(result).get("state")
+    if state not in {"OPEN", "CLOSED", "MERGED"}:
+        raise OSError("Could not verify the state of the saved publishing PR.")
+    return state
 
 
 def checked_catalog(root: Path) -> dict:
@@ -301,21 +320,88 @@ def open_pr(
         body.unlink(missing_ok=True)
 
 
+def process_alive(pid: int) -> bool:
+    if os.name == "nt":
+        # On Windows os.kill(pid, 0) can terminate the process instead of probing it.
+        from ctypes import WinDLL, get_last_error, wintypes
+
+        kernel = WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        if not handle:
+            return get_last_error() != 87  # ERROR_INVALID_PARAMETER: no such PID.
+        try:
+            return kernel.WaitForSingleObject(handle, 0) != 0  # WAIT_OBJECT_0
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def acquire_preview_lock(lock: Path) -> None:
+    owner = lock / "pid"
+    busy = (
+        f"A playtest operation is already running or its lock is incomplete: {lock}. "
+        "Stop its preview server. If no playtest command is running, remove that lock folder before retrying."
+    )
+    try:
+        lock.mkdir()
+    except FileExistsError:
+        recovery = lock.with_name("preview.lock-recovery")
+        if lock.resolve() != lock:
+            raise ValueError(busy) from None
+        try:
+            recovery.mkdir()
+        except FileExistsError as exc:
+            raise ValueError(
+                f"{busy} If recovery was interrupted, also remove {recovery}."
+            ) from exc
+        try:
+            try:
+                if owner.is_symlink() or owner.resolve() != owner:
+                    raise ValueError(busy)
+                pid = int(owner.read_text(encoding="ascii"))
+            except (OSError, ValueError) as exc:
+                raise ValueError(busy) from exc
+            if not 0 < pid <= 0x7FFFFFFF or process_alive(pid):
+                raise ValueError(busy)
+            if list(lock.iterdir()) != [owner]:
+                raise ValueError(busy)
+            owner.unlink()
+            lock.rmdir()
+            try:
+                lock.mkdir()
+            except FileExistsError as exc:
+                raise ValueError(busy) from exc
+        finally:
+            recovery.rmdir()
+    try:
+        owner.write_text(str(os.getpid()), encoding="ascii")
+    except OSError:
+        owner.unlink(missing_ok=True)
+        lock.rmdir()
+        raise
+
+
 def command(root: Path, args: argparse.Namespace) -> dict:
     state = root / STATE
     if state.resolve() != state:
         raise ValueError("Refusing to use a linked playtest preview folder.")
     state.mkdir(parents=True, exist_ok=True)
     lock = state / "preview.lock"
-    try:
-        lock.mkdir()
-    except FileExistsError as exc:
-        raise ValueError(
-            "A playtest operation is already running. Stop its preview server before retrying."
-        ) from exc
+    acquire_preview_lock(lock)
     try:
         return _command(root, state, args)
     finally:
+        (lock / "pid").unlink()
         lock.rmdir()
 
 
@@ -348,13 +434,22 @@ def _command(root: Path, state: Path, args: argparse.Namespace) -> dict:
         if args.serve or not saved:
             raise ValueError("There is no pending local preview to cancel.")
         if saved.get("pr_url"):
-            raise ValueError(
-                f"A PR is already open for this preview. Close it on GitHub, or take down the test if it has merged: {saved['pr_url']}"
-            )
+            url = saved["pr_url"]
+            status = pull_request_state(root, url)
+            if status == "OPEN":
+                raise ValueError(
+                    f"Close this publishing PR on GitHub before cancelling its local preview: {url}"
+                )
+            if status == "MERGED":
+                raise ValueError(
+                    f"This publishing PR merged. Use playtest take-down to propose removing it from the next deploy: {url}"
+                )
         changes = {
             "cancel_preview": saved["preview_id"],
-            "public_effect": "No public change. Any open publishing PR must be closed separately in GitHub.",
+            "public_effect": "No public change.",
         }
+        if saved.get("pr_url"):
+            changes["closed_pr"] = saved["pr_url"]
         key = hashlib.sha256(json.dumps(changes, sort_keys=True).encode()).hexdigest()
         result = {
             "package": name,
@@ -389,6 +484,11 @@ def _command(root: Path, state: Path, args: argparse.Namespace) -> dict:
                 "This preview changed or was cancelled. Run the command again without --apply and review the new preview."
             )
         if saved.get("pr_url"):
+            status = pull_request_state(root, saved["pr_url"])
+            if status == "CLOSED":
+                raise ValueError(
+                    "The publishing PR was closed. Cancel its local preview, then build a new one before applying."
+                )
             result.update(applied=True, next_step=saved["pr_url"])
             return result
         path = state / "previews" / key
