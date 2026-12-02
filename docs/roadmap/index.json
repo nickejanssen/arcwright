@@ -3888,6 +3888,20 @@
         "issue_number": 564,
         "url": "https://github.com/nickejanssen/arcwright/issues/564"
       }
+    },
+    {
+      "id": "AW-390",
+      "title": "Make Case 1a Feel Like A Game",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "L",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-390-make-case-1a-feel-like-a-game.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 570,
+        "url": "https://github.com/nickejanssen/arcwright/issues/570"
+      }
     }
   ],
   "superseded_sources": [
