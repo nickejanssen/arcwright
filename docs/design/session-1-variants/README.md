@@ -22,7 +22,7 @@ Five playthrough versions of Nightcap, each built for a different kind of player
 
 | Version | Built for | Main idea | New mini-game mechanics needed | Sheet |
 | --- | --- | --- | --- | --- |
-| **1a Agency race** (core) | Competitive players, the maximize-fun version | A dysfunctional detective agency racing to name the culprit first. Trivia mixed with case questions, building to a final race that runs straight into Last Call | Battle of Wits, Search and Find | [1a](1a-agency-race.md) |
+| **1a Agency race** (core) | Competitive players, the maximize-fun version | A dysfunctional detective agency racing to name the culprit first. A different mini-game each round, building to a final race that runs straight into Last Call | Battle of Wits, Search and Find | [1a](1a-agency-race.md) |
 | **1b Newcomers** | Friends who rarely play games | Fewest things to learn, more host explanation, no racing | Search and Find, Battle of Wits (easy questions) | [1b](1b-newcomers.md) |
 | **1c Story and intrigue** | Players who care most about the characters and secrets | Few mini-games, more story weight, one private solo game | Search and Find, Lock Picking | [1c](1c-story-and-intrigue.md) |
 | **1d Deduction and puzzles** | Players who like working it out | Mini-games framed as evidence work, logic questions, a lock to pick | Search and Find, Lock Picking, Battle of Wits (logic questions) | [1d](1d-deduction-and-puzzles.md) |
@@ -35,11 +35,11 @@ The control game is not a version. It is one mini-game (Search and Find, provisi
 | | 1a Agency race | 1b Newcomers | 1c Story and intrigue | 1d Deduction and puzzles | 1e Variety |
 | --- | --- | --- | --- | --- | --- |
 | Main pressure | The clock and rivals | None | The story | The puzzle | Different skills |
-| Mini-games in three rounds | 5, one kind repeated | 2 | 1 group, 1 solo | 3 | 3, a different kind each |
+| Mini-games in three rounds | 3, a different kind each (D-167) | 2 | 1 group, 1 solo | 3 | 3, a different kind each |
 | Final race | Yes, into Last Call | No | No | No | No |
 | Scoreboard weight | Loud | Light | Quiet | Light | Medium |
 | Host explanation | Standard | Extra, plain words | Standard, more narration | Standard | Standard |
-| Repeats a mechanic | Yes | No | No | No | No |
+| Repeats a mechanic | No (D-167) | No | No | No | No |
 | Mechanics needed | Battle of Wits, Search and Find | Search and Find, Battle of Wits | Search and Find, Lock Picking | Search and Find, Lock Picking, Battle of Wits | Search and Find, Battle of Wits, bluffing game, Lock Picking |
 
 The lettering is proposed: a and b are the versions the two-group plan plays first. D-144 called the agency race's final race "variant 1b"; making the agency race the core version (below) supersedes that label, so the orchestrator should amend D-144's wording if this page is approved.
@@ -67,7 +67,7 @@ Source: issue #429, comments of 2026-11-20. Words are copied exactly. "Meaning a
 | --- | --- | --- | --- |
 | 1 | Who is the fourth version for? | "Pick which one is most different from the others", then "Newcomers instead" | The fourth version is for newcomers, even though Social bluffers was the most different |
 | 2 | Which version is the core, the one the first end-to-end test plays? | "Agency race (Recommended)" | 1a is the core |
-| 3 | Does the agency race break the rule that no mechanic repeats? | "Lift it here, but we must playtest the minigame indpendently first to ensure it plays the best way to suit the version we are testing." | 1a may repeat Battle of Wits; the other versions keep no-repeat; Battle of Wits is playtested on its own (AW-348) before it goes in |
+| 3 | Does the agency race break the rule that no mechanic repeats? | "Lift it here, but we must playtest the minigame indpendently first to ensure it plays the best way to suit the version we are testing." | Replaced on 2 December 2026 by D-167: no version repeats a mini-game, 1a included. Battle of Wits is still playtested on its own (AW-348) before it goes in |
 | 4 | How to avoid replaying a case whose solution is known? | "Second case for replays" | A group that plays a second version plays a different case |
 | 5 | What happens to the dates? | "12/01/2026 I am able personally test end to end with case 1. 12/05/2026 all feedback I have provided is incoroporated and case 2 is created by this time. At this point we are beta test capable with friends. By 12/15/2026 case 1 and 2 with a,b,c, and d variations testable with a live grou of 2-4 players." | Targets: 1 Dec end-to-end test on case 1; 5 Dec feedback fixed and case 2 written; 15 Dec all four versions testable. Replaces the 12 or 13 December session 1 of D-112 and the 5 December TV run |
 | 6 | Accept being spoiled on case 1? | "Yes, spoil me (Recommended)" | The founder tests case 1 to the Verdict and will know case 2 from writing it; he hosts and tests, he does not play as a fresh detective |
@@ -87,7 +87,7 @@ Two founder ideas from earlier on issue #429, recorded word for word there: vary
 
 **Cohort games.** Each version adds its own: Battle of Wits for 1a, 1b and (logic only) 1d; Lock Picking for 1c and 1d. Where a cohort game is a new skin of an existing mechanic (D-143), it comes before a new mechanic.
 
-**How a version picks its mini-games (verified by reading `engine/arc/models.py` and D-147).** A beat has a number of `mini_game` slots (zero is allowed). `mini_game_pick: listed` runs the Nth listed game in the Nth slot; `fitting` treats the list as a pool, filtered by the player count each game declares and by no-repeat, first one left. So 1a uses `listed` (repeating allowed) and 1b to 1d use `fitting` (no-repeat). The engine's no-repeat filter counts a mechanic once it has started in the session; the founder's answer 9 means a solo run must not count, which is a small addition to AW-345 (not yet built).
+**How a version picks its mini-games (verified by reading `engine/arc/models.py` and D-147).** A beat has a number of `mini_game` slots (zero is allowed). `mini_game_pick: listed` runs the Nth listed game in the Nth slot; `fitting` treats the list as a pool, filtered by the player count each game declares and by no-repeat, first one left. So every version uses `fitting` (no-repeat), 1a included (D-167). The engine's no-repeat filter counts a mechanic once it has started in the session; the founder's answer 9 means a solo run must not count, which is a small addition to AW-345 (not yet built).
 
 **Last Call stays the same in every version.** Each player privately locks a theory (spec 0094, AW-326). The winner is decided by the theory, never by a race or by speed (D-138, GDD).
 
@@ -164,7 +164,7 @@ Labels: **verified** means read in this repository or in a source excerpt during
 
 | Source | Used for | Status |
 | --- | --- | --- |
-| Jackbox *Trivia Murder Party* (trivia rounds, "Killing Floor" mini-games, a final race to the exit; fan wiki excerpt, jackboxgames.fandom.com) | 1a: repeating trivia with a final race | Verified at excerpt level |
+| Jackbox *Trivia Murder Party* (trivia rounds, "Killing Floor" mini-games, a final race to the exit; fan wiki excerpt, jackboxgames.fandom.com) | 1a: trivia and mini-games with a final race | Verified at excerpt level |
 | *Deception: Murder in Hong Kong* (hidden roles, a forensic scientist giving clues through scene tiles; board-games.fandom.com excerpt) | Social bluffing, deferred past December | Verified at excerpt level |
 | *Mario Party* (a mini-game after each round, big swings) | 1a scoring swings; rotating games | In the reset audit, section 3 (`docs/product/2026-11-15-reset-audit.md`) |
 | *Murdle* (solo, daily, pure deduction) | 1d | In the reset audit, section 3 |

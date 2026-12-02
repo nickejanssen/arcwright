@@ -22,18 +22,18 @@ supersedes: []
 
 ## Plain-English Summary
 
-The agency race (1a) is trivia mixed with case questions, and the Newcomers version (1b) uses easy questions and extra host explanation. Someone has to write the questions and the host's words. Questions written by a person need no approval; questions written by a model would need a prompt, which is a hard rule.
+Battle of Wits is themed trivia and humorous logic in Vesper's voice, not about the case (D-168), and the Newcomers version (1b) uses easy questions and extra host explanation. Someone has to write the questions and the host's words. Questions written by a person need no approval; questions written by a model would need a prompt, which is a hard rule.
 
 ## Why This Matters
 
-- Founder's words (D-146): "It could be a mix of trivia and caSE QUESTIONS." He chose the agency race as the core version.
+- Founder's words, 2 December 2026 (D-168, replacing the mix of trivia and case questions in D-146): "I want it to be fun trivia questions related to the theme (Trivia in the case's world (the era, the setting, crime lore), written in Vesper's voice, like Trivia Murder Party's mix of trivia and theme.) The questions should be intriguing, humorous, fascinating, and exciting. Logic and deduction based questions at a 5ht grade level can be included to, but must be themed and humorous as well."
 - Version sheets: `docs/design/session-1-variants/1a-agency-race.md` and `1b-newcomers.md`.
-- Case questions must answer from facts players can see and must never give away the solution, in both cases.
+- Questions are not about the case (D-168), so none can give away the solution.
 
 ## Technical Scope
 
 - Question banks written by a person: easy trivia, mixed trivia, and logic and mental math (for 1a, 1b and, logic only, 1d), large enough that no question repeats in a playthrough.
-- Case questions for case 1 and case 2: each answered from facts a player can have seen, and checked so none reveals the solution. The founder is spoiled on both cases (answer 6 on issue #429), so the check is made by a person comparing against the fairness file.
+- Themed questions for case 1 and case 2: trivia from the case's world (era, setting, crime lore) and logic and deduction at about a 5th-grade level, all humorous and in Vesper's voice (D-168). None is about the case itself.
 - Agency host lines for 1a (a wrapper, AW-319) and plain-words explanation lines for 1b (one per phase kind).
 - No prompt, model call or new dependency. A model-written bank would be a separate approval.
 
