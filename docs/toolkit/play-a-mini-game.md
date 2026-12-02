@@ -147,8 +147,9 @@ python scripts/arcwright.py minigame add-asset quick-wits --file "C:\art\card.pn
 ```
 
 Replace the example path with your asset's path. Use the same preview-and-apply steps for an asset. The package records its
-source and licence in `asset-sources.json`. Use existing art you have permission
-to use. The toolkit rejects a missing or unknown source or licence. Adding a
+source and licence in `asset-sources.json`. Give the creator's name or the
+asset's URL and the specific licence or permission. For your own work you can
+use `Made in-house` as the source. Adding a
 file makes it available to the package. A screen must refer to it for players to
 see it.
 

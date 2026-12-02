@@ -39,6 +39,35 @@ def test_non_shipping_fixtures_validate(
     assert loaded.manifest.lifecycle is MiniGameLifecycle.playtest
 
 
+@pytest.mark.parametrize(
+    "version",
+    [
+        "",
+        ".",
+        "..",
+        "../1.0.0",
+        r"..\1.0.0",
+        "C:1.0.0",
+        "latest",
+        "1.0",
+        "01.0.0",
+        "1.0.0\n",
+    ],
+)
+def test_invalid_archive_version_is_rejected(version: str) -> None:
+    with pytest.raises(MiniGamePackageError, match="Choose a valid mini-game version"):
+        load_mini_game_package(MINI_GAME_ROOT / "_fixtures/individual", version=version)
+
+
+def test_valid_but_unavailable_archive_version_is_reported() -> None:
+    with pytest.raises(
+        MiniGamePackageError, match=r"version 2.0.0-rc.1\+local is unavailable"
+    ):
+        load_mini_game_package(
+            MINI_GAME_ROOT / "_fixtures/individual", version="2.0.0-rc.1+local"
+        )
+
+
 def test_authoring_template_validates() -> None:
     loaded = load_mini_game_package(MINI_GAME_ROOT / "_template")
 

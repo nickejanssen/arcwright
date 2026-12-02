@@ -9,7 +9,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
-_SEMVER_PATTERN = (
+MINI_GAME_VERSION_PATTERN = (
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
     r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
@@ -84,7 +84,7 @@ class MiniGameManifest(BaseModel):
     game_id: str = Field(pattern=_SLUG_PATTERN)
     title: str = Field(min_length=1)
     lifecycle: MiniGameLifecycle
-    current_version: str = Field(pattern=_SEMVER_PATTERN)
+    current_version: str = Field(pattern=MINI_GAME_VERSION_PATTERN)
     definition_path: str
     asset_paths: list[str] = Field(default_factory=list)
 
@@ -118,7 +118,7 @@ class MiniGameDefinition(BaseModel):
 
     schema_version: Literal["1.0"] = "1.0"
     game_id: str = Field(pattern=_SLUG_PATTERN)
-    version: str = Field(pattern=_SEMVER_PATTERN)
+    version: str = Field(pattern=MINI_GAME_VERSION_PATTERN)
     mechanic_type: str = Field(pattern=_SLUG_PATTERN)
     participation_mode: ParticipationMode
     content_mode: ContentMode
@@ -177,7 +177,7 @@ class MiniGameBinding(BaseModel):
 
     binding_id: str = Field(pattern=_SLUG_PATTERN)
     game_id: str = Field(pattern=_SLUG_PATTERN)
-    version: str = Field(pattern=_SEMVER_PATTERN)
+    version: str = Field(pattern=MINI_GAME_VERSION_PATTERN)
     reward: MiniGameReward | None = None
     """Given when the run finishes. None gives nothing (AW-328)."""
     release_content: bool = True

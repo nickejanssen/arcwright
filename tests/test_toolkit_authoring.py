@@ -173,6 +173,96 @@ def test_variant_plays_on_two_pretend_phones_without_changing_rules_code(
     assert result["data"]["accepted_submissions"] > 0
 
 
+@pytest.mark.parametrize(
+    ("source", "licence"),
+    [
+        ("Unknown", "CC0-1.0"),
+        ("from the INTERNET!", "CC0-1.0"),
+        ("Don’t know", "CC0-1.0"),
+        ("Made in-house", "I don't know"),
+        ("Made in-house", "FREE TO USE."),
+    ],
+)
+def test_asset_rejects_vague_ownership(checkout, capsys, tmp_path, source, licence):
+    _, package = checkout
+    asset = tmp_path / "card.svg"
+    asset.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
+    status, result = invoke(
+        checkout,
+        capsys,
+        "add-asset",
+        "--file",
+        str(asset),
+        "--source",
+        source,
+        "--licence",
+        licence,
+    )
+    assert status == 2, result
+    assert "source and licence" in result["errors"][0]["message"]
+    assert not (package / "assets/card.svg").exists()
+    assert not (package / "asset-sources.json").exists()
+
+
+@pytest.mark.parametrize("restore_fails", [False, True])
+def test_failed_folder_swap_preserves_original(
+    checkout, capsys, monkeypatch, restore_fails
+):
+    _, package = checkout
+    before = {
+        file.relative_to(package): file.read_bytes()
+        for file in package.rglob("*")
+        if file.is_file()
+    }
+    options = ("--to", "0.2.0")
+    status, preview = invoke(checkout, capsys, "new-version", *options)
+    assert status == 3, preview
+    original_rename = Path.rename
+    backup = package.with_name(f"_toolkit-lock-{package.name}") / "original"
+
+    def fail_swap(source, destination):
+        if destination == package and (source.name == "staged" or restore_fails):
+            assert backup.is_dir(), "The original must be backed up before swapping."
+            raise PermissionError("File is in use")
+        return original_rename(source, destination)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "rename", fail_swap)
+        status, result = invoke(
+            checkout,
+            capsys,
+            "new-version",
+            *options,
+            "--apply",
+            preview["data"]["preview_id"],
+        )
+    assert status == 1, result
+    assert result["ok"] is False and result["data"] is None
+    error = result["errors"][0]
+    assert error["code"] == "package_write_failed"
+    assert "Close" in error["next_step"]
+    preserved = backup if restore_fails else package
+    assert {
+        file.relative_to(preserved): file.read_bytes()
+        for file in preserved.rglob("*")
+        if file.is_file()
+    } == before
+    if restore_fails:
+        assert not package.exists()
+        assert str(backup) in error["message"]
+    else:
+        assert list(package.parent.glob("_toolkit-*")) == []
+        status, result = invoke(
+            checkout,
+            capsys,
+            "new-version",
+            *options,
+            "--apply",
+            preview["data"]["preview_id"],
+        )
+        assert status == 0, result
+
+
 def test_asset_requires_known_licence_and_refuses_case_paths(
     checkout, capsys, tmp_path
 ):

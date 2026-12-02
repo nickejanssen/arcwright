@@ -32,6 +32,32 @@ ASSET_SUFFIXES = {
     ".woff",
     ".woff2",
 }
+MISSING_PROVENANCE = {
+    "",
+    "unknown",
+    "unsure",
+    "unlicensed",
+    "n a",
+    "none",
+    "tbd",
+    "not sure",
+    "don t know",
+    "i don t know",
+    "no idea",
+}
+VAGUE_SOURCES = {
+    "internet",
+    "online",
+    "web",
+    "google",
+    "google images",
+    "social media",
+    "found online",
+    "found it online",
+    "somewhere on the internet",
+    "unsourced",
+}
+VAGUE_LICENCES = {"free", "free to use", "royalty free", "public"}
 
 
 def write_json(path: Path, value: dict[str, Any]) -> None:
@@ -144,9 +170,20 @@ def add_asset(
     if args.file is None or not args.source or not args.licence:
         raise ValueError("Supply --file, --source and --licence for the asset.")
     source, licence = args.source.strip(), args.licence.strip()
-    missing = {"", "unknown", "unsure", "unlicensed", "n/a", "none", "tbd", "?"}
-    if source.casefold() in missing or licence.casefold() in missing:
-        raise ValueError("Use an asset with a known source and licence.")
+    source_label, licence_label = (
+        re.sub(r"[\W_]+", " ", value.casefold()).strip() for value in (source, licence)
+    )
+    source_label = source_label.removeprefix("from ").removeprefix("the ")
+    if (
+        source_label in MISSING_PROVENANCE | VAGUE_SOURCES
+        or licence_label in MISSING_PROVENANCE | VAGUE_LICENCES
+        or source_label.startswith("unknown ")
+        or licence_label.startswith("unknown ")
+    ):
+        raise ValueError(
+            "Give a specific source and licence. Name the creator or link to the asset, "
+            "and use a licence name or the permission you received."
+        )
     file = safe_path(args.file)
     if not file.is_file() or file.suffix.lower() not in ASSET_SUFFIXES:
         raise ValueError("Choose an existing image, audio, or web font file.")

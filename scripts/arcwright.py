@@ -276,7 +276,16 @@ def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
                 options.file or options.source or options.licence
             ) and options.verb != "add-asset":
                 raise ValueError("Use --file, --source and --licence with add-asset.")
-            return change(package, options)
+            try:
+                return change(package, options)
+            except OSError as exc:
+                raise StartError(
+                    1,
+                    "package_write_failed",
+                    f"A mini-game package file operation failed. {exc}",
+                    "Close anything using the package, including sync tools, and check the file paths. "
+                    "If a backup path is shown, restore the original from that path before retrying.",
+                ) from exc
         if any(
             (
                 options.apply,
