@@ -28,7 +28,7 @@ Competitive players who enjoy beating their friends at quick games: the Jackbox 
 
 | Part | Setup (a starting point, not a rule; D-145) |
 | --- | --- |
-| Framing | The host presents the group as agents of an agency that competes for one client. Written as a wrapper in host and arc lines (AW-319), not a different case |
+| Framing | The host presents the group as agents of The Redacted Group (D-172), run by a dysfunctional Vesper (D-173), who compete for one client. Written as a wrapper in host and arc lines (AW-319), not a different case |
 | Round 1 | Scene, investigate, then one mini-game, different from every other round (D-167) |
 | Round 2 | Scene, investigate, then a different mini-game, chosen as the story calls for it |
 | Round 3 | Scene, investigate, then a different mini-game again |
@@ -90,7 +90,7 @@ Screens built, case 1 loaded and fair, the mini-games built and each played on i
 
 ## What it looks like (invented example)
 
-The host opens: "The Pelican Detective Agency has a new client and no budget, so you will all be competing for the only desk." On each phone the player is an agent with a rivalry card. Round 1's mini-game is Battle of Wits, ten seconds a question on every phone at once: "Which animal's fingerprints resemble a human's?" The TV shows last place to first. Round 2 brings a different game, and the next round another. After round 3 comes the final race, and Last Call opens on the same TV with its countdown.
+The host opens: "The Redacted Group has a new client and no budget, so you will all be competing for the only desk." On each phone the player is an agent with a rivalry card. Round 1's mini-game is Battle of Wits, ten seconds a question on every phone at once: "Which animal's fingerprints resemble a human's?" The TV shows last place to first. Round 2 brings a different game, and the next round another. After round 3 comes the final race, and Last Call opens on the same TV with its countdown.
 
 ## Prior art
 

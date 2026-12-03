@@ -95,3 +95,28 @@ This is encouragement, not approval. The mock is not signed off.
 4. Question writing for Battle of Wits under D-168 (AW-355), after the flow is approved.
 
 Tracked on #570 (AW-390) and #565 (AW-389).
+
+## Storyboard feedback, 3 December 2026
+
+Given in the orchestrator session (AW-390, #570) on the case 1a storyboard mock (PR #593). His words, exactly as written (typos kept):
+
+> "This is a lot better and getting closer to my vision. The gameplay is a bit hard to gauge right now with the mocks and it would be helpful to actually be able to playtest this.
+> * Overall flow feels good right now.
+> * The design and aesthetic has improve a lot, but the characters, animation, and writing are wildly rudimentary. That is mostly ok right now. We can iterate on those pieces and overall cinema, story, and art once the gameplay is working.
+> * Story, plot, art, and humor should be Archer + Knives Out + Slow Horses + Psyche + Sherlock + Jackbox.
+> * The rudimentar characters and animation are fine right now, but can we slightly improve them? At least Jackbox quality.
+> * Can Vesper be a fabulous old butler man with viper inspiraed outfit and a cateye makeup. He is the dysfunctional leader of The Redacted Group.
+> * The Redacted Group should be the detective agencey.
+> Ill start here and provide more feedback after you make some improvements based on this."
+
+This is encouragement, not approval. The case 1a flow is not signed off.
+
+Recorded as:
+
+- D-171: the tone reference (Archer, Knives Out, Slow Horses, Psych, Sherlock, Jackbox).
+- D-172: the agency is The Redacted Group.
+- D-173: Vesper as a fabulous old butler man, viper-inspired outfit, cat-eye makeup, dysfunctional leader of The Redacted Group. Open: his look everywhere, or this agency only.
+- D-174: gameplay first, polish after; he wants to playtest. How he playtests it is not decided; the orchestrator is laying out options.
+
+Next: improve the mock to this feedback (Jackbox-quality characters and animation at least), then he gives more feedback.
+

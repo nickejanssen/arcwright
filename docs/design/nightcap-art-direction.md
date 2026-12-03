@@ -320,6 +320,8 @@ moodboard reads as "Vesper as [role]."
 
 ### 6.1 Who Vesper is
 
+> Founder direction, 3 December 2026 (D-173): Vesper is a fabulous old butler man in a viper-inspired outfit with cat-eye makeup, the dysfunctional leader of The Redacted Group (D-172). Whether that is his look everywhere or this agency only is open. Pronouns and visual description in this section predate it.
+
 **One-sentence recap.** Vesper is what you get when Caine from *The
 Amazing Digital Circus*, David Tennant's Doctor, and Hugh Jackman's
 ringmaster-into-tragedian split the same body  -  a performer whose

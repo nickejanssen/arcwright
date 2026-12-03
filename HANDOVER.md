@@ -134,6 +134,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-03** Case 1a storyboard feedback recorded (documents only): D-171 (tone: Archer, Knives Out, Slow Horses, Psych, Sherlock, Jackbox), D-172 (the agency is The Redacted Group), D-173 (Vesper is a fabulous old butler man, viper-inspired outfit, cat-eye makeup, dysfunctional leader of The Redacted Group; whether that holds everywhere is open) and D-174 (gameplay first, polish after; he wants to playtest, how is not decided). His words are in `docs/design/fun-redesign/fun-gap-session-2026-12-02.md`. The flow is not yet approved (AW-390, #570). This line is in the same pull request as its change.
 - **2026-12-02** D-170 recorded with the interrogation research (#596, documents only): case 1a starts with authored interrogation lines, AI wording only after the first rehearsal shows the squirm lands, no free typing in v1. This line is in the same pull request as its change.
 - **2026-12-02** Orchestrator handoff updated (documents only): fun gap session results (D-167 to D-169), the full case 1a storyboard (#593) and the decision queue. This line is in the same pull request as its change.
 - **2026-12-02** Handoff hard limit corrected (documents only): cases 1 and 2 may be read for theme, setting and characters under D-153; solutions still never go into GitHub or anything players read. This line is in the same pull request as its change.
