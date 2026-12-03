@@ -354,6 +354,10 @@ def _command_archive(args: argparse.Namespace) -> int:
         raise InvalidInputError(f"unknown playtest id: {args.id}")
     if entry.get("status") == "archived":
         raise InvalidInputError(f"entry already archived: {args.id}")
+    if entry.get("status") not in {"current", "published"}:
+        raise InvalidInputError(
+            "Only a public playtest can be archived. Review and publish drafts through the toolkit."
+        )
     current_tests = catalog.get("current_tests")
     if (
         entry.get("status") == "current"

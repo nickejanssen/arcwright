@@ -12,7 +12,12 @@ from typing import Any
 if __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts.playtest_catalog import current_tests, load_catalog, validate_catalog
+from scripts.playtest_catalog import (
+    PUBLIC_STATUSES,
+    current_tests,
+    load_catalog,
+    validate_catalog,
+)
 
 PAGES_BASE_PATH = "/arcwright/"
 
@@ -94,10 +99,33 @@ def _clean_output(output_dir: Path, repo_root: Path) -> None:
     output_dir.mkdir(parents=True)
 
 
+def artifact_files(directory: Path):
+    """Enumerate only ordinary files inside the requested artifact directory."""
+    if not directory.is_dir() or directory.resolve() != directory:
+        raise ValueError(f"Artifact folder is missing or linked: {directory.name}")
+    for child in sorted(directory.iterdir()):
+        if (
+            child.name.casefold() in {"cases", ".git", ".env"}
+            or child.is_symlink()
+            or child.resolve() != child
+        ):
+            raise ValueError(
+                f"Remove private or linked paths from artifact: {child.name}"
+            )
+        if child.is_dir():
+            yield from artifact_files(child)
+        elif child.is_file():
+            yield child
+        else:
+            raise ValueError(f"Unsupported artifact file: {child.name}")
+
+
 def _enrich_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
     generated_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     entries = []
     for entry in catalog["entries"]:
+        if entry["status"] not in PUBLIC_STATUSES:
+            continue
         route = entry["route"]
         entries.append(
             {
@@ -174,8 +202,20 @@ def build_site(
     nightcap_entries = [
         entry for entry in enriched_catalog["entries"] if entry["game"] == "nightcap"
     ]
-    current_nightcap = current_by_game["nightcap"]
-    legacy_alias_url = _public_url(str(_legacy_alias_path(current_nightcap)) + "/")
+    current_nightcap = current_by_game.get("nightcap")
+    current_link = (
+        current_nightcap["public_url"]
+        if current_nightcap
+        else _public_url("/nightcap/")
+    )
+    current_title = (
+        current_nightcap["title"] if current_nightcap else "Browse Nightcap playtests"
+    )
+    legacy_alias_url = (
+        _public_url(str(_legacy_alias_path(current_nightcap)) + "/") + "?reveal=1"
+        if current_nightcap
+        else current_link
+    )
     catalog_json = json.dumps(enriched_catalog, indent=2, sort_keys=True)
     catalog_script = f'<script src="{PAGES_BASE_PATH}catalog.js"></script>'
 
@@ -194,13 +234,9 @@ def build_site(
             {
                 "BASE_PATH": PAGES_BASE_PATH,
                 "CATALOG_SCRIPT": catalog_script,
-                "CURRENT_TEST_LINK": html.escape(
-                    current_nightcap["public_url"], quote=True
-                ),
-                "CURRENT_TEST_TITLE": html.escape(current_nightcap["title"]),
-                "LEGACY_REVEAL_LINK": html.escape(
-                    f"{legacy_alias_url}?reveal=1", quote=True
-                ),
+                "CURRENT_TEST_LINK": html.escape(current_link, quote=True),
+                "CURRENT_TEST_TITLE": html.escape(current_title),
+                "LEGACY_REVEAL_LINK": html.escape(legacy_alias_url, quote=True),
                 "CATALOG_ITEMS": _catalog_items(current),
                 "GENERATED_AT": enriched_catalog["generated_at"],
             },
@@ -213,10 +249,8 @@ def build_site(
             {
                 "BASE_PATH": PAGES_BASE_PATH,
                 "CATALOG_SCRIPT": catalog_script,
-                "NIGHTCAP_TEST_LINK": html.escape(
-                    current_nightcap["public_url"], quote=True
-                ),
-                "NIGHTCAP_TEST_TITLE": html.escape(current_nightcap["title"]),
+                "NIGHTCAP_TEST_LINK": html.escape(current_link, quote=True),
+                "NIGHTCAP_TEST_TITLE": html.escape(current_title),
                 "CATALOG_ITEMS": _catalog_items(_current_first(nightcap_entries)),
                 "GENERATED_AT": enriched_catalog["generated_at"],
             },
@@ -226,10 +260,14 @@ def build_site(
     for entry in enriched_catalog["entries"]:
         source_dir = repo_root / Path(entry["source_dir"])
         destination = output_dir / Path(entry["output_path"])
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(source_dir, destination)
         legacy_destination = output_dir / Path(str(_legacy_alias_path(entry)))
-        shutil.copytree(source_dir, legacy_destination)
+        destination.mkdir(parents=True, exist_ok=True)
+        legacy_destination.mkdir(parents=True, exist_ok=True)
+        for file in artifact_files(source_dir):
+            for target in (destination, legacy_destination):
+                output = target / file.relative_to(source_dir)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(file, output)
 
 
 def main() -> None:

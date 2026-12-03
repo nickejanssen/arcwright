@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import date
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
@@ -18,7 +19,8 @@ _ENTRY_FIELDS = (
     "instrument_version",
     "published",
 )
-_STATUSES = {"current", "archived", "draft"}
+PUBLIC_STATUSES = {"current", "archived", "published"}
+_STATUSES = PUBLIC_STATUSES | {"draft", "withdrawn"}
 _SEMVER_LIKE = re.compile(r"^\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$")
 
 
@@ -69,7 +71,13 @@ def _safe_source(value: Any, repo_root: Path) -> bool:
     windows_path = PureWindowsPath(value)
     if path.is_absolute() or path.drive or path.anchor or windows_path.drive:
         return False
-    if ".." in PurePosixPath(value).parts:
+    parts = PurePosixPath(value).parts
+    if (
+        len(parts) < 2
+        or parts[0] != "playtests"
+        or ".." in parts
+        or "cases" in {part.casefold() for part in parts}
+    ):
         return False
     return _path_within(repo_root, repo_root / path)
 
@@ -129,6 +137,18 @@ def validate_catalog(catalog: dict, repo_root: Path) -> list[str]:
             errors.append(
                 f"{label} status must be one of: {', '.join(sorted(_STATUSES))}"
             )
+        elif status in PUBLIC_STATUSES:
+            published = item.get("published")
+            try:
+                if (
+                    not isinstance(published, str)
+                    or date.fromisoformat(published).isoformat() != published
+                ):
+                    raise ValueError
+            except ValueError:
+                errors.append(
+                    f"{label} needs a publication date (YYYY-MM-DD) before it can be public"
+                )
 
         route = item.get("route")
         if not _safe_route(route, repo_root):

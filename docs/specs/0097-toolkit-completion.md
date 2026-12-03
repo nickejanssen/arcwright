@@ -120,6 +120,8 @@ to saving the version, date, player count, verdict and a brief note, with no pla
 
 **Gates:** do pull requests that publish pages need your own merge approval, as an exception to D-157 (your later Q2)? Recommended: yes.
 
+The founder answered [“Yes, I need to approve publishing PRs”](https://github.com/nickejanssen/arcwright/issues/554#issuecomment-7333480433) under D-166. Deployment is a separate founder-approved manual action from main. The API, web, and Pages workflows stay disabled until the founder asks to enable them.
+
 ### M5. The full `arcwright` command (L1, AW-383)
 
 **You get:** `arcwright help`, `doctor` (with `--phones`), `status`, `resume`, `undo`, `save`, and the playtest page verbs that exist as scripts today (`list`, `new`, `register`, `check`, `archive`). `arcwright` works as a command from any worktree of this repository.
