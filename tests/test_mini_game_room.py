@@ -156,6 +156,51 @@ def test_the_port_probe_reuses_addresses_except_on_windows(
 
 
 @pytest.mark.asyncio
+async def test_protected_room_requires_code_and_only_host_can_start(tmp_path):
+    target = package(tmp_path)
+    app = room.create_app(
+        tmp_path, package=target, host_token="test-host", join_code="ABCD234"
+    )
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            for wrong in ("", "wrong", "ééé"):
+                assert (
+                    await client.post(
+                        "/api/join", json={"name": "Guest", "code": wrong}
+                    )
+                ).status_code == 403
+            host_header = {"X-Room-Host": "test-host"}
+            host = await client.post(
+                "/api/join", json={"name": "Host"}, headers=host_header
+            )
+            guest = await client.post(
+                "/api/join", json={"name": "Guest", "code": " abcd234 "}
+            )
+            guest2 = await client.post(
+                "/api/join", json={"name": "Guest Two", "code": "ABCD234"}
+            )
+            assert all(result.status_code == 201 for result in (host, guest, guest2))
+            guest_headers = {"Authorization": "Bearer " + guest.json()["token"]}
+            host_headers = host_header | {
+                "Authorization": "Bearer " + host.json()["token"]
+            }
+            assert not (await client.get("/api/room", headers=guest_headers)).json()[
+                "canStart"
+            ]
+            assert (await client.get("/api/room", headers=host_headers)).json()[
+                "canStart"
+            ]
+            assert (
+                await client.post("/api/start", headers=guest_headers, json={})
+            ).status_code == 403
+            assert (
+                await client.post("/api/start", headers=host_headers, json={})
+            ).status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_room_title_and_player_limit_come_from_the_package(tmp_path):
     target = package(tmp_path)
     edit(target / "manifest.json", lambda d: d.update(title="Wits & <Odds>"))
