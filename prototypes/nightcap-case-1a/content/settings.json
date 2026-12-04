@@ -35,7 +35,8 @@
     "post_each_seconds": 8,
     "post_outro_seconds": 8,
     "survey_backstop_seconds": 300,
-    "snapshot_every_seconds": 1.0
+    "snapshot_every_seconds": 1.0,
+    "snapshot_heartbeat_seconds": 5.0
   },
   "search_find": {
     "intro_seconds": 12,

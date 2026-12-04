@@ -887,3 +887,28 @@ def test_a_lone_last_call_unit_orders_locks_and_counts_changes(demo_case, clock)
     assert lc.set_answer(d, "slot_who", "") is None
     assert "slot_who" not in lc.reports["p1"].answers
     assert AGENTS[0] == "w"
+
+
+def test_an_untouched_countdown_and_automatic_steps_are_still_saved(
+    demo_case, clock, tmp_path
+):
+    t, path = snap_game(demo_case, clock, tmp_path)
+    t.game.save(force=True)
+    clock.advance(60)  # nobody taps for a minute of Last Call
+    t.game.tick()
+    game2, _ = resumed(demo_case, path, tmp_path)
+    left = game2.view(None)["t"]["left"]
+    assert left <= t.game.cfg["endgame"]["last_call_seconds"] - 60 + 6
+    # a step that advances by itself is saved without any tap
+    for _ in range(3):
+        t.game.skip()
+    assert t.game.phase == "lc_accused"
+    t.game.save(force=True)
+    step = t.game.step
+    clock.advance(t.game.steps[step]["s"] + 0.1)
+    t.game.tick()
+    assert t.game.step == step + 1
+    clock.advance(1.1)
+    t.game.tick()
+    game3, _ = resumed(demo_case, path, tmp_path)
+    assert game3.step == step + 1

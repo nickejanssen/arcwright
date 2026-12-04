@@ -850,6 +850,7 @@ class Game(EndgameViews):
         self.step += 1
         if self.step < len(self.steps):
             self.deadline = self.clock.now() + float(self.steps[self.step]["s"])
+            self.dirty = True
             self._log("step", step=self.step)
         elif self.phase == "lc_accused":
             self._enter_stepped("truth")
@@ -892,9 +893,12 @@ class Game(EndgameViews):
         if self.snapshot_path is None or self.only:
             return False
         now = self.clock.now()
-        due = self.dirty and now - self.last_save >= self._endgame_seconds(
-            "snapshot_every_seconds"
-        )
+        since = now - self.last_save
+        # A change is saved within a second. With no change at all the clock position
+        # still moves, so an untouched countdown is refreshed every few seconds.
+        due = (
+            self.dirty and since >= self._endgame_seconds("snapshot_every_seconds")
+        ) or since >= self._endgame_seconds("snapshot_heartbeat_seconds")
         if not (force or due):
             return False
         state = {k: v for k, v in self.__dict__.items() if k not in NOT_SAVED}
