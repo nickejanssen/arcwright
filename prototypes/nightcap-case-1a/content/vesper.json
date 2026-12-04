@@ -50,7 +50,7 @@
     "sudden": "Sudden death. Two agents left.",
     "winner": "{names} is the last agent standing, and takes the prize look.",
     "winners": "{names} are still standing at the bottom of the tin, and share the prize look.",
-    "stalled": "Nobody has answered for three questions. I will assume you have gone for chips, and call it there.",
+    "stalled": "A question has hung open for twice its time. Something has gone wrong, or you have all gone for chips. I will call it there.",
     "standings": "Last to first, the way the Group does its appraisals. And its wages."
   },
   "tbc": "That is as far as the evening goes for now. The sergeant is still at the crossing. To be continued."

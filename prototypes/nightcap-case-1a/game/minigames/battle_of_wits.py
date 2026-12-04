@@ -1,11 +1,14 @@
-"""Battle of Wits under D-163.
+"""Battle of Wits under D-163 and ADR 0027.
 
 Two lives each. A wrong or missing answer costs one life, except that nobody
-loses a life when every agent left would go out on the same question. The quiz
-ends when one agent is left, after the question limit, when the questions run
-out, or when nobody answers for several questions in a row. Answers are
-multiple choice and there is no speed scoring: when an answer arrives never
-changes the result. A player alone in last place gets wrong answers struck out.
+loses a life when every agent left would go out on the same question. A sorting
+question keeps the life when at least two of its four items are in place.
+Answer time is 15 s for a choice and 20 s for a sort, and there is no speed
+scoring: when an answer arrives never changes the result. The quiz ends when one
+agent is left, after the question limit (then most lives, then most points,
+then a shared win), when the questions run out, or when a question is still
+unresolved after twice its answer time (something is wrong). A player alone in
+last place gets wrong choice answers struck out.
 
 Pure rules. The caller passes the time in, so a test moves time by hand.
 """
@@ -16,33 +19,59 @@ import random
 from collections.abc import Sequence
 from typing import Any
 
+CHOICE_POINTS = 4
+SORT_SAFE_PLACES = 2
+
 
 def prepare_questions(
     raw: Sequence[dict[str, Any]], rng: random.Random, count: int
 ) -> list[dict[str, Any]]:
-    """Pick and shuffle ``count`` questions, an easy one first, the kinds mixed."""
+    """Pick and shuffle ``count`` questions, an easy choice first, the kinds mixed.
+
+    A choice question has ``a`` (four answers) and ``right`` (the index of the
+    right one). A sort question has ``type: "sort"`` and ``a`` holding its four
+    items in the correct order; they are shown shuffled.
+    """
     pool = [dict(q) for q in raw]
     rng.shuffle(pool)
     openers = [q for q in pool if q.get("opener")]
     first = openers[0] if openers else pool[0]
     rest = [q for q in pool if q is not first]
-    picked = [first, *rest][:count]
     out = []
-    for q in picked:
+    for q in [first, *rest][:count]:
         order = list(range(len(q["a"])))
         rng.shuffle(order)
-        out.append(
-            {
-                "id": q["id"],
-                "kind": q["kind"],
-                "q": q["q"],
-                "a": [q["a"][i] for i in order],
-                "right": order.index(q["right"]),
-                "intro": q.get("intro", ""),
-                "why": q.get("why", ""),
-            }
-        )
+        shown = [q["a"][i] for i in order]
+        prepared = {
+            "id": q["id"],
+            "kind": q["kind"],
+            "type": q.get("type", "choice"),
+            "q": q["q"],
+            "a": shown,
+            "intro": q.get("intro", ""),
+            "why": q.get("why", ""),
+        }
+        if prepared["type"] == "sort":
+            # right[k] is the shown index of the item that belongs in place k
+            prepared["right"] = [order.index(k) for k in range(len(order))]
+        else:
+            prepared["right"] = order.index(q["right"])
+        out.append(prepared)
     return out
+
+
+def score(question: dict[str, Any], answer: Any) -> int:
+    """Points for one answer: 4 for a right choice, or the items in place."""
+    if answer is None:
+        return 0
+    if question["type"] == "sort":
+        return sum(given == want for given, want in zip(answer, question["right"]))
+    return CHOICE_POINTS if answer == question["right"] else 0
+
+
+def keeps_life(question: dict[str, Any], answer: Any) -> bool:
+    needed = SORT_SAFE_PLACES if question["type"] == "sort" else CHOICE_POINTS
+    return score(question, answer) >= needed
 
 
 class BattleOfWits:
@@ -57,15 +86,16 @@ class BattleOfWits:
         self.rng = rng
         self.players = list(players)
         self.lives = {p: int(cfg["lives"]) for p in self.players}
+        self.points = {p: 0 for p in self.players}
         self.out_groups: list[list[str]] = []
         self.questions = list(questions)
         self.asked = 0
         self.stage = "intro"
         self.deadline = 0.0
-        self.answers: dict[str, int] = {}
+        self.asked_at = 0.0
+        self.answers: dict[str, Any] = {}
         self.struck: dict[str, list[int]] = {}
         self.reveal: dict[str, Any] | None = None
-        self.idle_streak = 0
         self.ended_by = ""
         self.history: list[dict[str, Any]] = []
 
@@ -81,30 +111,42 @@ class BattleOfWits:
             return self.questions[self.asked - 1]
         return None
 
+    def answer_seconds(self, question: dict[str, Any]) -> float:
+        key = "sort_answer_seconds" if question["type"] == "sort" else "answer_seconds"
+        return float(self.cfg[key])
+
     def start(self, now: float) -> None:
         self.stage = "intro"
         self.deadline = now + self.cfg["intro_seconds"]
 
     def standing(self) -> list[list[str]]:
-        """Tiers, best first: the agents left by lives, then the others, the
-        last to go out ranking highest. Agents who went out together share."""
+        """Tiers, best first. The agents left rank by lives, then points. The
+        others follow, the last to go out ranking highest; agents who went out
+        together share a tier."""
         tiers: list[list[str]] = []
-        for lives in sorted({self.lives[p] for p in self.alive}, reverse=True):
-            tiers.append([p for p in self.alive if self.lives[p] == lives])
+        keys = sorted(
+            {(self.lives[p], self.points[p]) for p in self.alive}, reverse=True
+        )
+        for lives, points in keys:
+            tiers.append(
+                [
+                    p
+                    for p in self.alive
+                    if (self.lives[p], self.points[p]) == (lives, points)
+                ]
+            )
         for group in reversed(self.out_groups):
             tiers.append(list(group))
         return tiers
 
     def winners(self) -> list[str]:
-        """The top tier, or nobody when the whole room is tied."""
+        """The top tier. A tie that survives lives and points is a shared win."""
         tiers = self.standing()
-        if len(tiers) < 2:
-            return []
-        return list(tiers[0])
+        return list(tiers[0]) if tiers else []
 
     # --- play ------------------------------------------------------------
 
-    def submit(self, player: str, choice: int, now: float) -> bool:
+    def submit(self, player: str, answer: Any, now: float) -> bool:
         if self.stage != "asking" or player not in self.alive:
             return False
         if player in self.answers:
@@ -112,14 +154,27 @@ class BattleOfWits:
         if now > self.deadline + self.cfg["grace_seconds"]:
             return False
         question = self.questions[self.asked - 1]
-        if not 0 <= choice < len(question["a"]):
+        if not self._valid(question, answer, player):
             return False
-        if choice in self.struck.get(player, []):
-            return False
-        self.answers[player] = choice
+        self.answers[player] = answer
         if len(self.answers) == len(self.alive):
             self._resolve(now)
         return True
+
+    def _valid(self, question: dict[str, Any], answer: Any, player: str) -> bool:
+        size = len(question["a"])
+        if question["type"] == "sort":
+            return (
+                isinstance(answer, list)
+                and len(answer) == size
+                and sorted(answer) == list(range(size))
+            )
+        return (
+            isinstance(answer, int)
+            and not isinstance(answer, bool)
+            and 0 <= answer < size
+            and answer not in self.struck.get(player, [])
+        )
 
     def skip(self, now: float) -> None:
         """The host moves a waiting screen on. Never cuts a question short."""
@@ -129,16 +184,20 @@ class BattleOfWits:
 
     def tick(self, now: float) -> None:
         for _ in range(4):
-            if self.stage == "intro" and now >= self.deadline:
+            if self.stage == "asking":
+                question = self.questions[self.asked - 1]
+                catch = self.asked_at + 2 * self.answer_seconds(question)
+                if now >= catch:
+                    self._stall(now)
+                elif now >= self.deadline + self.cfg["grace_seconds"]:
+                    self._resolve(now)
+                else:
+                    return
+            elif self.stage == "intro" and now >= self.deadline:
                 self._ask(now)
-            elif self.stage == "asking" and now >= (
-                self.deadline + self.cfg["grace_seconds"]
-            ):
-                self._resolve(now)
             elif self.stage == "reveal" and now >= self.deadline:
                 if self._finished():
-                    self.stage = "standings"
-                    self.deadline = now + self.cfg["standings_seconds"]
+                    self._to_standings(now)
                 else:
                     self._ask(now)
             elif self.stage == "standings" and now >= self.deadline:
@@ -148,6 +207,16 @@ class BattleOfWits:
 
     # --- internals -------------------------------------------------------
 
+    def _to_standings(self, now: float) -> None:
+        self.stage = "standings"
+        self.deadline = now + self.cfg["standings_seconds"]
+
+    def _stall(self, now: float) -> None:
+        """A question left open for twice its answer time: the quiz ends."""
+        self.ended_by = "stalled"
+        self.reveal = None
+        self._to_standings(now)
+
     def _finished(self) -> bool:
         if len(self.alive) <= 1:
             self.ended_by = self.ended_by or "last_standing"
@@ -155,20 +224,19 @@ class BattleOfWits:
             self.ended_by = "question_limit"
         elif self.asked >= len(self.questions):
             self.ended_by = "questions_ran_out"
-        elif self.idle_streak >= self.cfg["idle_questions_to_stop"]:
-            self.ended_by = "stalled"
         return bool(self.ended_by)
 
     def _ask(self, now: float) -> None:
         self.asked += 1
         self.stage = "asking"
-        self.deadline = now + self.cfg["answer_seconds"]
+        question = self.questions[self.asked - 1]
+        self.asked_at = now
+        self.deadline = now + self.answer_seconds(question)
         self.answers = {}
         self.reveal = None
         self.struck = {}
         helped = self._lone_last()
-        if helped is not None:
-            question = self.questions[self.asked - 1]
+        if helped is not None and question["type"] == "choice":
             wrong = [i for i in range(len(question["a"])) if i != question["right"]]
             self.rng.shuffle(wrong)
             self.struck[helped] = sorted(wrong[: int(self.cfg["strike_count"])])
@@ -186,7 +254,10 @@ class BattleOfWits:
     def _resolve(self, now: float) -> None:
         question = self.questions[self.asked - 1]
         alive = self.alive
-        wrong = [p for p in alive if self.answers.get(p) != question["right"]]
+        earned = {p: score(question, self.answers.get(p)) for p in alive}
+        for p in alive:
+            self.points[p] += earned[p]
+        wrong = [p for p in alive if not keeps_life(question, self.answers.get(p))]
         would_go = [p for p in wrong if self.lives[p] == 1]
         protected = bool(wrong) and set(would_go) == set(alive)
         lost: list[str] = []
@@ -199,10 +270,10 @@ class BattleOfWits:
                     went_out.append(p)
             if went_out:
                 self.out_groups.append(list(went_out))
-        self.idle_streak = 0 if self.answers else self.idle_streak + 1
         self.reveal = {
             "right": question["right"],
             "picks": {p: self.answers.get(p) for p in alive},
+            "points": earned,
             "lost": lost,
             "out": went_out,
             "protected": protected,
@@ -211,7 +282,7 @@ class BattleOfWits:
         self.history.append(
             {
                 "q": question["id"],
-                "picks": dict(self.reveal["picks"]),
+                "points": dict(earned),
                 "lost": lost,
                 "out": went_out,
             }
@@ -230,6 +301,7 @@ class BattleOfWits:
             "n": self.asked,
             "max": int(self.cfg["max_questions"]),
             "lives": dict(self.lives),
+            "points": dict(self.points),
             "alive": self.alive,
             "locked": sorted(self.answers) if self.stage == "asking" else [],
             "ended_by": self.ended_by,
@@ -238,6 +310,7 @@ class BattleOfWits:
         if question is not None:
             out["question"] = {
                 "kind": question["kind"],
+                "type": question["type"],
                 "q": question["q"],
                 "a": question["a"],
                 "intro": question["intro"],

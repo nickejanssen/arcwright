@@ -144,7 +144,7 @@
         : "listen";
     const q =
       sc.kind === "ask"
-        ? `<div class="iq">${who(sc.agent)}: ${esc(sc.question)}</div><div class="ia">${esc(sc.subject)} considers the question, and answers the detective, quietly.</div>`
+        ? `<div class="iq">${who(sc.agent)} questions ${esc(sc.subject)}.</div><div class="ia">${esc(sc.subject)} considers it. What was said stays with the detective.</div>`
         : `<div class="iq">${who(sc.agent)} shows ${esc(sc.subject)} a finding.</div><div class="ia ${sc.result === "catch" ? "squirm" : ""}">${esc(sc.line)}</div>`;
     return `<div class="scene"><div class="int"><div class="cameo">${personCameo(sc.subject, mood)}<p class="name">${esc(sc.subject)}</p></div><div class="say">${q}</div></div></div>`;
   }
@@ -242,7 +242,8 @@
         html: `${head(`Battle of Wits · Question ${w.n}`, q.kind, q.sudden ? "hot" : "")}
           <div class="timer"><i style="animation-duration:${dur}s"></i></div>
           <div class="qcard">${sudden}${esc(q.q)}</div>
-          <div class="answers witsans">${q.a.map((x, i) => `<div class="ans c${i}"><i>${"ABCD"[i]}</i>${esc(x)}</div>`).join("")}</div>
+          <div class="answers witsans">${q.a.map((x, i) => `<div class="ans c${i}"><i>${q.type === "sort" ? "\u2022" : "ABCD"[i]}</i>${esc(x)}</div>`).join("")}</div>
+          ${q.type === "sort" ? '<p class="sub">Sort question: put all four in order on your phone. Two in the right place keeps your heart.</p>' : ""}
           <div class="locks">${chips()}${w.locked.map((k) => `<span class="chip lockchip">${who(k)} locked in</span>`).join("")}</div>
           ${V(s.line, q.sudden ? "scheme" : "")}`,
       };
@@ -259,8 +260,17 @@
       html: `${head(`Battle of Wits · Question ${w.n}`, q.kind)}
         <div class="timer stop"><i style="animation-duration:1s;animation-play-state:paused"></i></div>
         <div class="qcard">${esc(q.q)}</div>
-        <div class="answers rev">${q.a.map((x, i) => `<div class="ans c${i} ${i === r.right ? "right" : ""}"><i>${"ABCD"[i]}</i>${esc(x)}<span class="who">${dots(i)}</span></div>`).join("")}</div>
-        <div class="locks">${chips(1)}${r.helped.map((k) => `<span class="chip">${who(k)} had two wrong answers struck</span>`).join("")}</div>
+        <div class="answers rev">${q.type === "sort" ? r.right.map((shown, k) => `<div class="ans c${k} right"><i>${k + 1}</i>${esc(q.a[shown])}</div>`).join("") : q.a.map((x, i) => `<div class="ans c${i} ${i === r.right ? "right" : ""}"><i>${"ABCD"[i]}</i>${esc(x)}<span class="who">${dots(i)}</span></div>`).join("")}</div>
+        <div class="locks">${chips(1)}${
+          q.type === "sort"
+            ? Object.keys(r.points)
+                .map(
+                  (k) =>
+                    `<span class="chip">${who(k)} ${r.points[k]} in place</span>`,
+                )
+                .join("")
+            : ""
+        }${r.helped.map((k) => `<span class="chip">${who(k)} had two wrong answers struck</span>`).join("")}</div>
         ${V(s.line, r.out.length ? "grave" : "dry")}`,
     };
   };

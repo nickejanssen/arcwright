@@ -24,6 +24,8 @@
     token = "";
   }
   const ui = {
+    order: [],
+    sortN: 0,
     tab: "places",
     subject: null,
     showing: null,
@@ -172,6 +174,17 @@
     if (w.stage === "asking") {
       const q = w.question;
       const locked = w.pick != null;
+      if (q.type === "sort") {
+        if (ui.sortN !== w.n) {
+          ui.sortN = w.n;
+          ui.order = [];
+        }
+        const chosen = ui.order;
+        return `${head}<div class="timer"><i style="animation-duration:${Math.max(0.1, w.left)}s"></i></div><div class="card paper">${esc(q.q)}</div>
+        <div class="pans">${q.a.map((x, i) => `<button type="button" class="pbtn c${i} ${chosen.includes(i) ? "sel" : ""}" data-act="sortpick" data-i="${i}" ${locked || chosen.includes(i) ? "disabled" : ""}>${chosen.includes(i) ? chosen.indexOf(i) + 1 + ". " : ""}${esc(x)}</button>`).join("")}</div>
+        ${locked ? "" : `<button type="button" class="pbtn" data-act="sortreset">Start again</button><button type="button" class="pbtn big" data-act="sortlock" ${chosen.length === q.a.length ? "" : "disabled"}>Lock my order</button>`}
+        <p class="note">${locked ? "Locked in. Nobody may change their mind." : "Tap the items in order. Two in the right place keeps your heart."}</p>`;
+      }
       return `${head}<div class="timer"><i style="animation-duration:${Math.max(0.1, w.left)}s"></i></div><div class="card paper">${esc(q.q)}</div>
         <div class="pans">${q.a.map((x, i) => `<button type="button" class="pbtn c${i} ${w.pick === i ? "sel" : ""} ${w.struck.includes(i) ? "struck" : ""}" data-act="answer" data-i="${i}" ${locked || w.struck.includes(i) ? "disabled" : ""}>${"ABCD"[i]}. ${esc(x)}</button>`).join("")}</div>
         <p class="note">${locked ? "Locked in. Nobody may change their mind." : w.struck.length ? "Two wrong answers are crossed out for you." : "Tap once to lock your answer. No bonus for speed."}</p>`;
@@ -179,8 +192,19 @@
     if (w.stage === "reveal") {
       const r = w.reveal,
         mine = r.picks[me];
-      const right = mine === r.right;
-      return `${head}<p class="res ${right ? "ok" : "no"}">${right ? "Right" : mine == null ? "No answer" : "Wrong"}</p><div class="card paper">${esc(w.question.a[r.right])}<br><span class="note">${esc(r.why)}</span></div>
+      const sort = w.question.type === "sort";
+      const right = sort ? r.points[me] >= 2 : mine === r.right;
+      const label = sort
+        ? `${r.points[me] || 0} of 4 in place`
+        : right
+          ? "Right"
+          : mine == null
+            ? "No answer"
+            : "Wrong";
+      const shownAnswer = sort
+        ? r.right.map((i) => w.question.a[i]).join(", ")
+        : w.question.a[r.right];
+      return `${head}<p class="res ${right ? "ok" : "no"}">${label}</p><div class="card paper">${esc(shownAnswer)}<br><span class="note">${esc(r.why)}</span></div>
         <p class="note">${r.protected ? "Nobody loses a heart: everyone left would have gone out." : r.lost.includes(me) ? "You lost a heart." : "No heart lost."}</p>`;
     }
     const standing = w.standing || [];
@@ -191,7 +215,7 @@
       rank += t.length;
     });
     const ord = (n) => n + (["st", "nd", "rd"][n - 1] || "th");
-    return `${head}<p class="ptitle">Result</p><p class="res">${mine ? ord(mine) : ""}</p><p class="note">${mine === 1 && standing.length > 1 && standing[0].length < s.players.length ? "You win the prize look." : "Look at the TV."}</p>`;
+    return `${head}<p class="ptitle">Result</p><p class="res">${mine ? ord(mine) : ""}</p><p class="note">${mine === 1 ? "You win the prize look." : "Look at the TV."}</p>`;
   };
 
   S.tbc = (s) =>
@@ -282,6 +306,14 @@
         if (r.ok) Sfx.play("chime");
       });
     else if (a === "share") act("share", { opportunity_id: b.dataset.id });
+    else if (a === "sortpick") {
+      if (!ui.order.includes(+b.dataset.i)) ui.order.push(+b.dataset.i);
+      draw(state);
+    } else if (a === "sortreset") {
+      ui.order = [];
+      draw(state);
+    } else if (a === "sortlock")
+      act("answer", { choice: ui.order.slice() }).then(() => Sfx.play("lock"));
     else if (a === "answer")
       act("answer", { choice: +b.dataset.i }).then(() => Sfx.play("lock"));
     else if (a === "practice") act("practice", { index: +b.dataset.index });

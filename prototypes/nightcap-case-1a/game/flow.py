@@ -33,6 +33,49 @@ PHASES = (
 )
 
 
+INVESTIGATING = ("r1_invest", "r1_prize")
+MAX_TEXT = 64
+
+
+class BadInput(ValueError):
+    """A request that no screen of ours would send."""
+
+
+# The keys each tap may carry, and their types. Anything else is refused.
+PAYLOADS: dict[str, dict[str, type | tuple[type, ...]]] = {
+    "start": {},
+    "next": {},
+    "ready": {},
+    "done": {},
+    "practice": {"index": int},
+    "look": {"opportunity_id": str},
+    "share": {"opportunity_id": str},
+    "show": {"subject_id": str, "opportunity_id": str},
+    "answer": {"choice": (int, list)},
+}
+
+
+def check_payload(action: str, data: dict[str, Any]) -> None:
+    """Refuse an unknown action, unexpected keys, wrong types and oversize values."""
+    allowed = PAYLOADS.get(action)
+    if allowed is None:
+        raise BadInput("Unknown action.")
+    if set(data) - set(allowed):
+        raise BadInput("Unexpected field.")
+    for key, value in data.items():
+        if isinstance(value, bool) or not isinstance(value, allowed[key]):
+            raise BadInput(f"Wrong type for {key}.")
+        if isinstance(value, str) and len(value) > MAX_TEXT:
+            raise BadInput(f"{key} is too long.")
+        if isinstance(value, int) and not -1000 <= value <= 1000:
+            raise BadInput(f"{key} is out of range.")
+        if isinstance(value, list) and (
+            len(value) > 8
+            or any(isinstance(i, bool) or not isinstance(i, int) for i in value)
+        ):
+            raise BadInput(f"Wrong list for {key}.")
+
+
 def load_content() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     def read(name: str) -> dict[str, Any]:
         return json.loads((HERE / "content" / name).read_text(encoding="utf-8"))
@@ -139,15 +182,14 @@ class Game:
     # --- taps ------------------------------------------------------------
 
     def act(self, token: str, action: str, **data: Any) -> dict[str, Any]:
+        """Run one tap. Raises ``BadInput`` for a malformed request."""
+        check_payload(action, data)
         self.tick()
         d = self.by_token(token)
         if d is None:
             return {"ok": False, "error": "Unknown seat."}
         d.seen = self.clock.now()
-        handler = getattr(self, f"_act_{action}", None)
-        if handler is None:
-            return {"ok": False, "error": "Unknown action."}
-        result = handler(d, **data) or {}
+        result = getattr(self, f"_act_{action}")(d, **data) or {}
         self.version += 1
         self.tick()
         return {"ok": "error" not in result, **result}
@@ -202,7 +244,7 @@ class Game:
     def _act_look(
         self, d: Detective, opportunity_id: str = ""
     ) -> dict[str, Any] | None:
-        if self.phase not in ("r1_invest", "r1_prize") or self.inv is None:
+        if self.inv is None or self.phase not in INVESTIGATING:
             return {"error": "Not now."}
         error = self.inv.look(d, opportunity_id, self.clock.now())
         self._log("look", agent=d.agent, opportunity=opportunity_id)
@@ -211,7 +253,7 @@ class Game:
     def _act_share(
         self, d: Detective, opportunity_id: str = ""
     ) -> dict[str, Any] | None:
-        if self.inv is None:
+        if self.inv is None or self.phase not in INVESTIGATING:
             return {"error": "Not now."}
         error = self.inv.share(d, opportunity_id)
         self._log("share", agent=d.agent, opportunity=opportunity_id)
@@ -220,23 +262,23 @@ class Game:
     def _act_show(
         self, d: Detective, subject_id: str = "", opportunity_id: str = ""
     ) -> dict[str, Any] | None:
-        if self.inv is None:
+        if self.inv is None or self.phase not in INVESTIGATING:
             return {"error": "Not now."}
         error, result = self.inv.show(d, subject_id, opportunity_id, self.clock.now())
         self._log("show", agent=d.agent, result=result)
         return {"error": error} if error else {"result": result}
 
     def _act_done(self, d: Detective) -> dict[str, Any] | None:
-        if self.inv is None:
+        if self.inv is None or self.phase not in INVESTIGATING:
             return {"error": "Not now."}
         self.inv.finish(d)
         self._log("done", agent=d.agent)
         return None
 
-    def _act_answer(self, d: Detective, choice: int = -1) -> dict[str, Any] | None:
+    def _act_answer(self, d: Detective, choice: Any = None) -> dict[str, Any] | None:
         if self.phase != "r1_wits" or self.bow is None:
             return {"error": "Not now."}
-        if not self.bow.submit(d.pid, int(choice), self.clock.now()):
+        if not self.bow.submit(d.pid, choice, self.clock.now()):
             return {"error": "That answer was not accepted."}
         self._log("answer", agent=d.agent)
         return None
@@ -550,15 +592,17 @@ class Game:
         out = {
             k: v
             for k, v in pub.items()
-            if k not in ("lives", "alive", "locked", "reveal")
+            if k not in ("lives", "points", "alive", "locked", "reveal")
         }
         out["lives"] = {agents[p]: n for p, n in pub["lives"].items()}
+        out["points"] = {agents[p]: n for p, n in pub["points"].items()}
         out["alive"] = [agents[p] for p in pub["alive"]]
         out["locked"] = [agents[p] for p in pub["locked"]]
         if "reveal" in pub:
             r = pub["reveal"]
             out["reveal"] = {
                 "right": r["right"],
+                "points": {agents[p]: n for p, n in r["points"].items()},
                 "picks": {agents[p]: c for p, c in r["picks"].items()},
                 "lost": [agents[p] for p in r["lost"]],
                 "out": [agents[p] for p in r["out"]],

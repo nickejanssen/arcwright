@@ -214,15 +214,19 @@ def answer_all(game, tokens, right_for: set[str]):
     q = bow.questions[bow.asked - 1]
     for token in tokens:
         p = game.by_token(token)
-        wrong = next(
-            i
-            for i in range(4)
-            if i != q["right"] and i not in bow.struck.get(p.pid, [])
-        )
-        if p.pid in bow.alive:
-            game.act(
-                token, "answer", choice=q["right"] if p.pid in right_for else wrong
+        if p.pid not in bow.alive:
+            continue
+        if q["type"] == "sort":
+            choice = q["right"] if p.pid in right_for else list(reversed(q["right"]))
+        elif p.pid in right_for:
+            choice = q["right"]
+        else:
+            choice = next(
+                i
+                for i in range(4)
+                if i != q["right"] and i not in bow.struck.get(p.pid, [])
             )
+        game.act(token, "answer", choice=choice)
 
 
 @pytest.mark.parametrize("players", [2, 3, 4])
@@ -320,3 +324,148 @@ def test_the_host_phone_moves_a_stuck_screen_on_but_other_phones_cannot(
     assert not game.act(tokens[1], "next")["ok"]
     assert game.act(tokens[0], "next")["ok"]
     assert game.beat == 1
+
+
+def started_client(demo_case, clock, phase: str):
+    game, tokens = make_game(demo_case, clock, start_at=phase)
+    client = TestClient(create_app(game))
+    assert game.act(tokens[0], "start")["ok"]
+    assert game.phase == phase
+    return game, tokens, client
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"action": "answer", "data": {"choice": "x"}},
+        {"action": "answer", "data": {"choice": [0, "1", 2, 3]}},
+        {"action": "answer", "data": {"choice": True}},
+        {"action": "practice", "data": {"index": "one"}},
+        {"action": "look", "data": {"opportunity_id": 5}},
+        {"action": "look", "data": {"opportunity_id": "x" * 65}},
+        {"action": "look", "data": {"opportunity_id": "o", "extra": 1}},
+        {"action": "nonsense", "data": {}},
+        {"action": "start", "data": {"bogus": 1}},
+        {"action": "answer", "data": {"choice": list(range(9))}},
+    ],
+)
+def test_malformed_taps_get_a_400_not_a_500(demo_case, clock, body):
+    game, tokens, client = started_client(demo_case, clock, "r1_wits")
+    r = client.post("/api/act", json={"token": tokens[0], **body})
+    assert r.status_code == 400
+    assert r.json()["ok"] is False
+
+
+@pytest.mark.parametrize(
+    "path,body",
+    [
+        ("/api/act", {"token": "t" * 65, "action": "next", "data": {}}),
+        ("/api/act", {"token": "t", "action": "a" * 33, "data": {}}),
+        ("/api/act", {"token": "t", "action": "next", "data": "no"}),
+        ("/api/act", {"action": "next"}),
+        ("/api/join", {"code": "ABCDEFGHIJ", "name": "x"}),
+        ("/api/join", {"code": "ABCD", "name": "n" * 41}),
+        ("/api/join", {"code": 1, "name": []}),
+    ],
+)
+def test_malformed_requests_get_a_400(demo_case, clock, path, body):
+    game, tokens = make_game(demo_case, clock)
+    r = TestClient(create_app(game)).post(path, json=body)
+    assert r.status_code == 400
+
+
+def test_an_oversize_body_is_refused_before_it_is_read(demo_case, clock):
+    game, tokens = make_game(demo_case, clock)
+    client = TestClient(create_app(game))
+    big = {"code": "ABCD", "name": "x", "pad": "y" * 5000}
+    assert client.post("/api/join", json=big).status_code == 413
+    ok = client.post("/api/join", json={"code": "ZZZZ", "name": "x"})
+    assert ok.status_code == 200 and ok.json()["ok"] is False
+
+
+def test_a_good_tap_still_works_through_the_route(demo_case, clock):
+    game, tokens, client = started_client(demo_case, clock, "r1_wits")
+    r = client.post("/api/act", json={"token": tokens[1], "action": "next", "data": {}})
+    assert r.status_code == 200 and r.json()["ok"] is False  # not the host
+
+
+def test_share_show_and_done_work_only_while_investigating(demo_case, clock):
+    game, tokens = make_game(demo_case, clock)
+    to_invest(game, tokens, clock)
+    opp = next(o for o in demo_case.case.opportunities if "round_1" in o.beats)
+    assert game.act(tokens[0], "look", opportunity_id=opp.opportunity_id)["ok"]
+    game.skip()  # the host ends the round: now the quiz
+    assert game.phase == "r1_wits"
+    feed_before = json.dumps(game.view(None)["players"])
+    person = next(s for s in demo_case.case.subjects if s.kind == "person")
+    for action, data in (
+        ("share", {"opportunity_id": opp.opportunity_id}),
+        (
+            "show",
+            {"subject_id": person.subject_id, "opportunity_id": opp.opportunity_id},
+        ),
+        ("done", {}),
+    ):
+        r = game.act(tokens[0], action, **data)
+        assert r["ok"] is False, action
+    assert not game.inv.shared
+    assert game.inv.public_scene(clock.now()) is None
+    assert not game.by_token(tokens[0]).findings[0].shared
+    assert json.dumps(game.view(None)["players"]) == feed_before
+
+
+def test_the_tv_names_who_is_questioning_whom_but_never_the_question(demo_case, clock):
+    game, tokens = make_game(demo_case, clock)
+    to_invest(game, tokens, clock)
+    ask = next(
+        o
+        for o in demo_case.case.opportunities
+        if "round_1" in o.beats
+        and any(
+            s.subject_id == o.subject_id and s.kind == "person"
+            for s in demo_case.case.subjects
+        )
+    )
+    assert game.act(tokens[0], "look", opportunity_id=ask.opportunity_id)["ok"]
+    tv = game.view(None)
+    assert tv["scene"]["kind"] == "ask" and tv["scene"]["agent"] == "w"
+    assert set(tv["scene"]) == {"kind", "agent", "subject_id", "subject"}
+    blob = json.dumps(tv)
+    assert ask.label not in blob and ask.content not in blob
+    assert ask.content in json.dumps(game.view(tokens[0]))  # the asker sees the answer
+    assert ask.content not in json.dumps(game.view(tokens[1]))
+
+
+def test_a_sort_question_runs_through_the_routes_to_the_phone_and_back(
+    demo_case, clock
+):
+    game, tokens, client = started_client(demo_case, clock, "r1_wits")
+    from game.minigames.battle_of_wits import prepare_questions
+
+    sort = [q for q in game.wits_content["questions"] if q.get("type") == "sort"]
+    game.bow.questions = prepare_questions(sort, game.rng, len(sort))
+    clock.advance(13)
+    game.tick()
+    view = client.get("/api/me", params={"token": tokens[0]}).json()
+    assert view["wits"]["question"]["type"] == "sort"
+    assert view["wits"]["left"] == pytest.approx(20, abs=0.01)
+    assert '"right"' not in json.dumps(view["wits"]["question"])
+    q = game.bow.questions[0]
+    r = client.post(
+        "/api/act",
+        json={"token": tokens[0], "action": "answer", "data": {"choice": q["right"]}},
+    )
+    assert r.json()["ok"]
+    r = client.post(
+        "/api/act",
+        json={
+            "token": tokens[1],
+            "action": "answer",
+            "data": {"choice": list(reversed(q["right"]))},
+        },
+    )
+    assert r.json()["ok"]
+    tv = client.get("/api/tv").json()["wits"]
+    assert tv["stage"] == "reveal"
+    assert tv["reveal"]["points"] == {"w": 4, "r": 0}
+    assert tv["lives"] == {"w": 2, "r": 1}

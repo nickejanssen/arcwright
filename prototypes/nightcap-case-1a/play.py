@@ -93,6 +93,8 @@ def main() -> int:
     print(f"TV page:     http://localhost:{args.port}/tv")
     print(f"Phone page:  http://{ip}:{args.port}")
     print(f"Room code:   {game.code}")
+    print("WARNING: the game is reachable by any device on this network, not only your")
+    print("phones. Play on your home Wi-Fi, not a public or shared one.")
     print("Stop with Ctrl+C. Press N on the TV page to move a stuck screen on.")
 
     def nudge() -> None:

@@ -39,7 +39,6 @@ class Detective:
     taken: set[str] = field(default_factory=set)
     concepts: set[str] = field(default_factory=set)
     findings: list[Finding] = field(default_factory=list)
-    shown: set[tuple[str, str]] = field(default_factory=set)
 
 
 class Investigation:
@@ -128,14 +127,13 @@ class Investigation:
             )
         )
         person = subject.kind == "person"
-        self._feed(d.agent, subject.label, person, chosen.cost)
+        self._feed(d.agent, subject.label, person)
         if person:
             self.scene = {
                 "kind": "ask",
                 "agent": d.agent,
                 "subject_id": subject.subject_id,
                 "subject": subject.label,
-                "question": chosen.label,
             }
             self.scene_until = now + self.scene_seconds
         return None
@@ -175,7 +173,6 @@ class Investigation:
             for o in self.loaded.case.opportunities
         )
         result = "catch" if matched else "deflect"
-        d.shown.add((subject_id, opportunity_id))
         self.scene = {
             "kind": "show",
             "agent": d.agent,
@@ -190,7 +187,7 @@ class Investigation:
     def finish(self, d: Detective) -> None:
         d.done = True
 
-    def _feed(self, agent: str, subject: str, person: bool, cost: int) -> None:
+    def _feed(self, agent: str, subject: str, person: bool) -> None:
         kind = "question" if person else "look"
         self.feed.append({"agent": agent, "kind": kind, "subject": subject})
         del self.feed[:-8]

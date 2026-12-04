@@ -14,7 +14,7 @@ from typing import Any
 
 from engine.case.authored.loader import check_authored_case_file
 from engine.case.authored.models import AuthoredCase, AuthoredOpportunity
-from engine.case.authored.rules import CaseCheck
+from engine.case.authored.rules import CaseCheck, check_case
 
 REPO = Path(__file__).resolve().parents[3]
 CASE_REL = Path("nightcap/cases/local/agency-race-1a.json")
@@ -140,7 +140,7 @@ def load_case(
     if case is None:
         raise CaseUnavailable(f"The case file is malformed ({check.outcomes[0].name}).")
     folded_case, folded = _fold(case)
-    folded_check = check_authored_case_file_in_memory(folded_case)
+    folded_check = check_three_rounds(folded_case)
     return LoadedCase(folded_case, source, folded_check, folded)
 
 
@@ -153,9 +153,7 @@ def _budget() -> int:
     return int(settings["choice_budget"])
 
 
-def check_authored_case_file_in_memory(case: AuthoredCase) -> CaseCheck:
-    from engine.case.authored.rules import check_case
-
+def check_three_rounds(case: AuthoredCase) -> CaseCheck:
     return check_case(case, beat_order=FOLDED_ROUNDS, budget=_budget())
 
 

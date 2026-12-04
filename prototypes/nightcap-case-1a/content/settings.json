@@ -4,7 +4,14 @@
   "max_players": 4,
   "looks_per_round": 2,
   "choice_budget": 6,
-  "opening_beat_seconds": [14, 16, 16, 12, 18, 22],
+  "opening_beat_seconds": [
+    14,
+    16,
+    16,
+    12,
+    18,
+    22
+  ],
   "howto_backstop_seconds": 90,
   "round_beat_seconds": 10,
   "round_backstop_seconds": 240,
@@ -20,7 +27,7 @@
     "intro_seconds": 12,
     "reveal_seconds": 9,
     "standings_seconds": 14,
-    "idle_questions_to_stop": 3,
-    "strike_count": 2
+    "strike_count": 2,
+    "sort_answer_seconds": 20
   }
 }
