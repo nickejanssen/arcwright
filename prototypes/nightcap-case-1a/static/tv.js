@@ -243,7 +243,7 @@
       html: investHtml(
         s,
         `Final race: ${who2}`,
-        `<span class="chip hot">Last Call in ${secs(left)}: everyone else, read your notes</span>`,
+        `<span class="chip hot">Last Call in <b id="finalcount">${secs(left)}</b>: everyone else, read your notes</span>`,
       ),
     };
   };
@@ -352,6 +352,9 @@
 
   /* ---- polling and drawing ---- */
   function render(s) {
+    const count = $("finalcount"); // the read-your-notes countdown ticks without a redraw
+    if (count && s.phase === "final_prize" && s.t)
+      count.textContent = secs(s.t.left);
     const key = JSON.stringify(s, (k, v) =>
       k === "t" || k === "left" || k === "server_t"
         ? undefined

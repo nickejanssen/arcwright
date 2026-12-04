@@ -191,6 +191,10 @@
       me = s.me.agent,
       lives = w.lives[me];
     const head = bar(s, "&middot; Battle of Wits", Art.hearts(lives, 2));
+    if (w.stage !== "asking") {
+      ui.sortN = 0; // a new game must not inherit the last game's half-made order
+      ui.order = [];
+    }
     if (w.stage === "intro")
       return `${head}<p class="ptitle">Battle of Wits</p><div class="card paper">${esc(w.howto)}</div>${lookup("Look up at the TV")}`;
     if (w.out && w.stage !== "standings")
