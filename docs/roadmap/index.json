@@ -3948,6 +3948,22 @@
         "issue_number": 585,
         "url": "https://github.com/nickejanssen/arcwright/issues/585"
       }
+    },
+    {
+      "id": "AW-397",
+      "title": "Build A Playable Case 1a Prototype",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-390"
+      ],
+      "path": "docs/roadmap/tasks/AW-397-build-a-playable-case-1a-prototype.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 600,
+        "url": "https://github.com/nickejanssen/arcwright/issues/600"
+      }
     }
   ],
   "superseded_sources": [
