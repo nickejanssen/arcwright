@@ -60,6 +60,8 @@ lists the selected files that differ from `origin/main`. When you copy and
 run the printed apply command, it proposes a draft pull request. Save
 accepts mini-game files, toolkit guides, and draft playtest changes. The
 publishing commands handle changes to public pages.
+When sharing a new draft catalog entry, also select a file from its source
+folder if that folder is new to main.
 
 ## Playtest pages
 

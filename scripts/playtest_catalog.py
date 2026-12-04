@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from tempfile import NamedTemporaryFile
@@ -98,7 +99,11 @@ def _safe_source(value: Any, repo_root: Path) -> bool:
 
 
 def validate_catalog(
-    catalog: dict, repo_root: Path, *, planned_source: str | None = None
+    catalog: dict,
+    repo_root: Path,
+    *,
+    planned_source: str | None = None,
+    source_exists: Callable[[str], bool] | None = None,
 ) -> list[str]:
     """Return deterministic, actionable validation errors for *catalog*."""
 
@@ -180,8 +185,10 @@ def validate_catalog(
         source_dir = item.get("source_dir")
         if not _safe_source(source_dir, repo_root):
             errors.append(f"{label} unsafe source_dir '{source_dir}'")
-        elif (
-            source_dir != planned_source and not (repo_root / Path(source_dir)).is_dir()
+        elif source_dir != planned_source and not (
+            source_exists(source_dir)
+            if source_exists
+            else (repo_root / Path(source_dir)).is_dir()
         ):
             errors.append(f"{label} source directory does not exist: {source_dir}")
 

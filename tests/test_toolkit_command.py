@@ -1,5 +1,9 @@
 import json
+import re
+import shlex
+import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from shutil import copytree
 
@@ -46,6 +50,28 @@ def test_doctor_phones_is_read_only(capsys, tmp_path):
     assert code == 4
     assert "firewall" in json.dumps(result).lower()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_doctor_fails_setup_when_dependencies_are_missing(
+    capsys, tmp_path, monkeypatch
+):
+    from scripts import toolkit_command
+
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/games.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(
+        toolkit_command.shutil, "which", lambda name: None if name == "gh" else name
+    )
+    monkeypatch.setattr(
+        toolkit_command,
+        "find_spec",
+        lambda name: None if name == "fastapi" else object(),
+    )
+    code, result = invoke(capsys, tmp_path, "doctor")
+    assert code == 4 and not result["ok"]
+    assert result["data"]["missing"] == ["gh", "fastapi"]
+    assert "GitHub CLI" in result["errors"][0]["next_step"]
+    assert "requirements.txt" in result["errors"][0]["next_step"]
 
 
 def test_status_resume_and_undo_without_local_work(capsys, tmp_path):
@@ -127,6 +153,55 @@ def draft_args(verb, name):
         "--instrument-version",
         "9.0",
     ]
+
+
+def test_help_topics_are_scoped_and_offer_corrections(capsys, tmp_path):
+    code, result = invoke(capsys, tmp_path, "help", "minigame", "check")
+    assert code == 0 and "arcwright minigame check" in result["data"]["help"]
+    for args, suggestion in [
+        (["help", "doctr"], "doctor"),
+        (["help", "playtest", "archve"], "archive"),
+        (["playtest", "archve"], "archive"),
+        (["minigame", "plai"], "play"),
+    ]:
+        code, result = invoke(capsys, tmp_path, *args)
+        assert code == 2 and suggestion in result["errors"][0]["next_step"]
+    assert invoke(capsys, tmp_path, "help", "nonexistent")[0] == 2
+
+
+def test_help_flag_is_not_a_free_text_value(capsys, project):
+    root, _ = project
+    args = draft_args("new", "sample-draft")
+    args[args.index("--summary") + 1] = "--help"
+    assert invoke(capsys, root, *args)[0] == 2
+    assert invoke(capsys, root, "playtest", "new", "--help")[0] == 0
+
+
+def test_option_values_before_verb_do_not_route_as_commands(
+    capsys, tmp_path, monkeypatch
+):
+    def publishing(options):
+        return {"verb": options.verb, "reason": options.reason, "apply": options.apply}
+
+    monkeypatch.setattr(arcwright, "publishing_command", publishing)
+    code, result = invoke(
+        capsys,
+        tmp_path,
+        "playtest",
+        "--apply",
+        "list",
+        "--reason",
+        "check",
+        "archive",
+        "sample-draft",
+        "--archived-on",
+        "2026-12-03",
+    )
+    assert code == 0 and result["data"] == {
+        "verb": "archive",
+        "reason": "check",
+        "apply": "list",
+    }
 
 
 def test_draft_scaffold_list_check_resume_and_undo(capsys, project):
@@ -248,6 +323,46 @@ def test_save_cannot_share_public_playtest_files(capsys, project, monkeypatch):
     assert code == 2 and "Public playtest" in result["errors"][0]["message"]
 
 
+def test_save_requires_a_source_file_for_new_drafts(capsys, project, monkeypatch):
+    root, _ = project
+    baseline = toolkit_publishing.checked_catalog(root)
+    draft = entry(
+        id="new-draft",
+        version="9.1",
+        route="/nightcap/new-draft/",
+        source_dir="playtests/new-draft",
+        status="draft",
+        published=None,
+    )
+    write_fixture(root / draft["source_dir"])
+    write_catalog(
+        root / toolkit_publishing.CATALOG,
+        {**baseline, "entries": [*baseline["entries"], draft]},
+    )
+    monkeypatch.setattr(toolkit_save, "origin", lambda _: "example/repo")
+
+    def git(_root, *argv):
+        if argv[1] == "rev-parse":
+            return "base"
+        if argv[1] == "show":
+            return json.dumps(baseline)
+        if argv[-1] == baseline["entries"][0]["source_dir"]:
+            return "040000 tree object\t" + argv[-1]
+        return ""
+
+    monkeypatch.setattr(toolkit_save, "run", git)
+    args = ["save", "--file", "playtests/catalog.json"]
+    code, result = invoke(capsys, root, *args)
+    assert code == 2 and "playtests/new-draft" in result["errors"][0]["message"]
+    code, result = invoke(
+        capsys, root, *args, "--file", "playtests/new-draft/index.html"
+    )
+    assert code == 3 and result["data"]["changes"]["files"] == [
+        "playtests/catalog.json",
+        "playtests/new-draft/index.html",
+    ]
+
+
 def test_save_stages_only_selected_files_in_isolated_checkout(
     capsys, tmp_path, monkeypatch
 ):
@@ -258,14 +373,18 @@ def test_save_stages_only_selected_files_in_isolated_checkout(
     git(root, "git", "config", "user.name", "Toolkit Test")
     git(root, "git", "config", "user.email", "toolkit@example.invalid")
     git(root, "git", "config", "commit.gpgsign", "false")
+    git(root, "git", "config", "core.autocrlf", "false")
     path = root / "docs/toolkit/guide.md"
     path.parent.mkdir(parents=True)
-    path.write_text("Original\n", encoding="utf-8")
-    git(root, "git", "add", "--", "docs/toolkit/guide.md")
+    path.write_bytes(b"Reviewed change\n")
+    (root / ".gitattributes").write_text(
+        "docs/toolkit/guide.md -text\n", encoding="utf-8"
+    )
+    git(root, "git", "add", "--", "docs/toolkit/guide.md", ".gitattributes")
     git(root, "git", "commit", "-m", "test(toolkit): create save fixture")
     base = git(root, "git", "rev-parse", "HEAD")
     git(root, "git", "update-ref", "refs/remotes/origin/main", base)
-    path.write_text("Reviewed change\n", encoding="utf-8")
+    path.write_bytes(b"Reviewed change\r\n")
     (root / "other.txt").write_text("Other staged work", encoding="utf-8")
     git(root, "git", "add", "--", "other.txt")
     monkeypatch.setattr(toolkit_save, "origin", lambda _: "example/repo")
@@ -299,7 +418,10 @@ def test_save_stages_only_selected_files_in_isolated_checkout(
         == "docs/toolkit/guide.md"
     )
     assert (
-        git(root, "git", "show", f"{commit}:docs/toolkit/guide.md") == "Reviewed change"
+        subprocess.check_output(
+            ["git", "show", f"{commit}:docs/toolkit/guide.md"], cwd=root
+        )
+        == b"Reviewed change\r\n"
     )
 
 
@@ -326,3 +448,79 @@ def test_undo_restores_the_saved_draft(capsys, tmp_path):
         == 0
     )
     assert settings.read_bytes() == b'{"choice_seconds": 10}'
+    assert list((tmp_path / toolkit_publishing.STATE).glob("undo-package-*")) == []
+
+
+def test_new_edit_replaces_the_previous_undo_backup(tmp_path):
+    from scripts.toolkit_authoring import fingerprint
+    from scripts.toolkit_command import save_package_edit
+
+    package = tmp_path / "quiz"
+    package.mkdir()
+    (package / "settings.json").write_bytes(b"original")
+    lock = tmp_path / "_toolkit-lock-quiz"
+    lock.mkdir()
+    for number in range(2):
+        staged = tmp_path / f"staged-{number}"
+        staged.mkdir()
+        (staged / "settings.json").write_bytes(str(number).encode())
+        before = fingerprint(package)
+        save_package_edit(tmp_path, package, staged, lock, before)
+        assert [
+            path.name
+            for path in (tmp_path / toolkit_publishing.STATE).glob("undo-package-*")
+        ] == [f"undo-package-{before}"]
+
+
+def test_installed_command_guide_examples(capsys, project, monkeypatch):
+    from scripts import toolkit_command
+
+    root, existing = project
+    checkout = Path(arcwright.__file__).resolve().parents[1]
+    markdown = (checkout / "docs/toolkit/arcwright-command.md").read_text(
+        encoding="utf-8"
+    )
+    fence = chr(96) * 3
+    examples = [
+        line
+        for block in re.findall(rf"{fence}powershell\n(.*?){fence}", markdown, re.S)
+        for line in block.strip().splitlines()
+        if line
+    ]
+    assert examples
+    (root / "config").mkdir()
+    (root / "config/games.json").write_text("{}", encoding="utf-8")
+    game = arcwright.Game("Sample", root, [], root / "mini_games")
+    monkeypatch.setattr(arcwright, "load_games", lambda _: {"sample": game})
+    monkeypatch.setattr(
+        arcwright,
+        "list_minigames",
+        lambda *_: {"battle-of-wits": game.mini_games / "battle-of-wits"},
+    )
+    monkeypatch.setattr(toolkit_command.shutil, "which", lambda name: name)
+    monkeypatch.setattr(toolkit_command, "find_spec", lambda name: object())
+    monkeypatch.chdir(root)
+
+    def launch(_root, script, args, *, as_json):
+        assert script == arcwright.MINIGAME_SCRIPT
+        assert args == ["play", "mini_games/battle-of-wits", "--join-code"]
+        return 0
+
+    monkeypatch.setattr(arcwright, "launch", launch)
+    for example in examples:
+        if example == "python -m pip install --no-deps -e .":
+            configuration = tomllib.loads(
+                (checkout / "pyproject.toml").read_text(encoding="utf-8")
+            )
+            assert (
+                configuration["project"]["scripts"]["arcwright"]
+                == "scripts.arcwright_entry:main"
+            )
+            continue
+        args = shlex.split(example)
+        assert args.pop(0) == "arcwright", example
+        if args[:2] == ["playtest", "check"]:
+            assert args[2] == existing
+        monkeypatch.setattr(sys, "argv", ["arcwright", *args, "--json"])
+        assert arcwright_entry.main() == 0, (example, capsys.readouterr())
+        assert json.loads(capsys.readouterr().out)["ok"], example

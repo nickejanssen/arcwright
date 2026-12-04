@@ -11,7 +11,7 @@ from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
-from scripts.playtest_catalog import validate_catalog
+from scripts.playtest_catalog import load_catalog, validate_catalog
 from scripts.toolkit_command import preview, safe_location
 from scripts.toolkit_publishing import CATALOG, STATE, origin, run
 
@@ -74,10 +74,19 @@ def check_draft_share(root: Path, base: str, snapshot: dict[str, bytes]) -> None
         json.loads(selected_catalog) if selected_catalog is not None else baseline
     )
     if selected_catalog is not None:
-        errors = validate_catalog(proposed, root)
+
+        def source_exists(name: str) -> bool:
+            tree_entry = run(
+                root, "git", "--literal-pathspecs", "ls-tree", base, "--", name
+            )
+            if tree_entry:
+                return tree_entry.startswith("040000 tree ")
+            return any(PurePosixPath(name) in path.parents for path in paths)
+
+        errors = validate_catalog(proposed, root, source_exists=source_exists)
         if errors:
             raise ValueError(
-                "Fix the playtest catalog before sharing the draft: "
+                "Fix the catalog or select a file under each new source directory: "
                 + "; ".join(errors)
             )
     for book in (baseline, proposed):
@@ -139,15 +148,25 @@ def save(root: Path, selected: list[str], apply: str | None, cli) -> dict:
     for name, data in snapshot.items():
         git_blob = run(root, "git", "ls-tree", base, "--", name)
         if git_blob:
-            mode, kind, _ = git_blob.split("\t", 1)[0].split()
+            mode, kind, base_object = git_blob.split("\t", 1)[0].split()
             if kind != "blob" or mode not in {"100644", "100755"}:
                 raise ValueError(
                     f"Main has a link or non-file at {name}. Choose a regular file."
                 )
-            original = subprocess.check_output(
-                ["git", "cat-file", "blob", f"{base}:{name}"], cwd=root
+            # Compare the Git blob that would be staged, respecting text/binary attributes.
+            staged_object = (
+                subprocess.run(
+                    ["git", "hash-object", f"--path={name}", "--stdin"],
+                    cwd=root,
+                    input=data,
+                    capture_output=True,
+                    check=True,
+                    timeout=30,
+                )
+                .stdout.decode("ascii")
+                .strip()
             )
-            if original == data or original == data.replace(b"\r\n", b"\n"):
+            if base_object == staged_object:
                 continue
         changed[name] = data
     if not changed:
@@ -195,6 +214,13 @@ def open_save_pr(
                 target = safe_location(checkout / name)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
+            if CATALOG.as_posix() in files:
+                errors = validate_catalog(load_catalog(checkout / CATALOG), checkout)
+                if errors:
+                    raise ValueError(
+                        "The proposed checkout has an invalid playtest catalog: "
+                        + "; ".join(errors)
+                    )
             run(checkout, "git", "--literal-pathspecs", "add", "--", *files)
             staged = run(
                 checkout,

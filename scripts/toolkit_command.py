@@ -41,6 +41,13 @@ EXAMPLES = {
     "register": "playtest register <id> --help",
     "archive": "playtest archive <id> --archived-on 2026-12-03",
 }
+SETUP_STEPS = {
+    "worktree": "Run from an Arcwright worktree or pass --root.",
+    "git": "Install Git and put it on PATH.",
+    "gh": "Install GitHub CLI and put it on PATH.",
+    "node": "Install Node.js and put it on PATH.",
+    "npm": "Install npm with Node.js and put it on PATH.",
+}
 
 
 def fingerprint(value) -> str:
@@ -160,20 +167,13 @@ def status(root: Path) -> dict:
     }
 
 
-def page_options(parser: argparse.ArgumentParser, verb: str) -> None:
+def page_options(
+    parser: argparse.ArgumentParser, verb: str, fields: tuple[str, ...]
+) -> None:
     if verb != "list":
         parser.add_argument("id")
     if verb in {"new", "register"}:
-        for name in (
-            "game",
-            "version",
-            "title",
-            "summary",
-            "route",
-            "source-dir",
-            "instrument-id",
-            "instrument-version",
-        ):
+        for name in fields:
             parser.add_argument(f"--{name}", required=True)
         parser.add_argument("--apply", metavar="PREVIEW_ID")
         parser.set_defaults(
@@ -285,6 +285,7 @@ def page_command(root: Path, verb: str, args: argparse.Namespace) -> dict:
             except BaseException:
                 restore_receipt(receipt, saved)
                 raise
+            discard_package_backup(state, saved)
             with suppress(OSError):
                 pending.unlink(missing_ok=True)
             result["applied"] = True
@@ -310,6 +311,24 @@ def package_location(root: Path, receipt: dict) -> Path:
     return safe_location(root / path)
 
 
+def package_backup(state: Path, before: str) -> Path:
+    if (
+        not isinstance(before, str)
+        or len(before) != 64
+        or any(character not in "0123456789abcdef" for character in before)
+    ):
+        raise ValueError("Invalid saved mini-game fingerprint.")
+    return safe_location(state / f"undo-package-{before}")
+
+
+def discard_package_backup(
+    state: Path, receipt: dict | None, *, keep: str | None = None
+) -> None:
+    if receipt and receipt.get("kind") == "package" and receipt.get("before") != keep:
+        with suppress(KeyError, ValueError, OSError):
+            shutil.rmtree(package_backup(state, receipt["before"]))
+
+
 def save_package_edit(
     root: Path, package: Path, staged: Path, package_lock: Path, before: str
 ) -> None:
@@ -321,7 +340,7 @@ def save_package_edit(
     lock = state / "preview.lock"
     acquire_preview_lock(lock)
     try:
-        backup = safe_location(state / f"undo-package-{before}")
+        backup = package_backup(state, before)
         if not backup.is_dir():
             with TemporaryDirectory(prefix="_toolkit-undo-", dir=state) as temporary:
                 copy = Path(temporary) / "package"
@@ -350,6 +369,7 @@ def save_package_edit(
         except BaseException:
             restore_receipt(receipt, saved)
             raise
+        discard_package_backup(state, saved, keep=before)
     finally:
         release_preview_lock(lock)
 
@@ -360,11 +380,7 @@ def undo_package(root: Path, state: Path, receipt: dict, apply: str | None) -> d
 
     package = package_location(root, receipt)
     before = receipt["before"]
-    if len(before) != 64 or any(
-        character not in "0123456789abcdef" for character in before
-    ):
-        raise ValueError("Invalid saved mini-game fingerprint.")
-    backup = safe_location(state / f"undo-package-{before}")
+    backup = package_backup(state, before)
     if (
         not package.is_dir()
         or not backup.is_dir()
@@ -405,6 +421,7 @@ def undo_package(root: Path, state: Path, receipt: dict, apply: str | None) -> d
                 swap_package(staged, package, package_lock / "original")
             with suppress(OSError):
                 current.unlink(missing_ok=True)
+                discard_package_backup(state, receipt)
             result["applied"] = True
         finally:
             if not (package_lock / "original").exists():
@@ -469,12 +486,50 @@ def undo(root: Path, apply: str | None) -> dict:
             release_preview_lock(lock)
 
 
-def help_text(topic: list[str]) -> str:
-    if topic:
-        key = topic[-1]
-        example = EXAMPLES.get(key, " ".join(topic) + " --help")
-        return f"Arcwright {' '.join(topic)}\nExample: arcwright {example}"
-    return HELP
+def help_text(topic: list[str], cli) -> str:
+    if not topic:
+        return HELP
+    area, *verbs = topic
+    areas = {
+        "minigame": cli.MINIGAME_VERBS,
+        "playtest": (*cli.PAGE_COMMANDS, *cli.PUBLISH_VERBS),
+    }
+    if area not in cli.COMMAND_AREAS:
+        raise cli.StartError(
+            2,
+            "bad_input",
+            f"Unknown help topic '{area}'.",
+            cli.command_hint(area, cli.COMMAND_AREAS),
+        )
+    if not verbs:
+        description = f"\nCommands: {', '.join(areas[area])}" if area in areas else ""
+        return f"Arcwright {area}{description}\nExample: arcwright {EXAMPLES[area]}"
+    choices = areas.get(area, ())
+    if len(verbs) != 1 or verbs[0] not in choices:
+        name = " ".join(verbs)
+        raise cli.StartError(
+            2,
+            "bad_input",
+            f"Unknown help topic '{area} {name}'.",
+            cli.command_hint(name, choices),
+        )
+    verb = verbs[0]
+    command = f"{area} {verb}"
+    example = (
+        EXAMPLES.get(verb, f"{command} --help")
+        if area == "playtest"
+        else f"{command} <name> --help"
+    )
+    return f"Arcwright {command}\nExample: arcwright {example}"
+
+
+class ShowHelp(Exception):
+    pass
+
+
+class HelpAction(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None) -> None:
+        raise ShowHelp
 
 
 def main(argv: list[str], words: list[int], cli) -> int:
@@ -489,8 +544,11 @@ def main(argv: list[str], words: list[int], cli) -> int:
     )
     parser.add_argument("--root", type=Path, help="Choose a different worktree")
     parser.add_argument("--json", action="store_true", help="Write one JSON result")
+    parser.add_argument(
+        "-h", "--help", action=HelpAction, nargs=0, help="Show usage and an example"
+    )
     if action == "playtest":
-        page_options(parser, verb)
+        page_options(parser, verb, cli.PAGE_FIELDS)
     elif verb == "doctor":
         parser.add_argument(
             "--phones", action="store_true", help="Show phone connection checks"
@@ -509,21 +567,30 @@ def main(argv: list[str], words: list[int], cli) -> int:
     args = [value for i, value in enumerate(argv) if i not in consumed]
     data = error = None
     try:
-        if "-h" in args or "--help" in args:
+        try:
+            options = parser.parse_intermixed_args(args)
+        except ShowHelp:
             data = {"help": parser.format_help()}
         else:
-            options = parser.parse_args(args)
             root = cli.checkout_root(options.root)
             if verb == "help":
-                data = {"help": help_text(options.topic)}
+                data = {"help": help_text(options.topic, cli)}
             elif verb == "doctor":
                 data = doctor(root, options.phones)
-                if "worktree" in data["missing"]:
+                missing = data["missing"]
+                if missing:
+                    steps = [
+                        SETUP_STEPS[name] for name in missing if name in SETUP_STEPS
+                    ]
+                    if any(name not in SETUP_STEPS for name in missing):
+                        steps.append(
+                            "In the Arcwright worktree, run python -m pip install -r requirements.txt."
+                        )
                     error = cli.StartError(
                         4,
                         "setup",
-                        "Arcwright worktree not found.",
-                        "Run from an Arcwright worktree or pass --root.",
+                        f"Missing setup: {', '.join(missing)}.",
+                        " ".join(steps),
                     )
             elif verb in {"status", "resume"}:
                 data = status(root)

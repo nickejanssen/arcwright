@@ -11,6 +11,7 @@ import subprocess
 import sys
 from collections import Counter
 from dataclasses import dataclass
+from difflib import get_close_matches
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,33 @@ READINESS_OPTIONS = (
 )
 TOOLKIT_COMMANDS = ("help", "doctor", "status", "resume", "undo", "save")
 PAGE_COMMANDS = ("list", "new", "register", "check")
+PAGE_FIELDS = (
+    "game",
+    "version",
+    "title",
+    "summary",
+    "route",
+    "source-dir",
+    "instrument-id",
+    "instrument-version",
+)
+MINIGAME_VERBS = (
+    "play",
+    "edit",
+    "variant",
+    "add-asset",
+    "new-version",
+    "preview",
+    *READINESS_VERBS,
+)
+COMMAND_AREAS = ("start", "minigame", "playtest", *TOOLKIT_COMMANDS)
+
+
+def command_hint(word: str, choices: tuple[str, ...]) -> str:
+    matches = get_close_matches(word, choices, n=1)
+    if matches:
+        return f"Did you mean '{matches[0]}'? Run arcwright help for examples."
+    return "Run with --help to see examples."
 
 
 class StartError(Exception):
@@ -57,20 +85,13 @@ class StartError(Exception):
 
 class StartParser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        from difflib import get_close_matches
-
         next_step = "Run with --help to see examples."
         if "invalid choice:" in message:
             word = message.partition("invalid choice:")[2].split(" (choose", 1)[0]
-            matches = get_close_matches(
+            next_step = command_hint(
                 word.strip().strip("'\""),
-                ["start", "minigame", "playtest", *TOOLKIT_COMMANDS, *PAGE_COMMANDS],
-                n=1,
+                (*COMMAND_AREAS, *MINIGAME_VERBS, *PUBLISH_VERBS, *PAGE_COMMANDS),
             )
-            if matches:
-                next_step = (
-                    f"Did you mean '{matches[0]}'? Run arcwright help for examples."
-                )
         raise StartError(2, "bad_input", message, next_step)
 
 
@@ -734,13 +755,25 @@ def apply_command(
     return shlex.join(command)
 
 
-def positionals(argv: list[str]) -> list[int]:
-    value_flags = {"--root", "--game", "--case", "--minigame", "--port", "--simulate"}
-    return [
-        i
-        for i, arg in enumerate(argv)
-        if not arg.startswith("-") and (i == 0 or argv[i - 1] not in value_flags)
-    ]
+def positionals(argv: list[str], parser: argparse.ArgumentParser) -> list[int]:
+    value_flags = {f"--{name}" for name in PAGE_FIELDS}
+    value_flags.update(
+        flag
+        for action in parser._actions
+        if action.nargs != 0
+        for flag in action.option_strings
+    )
+    words = []
+    arguments = iter(enumerate(argv))
+    for index, arg in arguments:
+        if arg == "--":
+            words.extend(i for i, _ in arguments)
+            break
+        if arg in value_flags:
+            next(arguments, None)
+        elif not arg.startswith("-"):
+            words.append(index)
+    return words
 
 
 def installed_main() -> int:
@@ -770,19 +803,7 @@ def print_json(data: Any, error: StartError | None) -> None:
     emit(data, [error.error] if error else [])
 
 
-def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    words = positionals(argv)
-    action = argv[words[0]] if words else None
-    if action in TOOLKIT_COMMANDS or (
-        action == "playtest" and len(words) > 1 and argv[words[1]] in PAGE_COMMANDS
-    ):
-        source_root = str(Path(__file__).resolve().parents[1])
-        if source_root not in sys.path:
-            sys.path.insert(0, source_root)
-        from scripts.toolkit_command import main as toolkit_main
-
-        return toolkit_main(argv, words, sys.modules[__name__])
+def build_parser() -> StartParser:
     parser = StartParser(
         description="Start a playtest or work on a mini-game package. Run arcwright help for all commands.",
         epilog="Example: python scripts/arcwright.py start --minigame battle-of-wits",
@@ -794,16 +815,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "verb",
-        choices=[
-            "play",
-            "edit",
-            "variant",
-            "add-asset",
-            "new-version",
-            "preview",
-            *READINESS_VERBS,
-            *PUBLISH_VERBS,
-        ],
+        choices=[*MINIGAME_VERBS, *PUBLISH_VERBS],
         nargs="?",
     )
     parser.add_argument("package", nargs="?")
@@ -898,10 +910,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "-h", "--help", action="store_true", help="Show usage and an example"
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    parser = build_parser()
+    words = positionals(argv, parser)
+    action = argv[words[0]] if words else None
+    if action in TOOLKIT_COMMANDS or (
+        action == "playtest" and len(words) > 1 and argv[words[1]] in PAGE_COMMANDS
+    ):
+        source_root = str(Path(__file__).resolve().parents[1])
+        if source_root not in sys.path:
+            sys.path.insert(0, source_root)
+        from scripts.toolkit_command import main as toolkit_main
+
+        return toolkit_main(argv, words, sys.modules[__name__])
     data = None
     error = None
     try:
-        options = parser.parse_args(argv)
+        options = parser.parse_intermixed_args(argv)
         if options.help:
             examples = {
                 "play": "play battle-of-wits --simulate 2",
