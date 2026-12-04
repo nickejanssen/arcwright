@@ -1,0 +1,57 @@
+{
+  "opening": [
+    {"mood": "", "head": ["Tilverton, Saturday 21 August 1976", "22:31"], "scene": "office_ring",
+     "line": "Good evening, agents of The Redacted Group. The telephone is ringing. That is the noise it makes. It is the Lido, across the rec. Somebody over there is having the worst night of their life, and the night is not finished with them."},
+    {"mood": "", "head": ["Earlier tonight", "Tilverton Lido"], "scene": "lido_dance",
+     "line": "Earlier tonight. Tilverton Lido, her last Saturday before the council has her. No rain since June, so at noon they let the water out, booked a band, and put two hundred people on the floor of a swimming pool to dance. It is the most English thing I have ever seen, and I have buttled for a duke."},
+    {"mood": "dry", "head": ["Who is here", "The committee, and the man from the council"], "scene": "cast",
+     "line": "Miss Gaunt has had words with the chairman and torn her programme in two. Mr Rudge of the council is pacing out the sun terrace, heel to toe, and writing the answer down. Bernard Tolley keeps looking over his shoulder. And Mr Wragg has the microphone. Nobody gave it to him. Nobody will be getting it back."},
+    {"mood": "grave", "head": ["22:00", "Last waltz"], "scene": "lido_dark",
+     "line": "At ten the band plays the last waltz, Bernard Tolley throws the switch on the festoons, and Tilverton goes home happy. Most of Tilverton."},
+    {"mood": "grave", "head": ["22:17", "The diving pit"], "scene": "lido_torch",
+     "line": "Seventeen minutes past ten. Bernard's torch finds the chairman, Len Purkiss, at the bottom of the diving pit. In a pool emptied for a dance. In a drought. Soaked to the skin. He ran this Lido for nineteen years. Tonight was meant to be his last closing night. Not like this."},
+    {"mood": "scheme", "head": ["22:31", "Back at the office"], "scene": "frame",
+     "line": "I have telephoned the station. A sergeant is on his way from the far side of town: twenty minutes, or forty if the level crossing is down. Now, the delicate part. This week each of you was hired, privately, by somebody at that dance. I have filled in the forms for you. The Group is paid once, agents, by whoever names the killer. The commission is open."}
+  ],
+  "lobby": {
+    "wait": "Welcome to The Redacted Group. Please take a deckchair. Type the code on your telephone and tell me your first name. I will give you a better one.",
+    "ready": "A full table, or near enough. The host has the button. Whoever it is, they have always wanted a button."
+  },
+  "howto": {
+    "places": [
+      {"label": "Sun terrace", "text": "Nice. In the game, that would cost one look. This one is free. A deckchair, a hat, and a very strong smell of coconut."},
+      {"label": "Cafe hatch", "text": "The hatch is shut. A sign says: NO CUPS LEAVE THIS HATCH. P. ALLSOP. Somebody has added, in a different pen, PLEASE."},
+      {"label": "Bandstand", "text": "Eleven music stands and one tambourine. The tambourine is the most suspicious thing here. Practice only."}
+    ],
+    "practice": "The rules are down there in a sensible font. I do not do rules. I do evenings, and on alternate Tuesdays the books. Badly.",
+    "ready": "Still waiting on somebody. Agents, that is a fire notice. We do not follow that either.",
+    "all_ready": "Everybody ready. How rare. Mark the date."
+  },
+  "round_1": {
+    "beat": "The Lido has one gate and Bernard Tolley has shut it. He is standing in front of it with his arms folded. That is Bernard for no, Mr Rudge of the council, who has now asked twice whether he may go home.",
+    "invest": "Two looks each. Places and people. Spend them or tap Done. If you dawdle, the sergeant's car appears at the end of the road, and then it is a clock.",
+    "looked_nudge": "Somebody has found something and gone very still. Nobody look at them. Everybody is looking at them. Marvellous. Carry on.",
+    "sergeant": "The sergeant's car has turned into the road. One minute, agents, and then he walks in and you are all just people in wet shoes.",
+    "trigger": "The sergeant is stuck at the level crossing behind the 22:40 goods train. All of it. Meanwhile the Association's closing-night quiz was due at half past ten and the cards are still in the biscuit tin. I have liberated the biscuit tin.",
+    "handback": "The prize look is taken in public, where everybody can watch you not say what you found. Meanwhile the goods train has moved one carriage."
+  },
+  "show": {
+    "catch": "That landed. Something shifted behind the eyes. Make a note.",
+    "deflect": "A very smooth nothing. This witness has been handed the wrong thing and is delighted."
+  },
+  "wits": {
+    "howto": "Two hearts each. A wrong answer, or none, costs one. Last agent standing wins an extra look. Fifteen seconds a question and no points for being quick, only for being right.",
+    "all_locked": "Everyone is locked in. Nobody may change their mind. That is the rule and also life.",
+    "right_all": "Everyone right. The biscuit tin is disappointed.",
+    "none_right": "Nobody right, and nobody pays. The Group calls that mercy. It is actually the rules.",
+    "lost": "{names} lost a heart.",
+    "out": "{names} {is_are} out. They may stay and heckle, quietly, from the deep end.",
+    "help": "A kindness: the last-placed agent has two wrong answers crossed out. The Group calls it charity.",
+    "sudden": "Sudden death. Two agents left.",
+    "winner": "{names} is the last agent standing, and takes the prize look.",
+    "winners": "{names} are still standing at the bottom of the tin, and share the prize look.",
+    "stalled": "A question has hung open for twice its time. Something has gone wrong, or you have all gone for chips. I will call it there.",
+    "standings": "Last to first, the way the Group does its appraisals. And its wages."
+  },
+  "tbc": "That is as far as the evening goes for now. The sergeant is still at the crossing. To be continued."
+}
