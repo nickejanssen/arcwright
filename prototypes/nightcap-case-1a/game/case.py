@@ -111,6 +111,9 @@ def _demo_path(tmp: Path) -> Path:
     mapped = dict(zip(("beat_one", "beat_two", "beat_three"), ROUNDS[:3], strict=True))
     for o in fixture["opportunities"]:
         o["beats"] = [mapped[b] for b in o["beats"]]
+    fixture["account"] = (
+        "It was {slot_who} who took it, and it was done this way: {slot_how}."
+    )
     tmp.mkdir(parents=True, exist_ok=True)
     path = tmp / "demo-case.json"
     path.write_text(json.dumps(fixture), encoding="utf-8")

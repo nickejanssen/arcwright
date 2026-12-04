@@ -20,6 +20,23 @@
   "prize_look_seconds": 60,
   "handback_seconds": 8,
   "final_read_seconds": 30,
+  "endgame": {
+    "intro_seconds": 14,
+    "last_call_seconds": 150,
+    "ten_left_seconds": 10,
+    "accused_intro_seconds": 8,
+    "accused_each_seconds": 9,
+    "truth_open_seconds": 7,
+    "truth_account_seconds": 16,
+    "truth_close_seconds": 10,
+    "truth_outro_seconds": 8,
+    "verdict_seconds": 24,
+    "post_intro_seconds": 6,
+    "post_each_seconds": 8,
+    "post_outro_seconds": 8,
+    "survey_backstop_seconds": 300,
+    "snapshot_every_seconds": 1.0
+  },
   "search_find": {
     "intro_seconds": 12,
     "broom_seconds": 30,

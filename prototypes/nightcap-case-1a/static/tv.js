@@ -41,7 +41,14 @@
     r3_prize: "lobby",
     final_lock: "tension",
     final_prize: "tension",
-    tbc: "lobby",
+    lc_intro: "tension",
+    lc_build: "tension",
+    lc_accused: "tension",
+    truth: "band",
+    verdict: "lobby",
+    post: "lobby",
+    survey: "lobby",
+    thanks: "lobby",
     practice_over: "lobby",
   };
 
@@ -64,7 +71,7 @@
     s.players
       .map(
         (p) =>
-          `<span class="chip ${p.away ? "out" : ""}">${who(p.agent)} <small>${esc(p.name)}</small>${p.ready ? " ready" : ""}${p.done ? " done" : ""}</span>`,
+          `<span class="chip ${p.away ? "out" : ""}">${who(p.agent)} <small>${esc(p.name)}</small>${p.ready ? " ready" : ""}${p.done ? " done" : ""}${p.locked ? " locked in" : ""}</span>`,
       )
       .join("");
 
@@ -339,15 +346,20 @@
     };
   };
 
-  R.tbc = (s) => ({
-    art: Art.lido({ serg: true }),
-    sfx: "clunk",
-    html: `${head("The sergeant is at the gate", "End of this build")}<div class="grow"></div><p class="big dropin">Last Call is coming in M3</p><p class="sub fadein d1">The accusation, the Truth, the Verdict and the survey arrive in the next build.</p>${V(s.line, "scheme", 1)}`,
-  });
-
   R.unknown = () => ({ art: "", html: "" });
 
-  const kit = { esc, who, head, V, secs, roster, NAMES, Art, investHtml };
+  const kit = {
+    esc,
+    who,
+    head,
+    V,
+    secs,
+    roster,
+    NAMES,
+    Art,
+    investHtml,
+    personCameo,
+  };
   (window.TvGames || []).forEach((register) => register(R, kit));
 
   /* ---- polling and drawing ---- */
@@ -355,6 +367,9 @@
     const count = $("finalcount"); // the read-your-notes countdown ticks without a redraw
     if (count && s.phase === "final_prize" && s.t)
       count.textContent = secs(s.t.left);
+    const lcCount = $("lccount"); // so does the Last Call countdown
+    if (lcCount && s.phase === "lc_build" && s.t)
+      lcCount.textContent = secs(s.t.left);
     const key = JSON.stringify(s, (k, v) =>
       k === "t" || k === "left" || k === "server_t"
         ? undefined

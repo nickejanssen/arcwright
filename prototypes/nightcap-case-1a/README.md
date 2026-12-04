@@ -4,7 +4,9 @@ A throwaway web game: Python runs the rules and timers, plain HTML pages show th
 
 **Milestone 1 (merged):** rooms and joining by code, lobby, the opening, how to play with a free practice look, round 1 (two looks and Done, interrogation by picked questions, share with the table), a full Battle of Wits (D-163, choice and sort questions) and the prize look.
 
-**Milestone 2 (this build):** rounds 2 and 3 (round 3 also offers the case's fourth investigation), and three more mini-games, one a round, each a different mechanic and each skinned to the Lido and The Redacted Group: Search and Find "Before the Broom" (round 2), Alibi Hour (round 3) and the Lock Picking final race "The Locked Hut". The final race ends on a "Last Call is coming in M3" card. A practice mode plays any one mini-game on its own. The game lives in memory, so resuming after a restart of the PC program arrives in M3, with Last Call, the Verdict and the survey.
+**Milestone 2 (merged):** rounds 2 and 3 and three more mini-games: Search and Find "Before the Broom", Alibi Hour and the Lock Picking final race "The Locked Hut". A practice mode plays any one mini-game on its own.
+
+**Milestone 3 (this build):** the whole evening to the end. Last Call (the sergeant countdown; each agent fills the account's blanks by tapping pieces from their own notes, names one Exhibit A and locks the report in private), the accused one at a time with a dry line each, The Truth (the case's own closing lines, staged one at a time on the TV), the Verdict, a postmortem line for each agent and a survey. The game is saved as you play, so a restart of the PC program carries on where it was.
 
 ## How to play it
 
@@ -20,8 +22,19 @@ A throwaway web game: Python runs the rules and timers, plain HTML pages show th
 7. Type the four-letter room code and your first name, then tap **Join**. You become Detective Wren, Rook, Ashcombe or Finch in order of joining.
 8. When everyone is in, tap **Start the case** on the first phone that joined (the host phone).
 9. Play. If a screen ever sticks, press **N** on the PC keyboard with the TV page in front, or tap **Host: move the TV on** on the host phone.
-10. To stop, click the PowerShell window and press **Ctrl+C**. Stopping ends the game: there is no resume until M3.
+10. To stop, click the PowerShell window and press **Ctrl+C**. The game is saved as you play. Run the same command again and it **resumes** (it prints RESUMING and the room code); phones that were playing carry on by themselves, and the time the program was off does not count. Add `--new` to start fresh instead.
 11. Reply on #600 with what worked, what did not, and what felt boring or confusing.
+
+### A full-game walkthrough (about 40 minutes)
+
+1. Start it, put the TV page on the television, join with two to four phones, tap **Start the case** on the first phone.
+2. Watch the opening, try the free practice look, tap **I'm ready** on every phone.
+3. Play rounds 1 to 3 (two looks each, then the mini-game) and the final race. The winner of each takes one prize look.
+4. **Last Call** (2 minutes 30 seconds, the sergeant walks across the TV). On your phone tap a blank in the account, then tap a piece from your own notes to fill it. Do this for every blank, tap your **Exhibit A** (one of your findings), then **Lock my report**. Nobody sees anyone else's report. A finished draft locks itself when time is up; an unfinished one locks as it stands and cannot solve it. Last Call ends early when every report is locked.
+5. The TV then shows who each agent named (with a dry line from the suspect), plays **The Truth** a line at a time, and gives **The Verdict**. One agent who solved it wins. If several solved it the tie goes to mini-games won, then placings, then the win is shared (speed never counts; the final race counts like any other mini-game). If nobody solved it, the case wins.
+6. A postmortem line for each agent, then the survey on the phones (fun, felt like a detective, play again, wanting to beat the others, a rating and a play-again yes or no per mini-game, whether you needed to ask the host, enjoyed this case). Tap **Send my answers**.
+7. Answers are saved in `prototypes/nightcap-case-1a/runs/` (git-ignored: `survey-*.json`, a game log, and the resume file `snapshot.pkl`). The resume file holds your findings, so it stays on your PC.
+8. To test Last Call quickly: add `--start-at lc_intro` (phones hold no notes then, so blanks about findings stay empty).
 
 ### What each round plays like
 
