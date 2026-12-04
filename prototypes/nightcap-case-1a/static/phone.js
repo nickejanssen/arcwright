@@ -1,0 +1,294 @@
+/* global window, document, localStorage, fetch, location, URLSearchParams, setInterval */
+/* The phone page. Shows this seat's screen and sends taps; the server decides everything. */
+(function () {
+  "use strict";
+  const { Art, Sfx } = window;
+  const app = document.getElementById("app");
+  const esc = (s) =>
+    String(s == null ? "" : s).replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+  const KEY = "case1a-seat";
+  let token = "";
+  try {
+    token = localStorage.getItem(KEY) || "";
+  } catch {
+    token = "";
+  }
+  const ui = {
+    tab: "places",
+    subject: null,
+    showing: null,
+    err: "",
+    joinErr: "",
+  };
+  let state = null,
+    lastKey = "",
+    lastPhase = "";
+
+  const bar = (s, left, right) =>
+    `<div class="pbar"><span><b>${esc(s.me.label)}</b> ${left || ""}</span><span>${right || ""}</span></div>`;
+  const lookup = (t) => Art.lookup(esc(t));
+  const hostBar = (s) =>
+    s.me.host
+      ? `<button type="button" class="pbtn" data-act="next">Host: move the TV on</button>`
+      : "";
+
+  async function post(path, body) {
+    const r = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return r.json();
+  }
+  async function act(action, data) {
+    Sfx.play("tap");
+    const r = await post("/api/act", { token, action, data: data || {} });
+    ui.err = r.ok ? "" : r.error || "";
+    await refresh(true);
+    return r;
+  }
+
+  /* ---- join ---- */
+  function joinScreen() {
+    const code = (
+      new URLSearchParams(location.search).get("c") || ""
+    ).toUpperCase();
+    app.innerHTML = `<h1 class="ptitle">The Redacted Group</h1>
+      <p class="note">Case 1a. Type the four letters on the TV, and your first name.</p>
+      <input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE" value="${esc(code)}">
+      <input id="name" maxlength="14" autocomplete="given-name" placeholder="Your first name">
+      <button type="button" class="pbtn big" id="join">Join</button>
+      <div class="err" id="joinerr">${esc(ui.joinErr)}</div>`;
+    document.getElementById("join").onclick = async () => {
+      Sfx.init();
+      const r = await post("/api/join", {
+        code: document.getElementById("code").value,
+        name: document.getElementById("name").value,
+      });
+      if (!r.ok) {
+        ui.joinErr = r.error;
+        joinScreen();
+        return;
+      }
+      token = r.token;
+      try {
+        localStorage.setItem(KEY, token);
+      } catch {
+        /* private mode: reload will ask again */
+      }
+      lastKey = "";
+      refresh(true);
+    };
+  }
+
+  /* ---- screens ---- */
+  const S = {};
+  S.lobby = (s) => `${bar(s, "", "Lobby")}
+    <div class="me"><div class="ag ${s.me.agent}" style="font-size:20px">${Art.agentHead(s.me.agent)}</div><div><p class="ptitle">${esc(s.me.label)}</p><p class="note">Hello, ${esc(s.me.name)}. That is you for the evening.</p></div></div>
+    <div class="rosterrow">${s.players.map((p) => `<span class="ag ${p.agent}">${Art.agentHead(p.agent)}${esc(p.name)}</span>`).join("")}</div>
+    ${s.me.host ? `<button type="button" class="pbtn big" data-act="start" ${s.can_start ? "" : "disabled"}>Start the case</button><p class="note">${s.can_start ? "Everyone in? Tap it." : "Waiting for at least one more detective."}</p>` : '<p class="note">The first phone to join starts the case.</p>'}`;
+
+  S.opening = (
+    s,
+  ) => `${bar(s, "&middot; look up", `${s.beat + 1} of ${s.beats}`)}
+    ${s.prop ? `<div class="card paper"><h4>Case file</h4>${esc(s.prop)}</div>` : lookup("Look up at the TV. The story is starting.")}
+    ${hostBar(s)}`;
+
+  S.howto = (
+    s,
+  ) => `${bar(s, "", "How to play")}<p class="ptitle">Try one look</p><p class="note">Tap a place. It is free, and it does not count.</p>
+    ${s.practice_places.map((p, i) => `<button type="button" class="pbtn" data-act="practice" data-index="${i}">${esc(p)}</button>`).join("")}
+    ${s.practice ? `<div class="card fadein">${esc(s.practice)}</div>` : ""}
+    <button type="button" class="pbtn big" data-act="ready" ${s.me.ready ? "disabled" : ""}>${s.me.ready ? "Ready" : "I'm ready"}</button>
+    ${s.me.host ? `<button type="button" class="pbtn" data-act="next">We have played before: skip</button>` : ""}`;
+
+  S.r1_beat = (
+    s,
+  ) => `${bar(s, "&middot; round 1", "2 looks")}<p class="ptitle">The gate is shut</p>
+    <div class="card paper">Two looks this round. Use them, or tap <b>Done</b>. If the round runs long, the sergeant's car appears as a one-minute clock.</div>${lookup("Look up at the TV")}`;
+
+  function investigate(s) {
+    const title = s.prize ? "Your prize look" : "Where next?";
+    const menu = s.menu || [];
+    const places = menu.filter((m) => !m.person),
+      people = menu.filter((m) => m.person);
+    const list = ui.tab === "people" ? people : places;
+    const subj = ui.subject ? menu.find((m) => m.id === ui.subject) : null;
+    let body;
+    if (s.done) {
+      body = `<div class="card paper">${s.looks_left === 0 ? "No looks left." : "You tapped Done."} Waiting for the others.</div>`;
+    } else if (subj) {
+      body = `<button type="button" class="pbtn" data-act="back">&larr; Back</button><p class="ptitle">${esc(subj.label)}</p>
+        ${subj.opps.map((o) => `<button type="button" class="pbtn" data-act="look" data-id="${esc(o.id)}" ${o.state !== "open" ? "disabled" : ""}>${esc(o.label)}<span class="look-cost">${o.state === "taken" ? "done" : o.cost ? "1 look" : "free"}</span></button>`).join("")}
+        ${subj.person ? `<button type="button" class="pbtn" data-act="show-open" data-id="${esc(subj.id)}">Show a finding</button>` : ""}`;
+      if (ui.showing === subj.id) {
+        body += `<div class="card paper"><h4>Show which finding?</h4>${(s.notes || []).map((n) => `<button type="button" class="pbtn" data-act="show" data-subject="${esc(subj.id)}" data-id="${esc(n.id)}">${esc(n.subject)}: ${esc(n.label)}</button>`).join("") || "You hold nothing to show yet."}</div>`;
+      }
+    } else {
+      body = `<div class="tabs"><button type="button" class="pbtn ${ui.tab === "places" ? "sel" : ""}" data-act="tab" data-tab="places">Places</button><button type="button" class="pbtn ${ui.tab === "people" ? "sel" : ""}" data-act="tab" data-tab="people">People</button></div>
+        ${list.map((m) => `<button type="button" class="pbtn" data-act="subject" data-id="${esc(m.id)}">${esc(m.label)}</button>`).join("") || '<p class="note">Nothing here for this round.</p>'}`;
+    }
+    const notes = (s.notes || []).length
+      ? `<h3 class="ptitle" style="font-size:18px">Your notes</h3>${s.notes.map((n) => `<div class="card"><h4>${esc(n.subject)}</h4><b>${esc(n.label)}</b><br>${esc(n.text)}${n.shared ? '<br><span class="stamp">SHARED</span>' : `<br><button type="button" class="pbtn sharebtn" data-act="share" data-id="${esc(n.id)}">Share with the table</button>`}</div>`).join("")}`
+      : "";
+    const doneBtn = s.done
+      ? ""
+      : `<button type="button" class="pbtn" data-act="done">Done: I have seen enough</button>`;
+    return `${bar(s, `&middot; ${s.prize ? "prize" : "round 1"}`, `${s.looks_left} look${s.looks_left === 1 ? "" : "s"} left`)}
+      <p class="ptitle">${title}</p>${body}${doneBtn}<div class="err">${esc(ui.err)}</div>${notes}`;
+  }
+  S.r1_invest = investigate;
+  S.r1_prize = (s) =>
+    s.winners.includes(s.me.agent)
+      ? investigate(s)
+      : `${bar(s, "&middot; prize", "")}<p class="ptitle">The prize look</p>${lookup("Watch the TV. Somebody else is taking the prize look.")}${notesOnly(s)}`;
+  const notesOnly = (s) =>
+    (s.notes || [])
+      .map(
+        (n) =>
+          `<div class="card"><h4>${esc(n.subject)}</h4><b>${esc(n.label)}</b><br>${esc(n.text)}</div>`,
+      )
+      .join("");
+
+  S.r1_wits = (s) => {
+    const w = s.wits,
+      me = s.me.agent,
+      lives = w.lives[me];
+    const head = bar(s, "&middot; Battle of Wits", Art.hearts(lives, 2));
+    if (w.stage === "intro")
+      return `${head}<p class="ptitle">Battle of Wits</p><div class="card paper">${esc(w.howto)}</div>${lookup("Look up at the TV")}`;
+    if (w.out && w.stage !== "standings")
+      return `${head}<p class="ptitle">You are out</p><div class="card paper">You lost your last heart. Watch the TV and heckle quietly.</div>`;
+    if (w.stage === "asking") {
+      const q = w.question;
+      const locked = w.pick != null;
+      return `${head}<div class="timer"><i style="animation-duration:${Math.max(0.1, w.left)}s"></i></div><div class="card paper">${esc(q.q)}</div>
+        <div class="pans">${q.a.map((x, i) => `<button type="button" class="pbtn c${i} ${w.pick === i ? "sel" : ""} ${w.struck.includes(i) ? "struck" : ""}" data-act="answer" data-i="${i}" ${locked || w.struck.includes(i) ? "disabled" : ""}>${"ABCD"[i]}. ${esc(x)}</button>`).join("")}</div>
+        <p class="note">${locked ? "Locked in. Nobody may change their mind." : w.struck.length ? "Two wrong answers are crossed out for you." : "Tap once to lock your answer. No bonus for speed."}</p>`;
+    }
+    if (w.stage === "reveal") {
+      const r = w.reveal,
+        mine = r.picks[me];
+      const right = mine === r.right;
+      return `${head}<p class="res ${right ? "ok" : "no"}">${right ? "Right" : mine == null ? "No answer" : "Wrong"}</p><div class="card paper">${esc(w.question.a[r.right])}<br><span class="note">${esc(r.why)}</span></div>
+        <p class="note">${r.protected ? "Nobody loses a heart: everyone left would have gone out." : r.lost.includes(me) ? "You lost a heart." : "No heart lost."}</p>`;
+    }
+    const standing = w.standing || [];
+    let rank = 0,
+      mine = 0;
+    standing.forEach((t) => {
+      if (t.includes(me)) mine = rank + 1;
+      rank += t.length;
+    });
+    const ord = (n) => n + (["st", "nd", "rd"][n - 1] || "th");
+    return `${head}<p class="ptitle">Result</p><p class="res">${mine ? ord(mine) : ""}</p><p class="note">${mine === 1 && standing.length > 1 && standing[0].length < s.players.length ? "You win the prize look." : "Look at the TV."}</p>`;
+  };
+
+  S.tbc = (s) =>
+    `${bar(s, "", "Round 1 over")}<p class="ptitle">To be continued</p><div class="card paper">${esc(s.line)}</div>${notesOnly(s)}`;
+
+  /* ---- draw and poll ---- */
+  function draw(s) {
+    if (s.phase === "unknown") {
+      token = "";
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+        /* ignore */
+      }
+      joinScreen();
+      return;
+    }
+    const fn = S[s.phase];
+    app.innerHTML = fn ? fn(s) : "";
+    if (s.phase !== lastPhase) {
+      lastPhase = s.phase;
+      window.scrollTo(0, 0);
+    }
+  }
+
+  async function refresh(force) {
+    if (!token) return;
+    try {
+      const r = await fetch("/api/me?token=" + encodeURIComponent(token), {
+        cache: "no-store",
+      });
+      const s = await r.json();
+      state = s;
+      const key =
+        JSON.stringify(s, (k, v) =>
+          k === "t" || k === "left"
+            ? undefined
+            : k === "clock"
+              ? v == null
+                ? 0
+                : Math.floor(v)
+              : v,
+        ) + JSON.stringify(ui);
+      if (force || key !== lastKey) {
+        lastKey = key;
+        draw(s);
+      }
+    } catch {
+      /* PC restarting: try again */
+    }
+  }
+
+  app.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b || b.disabled) return;
+    const a = b.dataset.act;
+    if (a === "tab") {
+      ui.tab = b.dataset.tab;
+      ui.subject = null;
+      ui.showing = null;
+      draw(state);
+    } else if (a === "subject") {
+      ui.subject = b.dataset.id;
+      ui.showing = null;
+      draw(state);
+    } else if (a === "back") {
+      ui.subject = null;
+      ui.showing = null;
+      draw(state);
+    } else if (a === "show-open") {
+      ui.showing = b.dataset.id;
+      draw(state);
+    } else if (a === "show")
+      act("show", {
+        subject_id: b.dataset.subject,
+        opportunity_id: b.dataset.id,
+      }).then((r) => {
+        ui.showing = null;
+        if (r.ok)
+          ui.err =
+            r.result === "catch"
+              ? "That landed. Look at the TV."
+              : "No reaction. Look at the TV.";
+        draw(state);
+      });
+    else if (a === "look")
+      act("look", { opportunity_id: b.dataset.id }).then((r) => {
+        if (r.ok) Sfx.play("chime");
+      });
+    else if (a === "share") act("share", { opportunity_id: b.dataset.id });
+    else if (a === "answer")
+      act("answer", { choice: +b.dataset.i }).then(() => Sfx.play("lock"));
+    else if (a === "practice") act("practice", { index: +b.dataset.index });
+    else act(a);
+  });
+
+  if (token) refresh(true);
+  else joinScreen();
+  setInterval(refresh, 450);
+})();
