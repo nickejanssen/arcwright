@@ -9,11 +9,11 @@ sensitivity: internal
 source: authored
 tags: []
 supersedes: []
-last_updated: 2026-12-03
-canonical_path: docs/toolkit/arcwright-command.md
 ---
 
 # The Arcwright command
+
+Version 1.0. Updated 2026-12-03. Canonical path `docs/toolkit/arcwright-command.md`.
 
 In your `(arcwright)` PowerShell in the Arcwright checkout, install the
 command once in that Python environment.
