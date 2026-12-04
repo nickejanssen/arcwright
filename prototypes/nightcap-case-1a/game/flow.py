@@ -1,4 +1,4 @@
-"""The evening, step by step: lobby, opening, how to play, round 1, to be continued.
+"""The evening, step by step: lobby, opening, how to play, three rounds, the final race.
 
 One ``Game`` holds everything in memory. Screens poll ``view`` and send taps to
 ``act``. Every timer is checked lazily by ``tick`` against an injected clock.
@@ -14,7 +14,10 @@ from pathlib import Path
 from typing import Any
 
 from game.case import LoadedCase
+from game.minigames.alibi_hour import AlibiHour
 from game.minigames.battle_of_wits import BattleOfWits, prepare_questions
+from game.minigames.lock_picking import LockPicking
+from game.minigames.search_find import SearchAndFind, choose_items
 from game.rounds import Detective, Investigation
 
 HERE = Path(__file__).resolve().parents[1]
@@ -29,11 +32,38 @@ PHASES = (
     "r1_invest",
     "r1_wits",
     "r1_prize",
+    "r2_beat",
+    "r2_invest",
+    "r2_search",
+    "r2_prize",
+    "r3_beat",
+    "r3_invest",
+    "r3_alibi",
+    "r3_prize",
+    "final_lock",
+    "final_prize",
     "tbc",
+    "practice_over",
 )
+FINAL = 4  # the final race is "round 4" in the phase table below
+GAME_PHASE = {1: "r1_wits", 2: "r2_search", 3: "r3_alibi", FINAL: "final_lock"}
+ONLY = {
+    "wits": "r1_wits",
+    "search-find": "r2_search",
+    "alibi": "r3_alibi",
+    "lock": "final_lock",
+}
+# phase -> (round, kind); kind is beat, invest, game or prize
+PHASE_KIND: dict[str, tuple[int, str]] = {}
+for _n in (1, 2, 3):
+    PHASE_KIND[f"r{_n}_beat"] = (_n, "beat")
+    PHASE_KIND[f"r{_n}_invest"] = (_n, "invest")
+    PHASE_KIND[f"r{_n}_prize"] = (_n, "prize")
+for _n, _phase in GAME_PHASE.items():
+    PHASE_KIND[_phase] = (_n, "game")
+PHASE_KIND["final_prize"] = (FINAL, "prize")
 
 
-INVESTIGATING = ("r1_invest", "r1_prize")
 MAX_TEXT = 64
 
 
@@ -52,6 +82,11 @@ PAYLOADS: dict[str, dict[str, type | tuple[type, ...]]] = {
     "share": {"opportunity_id": str},
     "show": {"subject_id": str, "opportunity_id": str},
     "answer": {"choice": (int, list)},
+    "tap": {"item": str},
+    "alibi": {"slot": str, "pick": int},
+    "alibi_vote": {"vote": int},
+    "lock": {},
+    "again": {},
 }
 
 
@@ -83,6 +118,15 @@ def load_content() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     return read("settings.json"), read("vesper.json"), read("battle_of_wits.json")
 
 
+def load_extra() -> tuple[dict[str, Any], dict[str, Any]]:
+    """The Search and Find items and the Alibi Hour lists."""
+
+    def read(name: str) -> dict[str, Any]:
+        return json.loads((HERE / "content" / name).read_text(encoding="utf-8"))
+
+    return read("search_find.json"), read("alibi_hour.json")
+
+
 def agent_label(agent: str) -> str:
     return f"Detective {AGENT_NAMES[agent]}"
 
@@ -103,19 +147,25 @@ class Game:
         settings: dict[str, Any] | None = None,
         vesper: dict[str, Any] | None = None,
         wits: dict[str, Any] | None = None,
+        extra: tuple[dict[str, Any], dict[str, Any]] | None = None,
         seed: int | None = None,
         start_at: str = "",
+        only: str = "",
         log_path: Path | None = None,
         join_url: str = "",
     ) -> None:
         s, v, w = load_content()
+        sf, ah = load_extra()
         self.loaded = loaded
         self.clock = clock
         self.cfg = settings or s
         self.say = vesper or v
         self.wits_content = wits or w
+        self.sf_content, self.alibi_content = extra or (sf, ah)
         self.rng = random.Random(seed)
         self.start_at = start_at
+        self.only = only
+        self.practice_phase = ""
         self.log_path = log_path
         self.join_url = join_url
         self.code = "".join(self.rng.choice(CODE_LETTERS) for _ in range(4))
@@ -127,6 +177,7 @@ class Game:
         self.go_at: float | None = None
         self.inv: Investigation | None = None
         self.bow: BattleOfWits | None = None
+        self.mg: SearchAndFind | AlibiHour | LockPicking | None = None
         self.standings: list[list[list[str]]] = []
         self.prize_to: list[str] = []
         self.version = 0
@@ -156,6 +207,24 @@ class Game:
 
     def by_token(self, token: str) -> Detective | None:
         return next((p for p in self.players.values() if p.token == token), None)
+
+    def _round(self) -> int:
+        return PHASE_KIND.get(self.phase, (0, ""))[0]
+
+    def _say(self, n: int) -> dict[str, Any]:
+        return dict(self.say["final" if n == FINAL else f"round_{n}"])
+
+    def _agents(self) -> list[str]:
+        return [p.agent for p in self.players.values()]
+
+    def _pid(self, agent: str) -> str:
+        return next(pid for pid, p in self.players.items() if p.agent == agent)
+
+    def _investigating(self) -> bool:
+        return self.inv is not None and PHASE_KIND.get(self.phase, (0, ""))[1] in (
+            "invest",
+            "prize",
+        )
 
     # --- joining ---------------------------------------------------------
 
@@ -209,21 +278,32 @@ class Game:
         self.skip()
         return None
 
+    def _act_again(self, d: Detective) -> dict[str, Any] | None:
+        """Practice mode only: the host plays the same mini-game once more."""
+        if not d.host or self.phase != "practice_over":
+            return {"error": "Not now."}
+        self._enter_game(PHASE_KIND[self.practice_phase][0])
+        return None
+
     def skip(self) -> None:
         """Move the current screen on. Host phone or the TV keyboard."""
         now = self.clock.now()
+        n, kind = PHASE_KIND.get(self.phase, (0, ""))
         if self.phase == "opening":
             self._next_beat()
         elif self.phase == "howto":
-            self._enter_round_beat()
-        elif self.phase == "r1_beat":
-            self._enter_invest()
-        elif self.phase == "r1_invest":
-            self._end_invest()
-        elif self.phase == "r1_wits" and self.bow:
-            self.bow.skip(now)
-        elif self.phase == "r1_prize":
-            self._enter("tbc")
+            self._enter_beat(1)
+        elif kind == "beat":
+            self._enter_invest(n)
+        elif kind == "invest":
+            self._enter_game(n)
+        elif kind == "game":
+            if self.phase == GAME_PHASE[1] and self.bow:
+                self.bow.skip(now)
+            elif self.mg is not None:
+                self.mg.skip(now)
+        elif kind == "prize":
+            self._after_prize(n)
         self.version += 1
 
     def _act_ready(self, d: Detective) -> dict[str, Any] | None:
@@ -244,7 +324,7 @@ class Game:
     def _act_look(
         self, d: Detective, opportunity_id: str = ""
     ) -> dict[str, Any] | None:
-        if self.inv is None or self.phase not in INVESTIGATING:
+        if self.inv is None or not self._investigating():
             return {"error": "Not now."}
         error = self.inv.look(d, opportunity_id, self.clock.now())
         self._log("look", agent=d.agent, opportunity=opportunity_id)
@@ -253,7 +333,7 @@ class Game:
     def _act_share(
         self, d: Detective, opportunity_id: str = ""
     ) -> dict[str, Any] | None:
-        if self.inv is None or self.phase not in INVESTIGATING:
+        if self.inv is None or not self._investigating():
             return {"error": "Not now."}
         error = self.inv.share(d, opportunity_id)
         self._log("share", agent=d.agent, opportunity=opportunity_id)
@@ -262,30 +342,69 @@ class Game:
     def _act_show(
         self, d: Detective, subject_id: str = "", opportunity_id: str = ""
     ) -> dict[str, Any] | None:
-        if self.inv is None or self.phase not in INVESTIGATING:
+        if self.inv is None or not self._investigating():
             return {"error": "Not now."}
         error, result = self.inv.show(d, subject_id, opportunity_id, self.clock.now())
         self._log("show", agent=d.agent, result=result)
         return {"error": error} if error else {"result": result}
 
     def _act_done(self, d: Detective) -> dict[str, Any] | None:
-        if self.inv is None or self.phase not in INVESTIGATING:
+        if self.inv is None or not self._investigating():
             return {"error": "Not now."}
         self.inv.finish(d)
         self._log("done", agent=d.agent)
         return None
 
     def _act_answer(self, d: Detective, choice: Any = None) -> dict[str, Any] | None:
-        if self.phase != "r1_wits" or self.bow is None:
+        if self.phase != GAME_PHASE[1] or self.bow is None:
             return {"error": "Not now."}
         if not self.bow.submit(d.pid, choice, self.clock.now()):
             return {"error": "That answer was not accepted."}
         self._log("answer", agent=d.agent)
         return None
 
+    def _act_tap(self, d: Detective, item: str = "") -> dict[str, Any] | None:
+        """Search and Find: a tap on an item, or "" for empty floor."""
+        if self.phase != GAME_PHASE[2] or not isinstance(self.mg, SearchAndFind):
+            return {"error": "Not now."}
+        r = self.mg.tap(d.agent, item, self.clock.now())
+        if "error" in r:
+            return {"error": r["error"]}
+        self._log("tap", agent=d.agent, result=r["result"])
+        return {k: v for k, v in r.items() if k in ("result", "by", "item")}
+
+    def _act_alibi(
+        self, d: Detective, slot: str = "", pick: int = -1
+    ) -> dict[str, Any] | None:
+        if self.phase != GAME_PHASE[3] or not isinstance(self.mg, AlibiHour):
+            return {"error": "Not now."}
+        if not self.mg.pick(d.agent, slot, pick, self.clock.now()):
+            return {"error": "That pick was not accepted."}
+        self._log("alibi", agent=d.agent)
+        return None
+
+    def _act_alibi_vote(self, d: Detective, vote: int = -1) -> dict[str, Any] | None:
+        if self.phase != GAME_PHASE[3] or not isinstance(self.mg, AlibiHour):
+            return {"error": "Not now."}
+        if not self.mg.vote(d.agent, vote, self.clock.now()):
+            return {"error": "That vote was not accepted."}
+        self._log("alibi_vote", agent=d.agent)
+        return None
+
+    def _act_lock(self, d: Detective) -> dict[str, Any] | None:
+        if self.phase != GAME_PHASE[FINAL] or not isinstance(self.mg, LockPicking):
+            return {"error": "Not now."}
+        r = self.mg.tap(d.agent, self.clock.now())
+        self._log("lock", agent=d.agent, result=r["result"])
+        return {k: v for k, v in r.items() if k in ("result", "pins", "opened")}
+
     # --- the evening -----------------------------------------------------
 
     def _start_evening(self) -> None:
+        if self.only:
+            self.practice_phase = ONLY[self.only]
+            self._enter_game(PHASE_KIND[self.practice_phase][0])
+            return
         if self.start_at and self.start_at in PHASES[1:]:
             self._jump(self.start_at)
             return
@@ -293,20 +412,21 @@ class Game:
         self._enter("opening", self._opening_seconds())
 
     def _jump(self, phase: str) -> None:
+        n, kind = PHASE_KIND.get(phase, (0, ""))
         if phase == "opening":
             self.beat = 0
             self._enter("opening", self._opening_seconds())
         elif phase == "howto":
             self._enter("howto", self.cfg["howto_backstop_seconds"])
-        elif phase == "r1_beat":
-            self._enter_round_beat()
-        elif phase == "r1_invest":
-            self._enter_invest()
-        elif phase == "r1_wits":
-            self._enter_wits()
-        elif phase == "r1_prize":
+        elif kind == "beat":
+            self._enter_beat(n)
+        elif kind == "invest":
+            self._enter_invest(n)
+        elif kind == "game":
+            self._enter_game(n)
+        elif kind == "prize":
             self.prize_to = [next(iter(self.players))]
-            self._enter_prize()
+            self._enter_prize(n)
         else:
             self._enter("tbc")
 
@@ -321,98 +441,162 @@ class Game:
             self.deadline = self.clock.now() + self._opening_seconds()
             self._log("beat", beat=self.beat)
 
-    def _enter_round_beat(self) -> None:
-        self._enter("r1_beat", self.cfg["round_beat_seconds"])
+    def _enter_beat(self, n: int) -> None:
+        self._enter(f"r{n}_beat", self.cfg["round_beat_seconds"])
 
     def _detectives(self) -> list[Detective]:
         return list(self.players.values())
 
-    def _enter_invest(self) -> None:
-        looks = {p.pid: int(self.cfg["looks_per_round"]) for p in self.players.values()}
-        self.inv = Investigation(
+    def _new_investigation(
+        self,
+        beat: str,
+        looks: dict[str, int],
+        backstop: float,
+        sergeant: float,
+        prize: bool = False,
+    ) -> Investigation:
+        """A fresh look phase. The shared board carries over from the last one."""
+        before = self.inv
+        inv = Investigation(
             self.loaded,
-            "round_1",
+            beat,
             self._detectives(),
             looks,
             self.clock.now(),
+            backstop,
+            sergeant,
+            float(self.cfg["scene_seconds"]),
+            prize=prize,
+        )
+        if before is not None:
+            inv.shared = before.shared
+            inv.shared_before = before.shared_before if prize else len(before.shared)
+            if prize:
+                inv.feed = before.feed
+        return inv
+
+    def _enter_invest(self, n: int) -> None:
+        looks = {p.pid: int(self.cfg["looks_per_round"]) for p in self.players.values()}
+        self.inv = self._new_investigation(
+            f"round_{n}",
+            looks,
             float(self.cfg["round_backstop_seconds"]),
             float(self.cfg["round_sergeant_seconds"]),
-            float(self.cfg["scene_seconds"]),
         )
-        self._enter("r1_invest")
+        self._enter(f"r{n}_invest")
 
-    def _end_invest(self) -> None:
-        self._enter_wits()
+    def _enter_game(self, n: int) -> None:
+        cfg = self.cfg
+        now = self.clock.now()
+        self.bow = None
+        self.mg = None
+        if n == 1:
+            wits = cfg["battle_of_wits"]
+            questions = prepare_questions(
+                self.wits_content["questions"], self.rng, int(wits["max_questions"]) + 3
+            )
+            self.bow = BattleOfWits(list(self.players), questions, wits, self.rng)
+            self._enter(GAME_PHASE[1])
+            self.bow.start(now)
+            return
+        agents = self._agents()
+        if n == 2:
+            items = choose_items(self.sf_content["items"], len(agents))
+            self.mg = SearchAndFind(agents, items, cfg["search_find"])
+        elif n == 3:
+            self.mg = AlibiHour(agents, self.alibi_content, cfg["alibi_hour"], self.rng)
+        else:
+            self.mg = LockPicking(agents, cfg["lock_picking"])
+        self._enter(GAME_PHASE[n])
+        self.mg.start(now)
 
-    def _enter_wits(self) -> None:
-        cfg = self.cfg["battle_of_wits"]
-        questions = prepare_questions(
-            self.wits_content["questions"], self.rng, int(cfg["max_questions"]) + 3
-        )
-        self.bow = BattleOfWits(list(self.players), questions, cfg, self.rng)
-        self._enter("r1_wits")
-        self.bow.start(self.clock.now())
-
-    def _enter_prize(self) -> None:
+    def _enter_prize(self, n: int) -> None:
         looks = {pid: 1 for pid in self.prize_to}
-        before = self.inv
-        self.inv = Investigation(
-            self.loaded,
-            "round_1",
-            self._detectives(),
-            looks,
-            self.clock.now(),
-            float(self.cfg["prize_look_seconds"]),
-            0.0,
-            float(self.cfg["scene_seconds"]),
-            prize=True,
+        final = n == FINAL
+        seconds = float(
+            self.cfg["final_read_seconds" if final else "prize_look_seconds"]
         )
-        if before is not None:  # the shared board and the feed carry over
-            self.inv.shared = before.shared
-            self.inv.feed = before.feed
-        self._enter("r1_prize")
+        self.inv = self._new_investigation(
+            f"round_{min(n, 3)}", looks, seconds, 0.0, prize=True
+        )
+        self._enter(
+            "final_prize" if final else f"r{n}_prize", seconds if final else None
+        )
+
+    def _after_prize(self, n: int) -> None:
+        """The round is over: on to the next beat, the final race, or the end."""
+        if n >= FINAL:
+            self._enter("tbc")
+        elif n < 3:
+            self._enter_beat(n + 1)
+        else:
+            self._enter_game(FINAL)
 
     def tick(self) -> None:
         now = self.clock.now()
         for _ in range(6):
             before = (self.phase, self.beat)
+            n, kind = PHASE_KIND.get(self.phase, (0, ""))
             if self.phase == "opening" and self.deadline and now >= self.deadline:
                 self._next_beat()
             elif self.phase == "howto":
                 if (self.go_at and now >= self.go_at) or (
                     self.deadline and now >= self.deadline
                 ):
-                    self._enter_round_beat()
-            elif self.phase == "r1_beat" and self.deadline and now >= self.deadline:
-                self._enter_invest()
-            elif self.phase == "r1_invest" and self.inv:
+                    self._enter_beat(1)
+            elif kind == "beat" and self.deadline and now >= self.deadline:
+                self._enter_invest(n)
+            elif kind == "invest" and self.inv:
                 if self.inv.everyone_finished() or self.inv.timed_out(now):
-                    self._end_invest()
-            elif self.phase == "r1_wits" and self.bow:
-                self.bow.tick(now)
-                if self.bow.stage == "done":
-                    self._wits_done()
-            elif self.phase == "r1_prize" and self.inv:
-                if self.inv.everyone_finished() or self.inv.timed_out(now):
-                    self._enter("tbc")
+                    self._enter_game(n)
+            elif kind == "game":
+                self._tick_game(n, now)
+            elif kind == "prize" and self.inv:
+                over = self.inv.timed_out(now)
+                if (
+                    n != FINAL
+                ):  # the final race keeps everyone for the read-your-notes time
+                    over = over or self.inv.everyone_finished()
+                if over:
+                    self._after_prize(n)
             if (self.phase, self.beat) == before:
                 return
 
-    def _wits_done(self) -> None:
-        assert self.bow is not None
-        standing = self.bow.standing()
-        self.standings.append(standing)
-        self.prize_to = self.bow.winners()
-        self._log(
-            "wits_done",
-            standing=standing,
-            ended_by=self.bow.ended_by,
-            questions=self.bow.asked,
-        )
-        if self.prize_to:
-            self._enter_prize()
+    def _tick_game(self, n: int, now: float) -> None:
+        if n == 1 and self.bow:
+            self.bow.tick(now)
+            if self.bow.stage == "done":
+                self._game_done(n)
+        elif self.mg is not None:
+            self.mg.tick(now)
+            if self.mg.stage == "done":
+                self._game_done(n)
+
+    def _game_done(self, n: int) -> None:
+        """A mini-game has ended: record its standing and who wins the prize look."""
+        if n == 1:
+            assert self.bow is not None
+            standing = self.bow.standing()
+            self.prize_to = self.bow.winners()
+            self._log(
+                "wits_done",
+                standing=standing,
+                ended_by=self.bow.ended_by,
+                questions=self.bow.asked,
+            )
         else:
-            self._enter("tbc")
+            assert self.mg is not None
+            agent_tiers = self.mg.standing()
+            standing = [[self._pid(a) for a in tier] for tier in agent_tiers]
+            self.prize_to = [self._pid(a) for a in self.mg.winners()]
+            self._log("game_done", standing=standing, game=GAME_PHASE[n])
+        self.standings.append(standing)
+        if self.only:
+            self._enter("practice_over")
+        elif n == FINAL or self.prize_to:
+            self._enter_prize(n)
+        else:
+            self._after_prize(n)
 
     # --- views -----------------------------------------------------------
 
@@ -431,10 +615,10 @@ class Game:
                 "away": now - p.seen > 12 and self.phase != "lobby",
                 "ready": p.ready,
             }
-            if self.inv and self.phase in ("r1_invest", "r1_prize"):
+            if self.inv and self._investigating():
                 row["done"] = self.inv.finished(p)
                 row["looks_left"] = p.looks_left
-            if self.bow and self.phase == "r1_wits":
+            if self.bow and self.phase == GAME_PHASE[1]:
                 row["lives"] = self.bow.lives[p.pid]
             out.append(row)
         return out
@@ -443,12 +627,15 @@ class Game:
         """The TV's view when ``token`` is None, else that one phone's view."""
         self.tick()
         now = self.clock.now()
+        n, kind = PHASE_KIND.get(self.phase, (0, ""))
         v: dict[str, Any] = {
             "room": self.code,
             "phase": self.phase,
+            "round": n,
             "players": self._roster(now),
             "min_players": int(self.cfg["min_players"]),
             "t": self._timer(now),
+            "only": self.only,
         }
         me = self.by_token(token) if token else None
         if token and me is None:
@@ -464,8 +651,28 @@ class Game:
             }
         else:
             v["join_url"] = self.join_url
-        getattr(self, f"_view_{self.phase}")(v, me, now)
+        handler = getattr(self, f"_view_{self.phase}", None)
+        if handler is None:
+            handler = getattr(self, f"_view_{kind}")
+        handler(v, me, now)
+        if me is not None and "notes" not in v:
+            v["notes"] = self._notes(me)  # findings stay readable on every screen
+        if self.inv is not None and "shared" not in v and not self.only:
+            v["shared"] = self._shared_view()
         return v
+
+    def _shared_view(self) -> list[dict[str, Any]]:
+        inv = self.inv
+        assert inv is not None
+        return [
+            {
+                "agent": f.from_agent,
+                "subject": f.subject_label,
+                "text": f.text,
+                "new": i >= inv.shared_before,
+            }
+            for i, f in enumerate(inv.shared)
+        ]
 
     def _view_lobby(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
         v["can_start"] = len(self.players) >= int(self.cfg["min_players"])
@@ -499,10 +706,8 @@ class Game:
                 if p.practiced is not None
             ]
 
-    def _view_r1_beat(
-        self, v: dict[str, Any], me: Detective | None, now: float
-    ) -> None:
-        v["line"] = self.say["round_1"]["beat"]
+    def _view_beat(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
+        v["line"] = self._say(self._round())["beat"]
 
     def _invest_common(
         self, v: dict[str, Any], me: Detective | None, now: float
@@ -511,10 +716,7 @@ class Game:
         assert inv is not None
         v["prize"] = inv.prize
         v["feed"] = list(inv.feed)
-        v["shared"] = [
-            {"agent": f.from_agent, "subject": f.subject_label, "text": f.text}
-            for f in inv.shared
-        ]
+        v["shared"] = self._shared_view()
         v["clock"] = inv.sergeant_left(now) if not inv.prize else None
         v["done_count"] = sum(inv.finished(p) for p in self.players.values())
         v["total"] = len(self.players)
@@ -535,22 +737,24 @@ class Game:
                 if s.kind == "person"
             ]
 
-    def _view_r1_invest(
-        self, v: dict[str, Any], me: Detective | None, now: float
-    ) -> None:
+    def _view_invest(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
         self._invest_common(v, me, now)
-        r1 = self.say["round_1"]
-        v["line"] = r1["invest"]
+        say = self._say(self._round())
+        v["line"] = say["invest"]
         if self.inv and self.inv.feed and self.inv.feed[-1]["kind"] == "look":
-            v["line"] = r1["looked_nudge"]
+            v["line"] = say["looked_nudge"]
         if v["clock"] is not None:
-            v["line"] = r1["sergeant"]
+            v["line"] = say["sergeant"]
 
-    def _view_r1_prize(
-        self, v: dict[str, Any], me: Detective | None, now: float
-    ) -> None:
+    def _view_prize(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
         self._invest_common(v, me, now)
-        v["line"] = self.say["round_1"]["handback"]
+        n = self._round()
+        say = self._say(n)
+        if n == FINAL:
+            v["read_total"] = float(self.cfg["final_read_seconds"])
+            v["line"] = say["read"] if self.prize_to else say["read_none"]
+        else:
+            v["line"] = say["handback"]
         v["winners"] = list(self._winner_agents())
 
     def _winner_agents(self) -> list[str]:
@@ -571,16 +775,21 @@ class Game:
     def _view_tbc(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
         v["line"] = self.say["tbc"]
         if self.inv is not None:
-            v["shared"] = [
-                {"agent": f.from_agent, "subject": f.subject_label, "text": f.text}
-                for f in self.inv.shared
-            ]
+            v["shared"] = self._shared_view()
         if me is not None:
             v["notes"] = self._notes(me)
         v["standings"] = [
             [[self.players[pid].agent for pid in tier] for tier in standing]
             for standing in self.standings
         ]
+
+    def _view_practice_over(
+        self, v: dict[str, Any], me: Detective | None, now: float
+    ) -> None:
+        v["line"] = self.say["practice"]["over"]
+        v["game"] = self.practice_phase
+        last = self.standings[-1] if self.standings else []
+        v["standing"] = [[self.players[pid].agent for pid in tier] for tier in last]
 
     def _view_r1_wits(
         self, v: dict[str, Any], me: Detective | None, now: float
@@ -663,3 +872,111 @@ class Game:
             key = "winner" if len(top) == 1 else "winners"
             return w["standings"] + " " + w[key].format(names=join_names(top))
         return str(w["standings"])
+
+    # --- the three newer mini-games ------------------------------------------
+
+    def _view_r2_search(
+        self, v: dict[str, Any], me: Detective | None, now: float
+    ) -> None:
+        mg = self.mg
+        assert isinstance(mg, SearchAndFind)
+        pub = mg.public(now)
+        pub["howto"] = self.say["search"]["howto"]
+        v["mg"] = pub
+        v["line"] = self._search_line(mg, pub)
+        if me is not None:
+            v["mg"].update(mg.private(me.agent, now))
+
+    def _search_line(self, mg: SearchAndFind, pub: dict[str, Any]) -> str:
+        s = self.say["search"]
+        stage = pub["stage"]
+        if stage == "intro":
+            return str(self.say["round_2"]["trigger"])
+        if stage == "play":
+            if pub["ten_left"]:
+                return str(s["ten"])
+            if mg.hints is not None:
+                return str(s["half"] if mg.hints else s["bare"])
+            return str(s["play"])
+        winners = pub.get("winners", [])
+        if not winners:
+            return str(s["nobody"])
+        n = pub["counts"][winners[0]]
+        key = "winner" if len(winners) == 1 else "winners"
+        return str(s[key].format(names=join_names(winners), n=n))
+
+    def _view_r3_alibi(
+        self, v: dict[str, Any], me: Detective | None, now: float
+    ) -> None:
+        mg = self.mg
+        assert isinstance(mg, AlibiHour)
+        pub = mg.public(now)
+        pub["howto"] = self.say["alibi"]["howto"]
+        v["mg"] = pub
+        v["line"] = self._alibi_line(pub)
+        if me is not None:
+            v["mg"].update(mg.private(me.agent, now))
+
+    def _alibi_line(self, pub: dict[str, Any]) -> str:
+        a = self.say["alibi"]
+        stage = pub["stage"]
+        two = pub["two"]
+        if stage == "intro":
+            return str(self.say["round_3"]["trigger"])
+        if stage == "pick":
+            return str(a["pick_two" if two else "pick"])
+        if stage == "vote":
+            teller = agent_label(pub["teller"])
+            return str(a["vote_two" if two else "vote"].format(teller=teller))
+        if stage == "reveal":
+            r = pub["reveal"]
+            teller = agent_label(r["teller"])
+            fooled, caught = join_names(r["fooled"]), join_names(r["caught"])
+            if not r["votes"]:
+                return str(a["no_votes"].format(teller=teller))
+            if two:
+                if r["fooled"]:
+                    return str(a["two_fooled"].format(teller=teller, names=fooled))
+                return str(a["two_caught"].format(teller=teller, names=caught))
+            if r["card"] == "lie":
+                if r["fooled"]:
+                    return str(a["lie_fooled"].format(teller=teller, names=fooled))
+                return str(a["lie_caught"].format(teller=teller, names=caught))
+            if r["fooled"]:
+                return str(a["truth_doubted"].format(teller=teller, names=fooled))
+            return str(a["truth_believed"].format(teller=teller))
+        winners = pub.get("winners", [])
+        if not winners:
+            return str(a["nobody"])
+        key = "winner" if len(winners) == 1 else "winners"
+        return str(a[key].format(names=join_names(winners)))
+
+    def _view_final_lock(
+        self, v: dict[str, Any], me: Detective | None, now: float
+    ) -> None:
+        mg = self.mg
+        assert isinstance(mg, LockPicking)
+        pub = mg.public(now)
+        pub["howto"] = self.say["lock"]["howto"]
+        pub["server_t"] = round(now, 3)
+        v["mg"] = pub
+        v["line"] = self._lock_line(pub)
+        if me is not None:
+            v["mg"].update(mg.private(me.agent, now))
+
+    def _lock_line(self, pub: dict[str, Any]) -> str:
+        s = self.say["lock"]
+        stage = pub["stage"]
+        if stage == "intro":
+            return str(self.say["final"]["trigger"])
+        if stage == "ready":
+            return str(s["ready"])
+        if stage == "play":
+            return str(s["play"])
+        winners = pub.get("winners", [])
+        if pub["opened_by"]:
+            return str(s["opened"].format(name=agent_label(pub["opened_by"])))
+        if not winners:
+            return str(s["cap_none"])
+        key = "result" if len(winners) == 1 else "results"
+        return str(s["cap"] + " " + s[key].format(names=join_names(winners)))

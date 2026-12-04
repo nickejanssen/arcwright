@@ -230,7 +230,7 @@ def answer_all(game, tokens, right_for: set[str]):
 
 
 @pytest.mark.parametrize("players", [2, 3, 4])
-def test_m1_plays_from_lobby_to_the_end_with_a_screen_at_every_step(
+def test_round_1_plays_from_lobby_to_the_next_round_with_a_screen_at_every_step(
     demo_case, clock, players, tmp_path
 ):
     log = tmp_path / "game.jsonl"
@@ -286,7 +286,7 @@ def test_m1_plays_from_lobby_to_the_end_with_a_screen_at_every_step(
     tv = screens()
     assert tv["winners"] == ["w"]
     client.post("/api/act", json={"token": tokens[0], "action": "done", "data": {}})
-    assert screens()["phase"] == "tbc"
+    assert screens()["phase"] == "r2_beat"  # round 2 follows round 1's prize look
     assert {
         "lobby",
         "opening",
@@ -295,7 +295,7 @@ def test_m1_plays_from_lobby_to_the_end_with_a_screen_at_every_step(
         "r1_invest",
         "r1_wits",
         "r1_prize",
-        "tbc",
+        "r2_beat",
     } <= seen
     text = log.read_text(encoding="utf-8")
     assert all(s not in text for s in case_strings(demo_case))
@@ -506,7 +506,7 @@ def test_the_prize_finding_is_still_readable_on_the_winners_phone_after_the_roun
     me = game.by_token(tokens[0])
     opp = next(o for o in game.inv.available(me))
     assert game.act(tokens[0], "look", opportunity_id=opp.opportunity_id)["ok"]
-    assert game.phase == "tbc"  # the round is over for everyone
+    assert game.phase == "r2_beat"  # the round is over for everyone
     view = game.view(tokens[0])
     assert opp.content in json.dumps(view["notes"])
     assert opp.content not in json.dumps(game.view(tokens[1]))

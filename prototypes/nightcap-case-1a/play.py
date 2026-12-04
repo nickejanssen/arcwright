@@ -3,6 +3,7 @@
     python prototypes/nightcap-case-1a/play.py            the real case
     python prototypes/nightcap-case-1a/play.py --demo     the invented test case
     python prototypes/nightcap-case-1a/play.py --shape    counts only, no case text
+    python prototypes/nightcap-case-1a/play.py --only lock   practise one mini-game
 
 Throwaway: deleted once the real build has taken what it proved.
 """
@@ -25,7 +26,7 @@ for path in (str(REPO), str(HERE)):
 
 from game.case import CaseUnavailable, load_case, shape  # noqa: E402
 from game.clock import RealClock  # noqa: E402
-from game.flow import PHASES, Game, load_content  # noqa: E402
+from game.flow import ONLY, PHASES, Game, load_content  # noqa: E402
 
 from scripts import host_net  # noqa: E402
 
@@ -41,6 +42,12 @@ def main() -> int:
     )
     parser.add_argument(
         "--start-at", choices=PHASES[1:], default="", help="jump here on Start"
+    )
+    parser.add_argument(
+        "--only",
+        choices=sorted(ONLY),
+        default="",
+        help="practise one mini-game on its own, as often as you like",
     )
     parser.add_argument("--port", type=int, default=int(settings["port"]))
     parser.add_argument("--no-browser", action="store_true")
@@ -81,6 +88,7 @@ def main() -> int:
         loaded,
         RealClock(),
         start_at=args.start_at,
+        only=args.only,
         log_path=log,
         join_url=f"http://{ip}:{args.port}",
     )

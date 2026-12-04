@@ -31,7 +31,18 @@
     r1_invest: null,
     r1_wits: "quiz",
     r1_prize: "lobby",
+    r2_beat: "lobby",
+    r2_invest: null,
+    r2_search: "chase",
+    r2_prize: "lobby",
+    r3_beat: "lobby",
+    r3_invest: null,
+    r3_alibi: "bluff",
+    r3_prize: "lobby",
+    final_lock: "tension",
+    final_prize: "tension",
     tbc: "lobby",
+    practice_over: "lobby",
   };
 
   /* The cameo for a case person, matched by surname; a plain badge when there is no portrait. */
@@ -113,12 +124,43 @@
       ${V(s.line, "dry")}`,
   });
 
-  R.r1_beat = (s) => ({
-    art: Art.lido({}),
-    sfx: "whoosh",
-    html: `${head("Round 1 of 3", "Two looks each")}
-      <div class="grow"></div><div class="beatrow"><div style="flex:1;min-width:40%"><p class="big dropin">Round one</p><p class="sub fadein d1">The round ends when everyone has used their looks or tapped Done.</p></div><div class="beatcam enter d1">${Art.cameo("rudge", 1, "squirm")}</div><div class="beatcam enter d2">${Art.cameo("tolley", 1, "shut")}</div></div>
-      ${V(s.line, "")}`,
+  const BEAT = {
+    1: {
+      big: "Round one",
+      sub: "The round ends when everyone has used their looks or tapped Done.",
+      cams: [
+        ["rudge", "squirm"],
+        ["tolley", "shut"],
+      ],
+      art: () => Art.lido({}),
+      sfx: "whoosh",
+    },
+    2: {
+      big: "Round two",
+      sub: "Two looks each. Whatever has been shared is on the board.",
+      cams: [["peggy", "smug"]],
+      art: () => Art.lido({}),
+      sfx: "clunk",
+    },
+    3: {
+      big: "Round three",
+      sub: "Round 3 of 3. Then the final race. Then Last Call.",
+      cams: [["tolley", "shut"]],
+      art: () => Art.lido({ serg: true, walk: 240 }),
+      sfx: "ring",
+    },
+  };
+  [1, 2, 3].forEach((n) => {
+    R[`r${n}_beat`] = (s) => {
+      const b = BEAT[n];
+      return {
+        art: b.art(),
+        sfx: b.sfx,
+        html: `${head(`Round ${n} of 3`, "Two looks each")}
+      <div class="grow"></div><div class="beatrow"><div style="flex:1;min-width:40%"><p class="big dropin">${b.big}</p><p class="sub fadein d1">${b.sub}</p></div>${b.cams.map((c, k) => `<div class="beatcam enter d${k + 1}">${Art.cameo(c[0], 1, c[1])}</div>`).join("")}</div>
+      ${V(s.line, n === 3 ? "scheme" : "")}`,
+      };
+    };
   });
 
   const feedLine = (f) => {
@@ -152,12 +194,12 @@
   const secs = (n) =>
     `${Math.floor(n / 60)}:${String(Math.ceil(n % 60)).padStart(2, "0")}`;
 
-  function investHtml(s, title) {
+  function investHtml(s, title, extra) {
     const facts =
       s.shared
         .map(
           (f) =>
-            `<div class="fact"><small>Shared by ${esc(NAMES[f.agent])}: ${esc(f.subject)}</small>${esc(f.text)}</div>`,
+            `<div class="fact"><small>${f.new && s.round > 1 ? `New since round ${s.round - 1}` : "Shared"} by ${esc(NAMES[f.agent])}: ${esc(f.subject)}</small>${esc(f.text)}</div>`,
         )
         .join("") ||
       '<div class="fact"><small>The board</small>Nothing shared yet. Findings stay private until a detective chooses to share one.</div>';
@@ -165,24 +207,46 @@
       s.clock != null
         ? `<span class="chip hot sergeant">Sergeant's car: ${secs(s.clock)}</span>`
         : "";
-    return `${head(title, `Done: ${s.done_count} of ${s.total}`, s.prize ? "gold" : "")}${clock}
+    return `${head(title, `Done: ${s.done_count} of ${s.total}`, s.prize ? "gold" : "")}${clock}${extra || ""}
       <div class="cols"><div></div><div class="wall">${facts}<div class="feed">${s.feed.slice(-5).map(feedLine).join("") || "<span>Nobody has looked yet.</span>"}</div></div></div>
       <div class="locks">${roster(s)}</div>
       ${V(s.line, s.clock != null ? "scheme" : "dry")}${sceneHtml(s.scene)}`;
   }
 
-  R.r1_invest = (s) => ({
-    art: Art.board({}),
-    html: investHtml(s, "Investigate"),
+  [1, 2, 3].forEach((n) => {
+    R[`r${n}_invest`] = (s) => ({
+      art: Art.board({}),
+      html: investHtml(s, "Investigate"),
+    });
+    R[`r${n}_prize`] = (s) => ({
+      art: Art.board({}),
+      sfx: "stamp",
+      html: investHtml(
+        s,
+        `Prize look: ${s.winners.map((k) => NAMES[k]).join(" and ")}`,
+      ),
+    });
   });
-  R.r1_prize = (s) => ({
-    art: Art.board({}),
-    sfx: "stamp",
-    html: investHtml(
-      s,
-      `Prize look: ${s.winners.map((k) => NAMES[k]).join(" and ")}`,
-    ),
-  });
+  R.final_prize = (s) => {
+    const left = s.t ? s.t.left : 0;
+    const total = s.read_total || 30;
+    const who2 = s.winners.length
+      ? `${s.winners.map((k) => NAMES[k]).join(" and ")} in the hut`
+      : "The hut stays shut";
+    return {
+      art: Art.lido({
+        serg: true,
+        walk: total,
+        walkAt: Math.max(0, total - left),
+      }),
+      sfx: "stamp",
+      html: investHtml(
+        s,
+        `Final race: ${who2}`,
+        `<span class="chip hot">Last Call in ${secs(left)}: everyone else, read your notes</span>`,
+      ),
+    };
+  };
 
   R.r1_wits = (s) => {
     const w = s.wits,
@@ -276,17 +340,20 @@
   };
 
   R.tbc = (s) => ({
-    art: Art.office({}),
+    art: Art.lido({ serg: true }),
     sfx: "clunk",
-    html: `${head("Round 1 ends", "M1 of the prototype")}<div class="grow"></div><p class="big dropin">To be continued</p><p class="sub fadein d1">Rounds 2 and 3, the final race and Last Call arrive in the next builds.</p>${V(s.line, "scheme", 1)}`,
+    html: `${head("The sergeant is at the gate", "End of this build")}<div class="grow"></div><p class="big dropin">Last Call is coming in M3</p><p class="sub fadein d1">The accusation, the Truth, the Verdict and the survey arrive in the next build.</p>${V(s.line, "scheme", 1)}`,
   });
 
   R.unknown = () => ({ art: "", html: "" });
 
+  const kit = { esc, who, head, V, secs, roster, NAMES, Art, investHtml };
+  (window.TvGames || []).forEach((register) => register(R, kit));
+
   /* ---- polling and drawing ---- */
   function render(s) {
     const key = JSON.stringify(s, (k, v) =>
-      k === "t" || k === "left"
+      k === "t" || k === "left" || k === "server_t"
         ? undefined
         : k === "clock"
           ? v == null
@@ -304,7 +371,10 @@
       s.phase +
       ((s.wits && s.wits.stage) || "") +
       (s.beat != null ? s.beat : "") +
-      ((s.wits && s.wits.n) || "");
+      ((s.wits && s.wits.n) || "") +
+      (s.mg
+        ? `${s.mg.stage}${s.mg.turn == null ? "" : s.mg.turn}${s.mg.ten_left ? "t" : ""}${s.mg.claims ? Object.keys(s.mg.claims).length : ""}${s.mg.opened_by || ""}${s.mg.pins ? Object.values(s.mg.pins).join("") : ""}`
+        : "");
     if (stage !== lastStage) {
       lastStage = stage;
       if (out.sfx) Sfx.play(out.sfx);
@@ -324,7 +394,9 @@
     } catch {
       /* the PC program may be restarting; keep trying */
     }
-    setTimeout(poll, 400);
+    const live =
+      state && state.mg && ["play", "vote", "pick"].includes(state.mg.stage);
+    setTimeout(poll, live ? 220 : 400);
   }
   poll();
 

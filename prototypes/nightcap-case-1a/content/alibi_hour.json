@@ -1,0 +1,42 @@
+{
+  "truths": {
+    "w": [
+      {"text": "I lost a shoe at the shallow end and found it in the band's trombone case.", "proof": "The trombonist confirms it: one shoe, size nine, a faint smell of chips."},
+      {"text": "I ate three portions of chips and regret none of them.", "proof": "The chip van's takings confirm it, and so does Wren's tie."},
+      {"text": "I won a coconut at the shy and could not carry it home.", "proof": "The coconut is still where Wren left it, being a coconut."},
+      {"text": "I was refused a raffle ticket because I looked lucky.", "proof": "The raffle table stands by its ruling."}
+    ],
+    "r": [
+      {"text": "I spent twenty minutes teaching a pigeon to leave the cake alone.", "proof": "The pigeon is unavailable for comment, and has the cake."},
+      {"text": "I got stuck in a deckchair and was rescued by a child.", "proof": "The child, aged seven, accepted a sweet and offered no thanks."},
+      {"text": "I was asked to judge the knobbly knees and declined for professional reasons.", "proof": "The knees remain unjudged and entirely at large."},
+      {"text": "I waltzed once with a lamp post, and it led.", "proof": "The lamp post has not spoken, but it has not denied it."}
+    ],
+    "a": [
+      {"text": "I queued for the gents for a quarter of an hour behind a man doing a crossword.", "proof": "Seven across was 'patience'. The man has still not finished."},
+      {"text": "I bought a hot dog and was sold a sausage in a very small blanket.", "proof": "The blanket was a napkin. The stall stands by the sausage."},
+      {"text": "I lost a game of quoits to a vicar.", "proof": "The vicar has been gracious about it, which is worse."},
+      {"text": "I fell asleep in the shade of the bandstand and woke up applauding.", "proof": "The band confirms it. They said it was the nicest thing all night."}
+    ],
+    "f": [
+      {"text": "I held the door for the band, one drummer at a time.", "proof": "There were six drummers. Finch counted every one of them through."},
+      {"text": "I counted the tombola tickets twice and got two different answers.", "proof": "The tombola has had a quiet word with itself."},
+      {"text": "I took a snap of the cake, and then the cake was gone.", "proof": "The snap shows a cake. The cake shows nothing."},
+      {"text": "I spent the evening apologising to a man who was not offended.", "proof": "The man confirms he was not offended, and is now a little bit offended."}
+    ]
+  },
+  "lies": [
+    {"text": "I was at the tea hatch, defending a teaspoon.", "tell": "No teaspoon has ever needed that much defending."},
+    {"text": "I was in the gents, reading the whole of the Tilverton Evening Post.", "tell": "Nobody has ever read the whole of it, least of all in there."},
+    {"text": "I was dancing the Gay Gordons with the bandleader's mother. She leads.", "tell": "The bandleader's mother was at home with a cold."},
+    {"text": "I was judging the knobbly knees.", "tell": "The knobbly knees had no judge. They were let off."},
+    {"text": "I was teaching the bandleader's parrot to waltz.", "tell": "The parrot can only do the quickstep, and refuses."},
+    {"text": "I was knitting a flag for the council, in the dark.", "tell": "There is no flag. The council would have said."},
+    {"text": "I was refereeing a conker match, in August.", "tell": "There are no conkers in August. This is well known."},
+    {"text": "I was selling raffle tickets to the ducks.", "tell": "The ducks had no money. They were reported as cheerful."},
+    {"text": "I was mending a deckchair with a tea towel and hope.", "tell": "The deckchair is still broken. The hope was not enough."},
+    {"text": "I was guarding the cake from a very determined wasp.", "tell": "There was no wasp. The cake was eaten by people."},
+    {"text": "I was lost in the car park, and then found it was a different car park.", "tell": "There is only one car park. That is the joke."},
+    {"text": "I was explaining the tides to a man holding a mop.", "tell": "The man with the mop would have remembered. He has not stopped talking about tides."}
+  ]
+}
