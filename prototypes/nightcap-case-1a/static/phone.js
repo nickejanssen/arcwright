@@ -1,4 +1,4 @@
-/* global window, document, localStorage, fetch, location, URLSearchParams, setInterval */
+/* global window, document, localStorage, fetch, location, URLSearchParams, setTimeout, performance */
 /* The phone page. Shows this seat's screen and sends taps; the server decides everything. */
 (function () {
   "use strict";
@@ -89,7 +89,7 @@
         /* private mode: reload will ask again */
       }
       lastKey = "";
-      refresh(true);
+      refresh(true).then(pollLoop);
     };
   }
 
@@ -114,10 +114,25 @@
     <button type="button" class="pbtn big" data-act="ready" ${s.me.ready ? "disabled" : ""}>${s.me.ready ? "Ready" : "I'm ready"}</button>
     ${s.me.host ? `<button type="button" class="pbtn" data-act="next">We have played before: skip</button>` : ""}`;
 
-  S.r1_beat = (
-    s,
-  ) => `${bar(s, "&middot; round 1", "2 looks")}<p class="ptitle">The gate is shut</p>
-    <div class="card paper">Two looks this round. Use them, or tap <b>Done</b>. If the round runs long, the sergeant's car appears as a one-minute clock.</div>${lookup("Look up at the TV")}`;
+  const BEATS = {
+    1: [
+      "The gate is shut",
+      "Two looks this round. Use them, or tap <b>Done</b>. If the round runs long, the sergeant's car appears as a one-minute clock.",
+    ],
+    2: [
+      "Peggy is sweeping",
+      "Two looks this round. Peggy is working her way along the poolside; if the round runs long, she becomes the clock.",
+    ],
+    3: [
+      "Last round",
+      "Two looks. The train has gone and the sergeant is driving again; if the round runs long, his car is the one-minute clock.",
+    ],
+  };
+  [1, 2, 3].forEach((n) => {
+    S[`r${n}_beat`] = (s) =>
+      `${bar(s, `&middot; round ${n}`, "2 looks")}<p class="ptitle">${BEATS[n][0]}</p>
+      <div class="card paper">${BEATS[n][1]}</div>${lookup("Look up at the TV")}${notesOnly(s)}`;
+  });
 
   function investigate(s) {
     const title = s.prize ? "Your prize look" : "Where next?";
@@ -146,14 +161,23 @@
     const doneBtn = s.done
       ? ""
       : `<button type="button" class="pbtn" data-act="done">Done: I have seen enough</button>`;
-    return `${bar(s, `&middot; ${s.prize ? "prize" : "round 1"}`, `${s.looks_left} look${s.looks_left === 1 ? "" : "s"} left`)}
+    return `${bar(s, `&middot; ${s.prize ? "prize" : "round " + s.round}`, `${s.looks_left} look${s.looks_left === 1 ? "" : "s"} left`)}
       <p class="ptitle">${title}</p>${body}${doneBtn}<div class="err">${esc(ui.err)}</div>${notes}`;
   }
-  S.r1_invest = investigate;
-  S.r1_prize = (s) =>
+  const prizeScreen = (s) =>
     s.winners.includes(s.me.agent)
       ? investigate(s)
       : `${bar(s, "&middot; prize", "")}<p class="ptitle">The prize look</p>${lookup("Watch the TV. Somebody else is taking the prize look.")}${notesOnly(s)}`;
+  const readScreen = (s) =>
+    s.winners.includes(s.me.agent)
+      ? investigate(s)
+      : `${bar(s, "&middot; final race", "")}<p class="ptitle">Read your notes</p><div class="timer"><i style="animation-duration:${Math.max(0.1, s.t ? s.t.left : 30)}s"></i></div>
+        <div class="card paper">Last Call starts when the sergeant reaches the gate. Whatever you hold is all you have.</div>${notesOnly(s)}`;
+  [1, 2, 3].forEach((n) => {
+    S[`r${n}_invest`] = investigate;
+    S[`r${n}_prize`] = prizeScreen;
+  });
+  S.final_prize = readScreen;
   const notesOnly = (s) =>
     (s.notes || [])
       .map(
@@ -167,6 +191,10 @@
       me = s.me.agent,
       lives = w.lives[me];
     const head = bar(s, "&middot; Battle of Wits", Art.hearts(lives, 2));
+    if (w.stage !== "asking") {
+      ui.sortN = 0; // a new game must not inherit the last game's half-made order
+      ui.order = [];
+    }
     if (w.stage === "intro")
       return `${head}<p class="ptitle">Battle of Wits</p><div class="card paper">${esc(w.howto)}</div>${lookup("Look up at the TV")}`;
     if (w.out && w.stage !== "standings")
@@ -219,7 +247,7 @@
   };
 
   S.tbc = (s) =>
-    `${bar(s, "", "Round 1 over")}<p class="ptitle">To be continued</p><div class="card paper">${esc(s.line)}</div>${notesOnly(s)}`;
+    `${bar(s, "", "End of this build")}<p class="ptitle">Last Call is coming in M3</p><div class="card paper">${esc(s.line)}</div>${notesOnly(s)}`;
 
   /* ---- draw and poll ---- */
   function draw(s) {
@@ -244,14 +272,16 @@
   async function refresh(force) {
     if (!token) return;
     try {
+      const sent = performance.now();
       const r = await fetch("/api/me?token=" + encodeURIComponent(token), {
         cache: "no-store",
       });
       const s = await r.json();
+      kit.onState.forEach((f) => f(s, sent, performance.now()));
       state = s;
       const key =
         JSON.stringify(s, (k, v) =>
-          k === "t" || k === "left"
+          k === "t" || k === "left" || k === "server_t" || k === "frozen_left"
             ? undefined
             : k === "clock"
               ? v == null
@@ -320,7 +350,39 @@
     else act(a);
   });
 
-  if (token) refresh(true);
+  /* What the newer mini-game screens (phone-games.js) need from this page. */
+  const kit = {
+    esc,
+    bar,
+    lookup,
+    ui,
+    act,
+    post,
+    investigate,
+    notesOnly,
+    Art,
+    Sfx,
+    app,
+    onState: [],
+    draw: () => draw(state),
+    getState: () => state,
+    refresh,
+  };
+  (window.PhoneGames || []).forEach((register) => register(S, kit));
+
+  /* A mini-game in play is polled faster, so other agents' claims and pins show quickly. */
+  let polling = false;
+  async function pollLoop() {
+    if (polling) return;
+    polling = true;
+    for (;;) {
+      await refresh();
+      const live =
+        state && state.mg && ["play", "vote", "pick"].includes(state.mg.stage);
+      await new Promise((done) => setTimeout(done, live ? 220 : 450));
+    }
+  }
+
+  if (token) pollLoop();
   else joinScreen();
-  setInterval(refresh, 450);
 })();

@@ -66,6 +66,7 @@ class Investigation:
         self.feed: list[dict[str, Any]] = []
         self.scene: dict[str, Any] | None = None
         self.scene_until = 0.0
+        self.shared_before = 0  # board entries that were there before this phase
         for d in detectives:
             d.looks_left = looks.get(d.pid, 0)
             d.done = d.pid not in looks

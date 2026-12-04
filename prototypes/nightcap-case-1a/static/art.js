@@ -103,8 +103,11 @@ window.Art = (function () {
     <g opacity=".95"><rect x="1215" y="726" width="90" height="26" rx="10" class="f-navy" transform="rotate(-8 1260 739)"/><rect x="1295" y="718" width="70" height="18" rx="8" class="f-cream" transform="rotate(-8 1330 727)"/><circle cx="1200" cy="745" r="14" class="f-skin2"/></g>
     <g><circle cx="975" cy="440" r="16" class="f-skin2"/><rect x="958" y="455" width="34" height="70" rx="8" class="f-brown"/><rect x="985" y="462" width="26" height="9" class="f-grey"/></g>`
       : "";
+    const walk = o.walk
+      ? ` style="animation-duration:${o.walk}s;animation-delay:-${o.walkAt || 0}s"`
+      : "";
     const serg = o.serg
-      ? `<g class="walk"><g class="chr"><g class="idle"><rect x="22" y="530" width="15" height="44" class="f-navy s-ink" stroke-width="3"/><rect x="43" y="530" width="15" height="44" class="f-navy s-ink" stroke-width="3"/><path d="M18 540 Q16 470 40 462 Q64 470 62 540Z" class="f-navy s-ink" stroke-width="3.5"/><g class="f-cream"><circle cx="40" cy="486" r="3"/><circle cx="40" cy="504" r="3"/><circle cx="40" cy="522" r="3"/></g><circle cx="40" cy="444" r="16" class="f-skin2 s-ink" stroke-width="3.5"/><path d="M30 450 Q40 456 50 450" class="f-none s-ink" stroke-width="3"/><path d="M22 438 Q22 396 40 392 Q58 396 58 438Z" class="f-navy s-ink" stroke-width="3.5"/><circle cx="40" cy="394" r="4" class="f-cream"/><path d="M34 422 l6 -8 l6 8 l-6 6z" class="f-cream"/></g></g></g>`
+      ? `<g class="walk"${walk}><g class="chr"><g class="idle"><rect x="22" y="530" width="15" height="44" class="f-navy s-ink" stroke-width="3"/><rect x="43" y="530" width="15" height="44" class="f-navy s-ink" stroke-width="3"/><path d="M18 540 Q16 470 40 462 Q64 470 62 540Z" class="f-navy s-ink" stroke-width="3.5"/><g class="f-cream"><circle cx="40" cy="486" r="3"/><circle cx="40" cy="504" r="3"/><circle cx="40" cy="522" r="3"/></g><circle cx="40" cy="444" r="16" class="f-skin2 s-ink" stroke-width="3.5"/><path d="M30 450 Q40 456 50 450" class="f-none s-ink" stroke-width="3"/><path d="M22 438 Q22 396 40 392 Q58 396 58 438Z" class="f-navy s-ink" stroke-width="3.5"/><circle cx="40" cy="394" r="4" class="f-cream"/><path d="M34 422 l6 -8 l6 8 l-6 6z" class="f-cream"/></g></g></g>`
       : "";
     return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="${o.push ? "push" : ""}">
   <defs><linearGradient id="sk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="st-top"/><stop offset="1" class="st-bot"/></linearGradient>
