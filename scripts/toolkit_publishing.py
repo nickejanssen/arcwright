@@ -21,7 +21,7 @@ from tempfile import TemporaryDirectory
 from scripts.build_playtest_site import PAGES_BASE_PATH, artifact_files, build_site
 from scripts.playtest_catalog import PUBLIC_STATUSES, load_catalog, validate_catalog
 
-VERBS = ("build", "publish", "cancel", "take-down", "set-current")
+VERBS = ("build", "publish", "cancel", "take-down", "set-current", "archive")
 CATALOG = Path("playtests/catalog.json")
 TEMPLATES = Path("playtests/site")
 STATE = Path(".arcwright-toolkit/publishing")
@@ -117,7 +117,14 @@ def preview_fingerprint(path: Path) -> str:
     return hashlib.sha256(json.dumps(files).encode()).hexdigest()
 
 
-def plan(catalog: dict, verb: str, name: str, root: Path) -> tuple[dict, dict]:
+def plan(
+    catalog: dict,
+    verb: str,
+    name: str,
+    root: Path,
+    *,
+    archive: argparse.Namespace | None = None,
+) -> tuple[dict, dict]:
     proposed = deepcopy(catalog)
     entry = next((item for item in proposed["entries"] if item["id"] == name), None)
     if entry is None:
@@ -138,6 +145,24 @@ def plan(catalog: dict, verb: str, name: str, root: Path) -> tuple[dict, dict]:
         entry["status"] = "withdrawn"
         if previous == name:
             proposed["current_tests"].pop(game)
+    elif verb == "archive":
+        from scripts.playtest_tool import PlaytestToolError, plan_archive
+
+        if archive is None or not archive.archived_on:
+            raise ValueError("Provide --archived-on YYYY-MM-DD.")
+        try:
+            proposed = plan_archive(
+                catalog,
+                argparse.Namespace(
+                    id=name,
+                    repo_root=root,
+                    archived_on=archive.archived_on,
+                    reason=archive.reason,
+                ),
+            )
+        except PlaytestToolError as exc:
+            raise ValueError(str(exc)) from exc
+        entry = next(item for item in proposed["entries"] if item["id"] == name)
     else:
         if before not in {"published", "archived"}:
             raise ValueError("Choose a published or archived test to make current.")
@@ -146,7 +171,7 @@ def plan(catalog: dict, verb: str, name: str, root: Path) -> tuple[dict, dict]:
                 item["status"] = "archived"
         entry["status"] = "current"
         proposed["current_tests"][game] = name
-    return proposed, {
+    changes = {
         "status": {"before": before, "after": entry["status"]},
         "current_test": {
             "before": previous,
@@ -156,6 +181,11 @@ def plan(catalog: dict, verb: str, name: str, root: Path) -> tuple[dict, dict]:
         "legacy_route": "/" + Path(entry["source_dir"]).name + "/",
         "public_effect": "Public changes take effect only after the founder approves the PR, it merges, and the founder manually deploys. Existing downloads and cached copies may remain.",
     }
+    if verb == "archive":
+        changes["archived_on"] = entry["archived"]
+        if entry.get("archive_reason"):
+            changes["reason"] = entry["archive_reason"]
+    return proposed, changes
 
 
 def build_preview(
@@ -396,6 +426,14 @@ def acquire_preview_lock(lock: Path) -> None:
         raise
 
 
+def release_preview_lock(lock: Path) -> None:
+    # Cleanup must preserve the command's result if the filesystem is busy.
+    with suppress(OSError):
+        (lock / "pid").unlink(missing_ok=True)
+    with suppress(OSError):
+        lock.rmdir()
+
+
 def command(root: Path, args: argparse.Namespace) -> dict:
     state = root / STATE
     if state.resolve() != state:
@@ -406,11 +444,7 @@ def command(root: Path, args: argparse.Namespace) -> dict:
     try:
         return _command(root, state, args)
     finally:
-        # Cleanup must preserve the command's result if the filesystem is busy.
-        with suppress(OSError):
-            (lock / "pid").unlink(missing_ok=True)
-        with suppress(OSError):
-            lock.rmdir()
+        release_preview_lock(lock)
 
 
 def _command(root: Path, state: Path, args: argparse.Namespace) -> dict:
@@ -469,7 +503,7 @@ def _command(root: Path, state: Path, args: argparse.Namespace) -> dict:
             pending.unlink()
         return result
 
-    proposed, changes = plan(baseline, args.verb, name, root)
+    proposed, changes = plan(baseline, args.verb, name, root, archive=args)
     signature, paths = public_snapshot(root, proposed)
     key = hashlib.sha256(
         json.dumps(
@@ -511,7 +545,16 @@ def _command(root: Path, state: Path, args: argparse.Namespace) -> dict:
     path = build_preview(root, state, key, proposed, signature, paths)
     previous = saved if saved.get("preview_id") == key else {}
     write_json(
-        pending, {**previous, "preview_id": key, "artifact": preview_fingerprint(path)}
+        pending,
+        {
+            **previous,
+            "preview_id": key,
+            "artifact": preview_fingerprint(path),
+            "baseline": hashlib.sha256(
+                json.dumps(baseline, sort_keys=True).encode()
+            ).hexdigest(),
+            "verb": args.verb,
+        },
     )
     result["changes"]["preview_path"] = str(path)
     if args.serve:

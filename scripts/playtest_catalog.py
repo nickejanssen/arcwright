@@ -4,6 +4,7 @@ import json
 import re
 from datetime import date
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 _ENTRY_FIELDS = (
@@ -32,6 +33,20 @@ def load_catalog(path: Path) -> dict:
     if not isinstance(catalog, dict):
         raise ValueError("catalog root must be a JSON object")
     return catalog
+
+
+def write_json_atomically(path: Path, value: dict) -> None:
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(
+                (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+            )
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _path_within(root: Path, candidate: Path) -> bool:
@@ -82,7 +97,9 @@ def _safe_source(value: Any, repo_root: Path) -> bool:
     return _path_within(repo_root, repo_root / path)
 
 
-def validate_catalog(catalog: dict, repo_root: Path) -> list[str]:
+def validate_catalog(
+    catalog: dict, repo_root: Path, *, planned_source: str | None = None
+) -> list[str]:
     """Return deterministic, actionable validation errors for *catalog*."""
 
     if not isinstance(catalog, dict):
@@ -163,7 +180,9 @@ def validate_catalog(catalog: dict, repo_root: Path) -> list[str]:
         source_dir = item.get("source_dir")
         if not _safe_source(source_dir, repo_root):
             errors.append(f"{label} unsafe source_dir '{source_dir}'")
-        elif not (repo_root / Path(source_dir)).is_dir():
+        elif (
+            source_dir != planned_source and not (repo_root / Path(source_dir)).is_dir()
+        ):
             errors.append(f"{label} source directory does not exist: {source_dir}")
 
         if isinstance(route, str) and _safe_route(route, repo_root):

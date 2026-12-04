@@ -13,9 +13,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from engine.mini_games.loader import load_mini_game_package
-from engine.mini_games.models import MiniGameDefinition, MiniGameManifest
-
 CHANGE_VERBS = ("edit", "variant", "add-asset", "new-version")
 SIGN_OFFS_FILENAME = "readiness-sign-offs.json"
 EDITABLE_FIELDS = {"duration_seconds", "min_players", "max_players"}
@@ -203,6 +200,9 @@ def add_asset(
 
 
 def write_change(staged: Path, args: argparse.Namespace) -> dict[str, Any]:
+    from engine.mini_games.loader import load_mini_game_package
+    from engine.mini_games.models import MiniGameDefinition, MiniGameManifest
+
     loaded = load_mini_game_package(staged)
     manifest = loaded.manifest.model_dump(mode="json")
     definition = read_object(staged / loaded.manifest.definition_path)
@@ -287,7 +287,11 @@ def swap_package(staged: Path, package: Path, backup: Path) -> None:
         shutil.rmtree(backup)
 
 
-def change(package: Path, args: argparse.Namespace) -> dict[str, Any]:
+def change(
+    package: Path, args: argparse.Namespace, *, root: Path | None = None
+) -> dict[str, Any]:
+    from engine.mini_games.loader import load_mini_game_package
+
     package = safe_path(package)
     baseline = fingerprint(package)
     inputs = input_fingerprints(args)
@@ -356,7 +360,11 @@ def change(package: Path, args: argparse.Namespace) -> dict[str, Any]:
                 raise ValueError(
                     "The package changed during apply. Run the preview again."
                 )
-            if destination == package:
+            if root is not None and args.verb in {"edit", "add-asset"}:
+                from scripts.toolkit_command import save_package_edit
+
+                save_package_edit(root, package, staged, lock, baseline)
+            elif destination == package:
                 swap_package(staged, package, lock / "original")
             else:
                 if destination.exists() or destination.is_symlink():
