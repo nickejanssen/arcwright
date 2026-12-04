@@ -21,7 +21,7 @@ NEW_PHASES = {
     "r3_prize",
     "final_lock",
     "final_prize",
-    "tbc",
+    "lc_intro",
 }
 
 
@@ -173,7 +173,7 @@ def run_lock(t: Table, winner_index: int = 0):
 
 
 @pytest.mark.parametrize("players", [2, 3, 4])
-def test_rounds_2_and_3_and_the_final_race_play_through_to_the_last_call_card(
+def test_rounds_2_and_3_and_the_final_race_play_through_to_the_last_call_intro(
     demo_case, clock, players
 ):
     t = Table(demo_case, clock, players, start_at="r2_beat")
@@ -209,7 +209,7 @@ def test_rounds_2_and_3_and_the_final_race_play_through_to_the_last_call_card(
     assert t.screens()["phase"] == "final_prize"
     t.advance(1.1)
     tv = t.screens()
-    assert tv["phase"] == "tbc" and "Last Call" in tv["line"]
+    assert tv["phase"] == "lc_intro" and "Last Call" in tv["line"]
     assert NEW_PHASES <= t.seen
     assert [len(s) for s in t.game.standings] == [players] * 3 or all(
         sum(len(tier) for tier in s) == players for s in t.game.standings
@@ -240,7 +240,7 @@ def test_the_final_race_hand_back_gives_the_others_a_timed_read_your_notes(
     assert t.tv()["read_total"] == t.game.cfg["final_read_seconds"]
     assert t.phone(1)["winners"] == ["w"]
     t.advance(31)
-    assert t.game.phase == "tbc"
+    assert t.game.phase == "lc_intro"
 
 
 def test_the_host_can_move_the_final_read_your_notes_on(demo_case, clock):
@@ -248,7 +248,7 @@ def test_the_host_can_move_the_final_read_your_notes_on(demo_case, clock):
     t.post(0, "start")
     assert not t.post(1, "next")["ok"]
     assert t.post(0, "next")["ok"]
-    assert t.game.phase == "tbc"
+    assert t.game.phase == "lc_intro"
 
 
 def test_a_board_entry_shared_in_round_2_is_not_new_in_round_3(demo_case, clock):

@@ -10,6 +10,18 @@ class RealClock:
         return time.monotonic()
 
 
+class ResumedClock:
+    """The real clock, carried on from where a saved game left off. The time the
+    program was stopped does not count: every deadline in the game keeps its
+    distance from "now"."""
+
+    def __init__(self, saved_now: float) -> None:
+        self.offset = saved_now - time.monotonic()
+
+    def now(self) -> float:
+        return time.monotonic() + self.offset
+
+
 class FakeClock:
     def __init__(self, start: float = 1000.0) -> None:
         self.t = start

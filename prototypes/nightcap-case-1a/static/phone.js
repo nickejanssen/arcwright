@@ -246,9 +246,6 @@
     return `${head}<p class="ptitle">Result</p><p class="res">${mine ? ord(mine) : ""}</p><p class="note">${mine === 1 ? "You win the prize look." : "Look at the TV."}</p>`;
   };
 
-  S.tbc = (s) =>
-    `${bar(s, "", "End of this build")}<p class="ptitle">Last Call is coming in M3</p><div class="card paper">${esc(s.line)}</div>${notesOnly(s)}`;
-
   /* ---- draw and poll ---- */
   function draw(s) {
     if (s.phase === "unknown") {

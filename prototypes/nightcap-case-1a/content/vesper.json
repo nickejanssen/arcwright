@@ -117,5 +117,56 @@
   "practice": {
     "over": "That is the game. Again? The host has the button, as ever."
   },
-  "tbc": "The sergeant has reached the gate. Last Call is coming in the next build. To be continued."
+  "lastcall": {
+    "intro": "Last Call, agents. The sergeant is on his way up, and when he arrives the report is in. Fill the blanks from what you hold, name your Exhibit A, and lock it. Nobody sees anybody else's until all of them are locked.",
+    "build": "Fill your blanks, name your Exhibit A, then lock it. A finished report locks itself when the sergeant arrives. An unfinished one will have to explain itself.",
+    "ten": "Ten seconds. Finished reports will lock themselves. Unfinished ones will be read out as they stand.",
+    "waiting": "Locked reports are sealed. The rest of you: the sergeant is still walking.",
+    "all": "Every report is locked. Nobody may change their mind now, which will be a comfort to some of you."
+  },
+  "accused": {
+    "intro": "Here is who each of you named, one at a time. I make no comment on whether you were right. The suspects, however, may.",
+    "line": "{name} names {accused}.",
+    "exhibit": "Exhibit A: {subject}, {label}.",
+    "no_exhibit": "No Exhibit A. Bold.",
+    "unsure": "{name} did not finish the report, and so named {accused}."
+  },
+  "suspect_lines": [
+    "Me? I was nowhere near it. Ask anyone who was somewhere else.",
+    "A thing like that, and you come to me. I am wounded. Mildly.",
+    "I have a perfectly good explanation. It is long, and you are not getting it.",
+    "Do put it in writing. I do enjoy a misunderstanding.",
+    "Flattered, naturally. Wrong, probably. But flattered.",
+    "I shall be speaking to my solicitor, or someone who sounds like one.",
+    "You have chosen a person. I have chosen not to comment.",
+    "How very forward of you, and how very much not my problem."
+  ],
+  "truth": {
+    "open": "Very well. Chairs, please. Here is what happened.",
+    "account": "That is the account. It is the one that fits all of the facts.",
+    "outro": "And that is the end of the matter. Now, who has earned the fee?"
+  },
+  "verdict": {
+    "intro": "The Verdict. The report is checked by the rules, not by me. I merely announce it, with feeling.",
+    "only_solver": "{names} is the only one who solved it. The fee is theirs, and so is the credit.",
+    "mini_game_wins": "{solvers} solved it, so the tie falls to the mini-games. {names} won the most of them. Speed never counted.",
+    "mini_game_placings": "{solvers} solved it and won the same number of mini-games, so placings decide. {names} placed best across the evening. Speed never counted.",
+    "shared": "{solvers} solved it, won the same number of mini-games and placed the same. The fee is shared, and so is the awkwardness.",
+    "no_solver": "Nobody solved it. The case wins, and the case would like it known that it is not gloating.",
+    "solved": "Solved",
+    "not_solved": "Not solved",
+    "slot_right": "Right",
+    "slot_wrong": "Wrong",
+    "slot_empty": "Left blank"
+  },
+  "post": {
+    "intro": "The postmortem. One line each. The game was watching, and the game does not exaggerate.",
+    "outro": "That is the evening, agents. One more thing: a short survey on your phones. Be honest. It is the only part of the night that improves by it."
+  },
+  "survey": {
+    "intro": "A short survey. Tap an answer to each question, then send it. Only the host reads these.",
+    "sent": "Sent. Thank you. Waiting for the others.",
+    "need": "Answer every question first. The optional one can wait."
+  },
+  "thanks": "That is the case closed. Thank you for playing. The host has your answers, and the evening is saved on the PC."
 }

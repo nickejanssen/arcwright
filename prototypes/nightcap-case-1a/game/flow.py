@@ -1,4 +1,5 @@
-"""The evening, step by step: lobby, opening, how to play, three rounds, the final race.
+"""The evening, step by step: lobby, opening, how to play, three rounds, the final race,
+Last Call, the Truth, the Verdict, the postmortem and the survey.
 
 One ``Game`` holds everything in memory. Screens poll ``view`` and send taps to
 ``act``. Every timer is checked lazily by ``tick`` against an injected clock.
@@ -13,7 +14,9 @@ import secrets
 from pathlib import Path
 from typing import Any
 
+from game import endgame, snapshot
 from game.case import LoadedCase
+from game.endgame_views import EndgameViews
 from game.minigames.alibi_hour import AlibiHour
 from game.minigames.battle_of_wits import BattleOfWits, prepare_questions
 from game.minigames.lock_picking import LockPicking
@@ -42,9 +45,38 @@ PHASES = (
     "r3_prize",
     "final_lock",
     "final_prize",
-    "tbc",
+    "lc_intro",
+    "lc_build",
+    "lc_accused",
+    "truth",
+    "verdict",
+    "post",
+    "survey",
+    "thanks",
     "practice_over",
 )
+STEPPED = ("lc_accused", "truth", "post")  # screens that play one beat at a time
+ENDGAME_FIRST = "lc_intro"
+END_PHASES = PHASES[PHASES.index(ENDGAME_FIRST) : PHASES.index("practice_over")]
+# What a Game holds that is not saved: its settings, the case, and local plumbing.
+NOT_SAVED = {
+    "loaded",
+    "clock",
+    "cfg",
+    "say",
+    "wits_content",
+    "sf_content",
+    "alibi_content",
+    "end_content",
+    "start_at",
+    "only",
+    "log_path",
+    "join_url",
+    "survey_path",
+    "snapshot_path",
+    "dirty",
+    "last_save",
+}
 FINAL = 4  # the final race is "round 4" in the phase table below
 GAME_PHASE = {1: "r1_wits", 2: "r2_search", 3: "r3_alibi", FINAL: "final_lock"}
 ONLY = {
@@ -87,6 +119,11 @@ PAYLOADS: dict[str, dict[str, type | tuple[type, ...]]] = {
     "alibi_vote": {"vote": int},
     "lock": {},
     "again": {},
+    "theory": {"slot": str, "value": str},
+    "exhibit": {"opportunity_id": str},
+    "report": {},
+    "survey": {"q": str, "v": int},
+    "survey_send": {},
 }
 
 
@@ -118,6 +155,16 @@ def load_content() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     return read("settings.json"), read("vesper.json"), read("battle_of_wits.json")
 
 
+def load_endgame() -> dict[str, Any]:
+    """The written postmortem lines and survey questions (none of it case material)."""
+    return {
+        name: json.loads(
+            (HERE / "content" / f"{name}.json").read_text(encoding="utf-8")
+        )
+        for name in ("postmortem", "survey")
+    }
+
+
 def load_extra() -> tuple[dict[str, Any], dict[str, Any]]:
     """The Search and Find items and the Alibi Hour lists."""
 
@@ -138,7 +185,7 @@ def join_names(agents: list[str]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
-class Game:
+class Game(EndgameViews):
     def __init__(
         self,
         loaded: LoadedCase,
@@ -153,6 +200,8 @@ class Game:
         only: str = "",
         log_path: Path | None = None,
         join_url: str = "",
+        snapshot_path: Path | None = None,
+        survey_path: Path | None = None,
     ) -> None:
         s, v, w = load_content()
         sf, ah = load_extra()
@@ -168,6 +217,11 @@ class Game:
         self.practice_phase = ""
         self.log_path = log_path
         self.join_url = join_url
+        self.snapshot_path = snapshot_path
+        self.survey_path = survey_path
+        self.end_content = load_endgame()
+        self.dirty = False
+        self.last_save = clock.now()
         self.code = "".join(self.rng.choice(CODE_LETTERS) for _ in range(4))
         self.players: dict[str, Detective] = {}
         self.phase = "lobby"
@@ -181,6 +235,13 @@ class Game:
         self.standings: list[list[list[str]]] = []
         self.prize_to: list[str] = []
         self.version = 0
+        self.step = 0  # which beat of a stepped screen (accused, truth, postmortem)
+        self.steps: list[dict[str, Any]] = []
+        self.obs: dict[str, Any] = {}  # what the game saw each detective do
+        self.last_call: endgame.LastCall | None = None
+        self.verdict: endgame.Verdict | None = None
+        self.post_lines: dict[str, str] = {}
+        self.survey: endgame.Survey | None = None
 
     # --- small helpers ---------------------------------------------------
 
@@ -203,6 +264,7 @@ class Game:
         self.phase_started = now
         self.deadline = None if seconds is None else now + seconds
         self.go_at = None
+        self.dirty = True
         self._log("enter")
 
     def by_token(self, token: str) -> Detective | None:
@@ -216,6 +278,12 @@ class Game:
 
     def _agents(self) -> list[str]:
         return [p.agent for p in self.players.values()]
+
+    def _label(self, agent: str) -> str:
+        return agent_label(agent)
+
+    def _names(self, agents: list[str]) -> str:
+        return join_names(agents)
 
     def _pid(self, agent: str) -> str:
         return next(pid for pid, p in self.players.items() if p.agent == agent)
@@ -246,6 +314,7 @@ class Game:
             pid, token, clean, agent, host=not self.players, seen=self.clock.now()
         )
         self._log("join", agent=agent)
+        self.dirty = True
         return token, ""
 
     # --- taps ------------------------------------------------------------
@@ -260,6 +329,7 @@ class Game:
         d.seen = self.clock.now()
         result = getattr(self, f"_act_{action}")(d, **data) or {}
         self.version += 1
+        self.dirty = True
         self.tick()
         return {"ok": "error" not in result, **result}
 
@@ -304,7 +374,19 @@ class Game:
                 self.mg.skip(now)
         elif kind == "prize":
             self._after_prize(n)
+        elif self.phase == "lc_intro":
+            self._enter_build()
+        elif self.phase == "lc_build" and self.last_call is not None:
+            self.last_call.expire(now)  # the host moves on: time is up
+            self._finish_last_call()
+        elif self.phase in STEPPED:
+            self._advance_step()
+        elif self.phase == "verdict":
+            self._enter_stepped("post")
+        elif self.phase == "survey":
+            self._enter("thanks")
         self.version += 1
+        self.dirty = True
 
     def _act_ready(self, d: Detective) -> dict[str, Any] | None:
         if self.phase != "howto":
@@ -398,6 +480,50 @@ class Game:
         self._log("lock", agent=d.agent, result=r["result"])
         return {k: v for k, v in r.items() if k in ("result", "pins", "opened")}
 
+    def _act_theory(
+        self, d: Detective, slot: str = "", value: str = ""
+    ) -> dict[str, Any] | None:
+        if self.phase != "lc_build" or self.last_call is None:
+            return {"error": "Not now."}
+        error = self.last_call.set_answer(d, slot, value)
+        if error:
+            return {"error": error}
+        self._log("theory", agent=d.agent, slot=slot, filled=bool(value))
+        return None
+
+    def _act_exhibit(
+        self, d: Detective, opportunity_id: str = ""
+    ) -> dict[str, Any] | None:
+        if self.phase != "lc_build" or self.last_call is None:
+            return {"error": "Not now."}
+        error = self.last_call.set_exhibit(d, opportunity_id)
+        return {"error": error} if error else None
+
+    def _act_report(self, d: Detective) -> dict[str, Any] | None:
+        if self.phase != "lc_build" or self.last_call is None:
+            return {"error": "Not now."}
+        error = self.last_call.lock(d, self.clock.now())
+        if error:
+            return {"error": error}
+        self._log("locked", agent=d.agent)
+        return None
+
+    def _act_survey(
+        self, d: Detective, q: str = "", v: int = 0
+    ) -> dict[str, Any] | None:
+        if self.phase != "survey" or self.survey is None:
+            return {"error": "Not now."}
+        error = self.survey.answer(d.pid, q, v)
+        return {"error": error} if error else None
+
+    def _act_survey_send(self, d: Detective) -> dict[str, Any] | None:
+        if self.phase != "survey" or self.survey is None:
+            return {"error": "Not now."}
+        if self.survey.submit(d.pid):
+            return {"error": self.say["survey"]["need"]}
+        self._log("survey_sent", agent=d.agent)
+        return None
+
     # --- the evening -----------------------------------------------------
 
     def _start_evening(self) -> None:
@@ -427,8 +553,14 @@ class Game:
         elif kind == "prize":
             self.prize_to = [next(iter(self.players))]
             self._enter_prize(n)
+        elif phase in END_PHASES:
+            self._enter(ENDGAME_FIRST, self._endgame_seconds("intro_seconds"))
+            for _ in range(len(PHASES)):  # the quickest honest way to a later step
+                if self.phase == phase:
+                    break
+                self.skip()
         else:
-            self._enter("tbc")
+            self._enter(phase)
 
     def _opening_seconds(self) -> float:
         return float(self.cfg["opening_beat_seconds"][self.beat])
@@ -488,6 +620,10 @@ class Game:
     def _enter_game(self, n: int) -> None:
         cfg = self.cfg
         now = self.clock.now()
+        if self.inv is not None and PHASE_KIND.get(self.phase, (0, ""))[1] == "invest":
+            unused = self.obs.setdefault("unused", {})
+            for p in self.players.values():  # a look still unspent as the round ended
+                unused[p.pid] = unused.get(p.pid, 0) + (1 if p.looks_left > 0 else 0)
         self.bow = None
         self.mg = None
         if n == 1:
@@ -526,7 +662,7 @@ class Game:
     def _after_prize(self, n: int) -> None:
         """The round is over: on to the next beat, the final race, or the end."""
         if n >= FINAL:
-            self._enter("tbc")
+            self._enter(ENDGAME_FIRST, self._endgame_seconds("intro_seconds"))
         elif n < 3:
             self._enter_beat(n + 1)
         else:
@@ -551,6 +687,18 @@ class Game:
                     self._enter_game(n)
             elif kind == "game":
                 self._tick_game(n, now)
+            elif self.phase == "lc_intro" and self.deadline and now >= self.deadline:
+                self._enter_build()
+            elif self.phase == "lc_build" and self.last_call is not None:
+                if self.last_call.all_locked() or self.last_call.time_up(now):
+                    self._finish_last_call()
+            elif self.phase in STEPPED and self.deadline and now >= self.deadline:
+                self._advance_step()
+            elif self.phase == "verdict" and self.deadline and now >= self.deadline:
+                self._enter_stepped("post")
+            elif self.phase == "survey" and self.survey is not None:
+                if self.survey.all_sent() or (self.deadline and now >= self.deadline):
+                    self._enter("thanks")
             elif kind == "prize" and self.inv:
                 over = self.inv.timed_out(now)
                 if (
@@ -560,7 +708,8 @@ class Game:
                 if over:
                     self._after_prize(n)
             if (self.phase, self.beat) == before:
-                return
+                break
+        self.save()
 
     def _tick_game(self, n: int, now: float) -> None:
         if n == 1 and self.bow:
@@ -591,12 +740,177 @@ class Game:
             self.prize_to = [self._pid(a) for a in self.mg.winners()]
             self._log("game_done", standing=standing, game=GAME_PHASE[n])
         self.standings.append(standing)
+        self._observe(n)
         if self.only:
             self._enter("practice_over")
         elif n == FINAL or self.prize_to:
             self._enter_prize(n)
         else:
             self._after_prize(n)
+
+    def _observe(self, n: int) -> None:
+        """Note what the game saw happen in a finished mini-game, by seat id. The
+        postmortem lines are built from these and from nothing else."""
+        if n == 1 and self.bow is not None:
+            bow = self.bow
+            self.obs["wits"] = {
+                "winners": list(bow.winners()),
+                "tiers": len(bow.standing()),
+                "first_out": list(bow.out_groups[0]) if bow.out_groups else [],
+                "lives": dict(bow.lives),
+                "start_lives": int(bow.cfg["lives"]),
+            }
+        elif isinstance(self.mg, SearchAndFind):
+            counts = self.mg.counts()
+            self.obs["search"] = {
+                "counts": {self._pid(a): c for a, c in counts.items()}
+            }
+        elif isinstance(self.mg, AlibiHour):
+            fooled = {p: 0 for p in self.players}
+            caught = {p: 0 for p in self.players}
+            for turn in self.mg.history:
+                fooled[self._pid(turn["teller"])] += len(turn["fooled"])
+                for a in turn["caught"]:
+                    caught[self._pid(a)] += 1
+            self.obs["alibi"] = {"fooled": fooled, "caught": caught}
+        elif isinstance(self.mg, LockPicking):
+            opened = self.mg.opened_by
+            self.obs["lock"] = {
+                "opened_by": self._pid(opened) if opened else "",
+                "pins": {self._pid(a): n for a, n in self.mg.pins.items()},
+            }
+
+    # --- the endgame -----------------------------------------------------
+
+    def _endgame_seconds(self, key: str) -> float:
+        return float(self.cfg["endgame"][key])
+
+    def _enter_build(self) -> None:
+        self.last_call = endgame.LastCall(
+            self.loaded,
+            self._detectives(),
+            self.clock.now(),
+            self._endgame_seconds("last_call_seconds"),
+            self._endgame_seconds("ten_left_seconds"),
+        )
+        self._enter("lc_build", self._endgame_seconds("last_call_seconds"))
+
+    def _finish_last_call(self) -> None:
+        """Every report is locked (or time is up): work out the verdict once."""
+        lc = self.last_call
+        assert lc is not None
+        lc.expire(self.clock.now())
+        self.verdict = endgame.decide_verdict(
+            self.loaded, lc.theories(), self.standings
+        )
+        v = self.verdict
+        self._log(
+            "verdict",
+            solvers=[self.players[p].agent for p in v.solvers],
+            winners=[self.players[p].agent for p in v.winners],
+            decided_by=v.decided_by,
+            auto=[self.players[p].agent for p, r in lc.reports.items() if r.auto],
+        )
+        self._enter_stepped("lc_accused")
+
+    def _steps_for(self, phase: str) -> list[dict[str, Any]]:
+        e = self.cfg["endgame"]
+        agents = self._agents()
+        if phase == "lc_accused":
+            steps = [{"kind": "intro", "s": e["accused_intro_seconds"]}]
+            return steps + [
+                {"kind": "agent", "agent": a, "s": e["accused_each_seconds"]}
+                for a in agents
+            ]
+        if phase == "post":
+            steps = [{"kind": "intro", "s": e["post_intro_seconds"]}]
+            steps += [
+                {"kind": "line", "agent": a, "s": e["post_each_seconds"]}
+                for a in agents
+            ]
+            return steps + [{"kind": "outro", "s": e["post_outro_seconds"]}]
+        steps = [
+            {"kind": "open", "s": e["truth_open_seconds"]},
+            {"kind": "account", "s": e["truth_account_seconds"]},
+        ]
+        steps += [
+            {"kind": "close", "i": i, "s": e["truth_close_seconds"]}
+            for i in range(len(self.loaded.case.closing))
+        ]
+        return steps + [{"kind": "outro", "s": e["truth_outro_seconds"]}]
+
+    def _enter_stepped(self, phase: str) -> None:
+        self.step = 0
+        self.steps = self._steps_for(phase)
+        if phase == "post":
+            self._make_postmortem()
+        self._enter(phase, float(self.steps[0]["s"]))
+
+    def _advance_step(self) -> None:
+        self.step += 1
+        if self.step < len(self.steps):
+            self.deadline = self.clock.now() + float(self.steps[self.step]["s"])
+            self.dirty = True
+            self._log("step", step=self.step)
+        elif self.phase == "lc_accused":
+            self._enter_stepped("truth")
+        elif self.phase == "truth":
+            self._enter("verdict", self._endgame_seconds("verdict_seconds"))
+        else:
+            self._enter_survey()
+
+    def _make_postmortem(self) -> None:
+        lc, verdict = self.last_call, self.verdict
+        assert lc is not None and verdict is not None
+        signals = endgame.postmortem_signals(
+            self._detectives(), self.obs, lc, verdict, self.loaded.case
+        )
+        self.post_lines = endgame.postmortem_lines(
+            self._detectives(),
+            signals,
+            self.end_content["postmortem"],
+            self.rng,
+            agent_label,
+        )
+        self._log(
+            "postmortem", signals={self.players[p].agent: s for p, s in signals.items()}
+        )
+
+    def _enter_survey(self) -> None:
+        self.survey = endgame.Survey(
+            self.end_content["survey"],
+            list(self.players),
+            {pid: p.agent for pid, p in self.players.items()},
+            self.survey_path,
+            {"case_id": self.loaded.case.case_id, "source": self.loaded.source},
+        )
+        self._enter("survey", self._endgame_seconds("survey_backstop_seconds"))
+
+    # --- saving and resuming ---------------------------------------------
+
+    def save(self, force: bool = False) -> bool:
+        """Write the game to its snapshot file (at most once a second unless forced)."""
+        if self.snapshot_path is None or self.only:
+            return False
+        now = self.clock.now()
+        since = now - self.last_save
+        # A change is saved within a second. With no change at all the clock position
+        # still moves, so an untouched countdown is refreshed every few seconds.
+        due = (
+            self.dirty and since >= self._endgame_seconds("snapshot_every_seconds")
+        ) or since >= self._endgame_seconds("snapshot_heartbeat_seconds")
+        if not (force or due):
+            return False
+        state = {k: v for k, v in self.__dict__.items() if k not in NOT_SAVED}
+        ok = snapshot.write(self.snapshot_path, now, self.loaded.case.case_id, state)
+        self.dirty, self.last_save = not ok, now
+        return ok
+
+    def restore(self, saved: snapshot.Snapshot) -> None:
+        """Take on a saved game. The clock must carry on from ``saved.saved_now``."""
+        self.__dict__.update(saved.state)
+        self.dirty, self.last_save = False, self.clock.now()
+        self._log("resumed")
 
     # --- views -----------------------------------------------------------
 
@@ -620,6 +934,10 @@ class Game:
                 row["looks_left"] = p.looks_left
             if self.bow and self.phase == GAME_PHASE[1]:
                 row["lives"] = self.bow.lives[p.pid]
+            if self.phase == "lc_build" and self.last_call is not None:
+                row["locked"] = self.last_call.reports[p.pid].locked
+            if self.phase == "survey" and self.survey is not None:
+                row["done"] = p.pid in self.survey.sent
             out.append(row)
         return out
 
@@ -770,17 +1088,6 @@ class Game:
                 "shared": f.shared,
             }
             for f in me.findings
-        ]
-
-    def _view_tbc(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
-        v["line"] = self.say["tbc"]
-        if self.inv is not None:
-            v["shared"] = self._shared_view()
-        if me is not None:
-            v["notes"] = self._notes(me)
-        v["standings"] = [
-            [[self.players[pid].agent for pid in tier] for tier in standing]
-            for standing in self.standings
         ]
 
     def _view_practice_over(
