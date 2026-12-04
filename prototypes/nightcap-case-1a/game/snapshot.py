@@ -18,19 +18,24 @@ from typing import Any
 from game.case import LoadedCase
 
 FORMAT = 2
-_PLAIN = {
-    "set",
-    "frozenset",
-    "dict",
-    "list",
-    "tuple",
-    "int",
-    "float",
-    "str",
-    "bool",
-    "range",
+# Exactly the classes a saved game holds, and nothing else.
+_ALLOWED = {
+    ("builtins", "set"),
+    ("builtins", "frozenset"),
+    ("random", "Random"),
+    ("engine.case.authored.theory", "TheoryCheck"),
+    ("game.endgame", "LastCall"),
+    ("game.endgame", "Report"),
+    ("game.endgame", "Survey"),
+    ("game.endgame", "Verdict"),
+    ("game.minigames.alibi_hour", "AlibiHour"),
+    ("game.minigames.battle_of_wits", "BattleOfWits"),
+    ("game.minigames.lock_picking", "LockPicking"),
+    ("game.minigames.search_find", "SearchAndFind"),
+    ("game.rounds", "Detective"),
+    ("game.rounds", "Finding"),
+    ("game.rounds", "Investigation"),
 }
-_ALLOWED_MODULES = ("game.", "engine.case.authored.theory", "engine.session.winner")
 
 
 class _Pickler(pickle.Pickler):
@@ -49,13 +54,9 @@ class _Unpickler(pickle.Unpickler):
         raise pickle.UnpicklingError("unknown reference")
 
     def find_class(self, module: str, name: str) -> Any:
-        ok = (
-            (module == "builtins" and name in _PLAIN)
-            or (module == "random" and name == "Random")
-            or (module == "collections" and name in ("OrderedDict", "defaultdict"))
-            or module.startswith(_ALLOWED_MODULES)
-        )
-        if not ok:
+        # An exact pair only: a dotted name would let a crafted file walk from an
+        # allowed module to anything it imports (protocol 4 resolves "a.b" by attribute).
+        if "." in name or (module, name) not in _ALLOWED:
             raise pickle.UnpicklingError(f"{module}.{name} is not allowed")
         return super().find_class(module, name)
 

@@ -246,7 +246,7 @@ Tests prove rules and privacy. No test only checks that a screen exists.
 **Privacy:**
 
 - A phone's state never contains another player's private finding text.
-- The TV's state never contains private finding text, and no state contains an accepted answer before The Verdict.
+- The TV's state never contains private finding text, and no state contains an accepted answer before The Truth (which comes before The Verdict), and then only the TV does.
 - `play.py` refuses a case path that git would track.
 - Logs contain no case text (checked against the fixture's strings).
 

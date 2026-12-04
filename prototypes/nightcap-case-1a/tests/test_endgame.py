@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import pickle
 from pathlib import Path
@@ -912,3 +913,49 @@ def test_an_untouched_countdown_and_automatic_steps_are_still_saved(
     t.game.tick()
     game3, _ = resumed(demo_case, path, tmp_path)
     assert game3.step == step + 1
+
+
+def _crafted(tmp_path: Path, demo_case, module: str, name: str) -> Path:
+    """A hand-built protocol-4 file that tries to call ``module.name`` when read."""
+
+    def text(value: str) -> bytes:
+        return pickle.SHORT_BINUNICODE + bytes([len(value)]) + value.encode()
+
+    body = (
+        pickle.PROTO
+        + bytes([4])
+        + text(module)
+        + text(name)
+        + pickle.STACK_GLOBAL
+        + pickle.EMPTY_TUPLE
+        + pickle.REDUCE
+        + pickle.STOP
+    )
+    path = tmp_path / "crafted.pkl"
+    path.write_bytes(body)
+    return path
+
+
+def test_a_dotted_name_cannot_reach_past_the_allowed_classes(demo_case, tmp_path):
+    allowed = snapshot._Unpickler(io.BytesIO(b""), demo_case)
+    with pytest.raises(pickle.UnpicklingError):
+        allowed.find_class("game.endgame", "os.getcwd")
+    with pytest.raises(pickle.UnpicklingError):
+        allowed.find_class("game.flow", "os.getcwd")
+    path = _crafted(tmp_path, demo_case, "game.flow", "os.getcwd")
+    with pytest.raises(pickle.UnpicklingError):
+        snapshot._Unpickler(path.open("rb"), demo_case).load()
+    assert snapshot.read(path, demo_case) is None
+
+
+def test_a_global_outside_the_allowed_list_is_refused(demo_case, tmp_path):
+    for module, name in (
+        ("os", "getcwd"),
+        ("builtins", "eval"),
+        ("game.flow", "Game"),
+        ("game.case", "load_case"),
+    ):
+        path = _crafted(tmp_path, demo_case, module, name)
+        with pytest.raises(pickle.UnpicklingError):
+            snapshot._Unpickler(path.open("rb"), demo_case).load()
+        assert snapshot.read(path, demo_case) is None
