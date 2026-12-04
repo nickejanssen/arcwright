@@ -23,6 +23,25 @@ supersedes: []
 > future theme-skin, asset-production, or rendering work should treat it as the
 > single source of truth without re-litigating direction.
 
+## Founder direction, 3 December 2026: art style (D-176)
+
+This section overrides the look guidance below wherever they conflict. It sits beside D-171 (story, plot, art and humor references). His words, exactly as written (typos kept):
+
+> Lets improve the art direction a little bit more stylistically:
+> classic rubber-hose/Golden Age cartoon slapstick with fine art, surrealism, and horror/sci-fi visual tropes. vibrant, expressive 2D character animation with rich, cinematic environments and 3D-modeled touches. pairs stark, high-contrast environments and gothic  motifs. lineless, minimalist art style paired with painterly backgrounds and rhythmic, pose-driven action to tell stories.
+>
+> Think Final Space, Courage the Cowardly Dog, Archer, Metalocalypse, Samurai Jack, and a great one: [The Marvelous Misadventures of Flapjack](https://www.google.com/search?kgmid=%2Fm%2F02vvsg4&q=best+unhinged+cartoon+network+show+the+marvelous+misadventures+of+flapjack)
+
+What changes, in plain words:
+
+- The look is classic rubber-hose / Golden Age cartoon slapstick blended with fine art, surrealism and horror and sci-fi tropes. Before, section 1 set a live-action prestige-TV look.
+- Characters are lineless, minimalist and expressive 2D, moved by rhythmic, pose-driven action. Environments are rich, cinematic, painterly and high-contrast, with gothic motifs and 3D-modeled touches.
+- Touchstones are Final Space, Courage the Cowardly Dog, Archer, Metalocalypse, Samurai Jack and The Marvelous Misadventures of Flapjack. They are references for feel, never to copy.
+
+Overridden: section 1 governing idea 2 ("Cinema first", whose live-action film references are replaced by the touchstones above; the freeze-any-frame test still stands) and the "prestige TV" wording in the one-sentence identity. Not overridden: the dark stage and warm light idea, Vesper, the diegetic wrappers, motion budget, typography and color roles, and the accessibility rules. Those stay unless he says otherwise. Section 1 and the rest of the file below have not been rewritten; read them through this section.
+
+---
+
 ## Purpose
 
 This brief is the single source of truth for Nightcap's visual identity. It
@@ -57,7 +76,7 @@ in per-theme asset production.
 
 **One sentence.** Nightcap should look and sound like the murder mystery
 you wanted to be inside  -  a room that has *just* gone wrong, staged with
-the composition of prestige TV, dressed with the specificity of a
+the composition of prestige TV (look overridden by D-176, see the founder direction above), dressed with the specificity of a
 production designer, hosted by a character who is delighted you came and
 also, mid-sentence, very sorry to tell you what happened.
 
@@ -71,7 +90,7 @@ Five governing ideas, in order of enforcement priority:
    between jubilant and grave inside a single line is her signature);
    she performs each wrapper as a role a great actor takes. If a
    generated line does not sound like Vesper, review fails.
-2. **Cinema first.** Every session is a short film your friends are
+2. **Cinema first.** (Look references overridden by D-176; the frame test stands.) Every session is a short film your friends are
    inside. Reference altitude: *Glass Onion*, *Knives Out*, *The Menu*,
    *Death on the Nile*, *Succession*, *Severance*, *Blade Runner 2049*,
    *Crimson Peak*  -  shows and films where you can freeze any frame and

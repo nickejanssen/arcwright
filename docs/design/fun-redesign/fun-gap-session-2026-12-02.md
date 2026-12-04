@@ -120,3 +120,12 @@ Recorded as:
 
 Next: improve the mock to this feedback (Jackbox-quality characters and animation at least), then he gives more feedback.
 
+
+## Art direction, 3 December 2026
+
+Given in the orchestrator session (AW-390, #570), after the storyboard feedback above. Recorded as D-176. His words, exactly as written (typos kept):
+
+> Lets improve the art direction a little bit more stylistically:
+> classic rubber-hose/Golden Age cartoon slapstick with fine art, surrealism, and horror/sci-fi visual tropes. vibrant, expressive 2D character animation with rich, cinematic environments and 3D-modeled touches. pairs stark, high-contrast environments and gothic  motifs. lineless, minimalist art style paired with painterly backgrounds and rhythmic, pose-driven action to tell stories.
+>
+> Think Final Space, Courage the Cowardly Dog, Archer, Metalocalypse, Samurai Jack, and a great one: [The Marvelous Misadventures of Flapjack](https://www.google.com/search?kgmid=%2Fm%2F02vvsg4&q=best+unhinged+cartoon+network+show+the+marvelous+misadventures+of+flapjack)
