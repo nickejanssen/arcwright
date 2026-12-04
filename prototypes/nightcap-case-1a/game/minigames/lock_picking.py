@@ -78,8 +78,9 @@ class LockPicking:
         self.deadline = now + float(self.cfg["intro_seconds"])
 
     def skip(self, now: float) -> None:
-        """The host moves a waiting screen on. Never cuts the race short."""
-        if self.stage in ("intro", "ready", "reveal"):
+        """The host moves a waiting screen on. The countdown is not skippable and
+        the race is never cut short."""
+        if self.stage in ("intro", "reveal"):
             self.deadline = now
             self.tick(now)
 

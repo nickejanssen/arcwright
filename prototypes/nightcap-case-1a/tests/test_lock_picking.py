@@ -128,6 +128,16 @@ def test_taps_too_close_together_are_ignored_so_one_pass_cannot_be_counted_twice
     )  # someone else is fine
 
 
+def test_the_host_cannot_skip_the_countdown_so_everyone_sees_the_same_start():
+    game = LockPicking(["w", "r"], CFG)
+    game.start(100.0)
+    game.skip(100.5)  # the how-to can be skipped
+    assert game.stage == "ready"
+    start = game.deadline
+    game.skip(start - 1.0)  # the countdown cannot
+    assert game.stage == "ready" and game.deadline == start
+
+
 def test_nobody_taps_before_the_marker_starts():
     game = LockPicking(["w", "r"], CFG)
     game.start(100.0)

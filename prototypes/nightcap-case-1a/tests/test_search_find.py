@@ -193,6 +193,17 @@ def test_the_public_view_names_no_tapper_before_a_claim_and_leaks_nothing_privat
     assert game.private("r", t0 + 1.2)["frozen"] is False
 
 
+def test_item_positions_are_not_sent_until_the_race_starts():
+    game = SearchAndFind(["w", "r"], items(3), CFG)
+    game.start(100.0)
+    before = game.public(101.0)["items"]
+    assert [i["n"] for i in before] == ["Thing 0", "Thing 1", "Thing 2"]
+    assert all("x" not in i and "y" not in i for i in before)
+    game.tick(112.0)
+    after = game.public(112.5)["items"]
+    assert all("x" in i and "y" in i for i in after)
+
+
 def test_the_region_words_match_where_an_item_sits():
     assert region({"x": 66, "y": 112}) == "top left"
     assert region({"x": 168, "y": 196}) == "middle"

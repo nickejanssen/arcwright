@@ -176,10 +176,7 @@ class SearchAndFind:
         out: dict[str, Any] = {
             "stage": self.stage,
             "left": max(0.0, round(self.deadline - now, 2)),
-            "items": [
-                {"id": i["id"], "n": i["n"], "x": i["x"], "y": i["y"]}
-                for i in self.items
-            ],
+            "items": [self._shown(i) for i in self.items],
             "claims": {k: v["by"] for k, v in self.claims.items()},
             "counts": self.counts(),
             "total": len(self.items),
@@ -194,6 +191,12 @@ class SearchAndFind:
             out["closest"] = self.closest()
             out["winners"] = self.winners()
         return out
+
+    def _shown(self, item: dict[str, Any]) -> dict[str, Any]:
+        """An item as a screen sees it. Where it lies is sent only once the race is on."""
+        if self.stage == "intro":
+            return {"id": item["id"], "n": item["n"]}
+        return {"id": item["id"], "n": item["n"], "x": item["x"], "y": item["y"]}
 
     def private(self, agent: str, now: float) -> dict[str, Any]:
         return {
