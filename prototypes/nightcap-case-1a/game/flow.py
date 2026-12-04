@@ -355,6 +355,7 @@ class Game:
 
     def _enter_prize(self) -> None:
         looks = {pid: 1 for pid in self.prize_to}
+        before = self.inv
         self.inv = Investigation(
             self.loaded,
             "round_1",
@@ -366,6 +367,9 @@ class Game:
             float(self.cfg["scene_seconds"]),
             prize=True,
         )
+        if before is not None:  # the shared board and the feed carry over
+            self.inv.shared = before.shared
+            self.inv.feed = before.feed
         self._enter("r1_prize")
 
     def tick(self) -> None:
@@ -524,16 +528,7 @@ class Game:
             v["looks_left"] = me.looks_left
             v["done"] = inv.finished(me)
             v["menu"] = [] if inv.finished(me) else inv.menu(me)
-            v["notes"] = [
-                {
-                    "id": f.opportunity_id,
-                    "subject": f.subject_label,
-                    "label": f.label,
-                    "text": f.text,
-                    "shared": f.shared,
-                }
-                for f in me.findings
-            ]
+            v["notes"] = self._notes(me)
             v["people"] = [
                 {"id": s.subject_id, "label": s.label}
                 for s in self.loaded.subjects_in(inv.beat)
@@ -561,8 +556,27 @@ class Game:
     def _winner_agents(self) -> list[str]:
         return [self.players[pid].agent for pid in self.prize_to]
 
+    def _notes(self, me: Detective) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": f.opportunity_id,
+                "subject": f.subject_label,
+                "label": f.label,
+                "text": f.text,
+                "shared": f.shared,
+            }
+            for f in me.findings
+        ]
+
     def _view_tbc(self, v: dict[str, Any], me: Detective | None, now: float) -> None:
         v["line"] = self.say["tbc"]
+        if self.inv is not None:
+            v["shared"] = [
+                {"agent": f.from_agent, "subject": f.subject_label, "text": f.text}
+                for f in self.inv.shared
+            ]
+        if me is not None:
+            v["notes"] = self._notes(me)
         v["standings"] = [
             [[self.players[pid].agent for pid in tier] for tier in standing]
             for standing in self.standings

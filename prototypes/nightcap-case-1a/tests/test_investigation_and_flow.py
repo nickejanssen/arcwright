@@ -469,3 +469,45 @@ def test_a_sort_question_runs_through_the_routes_to_the_phone_and_back(
     assert tv["stage"] == "reveal"
     assert tv["reveal"]["points"] == {"w": 4, "r": 0}
     assert tv["lives"] == {"w": 2, "r": 1}
+
+
+def test_a_finding_shared_before_the_quiz_is_still_on_the_board_after_it(
+    demo_case, clock
+):
+    game, tokens = make_game(demo_case, clock)
+    to_invest(game, tokens, clock)
+    opp = next(o for o in demo_case.case.opportunities if "round_1" in o.beats)
+    game.act(tokens[1], "look", opportunity_id=opp.opportunity_id)
+    assert game.act(tokens[1], "share", opportunity_id=opp.opportunity_id)["ok"]
+    game.skip()
+    assert game.phase == "r1_wits"
+    game.bow.lives = {"p1": 2, "p2": 0}
+    game.bow.out_groups = [["p2"]]
+    game.bow.stage = "standings"
+    game.bow.deadline = clock.now()
+    game.tick()
+    assert game.phase == "r1_prize"
+    assert opp.content in json.dumps(game.view(None)["shared"])
+    assert opp.content in json.dumps(game.view(tokens[0])["shared"])
+
+
+def test_the_prize_finding_is_still_readable_on_the_winners_phone_after_the_round(
+    demo_case, clock
+):
+    game, tokens = make_game(demo_case, clock)
+    to_invest(game, tokens, clock)
+    game.skip()
+    game.bow.lives = {"p1": 2, "p2": 0}
+    game.bow.out_groups = [["p2"]]
+    game.bow.stage = "standings"
+    game.bow.deadline = clock.now()
+    game.tick()
+    assert game.phase == "r1_prize" and game.prize_to == ["p1"]
+    me = game.by_token(tokens[0])
+    opp = next(o for o in game.inv.available(me))
+    assert game.act(tokens[0], "look", opportunity_id=opp.opportunity_id)["ok"]
+    assert game.phase == "tbc"  # the round is over for everyone
+    view = game.view(tokens[0])
+    assert opp.content in json.dumps(view["notes"])
+    assert opp.content not in json.dumps(game.view(tokens[1]))
+    assert opp.content not in json.dumps(game.view(None))
