@@ -25,6 +25,8 @@ supersedes: []
 
 ## Founder direction, 3 December 2026: art style (D-176)
 
+**Status: a test, not final.** The founder, later on 3 December 2026: "FYI the art direction is a test. Not final." Try this direction in mocks and the prototype; the older sections below are on hold, not replaced, until he decides.
+
 This section overrides the look guidance below wherever they conflict. It sits beside D-171 (story, plot, art and humor references). His words, exactly as written (typos kept):
 
 > Lets improve the art direction a little bit more stylistically:
