@@ -11,12 +11,13 @@ import subprocess
 import sys
 from collections import Counter
 from dataclasses import dataclass
+from difflib import get_close_matches
 from pathlib import Path
 from typing import Any
 
 HOST_SCRIPT = Path("scripts/host_game.py")
 MINIGAME_SCRIPT = Path("docs/skills/arcwright-minigame/scripts/minigame_tool.py")
-PUBLISH_VERBS = ("build", "publish", "cancel", "take-down", "set-current")
+PUBLISH_VERBS = ("build", "publish", "cancel", "take-down", "set-current", "archive")
 READINESS_VERBS = (
     "check",
     "record",
@@ -44,6 +45,35 @@ READINESS_OPTIONS = (
     "arc",
     "beat",
 )
+TOOLKIT_COMMANDS = ("help", "doctor", "status", "resume", "undo", "save")
+PAGE_COMMANDS = ("list", "new", "register", "check")
+PAGE_FIELDS = (
+    "game",
+    "version",
+    "title",
+    "summary",
+    "route",
+    "source-dir",
+    "instrument-id",
+    "instrument-version",
+)
+MINIGAME_VERBS = (
+    "play",
+    "edit",
+    "variant",
+    "add-asset",
+    "new-version",
+    "preview",
+    *READINESS_VERBS,
+)
+COMMAND_AREAS = ("start", "minigame", "playtest", *TOOLKIT_COMMANDS)
+
+
+def command_hint(word: str, choices: tuple[str, ...]) -> str:
+    matches = get_close_matches(word, choices, n=1)
+    if matches:
+        return f"Did you mean '{matches[0]}'? Run arcwright help for examples."
+    return "Run with --help to see examples."
 
 
 class StartError(Exception):
@@ -55,7 +85,14 @@ class StartError(Exception):
 
 class StartParser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        raise StartError(2, "bad_input", message, "Run with --help to see examples.")
+        next_step = "Run with --help to see examples."
+        if "invalid choice:" in message:
+            word = message.partition("invalid choice:")[2].split(" (choose", 1)[0]
+            next_step = command_hint(
+                word.strip().strip("'\""),
+                (*COMMAND_AREAS, *MINIGAME_VERBS, *PUBLISH_VERBS, *PAGE_COMMANDS),
+            )
+        raise StartError(2, "bad_input", message, next_step)
 
 
 @dataclass(frozen=True)
@@ -329,7 +366,7 @@ def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
             ) and options.verb != "add-asset":
                 raise ValueError("Use --file, --source and --licence with add-asset.")
             try:
-                return change(package, options)
+                return change(package, options, root=root)
             except OSError as exc:
                 raise StartError(
                     1,
@@ -512,6 +549,28 @@ def start(options: argparse.Namespace) -> dict[str, Any]:
         )
     root = checkout_root(options.root)
     games = load_games(root)
+    if options.sample:
+        if options.game or options.case or options.minigame:
+            raise StartError(
+                2,
+                "bad_input",
+                "Choose the sample or a specific game.",
+                "Run arcwright start --sample by itself.",
+            )
+        packages = list_minigames(root, games)
+        sample = next(
+            (name for name, path in packages.items() if path.name == "battle-of-wits"),
+            None,
+        )
+        if sample is None:
+            raise StartError(
+                4,
+                "missing_sample",
+                "The sample mini-game is missing.",
+                "Run arcwright doctor from the checkout.",
+            )
+        options.minigame = sample
+        options.join_code = True
     interactive = sys.stdin.isatty() and not options.json
     game_selected = options.game is not None or options.case is not None
     if options.minigame is not None and game_selected:
@@ -633,6 +692,8 @@ def publishing_command(options: argparse.Namespace) -> dict[str, Any]:
         "serve",
         "port",
         "apply",
+        "archived_on",
+        "reason",
     }
     if options.verb not in PUBLISH_VERBS or any(
         value not in (None, False, []) and key not in allowed
@@ -694,10 +755,57 @@ def apply_command(
     return shlex.join(command)
 
 
-def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
+def positionals(argv: list[str], parser: argparse.ArgumentParser) -> list[int]:
+    value_flags = {f"--{name}" for name in PAGE_FIELDS}
+    value_flags.update(
+        flag
+        for action in parser._actions
+        if action.nargs != 0
+        for flag in action.option_strings
+    )
+    words = []
+    arguments = iter(enumerate(argv))
+    for index, arg in arguments:
+        if arg == "--":
+            words.extend(i for i, _ in arguments)
+            break
+        if arg in value_flags:
+            next(arguments, None)
+        elif not arg.startswith("-"):
+            words.append(index)
+    return words
+
+
+def installed_main() -> int:
+    argv = sys.argv[1:]
+    requested = None
+    for index, arg in enumerate(argv):
+        if arg.startswith("--root="):
+            requested = Path(arg.partition("=")[2])
+        elif arg == "--root" and index + 1 < len(argv):
+            requested = Path(argv[index + 1])
+    checkout_script = checkout_root(requested) / "scripts/arcwright.py"
+    if (
+        checkout_script.is_file()
+        and checkout_script.resolve() != Path(__file__).resolve()
+    ):
+        return subprocess.call([sys.executable, str(checkout_script), *argv])
+    return main(argv)
+
+
+def print_json(data: Any, error: StartError | None) -> None:
+    # Direct script execution adds the repository only when a command needs it.
+    source_root = str(Path(__file__).resolve().parents[1])
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
+    from scripts.arcwright_entry import print_json as emit
+
+    emit(data, [error.error] if error else [])
+
+
+def build_parser() -> StartParser:
     parser = StartParser(
-        description="Start a playtest or work on a mini-game package.",
+        description="Start a playtest or work on a mini-game package. Run arcwright help for all commands.",
         epilog="Example: python scripts/arcwright.py start --minigame battle-of-wits",
         add_help=False,
         allow_abbrev=False,
@@ -707,20 +815,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "verb",
-        choices=[
-            "play",
-            "edit",
-            "variant",
-            "add-asset",
-            "new-version",
-            "preview",
-            *READINESS_VERBS,
-            *PUBLISH_VERBS,
-        ],
+        choices=[*MINIGAME_VERBS, *PUBLISH_VERBS],
         nargs="?",
     )
     parser.add_argument("package", nargs="?")
     parser.add_argument("--game", help="Game ID")
+    parser.add_argument(
+        "--sample",
+        action="store_true",
+        help="Open the sample mini-game with a phone join code",
+    )
     parser.add_argument("--case", help="Case name")
     parser.add_argument("--minigame", help="Mini-game package name")
     parser.add_argument(
@@ -798,16 +902,35 @@ def main(argv: list[str] | None = None) -> int:
         "--serve", action="store_true", help="Serve the playtest preview on this PC"
     )
     parser.add_argument("--root", type=Path, help="Path to the Arcwright checkout")
+    parser.add_argument("--archived-on", help="Date for playtest archive (YYYY-MM-DD)")
+    parser.add_argument("--reason", help="Optional playtest archive reason")
     parser.add_argument(
         "--json", action="store_true", help="Write one machine-readable result"
     )
     parser.add_argument(
         "-h", "--help", action="store_true", help="Show usage and an example"
     )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    parser = build_parser()
+    words = positionals(argv, parser)
+    action = argv[words[0]] if words else None
+    if action in TOOLKIT_COMMANDS or (
+        action == "playtest" and len(words) > 1 and argv[words[1]] in PAGE_COMMANDS
+    ):
+        source_root = str(Path(__file__).resolve().parents[1])
+        if source_root not in sys.path:
+            sys.path.insert(0, source_root)
+        from scripts.toolkit_command import main as toolkit_main
+
+        return toolkit_main(argv, words, sys.modules[__name__])
     data = None
     error = None
     try:
-        options = parser.parse_args(argv)
+        options = parser.parse_intermixed_args(argv)
         if options.help:
             examples = {
                 "play": "play battle-of-wits --simulate 2",
@@ -823,13 +946,32 @@ def main(argv: list[str] | None = None) -> int:
                     f"Example: python scripts/arcwright.py minigame {example}"
                 )
             elif options.command == "playtest":
-                parser.epilog = (
-                    "Example: python scripts/arcwright.py playtest build --serve"
+                parser.epilog = {
+                    "archive": "Example: arcwright playtest archive <id> --archived-on 2026-12-03"
+                }.get(
+                    options.verb,
+                    "Example: arcwright playtest list or arcwright playtest build --serve",
                 )
             if not options.json:
                 parser.print_help()
                 return 0
             data = {"help": parser.format_help()}
+        elif (options.archived_on or options.reason) and (
+            options.command != "playtest" or options.verb != "archive"
+        ):
+            raise StartError(
+                2,
+                "bad_input",
+                "These options are for archiving.",
+                "Run arcwright playtest archive --help.",
+            )
+        elif options.sample and options.command != "start":
+            raise StartError(
+                2,
+                "bad_input",
+                "The sample uses the start command.",
+                "Run arcwright start --sample.",
+            )
         elif options.port is not None and not 1 <= options.port <= 65535:
             raise StartError(
                 2,
@@ -930,16 +1072,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if "--json" in argv:
-        print(
-            json.dumps(
-                {
-                    "schema_version": 1,
-                    "ok": error is None,
-                    "data": data,
-                    "errors": [error.error] if error else [],
-                }
-            )
-        )
+        print_json(data, error)
     elif data and "changes" in data:
         print(f"{'Applied' if data['applied'] else 'Preview for'} {data['package']}:")
         print(json.dumps(data["changes"], ensure_ascii=False, indent=2))
