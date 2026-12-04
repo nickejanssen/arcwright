@@ -16,7 +16,7 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-02, by the orchestrator session of 1 to 2 December 2026. Read "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
+Last updated: 2026-12-02, by the orchestrator session of 1 to 2 December 2026. Read "Playable prototype in progress (3 December 2026)", then "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
 
 ## Starting a new Claude orchestrator
 
@@ -153,6 +153,16 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 2. **The first case's state is unknown here.** Branch `claude/lido-case-and-spec-followups` had unpushed work on 15 November. AW-305 waits on it.
 3. **The mini-games are now a design-and-build job, not a tweak** (D-136): distinct mechanics designed for 2 to 4 players (AW-337, size L), several per round (AW-344) and solo mini-games (AW-345), all wanted in session 1 as A/B variants (D-137, AW-346). This adds an estimated 6 to 10 build days (inferred). The core variant gates the dates; extra variants that are not ready are simply not played.
 
+## Playable prototype in progress (3 December 2026), read this first
+
+**State.** The founder reviewed the storyboard (#593, private page https://claude.ai/artifact/We1Lkb2itE27WzsbsovLaE, four versions so far): "a lot better and getting closer to my vision", flow good, but "it would be helpful to actually be able to playtest this". Recorded: D-170 interrogation (authored lines first, no free typing), D-171 tone references (Archer, Knives Out, Slow Horses, Psych, Sherlock, Jackbox), D-172 the agency is The Redacted Group, D-173 Vesper is a fabulous old butler man in a viper-inspired outfit with cat-eye makeup (open: his identity everywhere or this agency's look; recommend core identity, dressed per case; `docs/design/the-host.md` still says she), D-174 gameplay before polish, D-175 playable prototype first, D-176 an art direction he calls "a test. Not final." (rubber-hose slapstick, lineless characters, painterly gothic sets).
+
+**Prototype (AW-397, #600).** Plan approved in his words on #600 ("Approved, go with your recommendations. Make sure the minigames will be varied and run correctly and have been skinned."); plan file `docs/superpowers/plans/2026-12-03-aw-397-playable-case-1a-prototype.md`. Code lives in `prototypes/nightcap-case-1a/`, outside the engine, reads the case only from the git-ignored `nightcap/cases/local/agency-race-1a.json`. M1 (rooms, opening, round 1, Battle of Wits) is PR #604: CI green, independent review blocked on the cap tie rule (B1) plus six should-fix items; the builder is fixing them. Next: re-review, merge #604, then M2 (Search and Find, Alibi Hour, Lock Picking) and M3 (Last Call to survey), each reviewed independently, each mini-game distinct, tested and skinned as he asked.
+
+**Open with him:** butler Vesper's scope (above); the storyboard's open questions; AW-398 (#602): the repo is public and case 1's two SPOILERS files are tracked; he said "Not yet" to making it private, so raise it again before any friend plays case 1. Research PRs still open for his review: #577, #578, #579, #580, #582, #583, #587, #593, #595, #597, #598.
+
+**Lessons.** Check recorded decisions before any design question (he asked "Did you look before asking?" twice). Background agents, not sessions, are the only way to run work while he is on his phone. Two Opus agents at once can exhaust the 5-hour window; resume stopped agents with a message rather than restarting them.
+
 ## Fun gap session held (2 December 2026)
 
 The founder walked the case 1a map with the orchestrator. His words are verbatim in `docs/design/fun-redesign/fun-gap-session-2026-12-02.md` (#591). Confirmed decisions: **D-167** a different mini-game every round, always (replaces D-151's 1a exception); **D-168** Battle of Wits is themed trivia plus humorous 5th-grade logic in Vesper's voice, not about the case (replaces D-146's mix); **D-169** the investigation is shared on the TV, private reading stays on phones (replaces D-134). Direction to fold into the flow: a lobby with music and animations until the host starts; a staged story opening, then the how-to; investigation mixes the shared TV, interrogation ("likely needs care"), mini-games for clues and private phone reading. New inspirations: Slow Horses and Archer. Nightcap is the platform game and each case brings its own theme, so never ask him to pick one "Nightcap style".
@@ -270,7 +280,7 @@ The founder approved running Claude Code and Codex side by side ("Approve the sp
 
 Before asking, check the issue and the child session: he often approves there directly.
 
-1. His reactions to the case 1a storyboard (#593) and its 13 open questions (the Lido mood board, interrogation, four mini-games, Vesper's lines). The fun gap session itself is done (#591).
+1. Play prototype M1 (#604) once merged, then M2 and M3; his verdict on fun is the gate. Also butler Vesper's scope and the storyboard's open questions.
 2. How loud the score is (the art direction says "not a game show"; the 1a plan wants a loud scoreboard).
 3. The fun-bar conflicts in #582: confirming facts before the accusation, a visible "I got you" moment against opportunity-only prizes, and a mini-game every round (D-113) against story-triggered windows.
 4. The art path and budget (#577): zero spend now, a paid style test with one illustrator (about $50 to $300) once the flow is approved, serious spend only after fun is proven. Recommend that order.
