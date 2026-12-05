@@ -441,7 +441,9 @@ class MiniGameRuntime:
     # start_run
     # ------------------------------------------------------------------
 
-    async def start_run(self, run_id: UUID) -> MiniGameRun:
+    async def start_run(
+        self, run_id: UUID, *, eligible_players: frozenset[UUID] | None = None
+    ) -> MiniGameRun:
         """Transition pending → active. Emits a game-start ContentEvent."""
         run = await self._load_run(run_id)
         if run.status != "pending":
@@ -457,9 +459,15 @@ class MiniGameRuntime:
         roster = None
         if isinstance(plugin, RunPreparingMechanic):
             roster = await self._ranked_participants(run.session_id)
+            if eligible_players is not None:
+                roster = [seat for seat in roster if seat[1] in eligible_players]
+                if len(roster) != len(eligible_players):
+                    raise RunStateError("eligible players must have active seats")
             snapshot = plugin.prepare_run(
                 snapshot, run_id=run.run_id, participants=roster
             )
+        elif eligible_players is not None:
+            raise RunStateError("this mechanic cannot prepare an eligible roster")
         await self._increment_revision(run)
         if isinstance(plugin, HistoryAwareMechanic):
             run.definition_snapshot = snapshot.model_dump(mode="json")
@@ -517,6 +525,19 @@ class MiniGameRuntime:
         - Duplicate submission_id returns the existing record unchanged.
         """
         run = await self._load_run(run_id, to_change=True)
+        saved_roster = self._saved_roster(run)
+        if saved_roster is not None:
+            if not any(
+                character == str(character_id)
+                and (participant_id is None or participant == str(participant_id))
+                for character, participant in saved_roster
+            ):
+                raise RunStateError("player is not eligible for this run")
+            saved = await self._find_submission(run_id, submission_id)
+            if saved is not None:
+                if saved.character_id != character_id:
+                    raise RunStateError("submission ID belongs to another player")
+                return saved
 
         if run.status != "active":
             raise RunStateError(
@@ -525,7 +546,7 @@ class MiniGameRuntime:
 
         now = self._clock()
 
-        prepared = self._saved_roster(run) is not None
+        prepared = saved_roster is not None
         expired = run.deadline is not None and now > run.deadline
         if expired and not prepared:
             handled = await self._handle_deadline_transition(run, now)
@@ -540,10 +561,10 @@ class MiniGameRuntime:
                 )
 
         # Idempotency: return existing record for duplicate submission_id
-        existing = await self._find_submission(run_id, submission_id)
+        existing = (
+            None if prepared else await self._find_submission(run_id, submission_id)
+        )
         if existing is not None:
-            if prepared and existing.character_id != character_id:
-                raise RunStateError("submission ID belongs to another player")
             return existing
         if expired and prepared:
             # A rejected request is rolled back. The tick owns stage changes

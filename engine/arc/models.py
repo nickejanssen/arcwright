@@ -170,6 +170,7 @@ class PhaseKind(str, Enum):
     commit = "commit"
     reveal = "reveal"
     result = "result"
+    winner = "winner"
     recap = "recap"
 
 
@@ -181,6 +182,7 @@ _HOST_PACEABLE_PHASES = frozenset(
         PhaseKind.bridge,
         PhaseKind.reveal,
         PhaseKind.result,
+        PhaseKind.winner,
         PhaseKind.recap,
     }
 )
@@ -287,9 +289,8 @@ class PhaseDefinition(BaseModel):
     """Required on a ``recap`` phase and allowed nowhere else."""
     result_hold_seconds: Optional[int] = Field(default=None, gt=0)
     result_public: bool = False
-    advance: Optional[Literal["host"]] = None
-    """``host`` means players marking ready never ends this phase: the host
-    moves it on, or the time limit passes."""
+    advance: Optional[Literal["host", "host_only"]] = None
+    """``host`` keeps a backstop. ``host_only`` waits for an explicit advance."""
     briefing_seconds: Optional[int] = Field(default=None, gt=0)
     """On a ``mini_game`` or ``commit`` phase: how long the rules are shown
     before the phase's own timer starts. Every player marking ready, or the host
@@ -297,7 +298,16 @@ class PhaseDefinition(BaseModel):
 
     @model_validator(mode="after")
     def validate_pacing(self) -> "PhaseDefinition":
-        if self.advance is not None and self.kind not in _HOST_PACEABLE_PHASES:
+        host_result = (
+            self.kind is PhaseKind.mini_game
+            and self.advance == "host_only"
+            and self.result_hold_seconds is not None
+        )
+        if (
+            self.advance is not None
+            and self.kind not in _HOST_PACEABLE_PHASES
+            and not host_result
+        ):
             msg = f"a {self.kind.value} phase cannot be paced by the host"
             raise ValueError(msg)
         if self.briefing_seconds is not None and self.kind not in _BRIEFED_PHASES:
@@ -557,6 +567,7 @@ class ArcDefinition(BaseModel):
             PhaseKind.commit,
             PhaseKind.reveal,
             PhaseKind.result,
+            PhaseKind.winner,
             PhaseKind.recap,
         }
         needs_case = bool(kinds & closing) or any(
@@ -568,10 +579,21 @@ class ArcDefinition(BaseModel):
         needs = {
             PhaseKind.reveal: PhaseKind.commit,
             PhaseKind.result: PhaseKind.commit,
+            PhaseKind.winner: PhaseKind.result,
             PhaseKind.recap: PhaseKind.result,
         }
         seen: set[PhaseKind] = set()
+        truth_seen = False
         for phase in phases:
+            if (
+                phase.kind is PhaseKind.result
+                and PhaseKind.winner in kinds
+                and not truth_seen
+            ):
+                raise ValueError(
+                    "a separate winner reveal needs the written resolution before the result"
+                )
+            truth_seen = truth_seen or phase.source == "case_closing"
             before = needs.get(phase.kind)
             if before is not None and before not in seen:
                 msg = (

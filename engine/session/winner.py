@@ -29,6 +29,8 @@ DecidedBy = Literal[
     "shared",
     "closest",
     "closest_tie",
+    "duel",
+    "duel_shared",
 ]
 
 Standing = Sequence[Sequence[str]]

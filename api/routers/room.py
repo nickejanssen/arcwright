@@ -122,6 +122,7 @@ async def get_room(
         host_paced=view.host_paced,
         host_page=view.host_page,
         waiting_for=list(view.waiting_for),
+        eligible_to_play=list(view.eligible_to_play),
         plan=(
             PlanResponse(
                 places=[

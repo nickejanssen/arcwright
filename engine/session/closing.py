@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from engine.arc.models import ArcDefinition, PhaseKind
 from engine.arc.registry import load_arc_definition
 from engine.case.authored import AuthoredCase
-from engine.db.orm import Decision, Event
+from engine.db.orm import Decision, Event, MiniGameRun
 from engine.db.orm import Session as OrmSession
 from engine.events.models import AudienceTarget, EventCategory
 from engine.session import commit_phase, phases, recap
@@ -46,6 +46,7 @@ RESULT_EVENT = "endgame_result"
 PRIVATE_RESULT_EVENT = "endgame_result_private"
 RECAP_EVENT = "recap_lines"
 RESULT_DECISION = "endgame_result"
+WINNER_DECISION = "endgame_winner"
 RECAP_DECISION = "recap_lines"
 
 
@@ -183,6 +184,37 @@ async def _saved(
     return max(rows, key=lambda r: r.context.get("phase_entry", 0))
 
 
+async def _attempt_leaders(
+    db: AsyncSession, session_id: UUID, attempt: int
+) -> tuple[str, ...]:
+    rows = await db.scalars(
+        select(MiniGameRun).where(MiniGameRun.session_id == session_id)
+    )
+    for run in rows:
+        binding = (run.definition_snapshot or {}).get("binding")
+        if not isinstance(binding, dict) or binding.get("tie_break_attempt") != attempt:
+            continue
+        if run.status not in ("completed", "timed_out"):
+            continue
+        standing = (run.outcome or {}).get("standing")
+        if isinstance(standing, list) and standing and isinstance(standing[0], list):
+            return tuple(str(player) for player in standing[0])
+    return ()
+
+
+async def tie_break_players(
+    db: AsyncSession, session_id: UUID, attempt: int
+) -> tuple[str, ...]:
+    row = await _saved(db, session_id, RESULT_DECISION)
+    if row is None:
+        return ()
+    eligible = tuple(row.outcome["public"].get("contenders", ()))
+    if attempt == 2 and eligible:
+        leaders = await _attempt_leaders(db, session_id, 1)
+        eligible = leaders or eligible
+    return eligible if len(eligible) >= 2 else ()
+
+
 # --- entering a phase -----------------------------------------------------------
 
 
@@ -212,7 +244,14 @@ async def enter(
             ),
         )
     elif kind is PhaseKind.result:
-        await _enter_result(db, case, session_id, state, now, publish)
+        defer_winner = any(
+            phase.kind is PhaseKind.winner
+            for beat in arc.beats
+            for phase in beat.phases or ()
+        )
+        await _enter_result(db, case, session_id, state, now, publish, defer_winner)
+    elif kind is PhaseKind.winner:
+        await _enter_winner(db, session_id, state, now, publish)
     elif kind is PhaseKind.recap:
         await _enter_recap(
             db, arc, case, session_id, state, now, publish, definition_index
@@ -226,11 +265,15 @@ async def _enter_result(
     state: phases.PhaseState,
     now: datetime,
     publish: phases.Publish,
+    defer_winner: bool,
 ) -> None:
     if await _saved(db, session_id, RESULT_DECISION, state.entry) is not None:
         return
     result = await resolve_endgame(db, session_id, case)
     public = _public_result(case, result)
+    saved_winners = public["winners"]
+    if defer_winner:
+        public["winners"] = []
     private = _private_results(case, result)
     db.add(
         Decision(
@@ -238,7 +281,7 @@ async def _enter_result(
             timestamp=now,
             decision_type=RESULT_DECISION,
             context={"beat_id": state.beat_id, "phase_entry": state.entry},
-            outcome={"public": public, "private": private},
+            outcome={"public": public, "private": private, "winners": saved_winners},
         )
     )
     await db.flush()
@@ -266,6 +309,53 @@ async def _enter_result(
                 payload=part,
             ),
         )
+
+
+async def _enter_winner(
+    db: AsyncSession,
+    session_id: UUID,
+    state: phases.PhaseState,
+    now: datetime,
+    publish: phases.Publish,
+) -> None:
+    if await _saved(db, session_id, WINNER_DECISION, state.entry) is not None:
+        return
+    saved = await _saved(db, session_id, RESULT_DECISION)
+    if saved is None:
+        raise phases.RoundError("result_not_ready")
+    result = dict(saved.outcome["public"])
+    result["winners"] = saved.outcome.get("winners", result["winners"])
+    contenders = tuple(result.get("contenders", ()))
+    if contenders:
+        first = await _attempt_leaders(db, session_id, 1)
+        if len(first) == 1:
+            winners = first
+        else:
+            replay = await _attempt_leaders(db, session_id, 2)
+            winners = replay or first or contenders
+        result["winners"] = [{"participant_id": who, "proof": None} for who in winners]
+        result["decided_by"] = "duel" if len(winners) == 1 else "duel_shared"
+    db.add(
+        Decision(
+            session_id=session_id,
+            timestamp=now,
+            decision_type=WINNER_DECISION,
+            context={"beat_id": state.beat_id, "phase_entry": state.entry},
+            outcome={"public": result},
+        )
+    )
+    await db.flush()
+    await phases.emit(
+        publish,
+        phases.content_event(
+            session_id,
+            now,
+            category=EventCategory.state_transition,
+            event_type=WINNER_DECISION,
+            audience=AudienceTarget.all,
+            payload=result,
+        ),
+    )
 
 
 async def _enter_recap(
@@ -380,9 +470,15 @@ async def closing_view(
     private = None
     if result_row is not None and participant_id is not None:
         private = result_row.outcome["private"].get(str(participant_id))
+    winner_row = (
+        await _saved(db, session_id, WINNER_DECISION)
+        if PhaseKind.winner.value in reached
+        else None
+    )
+    public_result = winner_row or result_row
     return ClosingView(
         reveal=reveal,
-        result=result_row.outcome["public"] if result_row is not None else None,
+        result=public_result.outcome["public"] if public_result is not None else None,
         recap={"lines": recap_row.outcome["lines"]} if recap_row is not None else None,
         private=private,
     )

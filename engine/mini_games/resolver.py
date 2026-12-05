@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Mapping
+from typing import TYPE_CHECKING, Any, Literal, Mapping
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -52,6 +52,7 @@ class RunBinding(BaseModel):
     reward: MiniGameReward | None = None
     """Copied from the arc's binding, so the run keeps the reward it started
     with (AW-328)."""
+    tie_break_attempt: Literal[1, 2] | None = None
 
 
 class ResolvedMiniGameSnapshot(BaseModel):

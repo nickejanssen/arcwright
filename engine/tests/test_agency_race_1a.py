@@ -39,7 +39,8 @@ ENDING = [
     ("finale", "reveal"),
     ("resolution", "scene"),
     ("verdict", "result"),
-    ("verdict", "recap"),
+    ("closing", "winner"),
+    ("closing", "recap"),
 ]
 
 
@@ -69,6 +70,8 @@ def test_registered_schedule():
         "finale",
         "resolution",
         "verdict",
+        "contest",
+        "closing",
     ]
     # Every round of investigating is kept so the case stays solvable and fair; only
     # the first has a mini-game until the others are built.
@@ -109,7 +112,11 @@ def test_the_game_waits_for_players_with_long_backstops():
     assert (quiz.briefing_seconds, quiz.result_hold_seconds) == (BRIEFING, SCENE)
     commit = phases["finale", "commit"]
     assert (commit.seconds, commit.briefing_seconds) == (LAST_CALL, BRIEFING)
-    paced = {key for key, phase in phases.items() if phase.advance == "host"}
+    paced = {
+        key
+        for key, phase in phases.items()
+        if phase.advance == "host_only" and key[1] != "mini_game"
+    }
     assert paced == set(ENDING)
     assert all(phases[key].seconds == HOST_STEP for key in ENDING)
 
@@ -253,7 +260,9 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
         await host_move_on(db, seated.session_id, now, rec, phase_entry=state.entry)
     verdict = rec.of_type("endgame_result")[0].payload
     assert verdict["decided_by"] == "mini_game_wins"
-    assert [winner["participant_id"] for winner in verdict["winners"]] == [
+    assert verdict["winners"] == []
+    winner = rec.of_type("endgame_winner")[0].payload
+    assert [player["participant_id"] for player in winner["winners"]] == [
         str(seated.participants[0])
     ]
-    assert await where(db, seated.session_id) == ("verdict", "recap", "ended")
+    assert await where(db, seated.session_id) == ("closing", "recap", "ended")

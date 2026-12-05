@@ -54,6 +54,9 @@ async def finished_standings(db: AsyncSession, session_id: UUID) -> list[Standin
     )
     standings: list[Standing] = []
     for run in result.scalars().all():
+        binding = (run.definition_snapshot or {}).get("binding")
+        if isinstance(binding, dict) and binding.get("tie_break_attempt") is not None:
+            continue
         standing: Any = (run.outcome or {}).get("standing")
         if run.status in _FINISHED and isinstance(standing, list):
             standings.append([[str(p) for p in tier] for tier in standing])

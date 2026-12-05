@@ -97,6 +97,7 @@ class RoomResponse(BaseModel):
     host_paced: bool = False
     host_page: int = 0
     waiting_for: list[str] = Field(default_factory=list)
+    eligible_to_play: list[str] = Field(default_factory=list)
     plan: Optional[PlanResponse] = None
 
 

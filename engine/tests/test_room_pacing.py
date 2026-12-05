@@ -239,6 +239,44 @@ async def test_a_host_paced_phase_ignores_readiness_and_moves_on_the_hosts_tap(
 
 
 @pytest.mark.asyncio
+async def test_m4_ending_advances_only_on_host_actions(
+    db: AsyncSession, registered, no_model_calls
+) -> None:
+    phases = closing_phases()
+    for beat in ("finale", *CLOSING_BEATS):
+        for phase in phases[beat] or []:
+            if phase["kind"] != "commit":
+                phase["advance"] = "host_only"
+    arc = phased_arc(phases=phases, extra_beats=CLOSING_BEATS)
+    registered(arc)
+    seated = await seat_session(db, arc, players=2)
+    await tick(db, seated.session_id, at(0))
+    await reach_phase(db, seated, "finale", "reveal", at(1))
+
+    for index, phase_name in enumerate(("reveal", "scene", "result", "recap")):
+        state = await state_of(db, seated)
+        assert state.phase == phase_name
+        for participant in seated.participants:
+            await mark_ready(db, seated.session_id, participant, at(5 + 1000 * index))
+        await tick(db, seated.session_id, at(999 + 1000 * index))
+        view = await room_view(db, seated.session_id, at(999 + 1000 * index))
+        assert view.phase_entry == state.entry
+        assert view.host_paced and view.deadline_at is None and view.host_page == 0
+
+        _, page = await host_next_page(
+            db,
+            seated.session_id,
+            at(1000 + 1000 * index),
+            phase_entry=state.entry,
+            from_page=0,
+        )
+        assert page == 1
+        await host_move_on(
+            db, seated.session_id, at(1001 + 1000 * index), phase_entry=state.entry
+        )
+
+
+@pytest.mark.asyncio
 async def test_only_the_hosts_tap_turns_a_page_and_every_screen_reads_it(
     db: AsyncSession, registered, no_model_calls
 ) -> None:

@@ -9,6 +9,7 @@ from engine.mini_games.plugins._battle_of_wits import BattleOfWitsPlugin
 from engine.mini_games.plugins._evidence_locker_breach import EvidenceLockerBreachPlugin
 from engine.mini_games.plugins._evidence_search_race import EvidenceSearchRacePlugin
 from engine.mini_games.plugins._match_3_clue_race import Match3ClueRacePlugin
+from engine.mini_games.plugins._precision_tap import PrecisionTapPlugin
 from engine.mini_games.plugins._social_truth_bluff import SocialTruthBluffPlugin
 from engine.mini_games.runtime import MechanicRegistry
 
@@ -19,6 +20,7 @@ def default_registry() -> MechanicRegistry:
         [
             BattleOfWitsPlugin(),
             Match3ClueRacePlugin(),
+            PrecisionTapPlugin(),
             EvidenceLockerBreachPlugin(),
             SocialTruthBluffPlugin(),
             EvidenceSearchRacePlugin(),

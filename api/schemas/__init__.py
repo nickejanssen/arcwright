@@ -663,6 +663,8 @@ class ResultResponse(BaseModel):
         "shared",
         "closest",
         "closest_tie",
+        "duel",
+        "duel_shared",
     ]
     winners: list[WinnerResponse]
     players: list[ResultPlayerResponse]

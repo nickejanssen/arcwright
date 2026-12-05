@@ -199,7 +199,7 @@
       "structural_function": "commit",
       "phases": [
         {"kind": "commit", "seconds": 240, "briefing_seconds": 180},
-        {"kind": "reveal", "seconds": 300, "advance": "host"}
+        {"kind": "reveal", "seconds": 300, "advance": "host_only"}
       ]
     },
     {
@@ -208,7 +208,7 @@
       "beat_type": "closing",
       "story_circle_step": 6,
       "structural_function": "reveal",
-      "phases": [{"kind": "scene", "seconds": 300, "advance": "host", "source": "case_closing"}]
+      "phases": [{"kind": "scene", "seconds": 300, "advance": "host_only", "source": "case_closing"}]
     },
     {
       "beat_id": "verdict",
@@ -216,12 +216,61 @@
       "beat_type": "closing",
       "story_circle_step": [7, 8],
       "structural_function": "result",
+      "phases": [{"kind": "result", "seconds": 300, "advance": "host_only"}]
+    },
+    {
+      "beat_id": "contest",
+      "beat_name": "Sudden Death",
+      "beat_type": "closing",
+      "story_circle_step": 7,
+      "structural_function": "result",
       "phases": [
-        {"kind": "result", "seconds": 300, "advance": "host"},
+        {
+          "kind": "mini_game",
+          "seconds": 20,
+          "briefing_seconds": 180,
+          "result_public": true,
+          "result_hold_seconds": 180,
+          "advance": "host_only"
+        },
+        {
+          "kind": "mini_game",
+          "seconds": 20,
+          "briefing_seconds": 180,
+          "result_public": true,
+          "result_hold_seconds": 180,
+          "advance": "host_only"
+        }
+      ],
+      "mini_games": [
+        {
+          "binding_id": "precision-first",
+          "game_id": "pin-precision",
+          "version": "0.1.0",
+          "release_content": false,
+          "tie_break_attempt": 1
+        },
+        {
+          "binding_id": "precision-replay",
+          "game_id": "pin-precision",
+          "version": "0.1.0",
+          "release_content": false,
+          "tie_break_attempt": 2
+        }
+      ]
+    },
+    {
+      "beat_id": "closing",
+      "beat_name": "Winner",
+      "beat_type": "closing",
+      "story_circle_step": 8,
+      "structural_function": "result",
+      "phases": [
+        {"kind": "winner", "seconds": 300, "advance": "host_only"},
         {
           "kind": "recap",
           "seconds": 300,
-          "advance": "host",
+          "advance": "host_only",
           "recap": {
             "lines": [
               {
@@ -285,6 +334,8 @@
     "round_4": ["finale"],
     "finale": ["resolution"],
     "resolution": ["verdict"],
-    "verdict": []
+    "verdict": ["contest"],
+    "contest": ["closing"],
+    "closing": []
   }
 }

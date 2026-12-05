@@ -254,7 +254,13 @@ async def choose_binding(
     decide; nothing is random and no model is asked."""
     bindings = beat.mini_games or []
     if beat.mini_game_pick == "listed":
-        return bindings[slot] if slot < len(bindings) else None
+        binding = bindings[slot] if slot < len(bindings) else None
+        if binding is not None and binding.tie_break_attempt is not None:
+            from engine.session.closing import tie_break_players
+
+            if not await tie_break_players(db, session_id, binding.tie_break_attempt):
+                return None
+        return binding
     started = await _started_mechanics(db, session_id)
     for binding in bindings:
         declared = _package_range_and_mechanic(arc, binding)
@@ -277,6 +283,7 @@ async def begin(
     *,
     slot: int = 0,
     player_count: int = 0,
+    eligible_players: frozenset[UUID] | None = None,
 ) -> str | None:
     """Create and start the run for slot ``slot`` of the beat. Returns None when
     the run is going, or the reason the phase must end at once (nothing to run,
@@ -301,11 +308,12 @@ async def begin(
                     phase_entry=phase_entry,
                     release_content=binding.release_content,
                     reward=binding.reward,
+                    tie_break_attempt=binding.tie_break_attempt,
                 )
             }
         )
         run = await runtime.create_run(orm.session_id, snapshot)
-        await runtime.start_run(run.run_id)
+        await runtime.start_run(run.run_id, eligible_players=eligible_players)
         await _warn_if_phase_is_short(
             publish, orm.session_id, now, beat, slot, snapshot.duration_seconds
         )
