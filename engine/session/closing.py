@@ -128,11 +128,20 @@ def _public_result(case: AuthoredCase, result: EndgameResult) -> dict[str, Any]:
 
     return {
         "decided_by": result.decided_by,
+        "contenders": list(result.contenders),
         "winners": [
-            {"participant_id": w, "proof": proof_of(w)} for w in result.winners
+            {
+                "participant_id": w,
+                "proof": None if case.four_card_report else proof_of(w),
+            }
+            for w in result.winners
         ],
         "players": [
-            {"participant_id": p.participant_id, "solved": p.check.solved}
+            {
+                "participant_id": p.participant_id,
+                "solved": p.check.solved,
+                "correct_count": p.check.correct_count,
+            }
             for p in result.players
         ],
     }

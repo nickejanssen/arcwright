@@ -1352,13 +1352,25 @@ async def lock_theory(
     participant_id: UUID,
     now: datetime,
     publish: Publish = None,
+    *,
+    phase_entry: int | None = None,
 ) -> commit_phase.Theory:
     """Lock this player's saved draft. When that makes everyone locked, the
     phase ends in the same call. Publishes inside the caller's transaction, so
     run it under ``delivery_lock`` with an ``Outbox``, as the round routes do."""
     async with session_lock(db, session_id) as locked:
+        if phase_entry is not None:
+            if participant_id not in await human_player_ids(db, session_id):
+                raise RoundError("not_a_participant")
+            saved = await commit_phase.player_lock_of(
+                db, session_id, participant_id, phase_entry
+            )
+            if saved is not None:
+                return saved
         orm, arc = _require_active_phased(locked)
         state = await _commit_visit(db, session_id, participant_id, now, editing=True)
+        if phase_entry is not None and phase_entry != state.entry:
+            raise RoundError("stale_phase")
         try:
             theory = await commit_phase.lock(
                 db,

@@ -215,6 +215,8 @@ def _a1_ids(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
     for slot in case.solution:
         where = f"slot {slot.slot_id!r}"
         value_ids = cast_ids if slot.kind == "cast" else concept_ids
+        for value in slot.options or ():
+            known(slot.kind, value_ids, where, value)
         for answer in slot.accepted:
             known(slot.kind, value_ids, where, answer.value)
             for ref in answer.needs:
@@ -254,7 +256,7 @@ def _reach(
 
 def _answer_needs(slot: AuthoredSlot, answer: AuthoredAnswer) -> set[str]:
     needs = set(answer.needs)
-    if slot.kind == "concept":
+    if slot.kind == "concept" and (slot.options is None or not needs):
         needs.add(answer.value)
     return needs
 
@@ -492,6 +494,8 @@ def _a5_reachable(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
 def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
     problems: list[str] = []
     held, _ = _reach(case, beat_order)
+    true_concepts = {c.concept_id for c in case.concepts if c.standing == "true"}
+    not_selectable = {c.cast_id for c in case.cast if not c.nameable}
     for slot in case.solution:
         accepted_values = {a.value for a in slot.accepted}
         problems.extend(
@@ -507,13 +511,28 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                     "needs a concept that can never be obtained"
                 )
         if slot.kind == "cast":
-            not_selectable = {c.cast_id for c in case.cast if not c.nameable}
             problems.extend(
                 f"slot {slot.slot_id!r}: accepted answer {a.value!r} "
                 "is a cast member a player may not name"
                 for a in slot.accepted
                 if a.value in not_selectable
             )
+        if slot.options is not None:
+            where = f"slot {slot.slot_id!r}"
+            offered = set(slot.options)
+            if not 3 <= len(slot.options) <= 6:
+                problems.append(f"{where} needs three to six options")
+            if len(offered) != len(slot.options):
+                problems.append(f"{where} repeats an option")
+            if len(accepted_values) != 1 or not accepted_values <= offered:
+                problems.append(f"{where} must offer exactly one accepted value")
+            if slot.kind == "cast" and offered & not_selectable:
+                problems.append(f"{where} offers a cast member a player may not name")
+            if slot.kind == "concept" and offered & case.hidden_concept_ids:
+                problems.append(f"{where} offers a hidden marker")
+            if slot.kind == "concept" and (offered - accepted_values) & true_concepts:
+                problems.append(f"{where} offers a proven concept as a distractor")
+            continue
         wrong = _wrong_answers(case, slot, accepted_values, held)
         if len(wrong) < 2:
             problems.append(

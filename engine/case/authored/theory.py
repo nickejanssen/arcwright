@@ -26,6 +26,10 @@ class TheoryCheck:
     slots: tuple[tuple[str, bool], ...]
     solved: bool
 
+    @property
+    def correct_count(self) -> int:
+        return sum(right for _, right in self.slots)
+
 
 def check_theories(
     solution: Sequence[AuthoredSlot],

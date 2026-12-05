@@ -189,6 +189,8 @@ class AuthoredSlot(_Strict):
     kind: Literal["cast", "concept"]
     accepted: list[AuthoredAnswer] = Field(min_length=1)
     shown_first: bool = False
+    options: list[str] | None = None
+    """Fixed choices to offer in authored order. Omit for the original offer."""
 
     @model_validator(mode="after")
     def _cast_answers_state_their_needs(self) -> AuthoredSlot:
@@ -217,6 +219,12 @@ class AuthoredCase(_Strict):
     """A short written account of what happened, with one ``{slot_id}`` blank
     per solution slot, in the slots' order (D-138). Optional."""
     closing: list[str]
+
+    @property
+    def four_card_report(self) -> bool:
+        return len(self.solution) == 4 and any(
+            slot.options is not None for slot in self.solution
+        )
 
     def plan_places(self, beat_id: str) -> list[AuthoredSubject]:
         """The places on the site plan in one beat, in the order they are

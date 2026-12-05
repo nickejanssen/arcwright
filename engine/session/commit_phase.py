@@ -116,6 +116,7 @@ class TheoryForm:
     account: tuple[AccountPart, ...]
     proof_options: tuple[FormOption, ...]
     theory: Theory
+    four_card_report: bool = False
 
 
 _NO_THEORY = Theory(state="none", answers={}, proof=None, revision=0)
@@ -166,6 +167,20 @@ async def theory_of(
 ) -> Theory:
     """This player's saved theory for one visit to the commit phase."""
     return _theory_from(await _rows(db, session_id), participant_id, entry)
+
+
+async def player_lock_of(
+    db: AsyncSession, session_id: UUID, participant_id: UUID, entry: int
+) -> Theory | None:
+    for row in await _rows(db, session_id):
+        if (
+            row.decision_type == THEORY_LOCK
+            and row.context.get("participant_id") == str(participant_id)
+            and row.context.get("phase_entry") == entry
+            and row.outcome.get("locked_by") == "player"
+        ):
+            return _theory_from([row], participant_id, entry)
+    return None
 
 
 async def latest_entry_of(
@@ -223,10 +238,11 @@ def _concept_options(
 ) -> tuple[FormOption, ...]:
     chosen = sorted(
         (c for c in case.concepts if c.concept_id in held and not c.hidden),
-        key=lambda c: (c.label.casefold(), c.concept_id),
+        key=lambda c: ((c.name or c.label).casefold(), c.concept_id),
     )
     return tuple(
-        FormOption(value=c.concept_id, label=c.label, text=c.text) for c in chosen
+        FormOption(value=c.concept_id, label=c.name or c.label, text=c.text)
+        for c in chosen
     )
 
 
@@ -235,16 +251,23 @@ def _offer(
 ) -> tuple[tuple[FormSlot, ...], tuple[FormOption, ...]]:
     cast = _cast_options(case)
     concepts = _concept_options(case, held)
-    slots = tuple(
-        FormSlot(
-            slot_id=slot.slot_id,
-            label=slot.label,
-            kind=slot.kind,
-            options=cast if slot.kind == "cast" else concepts,
-        )
-        for slot in case.solution
-    )
-    return slots, concepts
+    fixed_cast = {option.value: option for option in cast}
+    fixed_concepts = {
+        c.concept_id: FormOption(value=c.concept_id, label=c.name or c.label)
+        for c in case.concepts
+        if not c.hidden
+    }
+    slots: list[FormSlot] = []
+    for slot in case.solution:
+        if slot.options is None:
+            options = cast if slot.kind == "cast" else concepts
+        else:
+            by_value = fixed_cast if slot.kind == "cast" else fixed_concepts
+            options = tuple(
+                by_value[value] for value in slot.options if value in by_value
+            )
+        slots.append(FormSlot(slot.slot_id, slot.label, slot.kind, options))
+    return tuple(slots), concepts
 
 
 def _account(case: AuthoredCase) -> tuple[AccountPart, ...]:
@@ -424,6 +447,7 @@ async def read_form(
         account=_account(case),
         proof_options=proof_options,
         theory=theory,
+        four_card_report=case.four_card_report,
     )
 
 
@@ -435,15 +459,22 @@ def _validate(
 ) -> None:
     slots: dict[str, AuthoredSlot] = {s.slot_id: s for s in case.solution}
     nameable = {c.cast_id for c in case.cast if c.nameable}
+    hidden = case.hidden_concept_ids
+    visible_held = held - hidden
     for slot_id, value in answers.items():
         slot = slots.get(slot_id)
         if slot is None:
             raise CommitRefusal("unknown_slot", "that slot is not in this theory")
         if slot.kind == "cast" and value not in nameable:
             raise CommitRefusal("answer_not_offered", "that answer is not on offer")
-        if slot.kind == "concept" and value not in held:
+        if slot.options is not None:
+            if value not in slot.options or (
+                slot.kind == "concept" and value in hidden
+            ):
+                raise CommitRefusal("answer_not_offered", "that answer is not on offer")
+        elif slot.kind == "concept" and value not in visible_held:
             raise CommitRefusal("concept_not_held", "you do not hold that")
-    if proof is not None and proof not in held:
+    if proof is not None and proof not in visible_held:
         raise CommitRefusal("proof_not_held", "you do not hold that")
 
 
@@ -517,6 +548,8 @@ async def _write_lock(
     proof: str | None,
     locked_by: str,
     now: datetime,
+    *,
+    revision: int = 0,
 ) -> Theory:
     db.add(
         Decision(
@@ -527,6 +560,7 @@ async def _write_lock(
                 "participant_id": str(participant_id),
                 "beat_id": beat_id,
                 "phase_entry": entry,
+                "revision": revision,
             },
             outcome={
                 "state": state,
@@ -537,7 +571,7 @@ async def _write_lock(
         )
     )
     await db.flush()
-    return Theory(state, dict(answers), proof, 0)
+    return Theory(state, dict(answers), proof, revision)
 
 
 async def lock(
@@ -571,6 +605,7 @@ async def lock(
         current.proof,
         "player",
         now,
+        revision=current.revision,
     )
     await _tell_owner(
         publish,
@@ -586,7 +621,7 @@ async def lock(
         },
     )
     await _tell_progress(db, publish, session_id, participant_id, entry, humans, now)
-    return Theory("locked", locked.answers, locked.proof, current.revision)
+    return locked
 
 
 async def close(
@@ -620,6 +655,7 @@ async def close(
                 current.proof,
                 "phase_end",
                 now,
+                revision=current.revision,
             )
             await _tell_owner(
                 publish,

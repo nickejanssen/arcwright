@@ -17,12 +17,18 @@ placed after its last tier.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
 DecidedBy = Literal[
-    "no_solver", "only_solver", "mini_game_wins", "mini_game_placings", "shared"
+    "no_solver",
+    "only_solver",
+    "mini_game_wins",
+    "mini_game_placings",
+    "shared",
+    "closest",
+    "closest_tie",
 ]
 
 Standing = Sequence[Sequence[str]]
@@ -30,11 +36,11 @@ Standing = Sequence[Sequence[str]]
 
 @dataclass(frozen=True)
 class WinnerResult:
-    """``winners`` is empty when nobody solved it. ``decided_by`` names the rule
-    that settled it, so the room can be told."""
+    """``contenders`` names the tied leaders when a result is still pending."""
 
     winners: tuple[str, ...]
     decided_by: DecidedBy
+    contenders: tuple[str, ...] = ()
 
 
 def run_winners(standing: Any) -> list[str]:
@@ -80,3 +86,16 @@ def decide_winners(
     if len(closest) == 1:
         return WinnerResult((closest[0],), "mini_game_placings")
     return WinnerResult(tuple(closest), "shared")
+
+
+def decide_closest(correct_counts: Mapping[str, int]) -> WinnerResult:
+    """Resolve partial credit for a case with no solver."""
+    best = max(correct_counts.values(), default=0)
+    if best < 2:
+        return WinnerResult((), "no_solver")
+    leaders = tuple(
+        sorted(player for player, count in correct_counts.items() if count == best)
+    )
+    if len(leaders) == 1:
+        return WinnerResult(leaders, "closest")
+    return WinnerResult((), "closest_tie", contenders=leaders)

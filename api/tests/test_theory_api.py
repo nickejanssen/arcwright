@@ -9,7 +9,10 @@ case and arc.
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Iterator
+from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -33,7 +36,7 @@ from engine.knowledge.holdings import grant_concept
 from engine.session.phases import current_phase, host_move_on, tick
 from engine.session.service import SessionService
 from engine.tests.rounds_support import timer_race_registry
-from engine.tests.test_commit_phase import commit_arc
+from engine.tests.test_commit_phase import VALID_CASE, commit_arc
 
 RIGHT = {"slot_who": "marlowe", "slot_how": "c_how_true"}
 
@@ -216,6 +219,46 @@ class TestReadTheForm:
 
 class TestSaveADraft:
     @pytest.mark.asyncio
+    async def test_report_refuses_unoffered_and_unheld_answers(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        raw = json.loads(VALID_CASE.read_text(encoding="utf-8"))
+        raw["solution"][1]["options"] = ["c_how_false2", "c_how_true", "c_how_false1"]
+        raw["solution"][1]["accepted"][0]["needs"] = ["c_how_true"]
+        path = tmp_path / "invented-case.json"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        arc = commit_arc(path)
+        for target in ("engine.session.service", "engine.session.phases"):
+            monkeypatch.setattr(f"{target}.load_arc_definition", lambda _: arc)
+        _, characters = await seed(db_factory, who)
+        await hold(db_factory, who, characters[0], "c_ledger")
+
+        form = client.get(url(who, "/me/theory")).json()
+        assert [option["value"] for option in form["slots"][1]["options"]] == [
+            "c_how_false2",
+            "c_how_true",
+            "c_how_false1",
+        ]
+        unoffered = client.put(
+            url(who, "/me/theory"), json={"answers": {**RIGHT, "slot_how": "c_ledger"}}
+        )
+        assert unoffered.status_code == 409
+        assert unoffered.json()["detail"]["code"] == "answer_not_offered"
+        unheld = client.put(
+            url(who, "/me/theory"), json={"answers": RIGHT, "proof": "c_how_false2"}
+        )
+        assert unheld.status_code == 409
+        assert unheld.json()["detail"]["code"] == "proof_not_held"
+        offered = client.put(url(who, "/me/theory"), json={"answers": RIGHT})
+        assert offered.status_code == 200
+        assert offered.json()["answers"] == RIGHT
+
+    @pytest.mark.asyncio
     async def test_a_draft_is_saved_and_read_back(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
     ) -> None:
@@ -278,6 +321,85 @@ class TestSaveADraft:
 
 
 class TestLock:
+    @pytest.mark.asyncio
+    async def test_lost_lock_reply_replays_the_original_after_the_visit(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+    ) -> None:
+        players, characters = await seed(db_factory, who)
+        entry = client.get(url(who, "/me/theory")).json()["phase_entry"]
+        for participant, character in zip(players, characters, strict=True):
+            who.player_id = participant
+            await hold(db_factory, who, character, "c_how_true")
+            draft = client.put(url(who, "/me/theory"), json={"answers": RIGHT})
+            assert draft.status_code == 200
+            original = client.post(
+                url(who, "/me/theory/lock"), json={"phase_entry": entry}
+            )
+            assert original.status_code == 200
+            assert original.json()["revision"] == draft.json()["revision"]
+
+        assert not client.get(url(who, "/me/theory")).json()["open"]
+        reply = client.post(url(who, "/me/theory/lock"), json={"phase_entry": entry})
+        assert reply.status_code == 200
+        assert reply.json() == original.json()
+
+    @pytest.mark.asyncio
+    async def test_new_lock_is_refused_after_the_deadline(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        _, characters = await seed(db_factory, who)
+        await hold(db_factory, who, characters[0], "c_how_true")
+        assert (
+            client.put(url(who, "/me/theory"), json={"answers": RIGHT}).status_code
+            == 200
+        )
+        async with db_factory() as db:
+            state = await current_phase(db, who.session_id)
+            assert state is not None and state.deadline_at is not None
+            late = state.deadline_at + timedelta(microseconds=1)
+        monkeypatch.setattr("api.routers.rounds._now", lambda: late)
+        response = client.post(
+            url(who, "/me/theory/lock"), json={"phase_entry": state.entry}
+        )
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "phase_time_up"
+
+    @pytest.mark.asyncio
+    async def test_new_lock_is_refused_while_paused(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+    ) -> None:
+        await seed(db_factory, who)
+        entry = client.get(url(who, "/me/theory")).json()["phase_entry"]
+        async with db_factory() as db:
+            await SessionService().pause_session(db, who.session_id)
+            await db.commit()
+        response = client.post(url(who, "/me/theory/lock"), json={"phase_entry": entry})
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "session_not_active"
+
+    @pytest.mark.asyncio
+    async def test_new_lock_is_refused_outside_last_call(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+    ) -> None:
+        await seed(db_factory, who, in_commit=False)
+        entry = client.get(url(who, "/round")).json()["phase_entry"]
+        response = client.post(url(who, "/me/theory/lock"), json={"phase_entry": entry})
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "not_in_commit_phase"
+
     @pytest.mark.asyncio
     async def test_an_incomplete_draft_cannot_be_locked(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who

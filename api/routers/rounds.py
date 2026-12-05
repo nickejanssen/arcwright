@@ -63,6 +63,7 @@ from api.schemas import (
     ShowFindingResponse,
     TheoryDraftRequest,
     TheoryFormResponse,
+    TheoryLockRequest,
     TheoryOptionResponse,
     TheoryResponse,
     TheorySlotResponse,
@@ -533,6 +534,7 @@ async def get_theory(
         ],
         proof_options=[_option(o) for o in form.proof_options],
         theory=_theory_response(form.theory),
+        four_card_report=form.four_card_report,
     )
 
 
@@ -566,6 +568,7 @@ async def save_theory(
 @router.post("/{session_id}/me/theory/lock", response_model=TheoryResponse)
 async def lock_theory(
     session_id: UUID,
+    body: TheoryLockRequest | None = None,
     who: ParticipantContext = Depends(require_valid_participant),
     db: AsyncSession = Depends(get_async_session),
 ) -> TheoryResponse:
@@ -576,7 +579,12 @@ async def lock_theory(
     async with phases.delivery_lock(session_id):
         try:
             theory = await phases.lock_theory(
-                db, session_id, who.claims.player_id, _now(), outbox
+                db,
+                session_id,
+                who.claims.player_id,
+                _now(),
+                outbox,
+                phase_entry=body.phase_entry if body else None,
             )
         except RoundError as error:
             raise _refuse(error)

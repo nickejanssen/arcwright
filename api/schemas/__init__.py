@@ -603,11 +603,16 @@ class TheoryFormResponse(BaseModel):
     account: list[AccountPartResponse]
     proof_options: list[TheoryOptionResponse]
     theory: TheoryResponse
+    four_card_report: bool = False
 
 
 class TheoryDraftRequest(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict, max_length=64)
     proof: Optional[str] = Field(default=None, max_length=128)
+
+
+class TheoryLockRequest(BaseModel):
+    phase_entry: int = Field(ge=1)
 
 
 class RevealAnswerResponse(BaseModel):
@@ -644,16 +649,24 @@ class WinnerResponse(BaseModel):
 class ResultPlayerResponse(BaseModel):
     participant_id: str
     solved: bool
+    correct_count: int | None = None
 
 
 class ResultResponse(BaseModel):
     """Who won (nobody, when ``winners`` is empty) and which rule decided it."""
 
     decided_by: Literal[
-        "no_solver", "only_solver", "mini_game_wins", "mini_game_placings", "shared"
+        "no_solver",
+        "only_solver",
+        "mini_game_wins",
+        "mini_game_placings",
+        "shared",
+        "closest",
+        "closest_tie",
     ]
     winners: list[WinnerResponse]
     players: list[ResultPlayerResponse]
+    contenders: list[str] = Field(default_factory=list)
 
 
 class RecapLineResponse(BaseModel):
