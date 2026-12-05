@@ -1417,3 +1417,145 @@ html:has(.tv-root) {
   color: var(--text);
   border: 2px dashed var(--text);
 }
+
+/* A conversation with a person on the phone (AW-399 M3). Their words sit in
+   paper-coloured bubbles with dark ink, yours in amber, and the newest reply
+   has a gold edge, so the answer is always the first thing seen. Nothing is
+   laid over a picture. */
+.rd-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.rd-talk-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.rd-talk-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rd-portrait {
+  flex: none;
+  width: 4.5rem;
+  height: 5.25rem;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.rd-portrait-squirm {
+  animation: rd-squirm 0.45s ease-in-out 4;
+}
+@keyframes rd-squirm {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(4deg);
+  }
+}
+.rd-chat {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.rd-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 92%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.9rem;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rd-bubble-them {
+  align-self: flex-start;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper);
+  border-bottom-left-radius: 0.2rem;
+}
+.rd-bubble-you {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--accent);
+  border-bottom-right-radius: 0.2rem;
+}
+.rd-bubble-new {
+  border-color: var(--gold);
+  border-width: 3px;
+}
+.rd-bubble-catch {
+  background: var(--danger);
+  color: var(--text);
+  border: 3px solid var(--gold);
+  font-weight: bold;
+}
+.rd-bubble-who {
+  font-size: 0.85rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rd-bubble-note {
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.rd-bubble-text {
+  white-space: pre-wrap;
+}
+.rd-bubble-art,
+.rd-object.rd-bubble-art {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.rd-ask,
+.rd-show {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.rd-item-show {
+  justify-content: flex-start;
+}
+.rd-object.rd-found-art {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* The TV when someone makes a person squirm: who and whom, over the plan's
+   side, in the same zone as the cards it replaces. */
+.tv-squirm {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--danger);
+  color: var(--text);
+  border: 4px solid var(--gold);
+  border-radius: 1rem;
+}
+.tv-squirm .rd-portrait {
+  width: 8rem;
+  height: 9.25rem;
+}
+.tv-squirm-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 2.75rem;
+  font-weight: bold;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}

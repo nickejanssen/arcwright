@@ -18,6 +18,7 @@ import { ApiError } from "../../api/lobby";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import ConversationPhone from "./ConversationPhone";
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
 import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
@@ -34,6 +35,7 @@ interface Finding {
 type View =
   | { kind: "list" }
   | { kind: "confirm"; item: MenuItem }
+  | { kind: "talk"; subjectId: string }
   | { kind: "finding"; finding: Finding };
 
 // A finding on screen when the phase ends stays on screen: the phone finishes
@@ -259,6 +261,12 @@ export default function InvestigatePhone(props: SlotProps) {
         m ? { ...m, remainingBudget: reply.remainingBudget } : m,
       );
       props.onInvestigationChosen?.();
+      if (item.talks) {
+        // A conversation opens on its own screen; its first line is there.
+        setView({ kind: "talk", subjectId: item.subjectId });
+        void reread();
+        return;
+      }
       const finding = {
         subjectLabel: item.subjectLabel,
         content: reply.content,
@@ -289,7 +297,9 @@ export default function InvestigatePhone(props: SlotProps) {
 
   function tap(item: MenuItem): void {
     setFailed(false);
-    if (item.taken) void send(item);
+    if (item.talks && item.taken) {
+      setView({ kind: "talk", subjectId: item.subjectId });
+    } else if (item.taken) void send(item);
     else setView({ kind: "confirm", item });
   }
 
@@ -483,6 +493,17 @@ export default function InvestigatePhone(props: SlotProps) {
               }
         }
         share={shareFor(view.finding)}
+      />
+    );
+  } else if (view.kind === "talk") {
+    now = (
+      <ConversationPhone
+        api={api}
+        subjectId={view.subjectId}
+        onBack={() => {
+          setView({ kind: "list" });
+          void reread();
+        }}
       />
     );
   } else if (closed) {

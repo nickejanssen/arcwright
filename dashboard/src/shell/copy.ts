@@ -238,6 +238,9 @@ export const copy = {
     sharing: "Showing...",
     shared: "Shown on the TV.",
     shareFailed: "That did not reach the TV. Try again.",
+    tvSquirm: (name: string, subject: string) =>
+      `${name} made ${subject} squirm!`,
+    tvSquirmed: (name: string, subject: string) => `${name} rattled ${subject}`,
     tvShows: (name: string, what: string) => `${name} shows: ${what}`,
     tvMoreShown: (n: number) => `and ${n} more shown`,
     tvMoreMarks: (n: number) => `+${n}`,
@@ -257,6 +260,31 @@ export const copy = {
     miniGameUnavailable: "Could not reach the mini-game.",
     miniGameCouldNotShow: "The mini-game could not be shown.",
     miniGameStalled: "That game jammed, so we're moving on. You saw nothing.",
+  },
+
+  // A conversation with a person (AW-399 M3). Everything a person says is the
+  // case's own words; these are only the screen's.
+  talk: {
+    back: "Back to the plan",
+    with: (name: string) => `Talking to ${name}`,
+    you: "You",
+    askHeading: "Ask them",
+    askNote: "Questions are free once you are talking.",
+    noQuestions: "That is all they will say for now.",
+    showHeading: "Show a finding",
+    showNote: "You get one. Pick the thing they will least like.",
+    showButton: "Show a finding",
+    showUsed: "You have shown them something already.",
+    pickHeading: "Show them which finding?",
+    nothingToShow: "You have no findings to show yet.",
+    cancel: "Never mind",
+    youShowed: (what: string) => `You showed them: ${what}`,
+    caught: "They squirmed.",
+    shrugged: "No reaction.",
+    closed: "Time is up. You can still reread.",
+    failed: "That did not work. Try again.",
+    loading: "One moment...",
+    open: "Open the conversation",
   },
 
   notebook: {
