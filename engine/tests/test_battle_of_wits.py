@@ -476,3 +476,14 @@ async def test_private_content_must_stay_in_the_package_server_directory(db, tmp
             package_path=package,
             quality_tier="low",
         )
+
+
+def test_the_playable_prefix_of_the_shipped_package_includes_sorting():
+    """The rules card teaches sorting, so a first run has to reach it."""
+    package = Path(__file__).resolve().parents[2] / "nightcap/mini_games" / GAME_ID
+    definition = json.loads((package / "definitions/0.1.0.json").read_text("utf-8"))
+    bank = json.loads((package / "server/questions-0.1.0.json").read_text("utf-8"))
+    limit = definition["rules"]["max_questions"]
+    kinds = [question["kind"] for question in bank["questions"]]
+    assert kinds[:limit].count("sort") == kinds.count("sort") > 0
+    assert kinds[1] == "sort"

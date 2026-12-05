@@ -12,6 +12,17 @@
       "answer": ["a"]
     },
     {
+      "kind": "sort",
+      "prompt": "Put these in order of size, smallest first.",
+      "options": [
+        { "id": "a", "label": "A teaspoon" },
+        { "id": "b", "label": "A lake" },
+        { "id": "c", "label": "The Lido" },
+        { "id": "d", "label": "A bath" }
+      ],
+      "answer": ["a", "d", "c", "b"]
+    },
+    {
       "kind": "choice",
       "prompt": "The 1976 drought government told households to save water. Which was the famous advice for the bath?",
       "options": [
@@ -56,6 +67,17 @@
       "answer": ["b"]
     },
     {
+      "kind": "sort",
+      "prompt": "Put these in order of how many legs they have, fewest first.",
+      "options": [
+        { "id": "a", "label": "A goldfish" },
+        { "id": "b", "label": "A swan" },
+        { "id": "c", "label": "A spider" },
+        { "id": "d", "label": "A dog" }
+      ],
+      "answer": ["a", "b", "d", "c"]
+    },
+    {
       "kind": "choice",
       "prompt": "Fingerprints, agents. Scotland Yard has filed them since 1901. Which animal has fingerprints so like ours a lab could mix them up?",
       "options": [
@@ -98,6 +120,17 @@
         { "id": "d", "label": "Bakers Dozen Lane" }
       ],
       "answer": ["a"]
+    },
+    {
+      "kind": "sort",
+      "prompt": "Put these in order, earliest first.",
+      "options": [
+        { "id": "a", "label": "The telephone" },
+        { "id": "b", "label": "The year 2000" },
+        { "id": "c", "label": "The moon landing" },
+        { "id": "d", "label": "Concorde's first passengers" }
+      ],
+      "answer": ["a", "c", "d", "b"]
     },
     {
       "kind": "choice",
@@ -208,39 +241,6 @@
         { "id": "d", "label": "12 feet" }
       ],
       "answer": ["a"]
-    },
-    {
-      "kind": "sort",
-      "prompt": "Put these in order of size, smallest first.",
-      "options": [
-        { "id": "a", "label": "A teaspoon" },
-        { "id": "b", "label": "A lake" },
-        { "id": "c", "label": "The Lido" },
-        { "id": "d", "label": "A bath" }
-      ],
-      "answer": ["a", "d", "c", "b"]
-    },
-    {
-      "kind": "sort",
-      "prompt": "Put these in order of how many legs they have, fewest first.",
-      "options": [
-        { "id": "a", "label": "A goldfish" },
-        { "id": "b", "label": "A swan" },
-        { "id": "c", "label": "A spider" },
-        { "id": "d", "label": "A dog" }
-      ],
-      "answer": ["a", "b", "d", "c"]
-    },
-    {
-      "kind": "sort",
-      "prompt": "Put these in order, earliest first.",
-      "options": [
-        { "id": "a", "label": "The telephone" },
-        { "id": "b", "label": "The year 2000" },
-        { "id": "c", "label": "The moon landing" },
-        { "id": "d", "label": "Concorde's first passengers" }
-      ],
-      "answer": ["a", "c", "d", "b"]
     }
   ]
 }
