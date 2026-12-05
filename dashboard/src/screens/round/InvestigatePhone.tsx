@@ -286,7 +286,8 @@ export default function InvestigatePhone(props: SlotProps) {
   } else {
     now = (
       <>
-        <p className="sh-line">{copy.round.lookInto}</p>
+        <h2 className="sh-heading">{copy.round.sleuthWhere}</h2>
+        <p className="sh-line">{copy.round.priceRule}</p>
         {menu.remainingBudget === 0 && (
           <p className="sh-line">{copy.round.noneLeft}</p>
         )}
@@ -300,7 +301,10 @@ export default function InvestigatePhone(props: SlotProps) {
                   </span>{" "}
                 </>
               )}
-              <span>{group.label}</span>
+              {/* Not twice where the only option is named like its subject. */}
+              {!(
+                group.items.length === 1 && group.items[0].label === group.label
+              ) && <span>{group.label}</span>}
             </h3>
             <ul className="rd-items">
               {group.items.map((item) => (
@@ -313,14 +317,14 @@ export default function InvestigatePhone(props: SlotProps) {
                   >
                     <span className="rd-item-label">{item.label}</span>{" "}
                     <span className="rd-item-meta">
-                      <span className="rd-item-state">
-                        {item.taken ? copy.round.isSeen : copy.round.isNew}
-                      </span>
-                      {!item.taken && (
-                        <>
-                          {" "}
-                          <span className="rd-item-cost">{item.cost}</span>
-                        </>
+                      {item.taken ? (
+                        <span className="rd-item-state">{copy.round.done}</span>
+                      ) : (
+                        <span className="rd-item-cost">
+                          {item.cost === 0
+                            ? copy.round.free
+                            : copy.round.costs(item.cost)}
+                        </span>
                       )}
                     </span>
                   </button>

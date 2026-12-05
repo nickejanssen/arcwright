@@ -212,14 +212,16 @@ async def test_declared_counts_run_and_rank(db, registered, players, no_model_ca
             answer = choice(index, "four" if index == 0 else "east")
         deadline = aware(run.deadline)
         for seat, character in enumerate(seated.characters):
-            submission = await runtime(
-                db, deadline - timedelta(seconds=seat % seconds)
-            ).submit_action(run.run_id, f"{index}-{seat}", character, answer)
+            assert view(run)["stage"]["phase"] == "question"
+            assert view(run)["stage"]["locked"] == sorted(
+                map(str, seated.characters[:seat])
+            )
+            reveal_at = deadline - timedelta(seconds=seconds - 1 - seat % seconds)
+            submission = await runtime(db, reveal_at).submit_action(
+                run.run_id, f"{index}-{seat}", character, answer
+            )
             assert submission.is_accepted
-        assert view(run)["stage"]["phase"] == "question"
-        assert await runtime(db, deadline).check_timeout(run.run_id) is None
-        reveal_at = deadline + timedelta(milliseconds=1)
-        assert await runtime(db, reveal_at).check_timeout(run.run_id) is run
+        # The last lock closes the question at once, without the clock.
         revealed = view(run)["stage"]
         assert revealed["phase"] == "reveal"
         assert set(revealed["correct"]) == set(map(str, seated.characters))
@@ -393,6 +395,35 @@ async def test_catch_up_rejoin_sort_credit_and_audience(db, registered, no_model
     assert run.outcome["standing"] == [[str(p)] for p in seated.participants]
 
 
+@pytest.mark.asyncio
+async def test_a_lock_tells_the_room_who_and_nothing_else(
+    db, registered, no_model_calls
+):
+    arc = phased_arc()
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    snapshot = await resolve_mini_game_package_snapshot(
+        db,
+        session_id=seated.session_id,
+        package_path=PACKAGE,
+        quality_tier="low",
+    )
+    bus = SessionEventBus()
+    game = runtime(db, START, bus)
+    run = await game.create_run(seated.session_id, snapshot)
+    await game.start_run(run.run_id)
+    first = seated.characters[0]
+    await game.submit_action(run.run_id, "one", first, choice(0, "four"))
+    locks = [e for e in bus.replay_since(0) if e.event_type == "battle_of_wits_locked"]
+    assert locks
+    assert all(
+        e.payload == {"run_id": str(run.run_id), "index": 0, "locked": [str(first)]}
+        for e in locks
+    )
+    assert view(run)["stage"]["phase"] == "question"
+    assert "answer" not in view(run)["stage"]
+
+
 def test_game_id_registered():
     assert default_registry().get(GAME_ID).mechanic_type == GAME_ID
 
@@ -445,3 +476,40 @@ async def test_private_content_must_stay_in_the_package_server_directory(db, tmp
             package_path=package,
             quality_tier="low",
         )
+
+
+@pytest.mark.asyncio
+async def test_an_answer_is_not_lost_when_another_was_saved_just_before(
+    db, registered, no_model_calls
+):
+    """Two phones tap together: the request that read the run first, and saves
+    second, still gets its answer in."""
+    arc = phased_arc()
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    snapshot = await resolve_mini_game_package_snapshot(
+        db,
+        session_id=seated.session_id,
+        package_path=PACKAGE,
+        quality_tier="low",
+    )
+    game = runtime(db, START)
+    run_id = (await game.create_run(seated.session_id, snapshot)).run_id
+    await game.start_run(run_id)
+    await db.commit()
+
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    async with factory() as slower:
+        waiting = runtime(slower, START + timedelta(seconds=2))
+        seen = await waiting.get_active_run(seated.session_id)
+        assert seen is not None
+        async with factory() as faster:
+            await runtime(faster, START + timedelta(seconds=1)).submit_action(
+                run_id, "first", seated.characters[0], choice(0, "four")
+            )
+            await faster.commit()
+        second = await waiting.submit_action(
+            run_id, "second", seated.characters[1], choice(0, "four")
+        )
+        assert second.is_accepted
+        await slower.commit()

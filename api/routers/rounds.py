@@ -11,6 +11,7 @@ Endpoints (base path /v1/sessions/{session_id}):
   POST /me/ready         player JWT       Mark ready for the phase the player saw
   GET  /me/holdings      player JWT       What this player found for themselves
   POST /round/move-on    host seat|host JWT  End the current phase by hand
+  POST /round/next-page  host seat|host JWT  Turn the page of a host-paced step
   GET  /me/theory        player JWT       This player's theory form and saved draft
   PUT  /me/theory        player JWT       Save (replace) this player's draft
   POST /me/theory/lock   player JWT       Lock the saved draft
@@ -40,6 +41,9 @@ from api.schemas import (
     HoldingsResponse,
     MenuItemResponse,
     MenuResponse,
+    MoveOnRequest,
+    NextPageRequest,
+    NextPageResponse,
     PhaseStateResponse,
     PrivateResultResponse,
     ReadyRequest,
@@ -276,6 +280,7 @@ async def get_holdings(
 @router.post("/{session_id}/round/move-on", response_model=PhaseStateResponse)
 async def move_on(
     session_id: UUID,
+    body: MoveOnRequest | None = None,
     claims: JwtClaims = Depends(require_host_control),
     db: AsyncSession = Depends(get_async_session),
 ) -> PhaseStateResponse:
@@ -284,11 +289,43 @@ async def move_on(
     outbox = phases.Outbox(session_id)
     async with phases.delivery_lock(session_id):
         try:
-            state = await phases.host_move_on(db, session_id, _now(), outbox)
+            state = await phases.host_move_on(
+                db,
+                session_id,
+                _now(),
+                outbox,
+                phase_entry=body.phase_entry if body else None,
+            )
         except RoundError as error:
             raise _refuse(error)
         await _commit_then_tell(db, outbox, session_id)
     return _phase_state_response(state)
+
+
+@router.post("/{session_id}/round/next-page", response_model=NextPageResponse)
+async def next_page(
+    session_id: UUID,
+    body: NextPageRequest,
+    claims: JwtClaims = Depends(require_host_control),
+    db: AsyncSession = Depends(get_async_session),
+) -> NextPageResponse:
+    """The host turns to the next page of a host-paced step."""
+    _require_session_match(session_id, claims)
+    outbox = phases.Outbox(session_id)
+    async with phases.delivery_lock(session_id):
+        try:
+            entry, page = await phases.host_next_page(
+                db,
+                session_id,
+                _now(),
+                outbox,
+                phase_entry=body.phase_entry,
+                from_page=body.from_page,
+            )
+        except RoundError as error:
+            raise _refuse(error)
+        await _commit_then_tell(db, outbox, session_id)
+    return NextPageResponse(phase_entry=entry, page=page)
 
 
 def _theory_response(theory: commit_phase.Theory) -> TheoryResponse:

@@ -12,6 +12,14 @@ export interface RoundPlayer {
   locked?: boolean;
   // Whether this player has answered the survey. Never what they said.
   answeredSurvey?: boolean;
+  isHost?: boolean;
+}
+
+// The rules step shown before a timed phase starts. A mini-game names its
+// package, whose own rules card the screens show.
+export interface RoundBriefing {
+  gameId: string | null;
+  definitionVersion: string | null;
 }
 
 // The public part of the result: who solved it, who won and by which rule.
@@ -40,6 +48,15 @@ export interface RoundState {
   lines: Array<Record<string, unknown>>;
   // A code for something the room should be told, such as a stuck mini-game.
   notice?: string | null;
+  // Set while the rules are on screen and the timer has not started.
+  briefing?: RoundBriefing | null;
+  // True when only the host moves this phase on.
+  hostPaced?: boolean;
+  // On a host-paced step, the page of its words the host has turned to, from 0.
+  hostPage?: number;
+  // The participants the game is waiting for, in seat order. Empty when it
+  // waits for nobody in particular.
+  waitingFor?: string[];
   closing?: {
     reveal?: {
       players: Array<{
@@ -75,7 +92,15 @@ interface RoomWire {
     ready?: boolean;
     locked?: boolean;
     answered_survey?: boolean;
+    is_host?: boolean;
   }>;
+  briefing?: {
+    game_id?: string | null;
+    definition_version?: string | null;
+  } | null;
+  host_paced?: boolean;
+  host_page?: number;
+  waiting_for?: string[];
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
   notice?: string | null;
@@ -112,7 +137,17 @@ export async function fetchRound(
       ready: Boolean(p.ready),
       locked: Boolean(p.locked),
       answeredSurvey: Boolean(p.answered_survey),
+      isHost: Boolean(p.is_host),
     })),
+    briefing: wire.briefing
+      ? {
+          gameId: wire.briefing.game_id ?? null,
+          definitionVersion: wire.briefing.definition_version ?? null,
+        }
+      : null,
+    hostPaced: Boolean(wire.host_paced),
+    hostPage: wire.host_page ?? 0,
+    waitingFor: wire.waiting_for ?? [],
     lines: wire.lines ?? [],
     closing: wire.closing ?? null,
     notice: wire.notice ?? null,

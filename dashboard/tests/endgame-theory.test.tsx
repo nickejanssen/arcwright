@@ -50,7 +50,7 @@ test("without an account the phone renders every slot in route order", async () 
       (item) => item.getAttribute("aria-label"),
     );
     assert.deepEqual(labels, ["First", "Second", "Proof"]);
-    assert.equal(page.button("Lock my theory").disabled, true);
+    assert.equal(page.button("Lock my report").disabled, true);
   } finally {
     await page.unmount();
     globalThis.fetch = previous;
@@ -107,7 +107,7 @@ test("a closed no-theory form explains its state and cannot be edited", async ()
     }),
   );
   try {
-    assert.match(page.text(), /No theory was locked/);
+    assert.match(page.text(), /No report was locked/);
     assert.ok(
       Array.from(page.container.querySelectorAll("select")).every(
         (item) => item.disabled,
@@ -164,12 +164,12 @@ test("a delayed old read cannot replace the newer locked state", async () => {
         }),
       }),
     );
-    assert.match(page.text(), /Locked\. Waiting/);
+    assert.match(page.text(), /Locked in/);
     await act(async () => {
       release(new Response(JSON.stringify(formResponse())));
     });
     await settle();
-    assert.match(page.text(), /Locked\. Waiting/);
+    assert.match(page.text(), /Locked in/);
     assert.ok(
       Array.from(page.container.querySelectorAll("select")).every(
         (item) => item.disabled,
@@ -318,7 +318,7 @@ test("saving, confirming and locking a theory use the player's private route", a
     }),
   );
   try {
-    assert.equal(page.button("Lock my theory").disabled, true);
+    assert.equal(page.button("Lock my report").disabled, true);
     const select = page.container.querySelector(
       'select[aria-label="Person"]',
     ) as HTMLSelectElement;
@@ -337,7 +337,7 @@ test("saving, confirming and locking a theory use the player's private route", a
     });
     await settle();
     assert.equal(theory.proof, "p");
-    await page.click("Lock my theory");
+    await page.click("Lock my report");
     assert.match(page.text(), /Lock it\?/);
     assert.ok(!calls.some((call) => call.startsWith("POST")));
     await act(async () => {
@@ -346,9 +346,9 @@ test("saving, confirming and locking a theory use the player's private route", a
     });
     await settle();
     assert.doesNotMatch(page.text(), /Lock it\?/);
-    await page.click("Lock my theory");
-    await page.click("Lock my theory");
-    assert.match(page.text(), /Locked\. Waiting for the others/);
+    await page.click("Lock my report");
+    await page.click("Lock my report");
+    assert.match(page.text(), /Locked in/);
     assert.equal(
       (
         page.container.querySelector(
@@ -405,7 +405,7 @@ test("a reconnect restores a locked theory without allowing edits", async () => 
     }),
   );
   try {
-    assert.match(page.text(), /Locked\. Waiting for the others/);
+    assert.match(page.text(), /Locked in/);
     assert.equal(
       (
         page.container.querySelector(
@@ -428,7 +428,7 @@ test("a reconnect restores a locked theory without allowing edits", async () => 
       ),
     );
     assert.equal(
-      page.buttons().some((button) => button.textContent === "Lock my theory"),
+      page.buttons().some((button) => button.textContent === "Lock my report"),
       false,
     );
   } finally {

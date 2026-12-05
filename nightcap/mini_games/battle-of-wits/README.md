@@ -9,8 +9,9 @@ can continue from the same questions.
 
 ## Rules
 
-Each choice question gives 15 seconds, a sorting question 20, then 5 seconds
-show the answer. Players start with 2 lives (`lives` in the definition). A wrong
+Each choice question gives 15 seconds, a sorting question 20, then 9 seconds
+show the answer. A question closes early as soon as every player still in has
+locked an answer; the screens see who has locked, never what. Players start with 2 lives (`lives` in the definition). A wrong
 or missing answer costs one; a sort keeps the life with 2 or more items in the
 right place. A player with no lives watches. If every player still in would go
 out on the same question, nobody loses a life for it.
@@ -27,14 +28,18 @@ still in, those with the lowest score get private help on the next question.
 
 A new quiz in the same session or room starts with questions not yet asked, in
 file order, then the ones asked longest ago. A repeat is recognised by its kind
-and prompt, so keep prompts different. About 40 questions cover the five quizzes
-in version 1a. The file holds 3 sample questions today: a quiz often runs out
-before one player is left, and every later quiz repeats them.
+and prompt, so keep prompts different. The file holds 22 themed questions,
+three of them sorts, moved from the case 1a prototype; none is about the case.
+Version 1a runs one quiz today.
+
+Before the quiz the screens show its rules (`client/briefing.json`); the timer
+starts once every player taps **Got it**, the host moves on, or the story's
+briefing limit passes.
 
 If a question or its reveal has not moved on after twice that question's answer
 time (30 seconds for a 15-second question), the game is stuck: it is cancelled,
 nobody wins it, and the screens say so. Paused time does not count. The 1a story
-also limits each mini-game to 600 seconds as a last resort.
+also limits each mini-game to 900 seconds as a last resort.
 
 ## Validate and run the fixture
 
@@ -53,8 +58,8 @@ with a fixed clock; `validate` does not check the questions. The rules tests use
 a fixed copy in `engine/tests/fixtures/mini_games/`. Their two-, three-, and
 four-player story tests use an invented arc fixture with a 75-second phase cap,
 `result_public: true`, and `result_hold_seconds: 10`.
-The definition declares a 400-second run budget, enough for 15 sorting
-questions' worth of time (375 seconds). A story's mini-game limit should be well
+The definition declares a 480-second run budget, enough for 15 sorting
+questions' worth of time (435 seconds). A story's mini-game limit should be well
 above it, because the limit is only a last resort.
 
 ## Play over Wi-Fi

@@ -8,6 +8,8 @@ import type { SlotProps } from "../../shell/phaseScreens";
 import RoundMiniGameStage from "./RoundMiniGameStage";
 import type { StageServices } from "./RoundMiniGameStage";
 import PhoneRoundFrame from "./PhoneRoundFrame";
+import BriefingPhone from "../briefing/BriefingPhone";
+import type { LoadBriefing } from "../briefing/cards";
 import {
   FindingView,
   clearHeldFinding,
@@ -15,9 +17,20 @@ import {
   peekHeldFinding,
 } from "./InvestigatePhone";
 
-export default function MiniGamePhone(
-  props: SlotProps & { stageServices?: StageServices },
-) {
+type Props = SlotProps & {
+  stageServices?: StageServices;
+  loadBriefing?: LoadBriefing;
+};
+
+export default function MiniGamePhone(props: Props) {
+  // The rules come first; the game's clock has not started.
+  if (props.round.briefing) {
+    return <BriefingPhone {...props} load={props.loadBriefing} />;
+  }
+  return <RunningGame {...props} />;
+}
+
+function RunningGame(props: Props) {
   const { getToken, round, seat, sessionId } = props;
   const [dismissed, setDismissed] = useState(false);
   const [, renderAgain] = useState(0);

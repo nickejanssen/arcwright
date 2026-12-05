@@ -8,7 +8,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
-import { mount } from "./helpers/dom.js";
+import { gameButtons, mount } from "./helpers/dom.js";
 import {
   ITEMS,
   OPENING,
@@ -47,7 +47,7 @@ test("the TV in thinking time shows the title, the clock and who is ready, and n
 
     assert.ok(text.includes("A Quiet Evening"), "the round title");
     assert.ok(text.includes("1:42"), "the clock");
-    assert.ok(text.includes("Ready:"), "the ready list");
+    assert.ok(text.includes("Tap I'm ready:"), "the ready list");
     assert.ok(text.includes("Avery") && text.includes("Jordan"));
 
     // Nothing from a menu, holdings, lines, or anyone's spending.
@@ -65,7 +65,7 @@ test("the TV in thinking time shows the title, the clock and who is ready, and n
     assert.ok(!/\bleft\b/.test(text), "no investigations-left count");
     assert.ok(!/\b(spent|found|new|seen)\b/i.test(text));
 
-    assert.equal(page.buttons().length, 0, "no controls");
+    assert.equal(gameButtons(page).length, 0, "no game controls");
     assert.equal(
       engine.calls.length,
       0,
@@ -75,7 +75,7 @@ test("the TV in thinking time shows the title, the clock and who is ready, and n
   });
 });
 
-test("the thinking-time TV draws no new text and nothing moves but the clock", async () => {
+test("the thinking-time TV's only picture is the host's face in his box", async () => {
   const page = await mount(
     createElement(ThinkingTv, {
       sessionId: "g",
@@ -85,9 +85,10 @@ test("the thinking-time TV draws no new text and nothing moves but the clock", a
   );
   const before = page.container.innerHTML;
   assert.ok(!before.includes("animation"));
-  assert.equal(
-    page.container.querySelectorAll("img, video, audio, canvas, svg").length,
-    0,
+  const pictures = page.container.querySelectorAll(
+    "img, video, audio, canvas, svg",
   );
+  assert.equal(pictures.length, 1);
+  assert.ok(pictures[0].closest(".tv-host-face"));
   await page.unmount();
 });
