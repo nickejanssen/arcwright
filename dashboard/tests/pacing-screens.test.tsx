@@ -277,7 +277,7 @@ test("the quiz's rules card is whole and quotes the game's own numbers", () => {
   const text = card.rules.join(" ");
   assert.ok(text.includes(`${rules.choice_seconds} seconds`));
   assert.ok(text.includes(`${rules.sort_seconds} seconds`));
-  assert.ok(text.includes(`${rules.lives} lives`));
+  assert.ok(text.includes(`${rules.lives} hearts`));
   assert.equal(readCard({ ...cardFile(), rules: [] }), null);
 });
 

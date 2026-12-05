@@ -305,13 +305,13 @@ test("result hold reads the saved standing from last to first and names shared w
   }
 });
 
-test("a phone shows its lives, and a player who is out only watches", async () => {
+test("a phone shows its hearts, and a player who is out only watches", async () => {
   const phone = mount("phone", {
     stage: { ...question, lives: { "char-1": 1 } },
     player: { "char-1": { locked: false } },
   });
   try {
-    assert.match(phone.root.textContent, /You have 1 life/);
+    assert.match(phone.root.textContent, /You have 1 heart/);
     phone.lifecycle.update({
       ...phone.state,
       runtimeState: {
@@ -330,13 +330,13 @@ test("a phone shows its lives, and a player who is out only watches", async () =
   }
 });
 
-test("the TV shows who is still in, their lives and who just went out", async () => {
+test("the TV shows who is still in, their hearts and who just went out", async () => {
   const lives = { "seat-1": 2, "seat-2": 0 };
   const display = mount("shared_display", {
     stage: { ...question, lives },
   });
   try {
-    assert.match(display.root.textContent, /Still in: River \(2 lives\)/);
+    assert.match(display.root.textContent, /Still in: River \(2 hearts\)/);
     assert.match(display.root.textContent, /Out: Kit/);
     display.lifecycle.handleEvent(
       stageEvent(
@@ -354,7 +354,7 @@ test("the TV shows who is still in, their lives and who just went out", async ()
       ),
     );
     assert.match(display.root.textContent, /Out this question: Kit/);
-    assert.match(display.root.textContent, /1\. River \(2 lives, 4 pts\)/);
+    assert.match(display.root.textContent, /1\. River \(2 hearts, 4 pts\)/);
     assert.match(display.root.textContent, /2\. Kit \(out, 0 pts\)/);
   } finally {
     await display.close();

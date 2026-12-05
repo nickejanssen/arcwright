@@ -28,9 +28,9 @@ export const copy = {
   vesper: {
     name: "Vesper",
     lobby:
-      "Welcome to my agency. Scan the code, type your name, and try to look employable.",
+      "Ah. Detectives. Welcome to The Redacted Group, the finest agency nobody has ever heard of. Type the code on your telephone. Slowly. I've seen you type.",
     lobbyReady:
-      "Enough of you to disappoint me. Host, press Start game on your phone.",
+      "That will do. The host may press Start, and we may all pretend this was punctual.",
     connecting: "Stand still. I am finding the room.",
     cannotReach:
       "The line is dead. Give it a moment; I am not paying for another.",
@@ -41,21 +41,24 @@ export const copy = {
     story:
       "Read it, then tap I'm ready on your phone. I will wait. Resentfully.",
     choices: "Opening a place is free; the options cost. Spend like it hurts.",
-    choicesNudge: "One minute. Finish your sleuth and tap I'm ready.",
+    choicesNudge:
+      'One minute. I say that kindly, the way a guillotine says "mind your head". Finish up and tap I\'m ready.',
     briefing:
-      "Read the card on your phone, then tap Got it. The clock waits for you.",
+      "Game time. The rules are on your telephone. Read them, then tap Got it. I'll know if you didn't.",
     miniGame: "Lock an answer on your phone. Hesitation is so unattractive.",
     miniGameOver: "Gloat quickly, then tap Ready on your phone.",
-    lastCall: "Build your report on your phone, then lock it. Name names.",
+    lastCall:
+      "Last Call. Fill in your report in private, then lock it. No take-backs. I mean it; I've tried.",
     lastCallNudge: "One minute. Lock your report or go home with nothing.",
-    accused: "Behold who accused whom. Host, tap Next when the gasping stops.",
-    truth:
-      "Hush. This is what really happened. Host, tap Next when it sinks in.",
+    accused:
+      "Let's hear who you've named. Suspects, do try to look innocent. Host, tap Next when the gasping stops.",
+    truth: "And now, the truth. Host, tap Next when it sinks in.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:
       "Your performance reviews. Take them like professionals. Host, tap Next.",
-    survey: "Three questions on your phone. Answer them. Flattery is noted.",
+    survey:
+      "That's the evening. Fill in the survey on your phone. Honestly, please.",
   },
 
   // The host's own buttons, and what everyone else is told meanwhile.

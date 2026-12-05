@@ -1,11 +1,11 @@
 {
   "title": "Battle of Wits",
-  "host_line": "A little quiz before I let you near anything sharp. Read the card on your phone, then tap Got it.",
+  "host_line": "Battle of Wits. Two hearts each. A wrong answer costs a heart. Read the card on your telephone, then tap Got it.",
   "rules": [
     "Everyone gets the same question. Lock your answer on your phone.",
     "You get 15 seconds to pick one, or 20 seconds to sort four.",
-    "You have 2 lives. A wrong or missing answer costs one.",
-    "Sorting: 2 or more in the right place keeps your life.",
+    "You have 2 hearts. A wrong or missing answer costs one.",
+    "Sorting: 2 or more in the right place keeps your heart.",
     "Last one standing wins one extra sleuth."
   ],
   "demo": {
@@ -15,7 +15,7 @@
     "steps": [
       "The question appears here.",
       "Tap an answer on your phone. It locks at once.",
-      "Right, and you are safe. Wrong, and a life goes."
+      "Right, and you are safe. Wrong, and a heart goes."
     ]
   }
 }

@@ -121,7 +121,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
 
   function livesText(count: number): string {
     if (count <= 0) return "out";
-    return count === 1 ? "1 life" : `${count} lives`;
+    return count === 1 ? "1 heart" : `${count} hearts`;
   }
 
   function receiveStage(next: Stage): void {
