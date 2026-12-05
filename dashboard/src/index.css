@@ -1445,21 +1445,6 @@ html:has(.tv-root) {
   border-radius: 0.75rem;
   overflow: hidden;
 }
-.rd-portrait-squirm {
-  animation: rd-squirm 0.45s ease-in-out 4;
-}
-@keyframes rd-squirm {
-  0%,
-  100% {
-    transform: translateX(0) rotate(0deg);
-  }
-  25% {
-    transform: translateX(-6px) rotate(-4deg);
-  }
-  75% {
-    transform: translateX(6px) rotate(4deg);
-  }
-}
 .rd-chat {
   list-style: none;
   display: flex;

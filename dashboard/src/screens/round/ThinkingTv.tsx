@@ -92,7 +92,7 @@ function PlanStage({
             <Portrait
               seed={fresh.subjectId}
               mood="rattled"
-              className="tv-squirm-art rd-portrait-squirm"
+              className="tv-squirm-art"
             />
             <p className="tv-squirm-text">
               {copy.round.tvSquirm(
