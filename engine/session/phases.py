@@ -63,6 +63,8 @@ logger = logging.getLogger(__name__)
 
 PHASE_EVENT = "phase_state"
 READY_DECISION = "ready"
+HOST_PAGE_DECISION = "host_page"
+HOST_PAGE_EVENT = "host_page_changed"
 PHASE_CHANGED_EVENT = "phase_changed"
 PHASE_LINE_EVENT = "phase_line"
 
@@ -237,6 +239,8 @@ class RoundView:
     lines: tuple[dict[str, Any], ...]
     briefing: Briefing | None = None
     host_paced: bool = False
+    host_page: int = 0
+    """In a host-paced phase, the page the host has turned to, from 0."""
     waiting_ids: tuple[str, ...] = ()
     """The players this phase is still waiting for, by participant ID: not yet
     ready, or not yet locked in a commit phase. Empty when the phase waits for
@@ -1130,6 +1134,75 @@ async def host_move_on(
         return newest
 
 
+async def _host_page(db: AsyncSession, session_id: UUID, phase_entry: int) -> int:
+    """The page the host has turned to in this visit to a phase, from 0."""
+    result = await db.execute(
+        select(Decision.context).where(
+            Decision.session_id == session_id,
+            Decision.decision_type == HOST_PAGE_DECISION,
+        )
+    )
+    contexts: list[dict[str, Any]] = list(result.scalars().all())
+    return sum(1 for ctx in contexts if ctx.get("phase_entry") == phase_entry)
+
+
+async def host_next_page(
+    db: AsyncSession,
+    session_id: UUID,
+    now: datetime,
+    publish: Publish = None,
+    *,
+    phase_entry: int,
+    from_page: int,
+) -> tuple[int, int]:
+    """The host turns to the next page of a host-paced step. Returns the current
+    visit and its page.
+
+    How the words are split into pages is the screens' business; the engine only
+    keeps the number every screen reads. ``phase_entry`` and ``from_page`` are
+    what the host saw: if either has moved on, or the step is not running,
+    nothing changes, so a double tap cannot skip a page."""
+    async with session_lock(db, session_id) as locked:
+        _, arc = _require_active_phased(locked)
+        state = await current_phase(db, session_id)
+        if state is None:
+            raise RoundError("phase_not_running")
+        page = await _host_page(db, session_id, state.entry)
+        if phase_entry != state.entry or state.status != "running":
+            return state.entry, page
+        if not _host_paced(arc, state):
+            raise RoundError("phase_not_host_paced")
+        if from_page != page:
+            return state.entry, page
+        page += 1
+        db.add(
+            Decision(
+                session_id=session_id,
+                timestamp=now,
+                decision_type=HOST_PAGE_DECISION,
+                context={
+                    "beat_id": state.beat_id,
+                    "phase": state.phase,
+                    "phase_entry": state.entry,
+                },
+                outcome={"page": page},
+            )
+        )
+        await db.flush()
+        await emit(
+            publish,
+            content_event(
+                session_id,
+                now,
+                category=EventCategory.state_transition,
+                event_type=HOST_PAGE_EVENT,
+                audience=AudienceTarget.all,
+                payload={"phase_entry": state.entry, "page": page},
+            ),
+        )
+        return state.entry, page
+
+
 async def finish_mini_game_phase(
     db: AsyncSession, session_id: UUID, now: datetime, publish: Publish = None
 ) -> bool:
@@ -1448,6 +1521,7 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
         lines=lines,
         briefing=briefing,
         host_paced=host_paced,
+        host_page=(await _host_page(db, session_id, state.entry) if host_paced else 0),
         waiting_ids=tuple(sorted(waiting)),
     )
 

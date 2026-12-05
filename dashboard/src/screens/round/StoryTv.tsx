@@ -1,5 +1,6 @@
 // Screen 4, the TV story (scene and bridge): the round title, the written lines
-// one at a time, a clock, and who is ready. The lines are written by a person
+// one at a time, a clock, and who is ready. A long timed story turns its own
+// pages; the ending, which the host paces, turns only on the host's tap. The lines are written by a person
 // and shown as text. The TV holds no sign-in and reads only the room view the
 // feed already holds.
 
@@ -10,6 +11,7 @@ import TvLayout from "../../tv/TvLayout";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
 import { readLines, useStagedLines } from "./staging";
+import TurnedLines from "./TurnedLines";
 import { ReadyList, TvClock, TvTitle } from "./TvParts";
 
 export default function StoryTv({ round }: SlotProps) {
@@ -56,7 +58,11 @@ export default function StoryTv({ round }: SlotProps) {
       tune={ending ? "truth" : "lobby"}
     >
       <div className="tv-story tv-panel">
-        <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
+        {ending ? (
+          <TurnedLines round={round} />
+        ) : (
+          <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
+        )}
         {!ending && <ReadyList players={round.players} />}
       </div>
     </TvLayout>

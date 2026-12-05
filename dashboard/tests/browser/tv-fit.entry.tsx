@@ -1,7 +1,8 @@
 // Runs in a real browser (tv-zones.test.tsx starts one): draws each TV screen
 // at one screen size with long, invented content, and reports any words that
 // are cut off, spill out of their zone or sit on top of each other. A screen
-// that pages its text is watched until every line has been on screen whole.
+// that pages its text is watched until every line has been on screen whole: a
+// timed one turns its own pages, and one the host paces is drawn page by page.
 
 import "../../src/index.css";
 
@@ -13,6 +14,7 @@ import type { LobbyState } from "../../src/api/lobby.js";
 import type { RoundState } from "../../src/api/round.js";
 import { TvView } from "../../src/screens/DisplayScreen.js";
 import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
+import { hostPages } from "../../src/screens/round/pageSplit.js";
 import { copy } from "../../src/shell/copy.js";
 import { lobby, round } from "../helpers/round-fixtures.js";
 
@@ -80,12 +82,27 @@ function view(status: string, r: RoundState | null, unreachable = false) {
 
 const active = (over: Partial<RoundState>, unreachable = false) =>
   view("active", playing(over), unreachable);
-const hostPaced = (over: Partial<RoundState>) =>
-  active({ hostPaced: true, waitingFor: ["p0"], ...over });
+const paced = (over: Partial<RoundState>): Partial<RoundState> => ({
+  hostPaced: true,
+  waitingFor: ["p0"],
+  ...over,
+});
+const hostPaced = (over: Partial<RoundState>) => active(paced(over));
+
+// A host-paced step's pages, each drawn as the host would turn to it.
+function turned(over: Partial<RoundState>) {
+  const count = Math.max(1, hostPages(playing(paced(over))).length);
+  const pages = Array.from({ length: count }, (_, hostPage) =>
+    hostPaced({ ...over, hostPage }),
+  );
+  return { element: pages[0], turns: pages };
+}
 
 interface Screen {
   name: string;
   element: ReactElement;
+  // The pages of a screen the host turns, in order.
+  turns?: ReactElement[];
   // Words that must each be on screen, whole, at some moment.
   expect?: string[];
   // Left to stage itself, one line after another.
@@ -149,18 +166,18 @@ const SCREENS: Screen[] = [
   },
   {
     name: "truth",
-    element: hostPaced({ phase: "bridge", lines: lines(LONG) }),
+    ...turned({ phase: "bridge", lines: lines(LONG) }),
     expect: LONG,
   },
   {
     name: "truth, arriving line by line",
-    element: hostPaced({ phase: "bridge", lines: lines(LONG) }),
+    ...turned({ phase: "bridge", lines: lines(LONG) }),
     expect: LONG,
     moving: true,
   },
   {
     name: "truth, one enormous line",
-    element: hostPaced({ phase: "bridge", lines: lines([LONG.join(" ")]) }),
+    ...turned({ phase: "bridge", lines: lines([LONG.join(" ")]) }),
     expect: LONG,
   },
   {
@@ -188,7 +205,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "postmortem",
-    element: hostPaced({
+    ...turned({
       phase: "recap",
       closing: {
         recap: {
@@ -332,7 +349,10 @@ async function run() {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    root.render(screen.element);
+    const turns = screen.turns ?? [screen.element];
+    let turn = 0;
+    let since = 0;
+    root.render(turns[turn]);
     const problems = new Set<string>();
     const unseen = new Set(screen.expect ?? []);
     let pages = "";
@@ -349,7 +369,20 @@ async function run() {
         if (seen.whole.some((text) => text.includes(words)))
           unseen.delete(words);
       }
-      if (second >= 12 && unseen.size === 0) break;
+      if (!screen.turns) {
+        if (second >= 12 && unseen.size === 0) break;
+        continue;
+      }
+      if (document.querySelector<HTMLElement>(".tv-line[style*='zoom']")) {
+        problems.add(`page ${turn + 1} had to be set smaller to fit`);
+      }
+      // The host turns on once the page has been up long enough to arrive.
+      since += 1;
+      if (since < 14) continue;
+      if (turn === turns.length - 1) break;
+      turn += 1;
+      since = 0;
+      root.render(turns[turn]);
     }
     for (const words of unseen) {
       problems.add(`never on screen whole: "${clip(words)}"`);

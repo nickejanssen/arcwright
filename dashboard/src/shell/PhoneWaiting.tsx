@@ -1,9 +1,11 @@
 // What every phone is told about who the game is waiting for, and the host's
-// own big button. The engine says who; the buttons send the existing move-on.
+// own big button. The engine says who. On a host-paced step the button turns the
+// TV's pages and, from the last one, moves the game on.
 
 import { useState } from "react";
 import type { Controls } from "../api/controls";
 import type { RoundState } from "../api/round";
+import { currentPage, hostPages } from "../screens/round/pageSplit";
 import { copy } from "./copy";
 import { hostName, waitingNames } from "./waiting";
 
@@ -17,18 +19,25 @@ interface Props {
 // The host's button, above the screen: Next on a host-paced step, Start now
 // while the rules are up.
 export function HostAction({ round, isHost, controls }: Props) {
-  const [sentFor, setSentFor] = useState<number | null>(null);
+  const [sentFor, setSentFor] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const entry = round.phaseEntry;
   const paced = Boolean(round.hostPaced);
   if (!isHost || round.status !== "running" || entry === null) return null;
   if (!paced && !round.briefing) return null;
 
-  async function moveOn(seen: number) {
-    setSentFor(seen);
+  const pages = paced ? hostPages(round) : [];
+  const page = currentPage(round, pages);
+  const more = page < pages.length - 1;
+  // The step and page this tap is for, so one tap does one thing.
+  const here = `${entry}:${page}`;
+
+  async function tap(seen: number) {
+    setSentFor(here);
     setFailed(false);
     try {
-      await controls.moveOn(seen);
+      if (more) await controls.nextPage(seen, page);
+      else await controls.moveOn(seen);
     } catch {
       setSentFor(null);
       setFailed(true);
@@ -40,13 +49,22 @@ export function HostAction({ round, isHost, controls }: Props) {
       <button
         type="button"
         className={`sh-button ${paced ? "sh-button-big" : "sh-button-quiet"}`}
-        disabled={sentFor === entry}
-        onClick={() => void moveOn(entry)}
+        disabled={sentFor === here}
+        onClick={() => void tap(entry)}
       >
         {paced ? copy.host.next : copy.host.startNow}
       </button>
+      {pages.length > 1 && (
+        <p className="sh-line" role="status">
+          {copy.round.page(page + 1, pages.length)}
+        </p>
+      )}
       <p className="sh-line">
-        {paced ? copy.host.nextHint : copy.host.startNowHint}
+        {!paced
+          ? copy.host.startNowHint
+          : more
+            ? copy.host.pageHint
+            : copy.host.nextHint}
       </p>
       {failed && (
         <p className="sh-error" role="alert">

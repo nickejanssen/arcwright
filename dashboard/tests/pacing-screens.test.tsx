@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createControls } from "../src/api/controls.js";
 import type { Controls } from "../src/api/controls.js";
 import { JoinError, joinLobby } from "../src/api/lobby.js";
@@ -15,8 +15,11 @@ import { fetchRound } from "../src/api/round.js";
 import type { RoundState } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
+import PostmortemTv from "../src/screens/endgame/PostmortemTv.js";
 import BriefingPhone from "../src/screens/briefing/BriefingPhone.js";
 import { readCard } from "../src/screens/briefing/cards.js";
+import { hostPages } from "../src/screens/round/pageSplit.js";
+import StoryTv from "../src/screens/round/StoryTv.js";
 import { HostAction, WaitingLine } from "../src/shell/PhoneWaiting.js";
 import { qrPath } from "../src/shell/QrCode.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
@@ -46,6 +49,7 @@ function recorded() {
     pause: noop,
     resume: noop,
     moveOn: async (entry) => void moves.push(entry),
+    nextPage: noop,
     end: noop,
     resolveMiniGame: noop,
     cancelMiniGame: noop,
@@ -100,6 +104,157 @@ test("move on names the step the host saw, so a late tap does nothing", async ()
   await controls.moveOn(9);
   assert.deepEqual(sent, [
     { url: "/v1/sessions/game/round/move-on", body: '{"phase_entry":9}' },
+  ]);
+});
+
+// Six invented lines, long enough that no two of them share a page with a third.
+const STORY = ["One", "Two", "Three", "Four", "Five", "Six"].map((n) => ({
+  text: `${n}. ${"The gulls held their meeting on the jetty. ".repeat(5)}`,
+  speaker: null,
+  hints: {},
+}));
+const telling = (over: Partial<RoundState> = {}) =>
+  paced({ phase: "bridge", lines: STORY, ...over });
+const recapped = (over: Partial<RoundState> = {}) =>
+  paced({
+    phase: "recap",
+    closing: {
+      recap: {
+        lines: STORY.map((line) => ({ participant_id: ME, text: line.text })),
+      },
+    },
+    ...over,
+  });
+const starts = (r: RoundState) =>
+  hostPages(r).map((page) => page[0].text.split(".")[0]);
+
+for (const [name, Screen, step] of [
+  ["the ending story", StoryTv, telling],
+  ["the recap", PostmortemTv, recapped],
+] as const) {
+  test(`on ${name} the TV shows the host's page and never turns it itself`, async () => {
+    document.documentElement.setAttribute("data-reduce-motion", "always");
+    const real = globalThis.setTimeout;
+    const waits: number[] = [];
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+      waits.push(ms ?? 0);
+      return real(run, ms);
+    }) as typeof setTimeout;
+    try {
+      const firsts = starts(step());
+      assert.ok(firsts.length > 1, "this much writing needs pages");
+      const tv = (hostPage: number) =>
+        createElement(Screen, {
+          sessionId: "g",
+          lobby: lobby(),
+          round: step({ hostPage }),
+        });
+      const page = await mount(tv(0));
+      assert.ok(page.text().includes(`${firsts[0]}. The gulls`));
+      assert.ok(page.text().includes(`Page 1 of ${firsts.length}`));
+      assert.ok(!page.text().includes(`${firsts[1]}. The gulls`));
+      assert.deepEqual(
+        waits.filter((ms) => ms >= 8000),
+        [],
+        "no page is waiting on a clock",
+      );
+      await page.rerender(tv(1));
+      assert.ok(page.text().includes(`${firsts[1]}. The gulls`));
+      assert.ok(page.text().includes(`Page 2 of ${firsts.length}`));
+      assert.ok(!page.text().includes(`${firsts[0]}. The gulls`));
+      await page.unmount();
+
+      // A TV that reloads reads the page from the room view.
+      const reloaded = await mount(tv(1));
+      assert.ok(reloaded.text().includes(`Page 2 of ${firsts.length}`));
+      assert.ok(reloaded.text().includes(`${firsts[1]}. The gulls`));
+      await reloaded.unmount();
+
+      // Every written line is on exactly one page.
+      assert.equal(
+        hostPages(step())
+          .flat()
+          .map((block) => block.text).length,
+        STORY.length,
+      );
+    } finally {
+      globalThis.setTimeout = real;
+      document.documentElement.removeAttribute("data-reduce-motion");
+    }
+  });
+}
+
+test("the host's Next turns each page and then moves the step on", async () => {
+  const sent: string[] = [];
+  const total = hostPages(telling()).length;
+  let turn: (page: number) => void = () => undefined;
+  function Room({ from }: { from: number }) {
+    const [hostPage, setPage] = useState(from);
+    turn = setPage;
+    const { controls } = recorded();
+    return createElement(HostAction, {
+      round: telling({ hostPage }),
+      participantId: HOST,
+      isHost: true,
+      controls: {
+        ...controls,
+        nextPage: async (entry, page) =>
+          void sent.push(`page ${entry}:${page}`),
+        moveOn: async (entry) => void sent.push(`move ${entry}`),
+      },
+    });
+  }
+  // The phone joins (or reloads) on whatever page the room is on.
+  const page = await mount(createElement(Room, { from: 1 }));
+  assert.ok(page.text().includes(`Page 2 of ${total}`));
+  assert.ok(page.text().includes("Tap Next for the next page on the TV."));
+  for (let at = 1; at < total - 1; at += 1) {
+    await page.click("Next");
+    assert.equal(page.button("Next").disabled, true, "one tap, one page");
+    await act(async () => turn(at + 1));
+    assert.equal(page.button("Next").disabled, false);
+  }
+  assert.equal(sent[0], "page 7:1");
+  assert.ok(!sent.includes(`move 7`), "not before the last page is up");
+  await page.unmount();
+
+  const last = await mount(createElement(Room, { from: total - 1 }));
+  assert.ok(last.text().includes(`Page ${total} of ${total}`));
+  await last.click("Next");
+  assert.equal(sent.at(-1), "move 7");
+  await last.unmount();
+});
+
+test("the page number comes from the room read, and a turn names what was seen", async () => {
+  const state = await fetchRound(
+    "game",
+    async () =>
+      new Response(
+        JSON.stringify({
+          session_status: "active",
+          phase: "recap",
+          phase_entry: 9,
+          host_paced: true,
+          host_page: 2,
+          players: [],
+        }),
+      ),
+  );
+  assert.equal(state?.hostPage, 2);
+  const sent: Array<{ url: string; body: unknown }> = [];
+  const controls = createControls("game", async () => "token", (async (
+    url: RequestInfo | URL,
+    init?: RequestInit,
+  ) => {
+    sent.push({ url: String(url), body: init?.body ?? null });
+    return new Response("{}");
+  }) as typeof fetch);
+  await controls.nextPage(9, 2);
+  assert.deepEqual(sent, [
+    {
+      url: "/v1/sessions/game/round/next-page",
+      body: '{"phase_entry":9,"from_page":2}',
+    },
   ]);
 });
 

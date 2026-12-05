@@ -1,7 +1,9 @@
 """The check on any text a player types that a screen will show (AW-399).
 
 Deterministic, with no model call: tidy the text, cap its length, refuse links,
-and refuse slurs and sexual words. Matching ignores case, accents, common letter
+refuse a word that mixes Latin letters with Greek, Cyrillic, Cherokee or
+Armenian ones (a word wholly in one of those is fine), and refuse slurs and
+sexual words. Matching ignores case, accents, common letter
 swaps (digits and symbols standing in for letters, look-alike letters from other
 alphabets, small capitals and other letter forms), stretched letters, letters
 spaced out one by one and a word cut into pieces by spaces.
@@ -52,20 +54,28 @@ _LOOKALIKES = str.maketrans(
         "9": "g",
         "@": "a",
         "$": "s",
-        # Cyrillic and Greek letters that read as Latin ones.
-        "а": "a",
-        "е": "e",
-        "о": "o",
-        "р": "p",
-        "с": "c",
-        "у": "y",
-        "х": "x",
-        "і": "i",
-        "α": "a",
-        "ι": "i",
-        "ο": "o",
     }
 )
+
+
+def _lookalikes(letters: str, latin: str) -> dict[int, str]:
+    return str.maketrans(dict(zip(letters, latin, strict=True)))
+
+
+# Greek and Cyrillic letters that read as Latin ones. Capitals are read before
+# the case is folded: several look like a different letter once small.
+_CAPITAL_LOOKALIKES = _lookalikes(
+    "\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7"
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0406\u0408\u0405",
+    "abezhikmnoptyxabekmhopctyxijs",
+)
+_SMALL_LOOKALIKES = _lookalikes(
+    "\u03b1\u03b2\u03b3\u03b5\u03b7\u03b9\u03ba\u03bd\u03bf\u03c1\u03c4\u03c5\u03c7"
+    "\u0430\u0432\u0433\u0435\u043a\u043c\u043d\u043e\u043f\u0440\u0441\u0442\u0443\u0445\u0456\u0458\u0455\u0501",
+    "abyenikvoptuxabrekmhonpctyxijsd",
+)
+# Scripts whose letters pass for Latin ones when the two are mixed in a word.
+_LOOKALIKE_SCRIPTS = ("GREEK", "CYRILLIC", "CHEROKEE", "ARMENIAN")
 # "1", "!" and "|" can stand for either of two letters, so both are tried.
 _AMBIGUOUS = ("i", "l")
 
@@ -77,6 +87,21 @@ _LINK = re.compile(
 # A name has no use for a dot with a word of two letters or more straight after
 # it, and any such ending can be a web address.
 _DOTTED_NAME = re.compile(r"\w[.\u3002][^\W\d_]{2,}")
+# A title written against its name ("Dr.Who") is not a web address, unless what
+# follows is a common web ending or carries on into another dot or a path.
+_WEB_ENDINGS = (
+    "app|bar|bet|biz|bot|cam|com|dev|fun|gay|icu|ink|lol|men|mom|net|one|onl|org|"
+    "pro|run|sex|top|uno|vip|win|wtf|xxx|xyz|blog|chat|club|cool|date|fans|game|"
+    "info|link|live|porn|shop|show|site|tube|wiki|zone|email|games|online|space|"
+    "store|today|website"
+)
+_TITLE = re.compile(
+    r"(?<!\S)(mrs|mr|ms|dr|st|jr|sr)\."
+    rf"(?!(?:{_WEB_ENDINGS})(?!\w))"
+    r"(?=(?:[^\W\d_]['\u2019-]?){3})"
+    r"(?![\w'\u2019-]*(?:[/:@\\]|[.\u3002]\w))",
+    re.IGNORECASE,
+)
 
 # Letter forms with no compatibility decomposition, read by their Unicode name:
 # small capitals, modifier letters, and letters with a hook, stroke or tail.
@@ -126,14 +151,28 @@ def _plain_letter(char: str) -> str:
     return form.group(1).lower() if form else char
 
 
+def _script(char: str) -> str:
+    """The first word of a letter's Unicode name, which names its alphabet."""
+    return unicodedata.name(char, "").split(" ", 1)[0]
+
+
+def _mixes_alphabets(text: str) -> bool:
+    for word in text.split():
+        scripts = {_script(ch) for ch in word if ch.isalpha()}
+        if "LATIN" in scripts and scripts.intersection(_LOOKALIKE_SCRIPTS):
+            return True
+    return False
+
+
 def _words(text: str, ambiguous: str) -> list[str]:
     """The words to match: letters only, with swaps undone, and any run of
     single letters ("a b c") joined into one word."""
+    seen = unicodedata.normalize("NFKD", text).translate(_CAPITAL_LOOKALIKES)
     plain = "".join(
         ch
-        for ch in unicodedata.normalize("NFKD", text.casefold())
+        for ch in unicodedata.normalize("NFKD", seen.casefold())
         if not unicodedata.combining(ch)
-    )
+    ).translate(_SMALL_LOOKALIKES)
     plain = plain.translate(_LOOKALIKES).translate(str.maketrans("1!|", ambiguous * 3))
     plain = "".join(_plain_letter(ch) for ch in plain)
     words: list[str] = []
@@ -186,6 +225,11 @@ def _is_blocked(text: str) -> bool:
     return False
 
 
+def _without_titles(text: str) -> str:
+    """The text as the link checks read it, with a title's dot set apart."""
+    return _TITLE.sub(r"\1 ", text)
+
+
 def check_player_text(text: str, *, max_length: int) -> str:
     """The tidied text, or ``PlayerTextRefused`` if no screen may show it."""
     tidied = _tidy(text)
@@ -193,9 +237,9 @@ def check_player_text(text: str, *, max_length: int) -> str:
         raise PlayerTextRefused("empty")
     if len(tidied) > max_length:
         raise PlayerTextRefused("too_long")
-    if _LINK.search(tidied):
+    if _LINK.search(_without_titles(tidied)):
         raise PlayerTextRefused("link")
-    if _is_blocked(tidied):
+    if _mixes_alphabets(tidied) or _is_blocked(tidied):
         raise PlayerTextRefused("blocked")
     return tidied
 
@@ -203,6 +247,6 @@ def check_player_text(text: str, *, max_length: int) -> str:
 def check_display_name(name: str) -> str:
     """A player's typed name, as every screen will show it."""
     tidied = check_player_text(name, max_length=NAME_MAX_LENGTH)
-    if _DOTTED_NAME.search(tidied):
+    if _DOTTED_NAME.search(_without_titles(tidied)):
         raise PlayerTextRefused("link")
     return tidied

@@ -400,6 +400,19 @@ class MoveOnRequest(BaseModel):
     phase_entry: Optional[int] = Field(default=None, ge=1)
 
 
+class NextPageRequest(BaseModel):
+    """The visit to a phase and the page the host saw. If either has moved on,
+    the request changes nothing."""
+
+    phase_entry: int = Field(ge=1)
+    from_page: int = Field(ge=0, le=500)
+
+
+class NextPageResponse(BaseModel):
+    phase_entry: int
+    page: int
+
+
 class PhaseStateResponse(BaseModel):
     beat_id: str
     phase_entry: int

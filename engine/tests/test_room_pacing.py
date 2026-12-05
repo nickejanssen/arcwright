@@ -25,6 +25,7 @@ from engine.session.phases import (
     finish_mini_game_phase,
     freeze_phase,
     host_move_on,
+    host_next_page,
     lock_theory,
     mark_ready,
     read_theory_form,
@@ -235,6 +236,72 @@ async def test_a_host_paced_phase_ignores_readiness_and_moves_on_the_hosts_tap(
     # The backstop still moves a room that has gone quiet.
     await tick(db, seated.session_id, at(7 + BACKSTOP))
     assert (await where(db, seated.session_id))[:2] == ("verdict", "result")
+
+
+@pytest.mark.asyncio
+async def test_only_the_hosts_tap_turns_a_page_and_every_screen_reads_it(
+    db: AsyncSession, registered, no_model_calls
+) -> None:
+    seated = await seated_in(db, registered, "finale", "reveal")
+    step = await state_of(db, seated)
+    told: list[tuple[str, dict[str, Any]]] = []
+
+    async def publish(event: Any) -> None:
+        told.append((event.event_type, event.payload))
+
+    async def turn(second: int, entry: int, from_page: int) -> int:
+        _, page = await host_next_page(
+            db,
+            seated.session_id,
+            at(second),
+            publish,
+            phase_entry=entry,
+            from_page=from_page,
+        )
+        return page
+
+    async def shown(second: int) -> int:
+        return (await room_view(db, seated.session_id, at(second))).host_page
+
+    assert await shown(2) == 0
+    # Time alone never turns it.
+    await tick(db, seated.session_id, at(1 + BACKSTOP - 2))
+    assert await shown(1 + BACKSTOP - 2) == 0
+
+    assert await turn(3, step.entry, 0) == 1
+    assert told == [("host_page_changed", {"phase_entry": step.entry, "page": 1})]
+    assert await shown(4) == 1
+    # A double tap, and a tap for a step that is not the current one, do nothing.
+    assert await turn(5, step.entry, 0) == 1
+    assert await turn(5, step.entry + 1, 1) == 1
+    assert len(told) == 1
+    assert (await state_of(db, seated)).entry == step.entry
+
+    await freeze_phase(db, seated.session_id, at(6))
+    assert await turn(7, step.entry, 1) == 1
+    await thaw_phase(db, seated.session_id, at(8))
+    assert await shown(9) == 1, "a pause keeps the page"
+    assert await turn(10, step.entry, 1) == 2
+
+    # The next step starts at its first page.
+    await host_move_on(db, seated.session_id, at(11), phase_entry=step.entry)
+    after = await state_of(db, seated)
+    assert after.entry != step.entry
+    assert await shown(12) == 0
+    assert await turn(13, after.entry, 0) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_timed_phase_has_no_pages_to_turn(
+    db: AsyncSession, registered, no_model_calls
+) -> None:
+    seated = await seated_in(db, registered, "beat_one", "mini_game")
+    step = await state_of(db, seated)
+    with pytest.raises(RoundError) as refused:
+        await host_next_page(
+            db, seated.session_id, at(2), phase_entry=step.entry, from_page=0
+        )
+    assert refused.value.code == "phase_not_host_paced"
 
 
 @pytest.mark.asyncio

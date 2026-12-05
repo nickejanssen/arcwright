@@ -115,6 +115,7 @@ async def get_room(
             else None
         ),
         host_paced=view.host_paced,
+        host_page=view.host_page,
         waiting_for=list(view.waiting_for),
     )
 

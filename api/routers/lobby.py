@@ -121,7 +121,7 @@ async def lobby_join(
     return LobbyJoinResponse(
         participant_id=participant.participant_id,
         session_id=participant.session_id,
-        display_name=participant.display_name or body.name,
+        display_name=participant.display_name or "",
         character_id=participant.character_id,
         player_token=player_token,
     )

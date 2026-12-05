@@ -11,6 +11,8 @@ export interface Controls {
   // With the phase entry the host saw, a late or repeated tap does nothing
   // once the game has moved past it.
   moveOn(phaseEntry?: number): Promise<void>;
+  // Turns a host-paced step's page; names the visit and page the host saw.
+  nextPage(phaseEntry: number, fromPage: number): Promise<void>;
   end(): Promise<void>;
   resolveMiniGame(): Promise<void>;
   cancelMiniGame(): Promise<void>;
@@ -63,6 +65,11 @@ export function createControls(
           ? { phase_entry: phaseEntry }
           : undefined,
       )),
+    nextPage: async (phaseEntry, fromPage) =>
+      void (await post("/round/next-page", {
+        phase_entry: phaseEntry,
+        from_page: fromPage,
+      })),
     end: async () => void (await post("/end")),
     resolveMiniGame: () => hostCommand("resolve"),
     cancelMiniGame: () => hostCommand("cancel"),

@@ -162,7 +162,15 @@ def test_ordinary_names_with_special_letters_pass() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["evil.fr", "bad.link", "my.site", "x.de", "go.\u0440\u0444", "a\u3002cn"]
+    "name",
+    [
+        "evil.fr",
+        "bad.link",
+        "my.site",
+        "x.de",
+        "\u0433\u043e.\u0440\u0444",
+        "a\u3002cn",
+    ],
 )
 def test_any_dotted_ending_is_refused_in_a_name(name: str) -> None:
     assert refusal(name) == "link"
@@ -171,3 +179,84 @@ def test_any_dotted_ending_is_refused_in_a_name(name: str) -> None:
 @pytest.mark.parametrize("name", ["Dr. Bo", "J.R. Ewing", "A.J.", "Bo Jr."])
 def test_initials_and_titles_pass(name: str) -> None:
     assert check_display_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda w: "\u039d\u0399" + w[2:],  # Greek capital nu and iota
+        lambda w: "\u039d\u03b9" + w[2:],  # Greek nu and small iota
+        lambda w: w[:2] + "\u13c1" + w[3:],  # a Cherokee letter
+        lambda w: "\u0578" + w[1:],  # Armenian vo
+        lambda w: "\u041d" + w[1:],  # a Cyrillic capital
+    ],
+)
+def test_a_word_in_two_alphabets_is_refused(build) -> None:
+    assert refusal(build(hidden("avttre"))) == "blocked"
+
+
+@pytest.mark.parametrize("mixed", ["An\u0578a", "B\u043eb", "\u0391lex", "Ze\u13c1"])
+def test_even_an_innocent_looking_mixed_word_is_refused(mixed: str) -> None:
+    assert refusal(mixed) == "blocked"
+
+
+def test_lookalike_letters_are_read_across_separate_words() -> None:
+    word = hidden("avttre")
+    assert refusal("\u039d\u0399 " + word[2:]) == "blocked"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "\u039d\u03af\u03ba\u03bf\u03c2",  # Greek
+        "\u0395\u03bb\u03ad\u03bd\u03b7",
+        "\u041d\u0438\u043a\u043e\u043b\u0430\u0439",  # Cyrillic
+        "\u041e\u043b\u044c\u0433\u0430 \u041f\u0435\u0442\u0440",
+        "\u0531\u0576\u056b",  # Armenian
+        "Zo\u00eb Bront\u00eb",  # accented Latin
+        "Fran\u00e7ois",
+        "Nguy\u1ec5n",
+        "Anna \u0410\u043d\u043d\u0430",  # one alphabet in each word
+    ],
+)
+def test_a_name_in_one_alphabet_is_allowed(name: str) -> None:
+    assert check_display_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Mr.Smith",
+        "Mrs.Jones",
+        "Ms.Patel",
+        "Dr.Who",
+        "St.Clair",
+        "Jr.Ewing",
+        "sr.lopez",
+        "St.John-Smith",
+        "Dr.O'Brien",
+        "Mr.Smith.",
+    ],
+)
+def test_a_title_written_against_a_name_passes(name: str) -> None:
+    assert check_display_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "dr.evil.com",
+        "www.st.fr",
+        "st.fr",
+        "mr.com",
+        "Dr.Online",
+        "dr.evil/x",
+        "x.dr.evil",
+        "xdr.evil",
+        "Mr.Bean.fr",
+        "//st.clair",
+        "St.Clair@x",
+    ],
+)
+def test_a_web_address_wearing_a_title_is_refused(name: str) -> None:
+    assert refusal(name) in ("link", "too_long")

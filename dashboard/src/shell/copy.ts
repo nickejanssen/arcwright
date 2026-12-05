@@ -66,6 +66,7 @@ export const copy = {
     startNow: "Start now",
     nextHint: "Everyone is watching you. Tap Next when the room has read it.",
     startNowHint: "Skips the wait for anyone still reading.",
+    pageHint: "Tap Next for the next page on the TV.",
     waitingNext: (name: string) => `Waiting for ${name} to tap Next.`,
     theHost: "the host",
   },

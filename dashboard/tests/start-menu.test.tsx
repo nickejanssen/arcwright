@@ -22,6 +22,7 @@ function fakeControls() {
     pause: note("pause"),
     resume: note("resume"),
     moveOn: note("moveOn"),
+    nextPage: note("nextPage"),
     end: note("end"),
     resolveMiniGame: note("resolve"),
     cancelMiniGame: note("cancel"),

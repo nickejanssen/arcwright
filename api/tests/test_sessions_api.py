@@ -14,7 +14,8 @@ from collections.abc import AsyncIterator, Iterator
 from datetime import datetime, timezone
 from decimal import Decimal
 from secrets import token_hex
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -920,6 +921,33 @@ class TestTypedNames:
             )
         assert joined.status_code == 201, joined.text
         assert joined.json()["display_name"] == "Ada B"
+
+    def test_the_reply_never_falls_back_to_the_unchecked_name(
+        self, client: TestClient
+    ) -> None:
+        """Only a name the engine checked and saved may be sent back."""
+        unnamed = SimpleNamespace(
+            participant_id=uuid4(),
+            session_id=uuid4(),
+            display_name=None,
+            character_id=uuid4(),
+            surface_type="mobile",
+        )
+        with (
+            patch(
+                "api.routers.lobby._session_service.lobby_join",
+                new=AsyncMock(return_value=unnamed),
+            ),
+            patch("api.routers.lobby._ensure_firebase_app"),
+            patch("firebase_admin.auth.create_custom_token") as create_token,
+        ):
+            create_token.return_value = _FAKE_TOKEN
+            joined = client.post(
+                "/v1/lobby-join",
+                json={"name": "raw typed text", "join_code": "ABCDEF"},
+            )
+        assert joined.status_code == 201, joined.text
+        assert joined.json()["display_name"] == ""
 
 
 class TestJoinAfterTheStart:

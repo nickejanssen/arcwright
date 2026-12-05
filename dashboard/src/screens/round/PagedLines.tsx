@@ -1,8 +1,8 @@
-// Written lines on the TV, never cut off. When they do not all fit their box
-// they are shown a page at a time, in whole lines. A page stays up long enough
-// to be read before the next takes its place, and once the last line has
-// arrived the pages come round again, so a step the host paces can wait as long
-// as the room likes.
+// A timed step's written lines on the TV, never cut off. When they do not all
+// fit their box they are shown a page at a time, in whole lines. A page stays up
+// long enough to be read before the next takes its place, and once the last line
+// has arrived the pages come round again. A step the host paces never uses this:
+// see HostPages.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";

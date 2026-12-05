@@ -73,6 +73,8 @@ class RoomView:
     """Set while a phase's rules are showing, before its timer starts: the
     mini-game's ID and version, or both None for a commit phase."""
     host_paced: bool = False
+    host_page: int = 0
+    """In a host-paced phase, the page of its words the host has turned to."""
     waiting_for: tuple[str, ...] = ()
     """Participant IDs the room is waiting for, in seat order: players not yet
     ready or locked, or the host in a phase the host paces."""
@@ -200,6 +202,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
             else None
         ),
         host_paced=round_.host_paced,
+        host_page=round_.host_page,
         waiting_for=tuple(
             p.participant_id for p in players if p.participant_id in waiting
         ),

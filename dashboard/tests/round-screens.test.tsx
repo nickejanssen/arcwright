@@ -467,6 +467,7 @@ test("the phone page hands the slot its seat and sign-in, and the TV page hands 
           pause: noop,
           resume: noop,
           moveOn: noop,
+          nextPage: noop,
           end: noop,
           resolveMiniGame: noop,
           cancelMiniGame: noop,
@@ -590,7 +591,7 @@ test("a page turns once it has been read, and the pages come round again", async
       createElement(StoryTv, {
         sessionId: "g",
         lobby: lobby(),
-        round: round({ lines, phase: "bridge", hostPaced: true }),
+        round: round({ lines, phase: "bridge" }),
       }),
     );
     const turn = async () => {

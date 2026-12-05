@@ -47,6 +47,7 @@ class RoomResponse(BaseModel):
     notice: Optional[str] = None
     briefing: Optional[BriefingResponse] = None
     host_paced: bool = False
+    host_page: int = 0
     waiting_for: list[str] = Field(default_factory=list)
 
 

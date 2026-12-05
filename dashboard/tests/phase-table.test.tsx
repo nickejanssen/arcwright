@@ -61,6 +61,7 @@ const controls = {
   pause: noop,
   resume: noop,
   moveOn: noop,
+  nextPage: noop,
   end: noop,
   resolveMiniGame: noop,
   cancelMiniGame: noop,

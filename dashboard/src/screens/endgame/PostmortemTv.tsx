@@ -5,24 +5,15 @@
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import TvLayout from "../../tv/TvLayout";
+import { recapLabel, recapLines } from "../round/pageSplit";
 import PagedLines from "../round/PagedLines";
 import { splitLong } from "../round/pages";
 import { TvTitle } from "../round/TvParts";
-import { readLines, useStagedLines } from "../round/staging";
+import { useStagedLines } from "../round/staging";
+import TurnedLines from "../round/TurnedLines";
 
 export default function PostmortemTv({ round }: SlotProps) {
-  const lines = readLines(
-    (round.closing?.recap?.lines ?? []).map((line) => {
-      const player = round.players.find(
-        (item) => item.participantId === line.participant_id,
-      );
-      return {
-        text: line.text,
-        speaker: player?.name ?? copy.unnamedPlayer,
-        hints: line.hints,
-      };
-    }),
-  );
+  const lines = recapLines(round);
   const contentKey = `${round.phaseEntry}:${lines.map((line) => line.text).join("|")}`;
   const shown = useStagedLines(lines, contentKey).length;
   // A very long line is set as several, which arrive together.
@@ -35,9 +26,7 @@ export default function PostmortemTv({ round }: SlotProps) {
         <>
           {n === 0 && (
             <>
-              <span className="tv-speaker">
-                {copy.endgame.toPlayer(line.speaker ?? copy.unnamedPlayer)}
-              </span>{" "}
+              <span className="tv-speaker">{recapLabel(line)}</span>{" "}
             </>
           )}
           {text}
@@ -53,11 +42,15 @@ export default function PostmortemTv({ round }: SlotProps) {
       tune="lobby"
     >
       <div className="tv-thinking tv-panel">
-        <PagedLines
-          rows={rows}
-          shown={parts.slice(0, shown).flat().length}
-          contentKey={contentKey}
-        />
+        {round.hostPaced ? (
+          <TurnedLines round={round} />
+        ) : (
+          <PagedLines
+            rows={rows}
+            shown={parts.slice(0, shown).flat().length}
+            contentKey={contentKey}
+          />
+        )}
       </div>
     </TvLayout>
   );

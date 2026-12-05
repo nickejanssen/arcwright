@@ -52,6 +52,8 @@ export interface RoundState {
   briefing?: RoundBriefing | null;
   // True when only the host moves this phase on.
   hostPaced?: boolean;
+  // On a host-paced step, the page of its words the host has turned to, from 0.
+  hostPage?: number;
   // The participants the game is waiting for, in seat order. Empty when it
   // waits for nobody in particular.
   waitingFor?: string[];
@@ -97,6 +99,7 @@ interface RoomWire {
     definition_version?: string | null;
   } | null;
   host_paced?: boolean;
+  host_page?: number;
   waiting_for?: string[];
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
@@ -143,6 +146,7 @@ export async function fetchRound(
         }
       : null,
     hostPaced: Boolean(wire.host_paced),
+    hostPage: wire.host_page ?? 0,
     waitingFor: wire.waiting_for ?? [],
     lines: wire.lines ?? [],
     closing: wire.closing ?? null,
