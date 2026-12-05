@@ -142,8 +142,9 @@ test("a phone shows the plan with a pin for each place, and every option names i
       );
     }
     assert.ok(page.text().includes("Tap a place on the plan."));
-    // The Hall (x 20) is 1, the Boiler House (x 70) is 2.
-    assert.match(pins[0].getAttribute("aria-label") ?? "", /^1\. The Hall/);
+    const labels = pins.map((p) => p.getAttribute("aria-label") ?? "");
+    assert.ok(labels.includes("1. The Hall"));
+    assert.ok(labels.includes("2. The Boiler House"));
 
     // Opening a place is free; its options show their price.
     await page.clickContaining("The Boiler House");
