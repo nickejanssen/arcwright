@@ -16,7 +16,7 @@ supersedes: []
 > Status: **Draft. Not approved.** Nothing is built until the founder approves this plan on issue [#609](https://github.com/nickejanssen/arcwright/issues/609) in his own words, including each item in section 4 ("What needs your explicit yes").
 > Last updated: 2026-12-04
 > Task: AW-399 (#609), `docs/roadmap/tasks/AW-399-build-the-playtest-fixes-into-the-real-case-1a-game.md`.
-> Inputs: the playtest record `docs/design/fun-redesign/playtest-2026-12-04.md` (ranked fix list), D-153, D-163, D-167 to D-186 (D-181 to D-186 are on PR #611 at the time of writing), `docs/design/fun-redesign/interrogation-patterns.md`, the prototype plan `docs/superpowers/plans/2026-12-03-aw-397-playable-case-1a-prototype.md` and code `prototypes/nightcap-case-1a/`, AW-394 (#584).
+> Inputs: the playtest record `docs/design/fun-redesign/playtest-2026-12-04.md` (ranked fix list), D-153, D-163, D-167 to D-186 (D-181 to D-186 merged to main in #611, 2e19d70f), `docs/design/fun-redesign/interrogation-patterns.md`, the prototype plan `docs/superpowers/plans/2026-12-03-aw-397-playable-case-1a-prototype.md` and code `prototypes/nightcap-case-1a/`, AW-394 (#584).
 >
 > **For agentic workers:** build one milestone per pull request (or a short chain of pull requests) with `/implement`, and stop at each milestone's founder playtest. No case solution, suspect name or clue wording goes into any tracked file, commit or pull request (D-153).
 
@@ -83,6 +83,77 @@ Rule for every row: game words ("sleuth", "suspect", "motive", Vesper, The Redac
 | 11 | **The look** (D-186, D-176 trial) | `dashboard/` art, motion and palette; mini-game client art; Search and Find items; the padlock. Legibility rules from M1 stay binding | Screens and art | M6 |
 | 12 | **Bugs**: 6 vs ten count, "the The", title overlaps | The real build's own versions are checked at each milestone; the layout zones in M1 remove overlaps by design | Screens | M1, M5 |
 | - | **Mini-game order** (D-167): round 1 Battle of Wits, round 2 Search and Find, round 3 Alibi Hour, final race Lock Picking | Arc file `mini_games` lists; the prize stays one extra sleuth for the top-ranked (D-126), and the final race's prize sleuth gets its own investigate step (AW-394 finding 1) | Content | M1 (round 1), M5 (the rest) |
+
+---
+
+## 2a. Coverage check: every ranked fix and every decision
+
+The orchestrator's instruction, from the founder: "you have to make the improvements too". So every item below is **built** in this plan unless the last column says otherwise. Nothing is dropped quietly; anything I propose to leave out is listed under "Proposed to leave out, for your call".
+
+**Ranked fix list (`docs/design/fun-redesign/playtest-2026-12-04.md`)**
+
+| # | Item, with every part of it | Built in | Notes |
+|---|---|---|---|
+| 1 | Every step waits for each phone to act or tap Ready, long backstops only | M1 (round 1, ending), M5 (rest) | Section 2 row 1 |
+| 1 | "Waiting for Nicolas" on phones and the TV | M1 | Room response lists who is not ready |
+| 1 | Ending (accused, The Truth, Verdict) on a host tap | M1 | Yes 1 |
+| 1 | Longer mini-game timers, Search and Find and Alibi Hour first | M5 | Section 6 defaults |
+| 2 | Contrast on every button and label | M1 | Automated contrast test |
+| 2 | Solid panel behind all TV text, no text over busy art | M1 | TV layout zones |
+| 2 | Fixed TV layout zones, nothing over Vesper or the controls | M1 | Overlap test at two TV sizes |
+| 2 | A clear "locked in" state | M1 | Gold tick, never grey strike-through |
+| 3 | Rules card on phones and a short TV demo before every timer, every mini-game and Last Call | M1 (Battle of Wits, Last Call), M5 (others) | Yes 2 |
+| 3 | State the two-player Alibi rule | M5 | Section 6, Alibi Hour |
+| 3 | The final race gets its own introduction | M5 | Scene, bridge and briefing |
+| 4 | Pick a sleuth by tapping the site plan | M2 | Yes 3 (`plan`) |
+| 4 | Pin each finding on the plan as it is found | M2 | Phone and TV |
+| 4 | Small drawing of each found object on phones | M2 | Yes 3 (`drawing`) |
+| 4 | Fewer places per round | M2 (round 1), M5 (rounds 2 and 3) | Local case content |
+| 4 | Briefs apart from places | M2 | Phone screen |
+| 4 | Say what a sleuth costs (opening a place free, an option costs) | M1 | Cost on every option |
+| 5 | Suspect portrait, questions to pick, reply shown right there | M3 | |
+| 5 | Show a finding explained, with a reaction on the phone too | M3 | Squirm on TV and phone |
+| 6 | Four plain cards: suspect, motive, method, evidence; engine check underneath | M4 | Yes 3 (`options`), yes 4 |
+| 7 | Vesper rewritten as the boss: orders, judgement, nudges, every line an instruction | M1 onward | Each milestone writes the lines it shows |
+| 8 | QR code to join | M1 | Exists; source is yes 6 |
+| 8 | The player's own name | Already built | Verified, `api/routers/lobby.py` |
+| 8 | Make the setting read, or simplify it | M1 (simple office), M6 (full art) | Replaced by D-181's office |
+| 8 | Drop or give meaning to the bobbing ball | M1 | Dropped |
+| 9 | Alibi Hour content | M5 | D-178, D-179 |
+| 10 | Art: Search and Find items, the padlock, the general look | M6 | |
+| 11 | Bugs: 6 vs ten count, "the The", title overlaps | M1 (overlaps, feed wording), M5 (counts) | Checked against the real build's own screens |
+
+**Observer notes in the same record**
+
+| Note | Built in |
+|---|---|
+| Board, feed, name tags and Vesper's box piled on the site plan; how-to card faded over the plan | M1 zones, M2 plan |
+| Phone list re-rendering must never swallow a tap | M1 (a dashboard test: a tap during an update still registers) |
+| Report blanks in engine wording ("Which finding establishes what changed?") | M4 (case-written card labels) |
+| Ending beats of 7 to 16 seconds with no tap to continue | M1 (host-paced) |
+
+**Decisions D-177 to D-186**
+
+| Decision | Built in |
+|---|---|
+| D-177 own names | Already built; M1 checks every screen and Vesper line uses the typed name |
+| D-178, D-179 Alibi Hour vote-the-truth, typed, safety-checked | M5, yes 5 |
+| D-180 real build, playable at every step | Whole plan; every milestone ends playable |
+| D-181 lobby is the agency office | M1 simple, M6 full |
+| D-182 "sleuth" everywhere | M1 |
+| D-183 three starter questions, order matters | M3 |
+| D-184 four cards, all checked, partial credit | M4 |
+| D-185 lock race introduced and harder; no mini-game without an introduction | M5 (lock race), M1 and M5 (introductions) |
+| D-186 the look, legible colours | M1 (legibility), M6 (characters, scenery, layout, movement) |
+
+**Proposed to leave out of AW-399, for your call** (none is in the ranked list or D-177 to D-186; each is listed so you can pull it in):
+1. **Voice scripts and recordings**: after M5, so recorded lines are not cut (your offer in the playtest record).
+2. **Your sound examples**: placed in M6 when they arrive; nothing waits on them.
+3. **AI-worded suspect lines**: D-170 allows them only after a rehearsal shows the squirm lands. M3 stays fully authored.
+4. **A Vesper hint for a stuck interrogation** (open question 2 in `interrogation-patterns.md`): not decided. I recommend adding it in M3 as one authored nudge after two wrong Show a finding attempts. Say yes and it moves into M3.
+5. **Whether butler Vesper is Vesper everywhere** (D-173's open point): lines are written as "he" for case 1a; the wider question stays with you.
+6. **AW-394 findings that this flow does not touch** (rivalry card, running scoreboard, the two extra survey questions): not in your playtest list. I recommend the running scoreboard and survey questions go into M5 because they are small. Say yes and they move in.
+7. **Old game words already in `engine/`**: a separate cleanup (AW-395 covers part).
 
 ---
 
@@ -190,7 +261,7 @@ The prototype stays in its folder untouched as a reference (D-180) and is delete
 
 **Four-card report and partial credit (D-184).** Each card is right or wrong. All four right solves the case. If one or more detectives solve it, the winner is decided as today (D-125: one solver wins; several, then mini-game wins, then placings, then shared; D-152 for the final race). If nobody solves it, the detective or detectives with the most cards right, at least two, are named **closest** and win the evening while the case stays unsolved; ties go to the same D-125 tie-breaks. Vesper's verdict says how many cards each got right, never which ones were wrong until The Truth. This is my recommendation; the alternative is a points total for everyone (one per card, two extra for all four), which changes D-125 more.
 
-**Alibi Hour (D-179).** One turn per player (2 to 4 turns). Vesper reads a prompt about the subject ("What is Nicolas's favourite food?"). Everyone types an answer in 90 seconds, 40 characters at most; the subject types the truth. The answers that pass the safety check appear on the TV, shuffled; everyone but the subject votes for the one they think is true. Scores: one point to a liar for each player who picks their lie; one point to each voter who finds the truth; one point to the subject for each voter who finds the truth. A turn with fewer than two answers on screen is skipped with a Vesper line. The name stays "Alibi Hour" for now (cheap to change). The prompt bank: about 40 short, easy, party-safe questions, written by a content session, never about the case and never sensitive (no health, money, relationships, politics or religion).
+**Alibi Hour (D-179).** One turn per player (2 to 4 turns). Vesper reads a prompt about the subject ("What is Nicolas's favourite food?"). Everyone types an answer in 90 seconds, 40 characters at most; the subject types the truth. The answers that pass the safety check appear on the TV, shuffled; everyone but the subject votes for the one they think is true. Scores: one point to a liar for each player who picks their lie; one point to each voter who finds the truth; one point to the subject for each voter who finds the truth. Each voter sees every answer except their own. **Two-player rule**, stated on the rules card: with only one liar, Vesper adds one written decoy answer (marked in the definitions, never shown as his), so the liar still chooses between two answers that are not theirs; a decoy picked scores for nobody. If the safety check refuses an answer and its writer does not retype in time, a written decoy takes its place. The name stays "Alibi Hour" for now (cheap to change). The prompt bank: about 40 short, easy, party-safe questions, written by a content session, never about the case and never sensitive (no health, money, relationships, politics or religion).
 
 **Lock race (D-185).** Four pins as before, but: the marker's speed changes on each pin (same schedule on every phone), the gold band shrinks and drifts, a miss drops a pin, and two misses in a row jam the lock for 2 seconds. A Vesper introduction and a practice pin that does not count come first. 60-second cap, then most pins wins, ties shared. Tuned at your playtest.
 
