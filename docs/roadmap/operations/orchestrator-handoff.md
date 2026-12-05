@@ -153,6 +153,10 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 2. **The first case's state is unknown here.** Branch `claude/lido-case-and-spec-followups` had unpushed work on 15 November. AW-305 waits on it.
 3. **The mini-games are now a design-and-build job, not a tweak** (D-136): distinct mechanics designed for 2 to 4 players (AW-337, size L), several per round (AW-344) and solo mini-games (AW-345), all wanted in session 1 as A/B variants (D-137, AW-346). This adds an estimated 6 to 10 build days (inferred). The core variant gates the dates; extra variants that are not ready are simply not played.
 
+## North star, bar and expectations
+
+Read the section of that name at the top of `HANDOVER.md` (founder-confirmed 4 December 2026). Put it, or a link to it, in every build and review brief, and judge every pull request against it.
+
 ## First playtest held (4 December 2026), read this first
 
 **What happened.** The founder played the whole prototype on his phone and the TV, with Claude as the second detective from the in-app browser (no second person was there). His words, screen by screen, and a ranked fix list are in `docs/design/fun-redesign/playtest-2026-12-04.md`. Verdict: right direction, font, finding cards, music and sound landed; but "Everything keeps moving so quickly" and text is "hard to read or illegible" on most screens. Interrogation is "cool, but didn't work" (the reply lands silently at the bottom of the notes).
