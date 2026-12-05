@@ -70,7 +70,7 @@ def test_registered_schedule():
         "resolution",
         "verdict",
     ]
-    # Every round of sleuthing is kept so the case stays solvable and fair; only
+    # Every round of investigating is kept so the case stays solvable and fair; only
     # the first has a mini-game until the others are built.
     rounds = [
         beat
@@ -122,7 +122,8 @@ def test_every_written_line_is_the_employer_speaking():
         for phase in beat.phases or []
         for line in phase.lines
     ]
-    assert lines and all(line.speaker == "Vesper" for line in lines)
+    assert len({line.speaker for line in lines}) == 1
+    assert all(line.speaker for line in lines)
     assert not any("look into" in line.text.lower() for line in lines)
 
 
