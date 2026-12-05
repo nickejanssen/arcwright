@@ -26,6 +26,7 @@ from api.auth.seat import require_host_control
 from api.routers.events import _get_or_create_session_state
 from api.routers.mini_games import ParticipantContext, require_valid_participant
 from api.schemas.room import (
+    BriefingResponse,
     HandOverRequest,
     HandOverResponse,
     RoomPlayerResponse,
@@ -108,7 +109,11 @@ async def get_room(
         over=view.over,
         closing=view.closing,
         notice=view.notice,
-        briefing=view.briefing,
+        briefing=(
+            BriefingResponse.model_validate(view.briefing)
+            if view.briefing is not None
+            else None
+        ),
         host_paced=view.host_paced,
         waiting_for=list(view.waiting_for),
     )

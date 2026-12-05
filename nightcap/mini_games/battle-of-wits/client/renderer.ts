@@ -471,7 +471,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         );
       }
       const ranking = append(parent, "ul");
-      ranking.className = "bow-ranking";
+      ranking.className = "bow-ranking bow-countdown";
       const firstTier = hold.standing[0] ?? [];
       [...hold.standing].reverse().forEach((tier, index) => {
         const row = append(

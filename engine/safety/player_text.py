@@ -108,9 +108,7 @@ def _words(text: str, ambiguous: str) -> list[str]:
         for ch in unicodedata.normalize("NFKD", text.casefold())
         if not unicodedata.combining(ch)
     )
-    plain = plain.translate(_LOOKALIKES).translate(
-        str.maketrans({"1": ambiguous, "!": ambiguous, "|": ambiguous})
-    )
+    plain = plain.translate(_LOOKALIKES).translate(str.maketrans("1!|", ambiguous * 3))
     words: list[str] = []
     spelled = ""
     for chunk in re.split(r"[\s_]+", plain):

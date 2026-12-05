@@ -40,7 +40,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from engine.arc.models import (
     ArcDefinition,
     BeatDefinition,
-    MiniGameBinding,
     PhaseDefinition,
     PhaseKind,
     PhaseLine,
@@ -55,6 +54,7 @@ from engine.events.models import (
     EventCategory,
     PresentationHints,
 )
+from engine.mini_games.models import MiniGameBinding
 from engine.session import commit_phase, mini_game_phase
 from engine.session.case_seating import session_case
 from engine.session.models import SessionStatus

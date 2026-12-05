@@ -17,7 +17,10 @@ function startOnAWholeLine(list: HTMLElement): void {
   const next = Array.from(list.children)
     .map((line) => (line as HTMLElement).offsetTop - list.offsetTop)
     .find((top) => top >= list.scrollTop);
-  if (next !== undefined) list.scrollTop = next;
+  if (next === undefined) return;
+  // Room below the last line, so any line start can be the top of the box.
+  list.classList.add("tv-lines-long");
+  list.scrollTop = next;
 }
 
 export default function StoryTv({ round }: SlotProps) {
@@ -30,6 +33,13 @@ export default function StoryTv({ round }: SlotProps) {
   // there from the start (a reload, or reduced motion) start at the top.
   const box = useRef<HTMLDivElement>(null);
   const before = useRef(0);
+  // The box is reused from one story to the next, which starts at the top.
+  useEffect(() => {
+    const list = box.current;
+    if (!list) return;
+    list.classList.remove("tv-lines-long");
+    list.scrollTop = 0;
+  }, [phaseKey]);
   useEffect(() => {
     if (before.current > 0 && shown.length > before.current) {
       const list = box.current;

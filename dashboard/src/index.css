@@ -492,7 +492,7 @@ html:has(.tv-root) {
   text-align: left;
 }
 /* Room below the newest line, so the box can start on a whole line. */
-.tv-lines::after {
+.tv-lines-long::after {
   content: "";
   flex: 0 0 100%;
 }
@@ -1083,4 +1083,8 @@ html:has(.tv-root) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.25rem 2rem;
+}
+/* The final standing counts down to the winner, so it is one list, top down. */
+.bow-tv .bow-ranking.bow-countdown {
+  grid-template-columns: minmax(0, 1fr);
 }
