@@ -3981,14 +3981,14 @@
     },
     {
       "id": "AW-399",
-      "title": "Fix The Case 1a Prototype After Its First Playtest",
+      "title": "Build The Playtest Fixes Into The Real Case 1a Game",
       "milestone": "M7",
       "epic": "M7-B",
       "size": "L",
       "depends_on": [
         "AW-397"
       ],
-      "path": "docs/roadmap/tasks/AW-399-fix-the-case-1a-prototype-after-its-first-playtest.md",
+      "path": "docs/roadmap/tasks/AW-399-build-the-playtest-fixes-into-the-real-case-1a-game.md",
       "epic_id": "M7-B",
       "github": {
         "issue_number": 609,
