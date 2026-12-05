@@ -393,6 +393,13 @@ class ReadyRequest(BaseModel):
     phase_entry: int = Field(ge=1)
 
 
+class MoveOnRequest(BaseModel):
+    """Optionally names the visit to a phase the host saw. If the round has
+    moved on, the request changes nothing."""
+
+    phase_entry: Optional[int] = Field(default=None, ge=1)
+
+
 class PhaseStateResponse(BaseModel):
     beat_id: str
     phase_entry: int

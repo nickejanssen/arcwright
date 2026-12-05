@@ -1,11 +1,104 @@
 // Every fixed word the shell screens show, in one place so it is reviewed in
 // one place (spec 0095 Part L). Square-bracket values are filled in by the
 // screens. No internal name or ID is ever part of these words.
+//
+// Vesper (D-173) is the players' employer: a fabulous old butler who runs The
+// Redacted Group, written as "he", with game-show snark (D-171, D-188). Each of
+// his lines also tells the player what to do next.
+
+// "Ada", "Ada and Bo", "Ada, Bo and Cy".
+export function nameList(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function sleuths(n: number): string {
+  return n === 1 ? "1 sleuth" : `${n} sleuths`;
+}
 
 export const copy = {
   brand: "NIGHTCAP",
   unnamedPlayer: "Guest",
   home: "Open /join on a phone or /display/<game> on the TV.",
+  agency: "The Redacted Group",
+  waitingFor: (names: readonly string[]) => `Waiting for ${nameList(names)}`,
+  lockedIn: "Locked in",
+
+  // Vesper's box on the TV: one standing order per screen.
+  vesper: {
+    name: "Vesper",
+    lobby:
+      "Welcome to my agency. Scan the code, type your name, and try to look employable.",
+    lobbyReady:
+      "Enough of you to disappoint me. Host, press Start game on your phone.",
+    connecting: "Stand still. I am finding the room.",
+    cannotReach:
+      "The line is dead. Give it a moment; I am not paying for another.",
+    gameGone: "This evening is over. Start a new game on the computer.",
+    ended: "Dismissed. Take your coats and none of my spoons.",
+    playContinues: "Carry on. Follow your phone.",
+    paused: "A pause. Someone tap Resume on a phone before I age.",
+    story:
+      "Read it, then tap I'm ready on your phone. I will wait. Resentfully.",
+    choices: "Opening a place is free; the options cost. Spend like it hurts.",
+    choicesNudge: "One minute. Finish your sleuth and tap I'm ready.",
+    briefing:
+      "Read the card on your phone, then tap Got it. The clock waits for you.",
+    miniGame: "Lock an answer on your phone. Hesitation is so unattractive.",
+    miniGameOver: "Gloat quickly, then tap Ready on your phone.",
+    lastCall: "Build your report on your phone, then lock it. Name names.",
+    lastCallNudge: "One minute. Lock your report or go home with nothing.",
+    accused: "Behold who accused whom. Host, tap Next when the gasping stops.",
+    truth:
+      "Hush. This is what really happened. Host, tap Next when it sinks in.",
+    verdict:
+      "My ruling is final. Host, tap Next when you have finished sulking.",
+    postmortem:
+      "Your performance reviews. Take them like professionals. Host, tap Next.",
+    survey: "Three questions on your phone. Answer them. Flattery is noted.",
+  },
+
+  // The host's own buttons, and what everyone else is told meanwhile.
+  host: {
+    next: "Next",
+    startNow: "Start now",
+    nextHint: "Everyone is watching you. Tap Next when the room has read it.",
+    startNowHint: "Skips the wait for anyone still reading.",
+    waitingNext: (name: string) => `Waiting for ${name} to tap Next.`,
+    theHost: "the host",
+  },
+
+  // The rules step before a timer starts.
+  briefing: {
+    gotIt: "Got it",
+    count: (done: number, total: number) => `Got it: ${done} of ${total}`,
+    done: "Got it. Hold your horses.",
+    howItWorks: "How it works",
+    demo: "Watch closely",
+    loading: "Fetching the rules...",
+    missing: "Vesper mislaid the rules card. Tap Got it to carry on.",
+    lastCall: {
+      title: "Last Call",
+      hostLine:
+        "The report. Read the card on your phone, then tap Got it. Then we see who was listening.",
+      rules: [
+        "Fill in every blank of your report on your phone.",
+        "Pick the finding that proves it.",
+        "Lock it before the clock runs out. Locked is final.",
+        "Every blank must be right to solve the case.",
+      ],
+      demo: {
+        prompt: "Your report",
+        options: ["Choose an answer", "Choose your proof", "Lock my report"],
+        answer: 2,
+        steps: [
+          "Each blank is a choice on your phone.",
+          "Add the finding that proves it.",
+          "Lock it, and no take-backs.",
+        ],
+      },
+    },
+  },
 
   tv: {
     joinOnPhone: "Join on your phone",
@@ -22,6 +115,9 @@ export const copy = {
     paused: "Paused",
     timeLeft: (clock: string) => `${clock} left in this part`,
     qrAlt: "QR code to join",
+    soundOn: "Sound on",
+    soundOff: "Sound off",
+    fullScreen: "Full screen (F11)",
   },
 
   join: {
@@ -38,13 +134,17 @@ export const copy = {
       failed: "Something went wrong. Try again.",
       cannotSave:
         "This phone would not save your seat. Allow this site to store data, then tap Join again.",
+      nameRefused:
+        "That name can't go on my screen. Try another, then tap Join.",
+      nameTooLong: "Too grand. 16 characters at most, then tap Join.",
     },
     resuming: "Finding your seat...",
   },
 
   seated: {
-    youAreIn: (name: string) => `You are in, ${name}.`,
-    waitingForHost: "Waiting for the host to start. Look at the TV.",
+    youAreIn: (name: string) => `You're hired, ${name}.`,
+    waitingForHost:
+      "Look at the TV while the others arrive. The host starts the game.",
     atTheTable: (names: string) => `At the table: ${names}`,
     eyesOnTv: "Eyes on the TV.",
     gameOver: "The game has ended.",
@@ -77,7 +177,7 @@ export const copy = {
 
   confirm: {
     moveOn: {
-      text: "Move on now? This locks every saved theory.",
+      text: "Move on now? This locks every saved report.",
       yes: "Lock and move on",
       no: "Keep waiting",
     },
@@ -97,25 +197,30 @@ export const copy = {
     readyWord: "ready",
     notReadyWord: "not yet",
     speaker: (name: string) => `${name}:`,
-    investigateOnPhones: "Investigate on your phones.",
+    investigateOnPhones: "Sleuth on your phones.",
     eyesUp: "Eyes on the TV.",
     imReady: "I'm ready",
-    readyWaiting: "Ready. Waiting for the others.",
+    youAreReady: "You're ready.",
     whoYouAre: "Who you are",
-    lookInto: "Look into:",
-    left: (n: number) => `${n} left`,
-    isNew: "new",
-    isSeen: "seen",
+    sleuthWhere: "Sleuth where?",
+    priceRule: "Opening a place is free. Every option shows its price.",
+    left: (n: number) => `${sleuths(n)} left`,
+    free: "free",
+    costs: (n: number) => `costs ${sleuths(n)}`,
+    done: "done, free to reread",
     kinds: {
       person: "Person",
       place: "Place",
       object: "Object",
       record: "Record",
     } as Readonly<Record<string, string>>,
-    spend: (cost: number, left: number) => `Spend ${cost} of your ${left}?`,
-    spendIt: "Spend it",
+    spend: (cost: number, left: number) =>
+      cost === 0
+        ? "This one is free. Sleuth it?"
+        : `This costs ${sleuths(cost)}. You have ${left}. Sleuth it?`,
+    spendIt: "Sleuth it",
     notNow: "Not now",
-    noneLeft: "No investigations left. You can still reread.",
+    noneLeft: "No sleuths left. Reread what you like, then tap I'm ready.",
     failed: "That did not work. Try again.",
     timesUp: "Time's up. It's in your notebook.",
     saved: "Saved to your notebook.",
@@ -124,35 +229,35 @@ export const copy = {
     tabNotebook: "Notebook",
     ok: "OK",
     gettingGameReady: "Getting the game ready...",
-    earnedInvestigation: "You earned one more investigation.",
+    earnedInvestigation: "You earned an extra sleuth. Don't waste it.",
     noMiniGameInProgress: "No mini-game in progress.",
     miniGameUnavailable: "Could not reach the mini-game.",
     miniGameCouldNotShow: "The mini-game could not be shown.",
-    miniGameStalled: "That game got stuck, so we're moving on.",
+    miniGameStalled: "That game jammed, so we're moving on. You saw nothing.",
   },
 
   notebook: {
     title: "Notebook",
     found: (n: number) => `${n} found`,
     atTheStart: "At the start",
+    // A story that names its rounds "Round 2" is not told so twice.
     round: (n: number, title: string | null) =>
-      title ? `Round ${n}: ${title}` : `Round ${n}`,
-    empty: "Nothing yet. Look into something.",
+      !title || title === `Round ${n}` ? `Round ${n}` : `Round ${n}: ${title}`,
+    empty: "Nothing yet. Go and sleuth.",
   },
 
   endgame: {
     lastCall: "Last Call",
-    lastCallPrompt: "Build your theory on your phone. Then lock it.",
-    locked: "Locked",
-    notLocked: "Not locked",
-    yourTheory: "Your theory",
+    lastCallPrompt: "Build your report on your phone. Then lock it.",
+    locked: "Locked in",
+    notLocked: "Still writing",
+    yourTheory: "Your report",
     choose: "Choose...",
     proof: "Proof",
     saved: "Saved as you go.",
-    lock: "Lock my theory",
+    lock: "Lock my report",
     confirmLock: "Lock it? You can't change it after this.",
-    waiting: "Locked. Waiting for the others.",
-    noTheory: "No theory was locked.",
+    noTheory: "No report was locked.",
     retry: "Try again",
     accused: "The accused",
     accuses: (name: string, answer: string) => `${name} accuses ${answer}`,
@@ -167,11 +272,12 @@ export const copy = {
     right: "Right",
     wrong: "Wrong",
     postmortem: "Postmortem",
+    toPlayer: (name: string) => `To ${name}:`,
   },
 
   // The thanks screen and the survey (spec 0095 screens 21 and 22).
   survey: {
-    thanks: "Thanks for playing. Answer three quick questions on your phone.",
+    thanks: "Answer three quick questions on your phone.",
     answered: "Answered",
     notYet: "Not yet",
     fun: "How fun was it?",

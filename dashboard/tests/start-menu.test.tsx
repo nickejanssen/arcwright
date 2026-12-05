@@ -136,7 +136,7 @@ test("Move on in Last Call and End game ask first; saying no sends nothing", asy
     menu({ role: "host", phase: "commit" }, controls),
   );
   await lastCall.click("Move on");
-  assert.ok(lastCall.text().includes("This locks every saved theory."));
+  assert.ok(lastCall.text().includes("This locks every saved report."));
   await lastCall.click("Keep waiting");
   assert.deepEqual(calls, [], "no call after cancelling");
   await lastCall.click("Move on");

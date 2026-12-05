@@ -174,12 +174,12 @@ test("only the helped phone disables answers and a rejoin restores its lock", as
     assert.deepEqual(phone.sent, [
       { action: "choice", question_index: 0, option_id: "four" },
     ]);
-    assert.match(phone.root.textContent, /Answer locked/);
+    assert.match(phone.root.textContent, /Locked in/);
     phone.lifecycle.update({
       ...phone.state,
       runtimeState: { stage: question, player: { "char-1": { locked: true } } },
     });
-    assert.match(phone.root.textContent, /Answer locked/);
+    assert.match(phone.root.textContent, /Locked in/);
   } finally {
     await phone.close();
   }
@@ -193,7 +193,7 @@ test("keyboard-accessible sorting preserves the pre-placed card and submits the 
   try {
     assert.equal(phone.button("Move A down").disabled, true);
     phone.button("Move B up").click();
-    phone.button("Lock order").click();
+    phone.button("Lock this order").click();
     await Promise.resolve();
     assert.deepEqual(phone.sent, [
       { action: "sort", question_index: 1, order: ["a", "b", "c", "d"] },
@@ -239,7 +239,7 @@ test("a lost reply retries the same answer and ID on an HTTP phone", async () =>
         option_id: "four",
       }),
     );
-    assert.match(phone.root.textContent, /Answer locked/);
+    assert.match(phone.root.textContent, /Locked in/);
   } finally {
     if (originalCrypto)
       Object.defineProperty(globalThis, "crypto", originalCrypto);
@@ -287,7 +287,7 @@ test("result hold reads the saved standing from last to first and names shared w
   try {
     const text = display.root.textContent;
     assert.match(text, /2\. Pat.*1\. River, Kit.*Winners: River, Kit/s);
-    assert.match(text, /Back to the story/);
+    assert.match(text, /Tap Ready on your phones/);
     assert.doesNotMatch(JSON.stringify(definition), /correct_order|answer_key/);
     const winnerIsHidden = () =>
       [...display.root.querySelectorAll("p")].find((line) =>
@@ -319,9 +319,12 @@ test("a phone shows its lives, and a player who is out only watches", async () =
         player: { "char-1": { locked: true, out: true } },
       },
     });
-    assert.match(phone.root.textContent, /You're out\. Watch how it ends\./);
+    assert.match(
+      phone.root.textContent,
+      /You're out\. Watch the others suffer\./,
+    );
     assert.equal(phone.root.querySelectorAll("button").length, 0);
-    assert.doesNotMatch(phone.root.textContent, /Answer locked/);
+    assert.doesNotMatch(phone.root.textContent, /Locked in/);
   } finally {
     await phone.close();
   }

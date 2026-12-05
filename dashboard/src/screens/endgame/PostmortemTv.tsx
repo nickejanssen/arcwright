@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import TvLayout from "../../tv/TvLayout";
 import { TvTitle } from "../round/TvParts";
 import { readLines, useStagedLines } from "../round/staging";
 
@@ -30,18 +31,24 @@ export default function PostmortemTv({ round }: SlotProps) {
     box.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
   }, [shown.length]);
   return (
-    <div className="tv-thinking">
-      <TvTitle title={copy.endgame.postmortem} />
-      <div className="tv-lines" aria-live="polite" ref={box}>
-        {shown.map((line, i) => (
-          <p className="tv-line" key={`${i}:${line.text}`}>
-            <span className="tv-speaker">
-              {copy.round.speaker(line.speaker ?? copy.unnamedPlayer)}
-            </span>{" "}
-            {line.text}
-          </p>
-        ))}
+    <TvLayout
+      round={round}
+      title={<TvTitle title={copy.endgame.postmortem} />}
+      vesper={copy.vesper.postmortem}
+      tune="lobby"
+    >
+      <div className="tv-thinking tv-panel">
+        <div className="tv-lines" aria-live="polite" ref={box}>
+          {shown.map((line, i) => (
+            <p className="tv-line" key={`${i}:${line.text}`}>
+              <span className="tv-speaker">
+                {copy.endgame.toPlayer(line.speaker ?? copy.unnamedPlayer)}
+              </span>{" "}
+              {line.text}
+            </p>
+          ))}
+        </div>
       </div>
-    </div>
+    </TvLayout>
   );
 }

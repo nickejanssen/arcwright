@@ -108,6 +108,9 @@ async def get_room(
         over=view.over,
         closing=view.closing,
         notice=view.notice,
+        briefing=view.briefing,
+        host_paced=view.host_paced,
+        waiting_for=list(view.waiting_for),
     )
 
 

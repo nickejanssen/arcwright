@@ -1,0 +1,104 @@
+// The TV while the rules are read: the rules, a short demonstration, and who
+// has not tapped Got it. The timer has not started.
+
+import { useEffect, useState } from "react";
+import type { RoundState } from "../../api/round";
+import { copy } from "../../shell/copy";
+import TvLayout from "../../tv/TvLayout";
+import { prefersReducedMotion } from "../round/staging";
+import { TvTitle } from "../round/TvParts";
+import { useBriefingCard } from "./cards";
+import type { BriefingCard, LoadBriefing } from "./cards";
+
+export const DEMO_STEP_MS = 3500;
+
+export default function BriefingTv({
+  round,
+  load,
+}: {
+  round: RoundState;
+  load?: LoadBriefing;
+}) {
+  const card = useBriefingCard(round.briefing, load);
+  const whole = typeof card === "object" ? card : null;
+  return (
+    <TvLayout
+      round={round}
+      title={<TvTitle title={whole?.title ?? round.beatName} />}
+      // Where the clock will be: it has not started. Who is still awaited is
+      // named beside the host's box.
+      aside={
+        <p className="tv-count">
+          {copy.briefing.count(
+            round.players.filter((player) => player.ready).length,
+            round.players.length,
+          )}
+        </p>
+      }
+      vesper={whole?.hostLine ?? copy.vesper.briefing}
+      tune="band"
+    >
+      <div className="tv-briefing">
+        <section className="tv-panel tv-rules">
+          <h2 className="tv-subhead">{copy.briefing.howItWorks}</h2>
+          {whole ? (
+            <ol className="tv-rule-list">
+              {whole.rules.map((rule) => (
+                <li key={rule} className="tv-rule">
+                  {rule}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="tv-rule">
+              {card === "missing"
+                ? copy.briefing.missing
+                : copy.briefing.loading}
+            </p>
+          )}
+        </section>
+        {whole && <Demo key={whole.title} demo={whole.demo} />}
+      </div>
+    </TvLayout>
+  );
+}
+
+// The steps follow one another, then start again; the last one shows the
+// answer locked in. With motion reduced the finished picture stands still.
+function Demo({ demo }: { demo: BriefingCard["demo"] }) {
+  const still = prefersReducedMotion();
+  const last = demo.steps.length - 1;
+  const [step, setStep] = useState(still ? last : 0);
+  useEffect(() => {
+    if (still) return undefined;
+    const timer = setInterval(
+      () => setStep((n) => (n >= last ? 0 : n + 1)),
+      DEMO_STEP_MS,
+    );
+    return () => clearInterval(timer);
+  }, [still, last]);
+
+  return (
+    <section className="tv-panel tv-demo" aria-label={copy.briefing.demo}>
+      <h2 className="tv-subhead">{copy.briefing.demo}</h2>
+      <p className="tv-demo-prompt">{demo.prompt}</p>
+      <ul className="tv-demo-options">
+        {demo.options.map((option, i) => {
+          const chosen = step === last && i === demo.answer;
+          return (
+            <li
+              key={option}
+              className={`tv-demo-option${chosen ? " tv-demo-chosen" : ""}`}
+            >
+              {chosen && <span aria-hidden="true">✓ </span>}
+              {option}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="tv-demo-step" aria-live="polite">
+        {demo.steps[step]}
+      </p>
+    </section>
+  );
+}

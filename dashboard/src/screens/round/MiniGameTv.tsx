@@ -5,13 +5,27 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
+import TvLayout from "../../tv/TvLayout";
+import BriefingTv from "../briefing/BriefingTv";
+import type { LoadBriefing } from "../briefing/cards";
 import { TvTitle } from "./TvParts";
 import RoundMiniGameStage from "./RoundMiniGameStage";
 import type { StageServices } from "./RoundMiniGameStage";
 
-export default function MiniGameTv(
-  props: SlotProps & { stageServices?: StageServices },
-) {
+type Props = SlotProps & {
+  stageServices?: StageServices;
+  loadBriefing?: LoadBriefing;
+};
+
+export default function MiniGameTv(props: Props) {
+  // The rules come first; the game's clock has not started.
+  if (props.round.briefing) {
+    return <BriefingTv round={props.round} load={props.loadBriefing} />;
+  }
+  return <RunningGame {...props} />;
+}
+
+function RunningGame(props: Props) {
   const [loading, setLoading] = useState(true);
   const [idle, setIdle] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -33,38 +47,47 @@ export default function MiniGameTv(
     setFailed(false);
   }, [props.round.phaseEntry]);
 
+  // No game is running while its result is held, so the room is named as
+  // awaited only then.
+  const over = (props.round.waitingFor?.length ?? 0) > 0;
   return (
-    <main className="tv-mini-game">
-      <TvTitle title={props.round.beatName} />
-      {loading && (
-        <p className="tv-mini-game-loading" role="status">
-          {copy.round.gettingGameReady}
-        </p>
-      )}
-      {idle && (
-        <p className="tv-mini-game-idle" role="status">
-          {copy.round.noMiniGameInProgress}
-        </p>
-      )}
-      {unavailable && (
-        <p className="tv-mini-game-loading" role="alert">
-          {copy.round.miniGameUnavailable}
-        </p>
-      )}
-      {failed && (
-        <p className="tv-mini-game-loading" role="alert">
-          {copy.round.miniGameCouldNotShow}
-        </p>
-      )}
-      <RoundMiniGameStage
-        key={props.round.phaseEntry ?? "mini-game"}
-        surface="shared_display"
-        sessionId={props.sessionId}
-        participantId="display"
-        characterId=""
-        onStageState={stageStateChanged}
-        services={props.stageServices}
-      />
-    </main>
+    <TvLayout
+      round={props.round}
+      title={<TvTitle title={props.round.beatName} />}
+      vesper={over ? copy.vesper.miniGameOver : copy.vesper.miniGame}
+      tune="quiz"
+    >
+      <div className="tv-mini-game tv-panel">
+        {loading && (
+          <p className="tv-mini-game-loading" role="status">
+            {copy.round.gettingGameReady}
+          </p>
+        )}
+        {idle && (
+          <p className="tv-mini-game-idle" role="status">
+            {copy.round.noMiniGameInProgress}
+          </p>
+        )}
+        {unavailable && (
+          <p className="tv-mini-game-loading" role="alert">
+            {copy.round.miniGameUnavailable}
+          </p>
+        )}
+        {failed && (
+          <p className="tv-mini-game-loading" role="alert">
+            {copy.round.miniGameCouldNotShow}
+          </p>
+        )}
+        <RoundMiniGameStage
+          key={props.round.phaseEntry ?? "mini-game"}
+          surface="shared_display"
+          sessionId={props.sessionId}
+          participantId="display"
+          characterId=""
+          onStageState={stageStateChanged}
+          services={props.stageServices}
+        />
+      </div>
+    </TvLayout>
   );
 }

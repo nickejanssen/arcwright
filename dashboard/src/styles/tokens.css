@@ -1,0 +1,77 @@
+/* Every colour and font the screens use, in one place (AW-399). The look is
+   ported from the case 1a prototype (D-176, a trial) with the text colours
+   re-checked for contrast.
+
+   Each "pair:" line below is a text colour used on a background. The dashboard
+   tests require 4.5 to 1 (WCAG AA) for every pair, refuse a colour written
+   anywhere outside this file and the art, and refuse a stylesheet rule that
+   puts text on a background without a pair here.
+
+   pair: --text on --bg
+   pair: --text on --bg-2
+   pair: --text on --surface
+   pair: --text on --surface-2
+   pair: --text on --teal-deep
+   pair: --text on --venom-deep
+   pair: --text on --danger
+   pair: --text-dim on --bg
+   pair: --text-dim on --bg-2
+   pair: --text-dim on --surface
+   pair: --text-dim on --surface-2
+   pair: --text-muted on --bg
+   pair: --text-muted on --bg-2
+   pair: --text-muted on --surface
+   pair: --text-muted on --surface-2
+   pair: --accent on --bg
+   pair: --accent on --bg-2
+   pair: --accent on --surface
+   pair: --gold on --bg
+   pair: --gold on --bg-2
+   pair: --gold on --surface
+   pair: --red on --bg
+   pair: --red on --bg-2
+   pair: --red on --surface
+   pair: --venom on --bg
+   pair: --venom on --bg-2
+   pair: --venom on --venom-deep
+   pair: --on-accent on --accent
+   pair: --on-accent on --gold
+   pair: --on-accent on --teal
+   pair: --on-accent on --cream
+   pair: --paper-ink on --paper
+   pair: --paper-ink on --manila
+   pair: --brown on --paper
+   pair: --brown on --manila
+*/
+:root {
+  color-scheme: dark;
+
+  --bg: #0d1920;
+  --bg-2: #13242d;
+  --surface: #1a2f3a;
+  --surface-2: #213a47;
+  --border: #4a6b7a;
+  --text: #f3e6c4;
+  --text-dim: #d8cba8;
+  --text-muted: #adbdc2;
+  --accent: #f3a53a;
+  --on-accent: #0d1920;
+  --gold: #f6c453;
+  --red: #ffb3a5;
+  --danger: #a3321f;
+  --teal: #8fd3c7;
+  --teal-deep: #145a60;
+  --cream: #f3e6c4;
+  --paper: #f5eedb;
+  --paper-ink: #2a2118;
+  --manila: #e6cd8b;
+  --brown: #5e3d22;
+  --venom: #d9e84a;
+  --venom-deep: #0c2a1c;
+  --focus: #ffd166;
+
+  --font-disp: "Shrikhand", "Cooper Black", Georgia, serif;
+  --font-voice: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-type: "Special Elite", "Courier New", Courier, monospace;
+  --font-ui: "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}

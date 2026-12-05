@@ -12,6 +12,9 @@ export function formatClock(seconds: number): string {
   return `${minutes}:${rest}`;
 }
 
+// When this little of a thinking phase is left, the host nudges.
+export const NUDGE_SECONDS = 60;
+
 // The seconds to show now: the engine's number, counted down once a second
 // until the next one arrives. A paused or absent clock does not move.
 export function useCountdown(
@@ -30,4 +33,27 @@ export function useCountdown(
   }, [seconds, running]);
 
   return shown;
+}
+
+// True in a running phase's last minute, given the seconds on screen. A rules
+// step has no nudge.
+export function isNudging(
+  round: { status: string | null; briefing?: unknown },
+  shown: number | null,
+): boolean {
+  return (
+    !round.briefing &&
+    round.status === "running" &&
+    shown !== null &&
+    shown <= NUDGE_SECONDS
+  );
+}
+
+export function useNudge(round: {
+  secondsLeft: number | null;
+  status: string | null;
+  briefing?: unknown;
+}): boolean {
+  const shown = useCountdown(round.secondsLeft, round.status === "running");
+  return isNudging(round, shown);
 }

@@ -212,14 +212,16 @@ async def test_declared_counts_run_and_rank(db, registered, players, no_model_ca
             answer = choice(index, "four" if index == 0 else "east")
         deadline = aware(run.deadline)
         for seat, character in enumerate(seated.characters):
-            submission = await runtime(
-                db, deadline - timedelta(seconds=seat % seconds)
-            ).submit_action(run.run_id, f"{index}-{seat}", character, answer)
+            assert view(run)["stage"]["phase"] == "question"
+            assert view(run)["stage"]["locked"] == sorted(
+                map(str, seated.characters[:seat])
+            )
+            reveal_at = deadline - timedelta(seconds=seconds - 1 - seat % seconds)
+            submission = await runtime(db, reveal_at).submit_action(
+                run.run_id, f"{index}-{seat}", character, answer
+            )
             assert submission.is_accepted
-        assert view(run)["stage"]["phase"] == "question"
-        assert await runtime(db, deadline).check_timeout(run.run_id) is None
-        reveal_at = deadline + timedelta(milliseconds=1)
-        assert await runtime(db, reveal_at).check_timeout(run.run_id) is run
+        # The last lock closes the question at once, without the clock.
         revealed = view(run)["stage"]
         assert revealed["phase"] == "reveal"
         assert set(revealed["correct"]) == set(map(str, seated.characters))
@@ -391,6 +393,35 @@ async def test_catch_up_rejoin_sort_credit_and_audience(db, registered, no_model
     await advance()
     await advance()
     assert run.outcome["standing"] == [[str(p)] for p in seated.participants]
+
+
+@pytest.mark.asyncio
+async def test_a_lock_tells_the_room_who_and_nothing_else(
+    db, registered, no_model_calls
+):
+    arc = phased_arc()
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    snapshot = await resolve_mini_game_package_snapshot(
+        db,
+        session_id=seated.session_id,
+        package_path=PACKAGE,
+        quality_tier="low",
+    )
+    bus = SessionEventBus()
+    game = runtime(db, START, bus)
+    run = await game.create_run(seated.session_id, snapshot)
+    await game.start_run(run.run_id)
+    first = seated.characters[0]
+    await game.submit_action(run.run_id, "one", first, choice(0, "four"))
+    locks = [e for e in bus.replay_since(0) if e.event_type == "battle_of_wits_locked"]
+    assert locks
+    assert all(
+        e.payload == {"run_id": str(run.run_id), "index": 0, "locked": [str(first)]}
+        for e in locks
+    )
+    assert view(run)["stage"]["phase"] == "question"
+    assert "answer" not in view(run)["stage"]
 
 
 def test_game_id_registered():

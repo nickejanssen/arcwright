@@ -19,6 +19,13 @@ class RoomPlayerResponse(BaseModel):
     is_host: bool
 
 
+class BriefingResponse(BaseModel):
+    """The rules now showing. Both are None before a theory phase."""
+
+    game_id: Optional[str] = None
+    definition_version: Optional[str] = None
+
+
 class RoomResponse(BaseModel):
     """What the shared screen rebuilds itself from. Public only: nothing here is
     private to a player, and it needs no sign-in."""
@@ -38,6 +45,9 @@ class RoomResponse(BaseModel):
     over: bool
     closing: Optional[dict[str, Any]] = None
     notice: Optional[str] = None
+    briefing: Optional[BriefingResponse] = None
+    host_paced: bool = False
+    waiting_for: list[str] = Field(default_factory=list)
 
 
 class SeatResponse(BaseModel):

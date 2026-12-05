@@ -32,7 +32,10 @@ export function ReadyList({ players }: { players: RoundPlayer[] }) {
       <span className="tv-ready-label">{copy.round.ready}</span>{" "}
       <ul className="tv-ready-list">
         {players.map((p) => (
-          <li key={p.participantId} className="tv-ready-item">
+          <li
+            key={p.participantId}
+            className={`tv-ready-item${p.ready ? " tv-ready-in" : ""}`}
+          >
             <span aria-hidden="true" className="tv-mark">
               {p.ready ? "✓" : "○"}
             </span>{" "}

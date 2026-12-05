@@ -884,6 +884,44 @@ async def test_lobby_replays_one_private_attempt_at_capacity_and_after_start(
     assert finished.json()["detail"]["code"] == "game_over"
 
 
+class TestTypedNames:
+    """AW-399: a typed name is checked before any screen can show it."""
+
+    @pytest.mark.parametrize(
+        "name, code",
+        [
+            ("Seventeen letters", "name_too_long"),
+            ("www.example", "name_link"),
+            ("   ", "name_empty"),
+        ],
+    )
+    def test_a_refused_name_takes_no_seat(
+        self, client: TestClient, name: str, code: str
+    ) -> None:
+        created = client.post("/v1/sessions", json={"arc_id": "nightcap-couch-race-v1"})
+        session_id = created.json()["session_id"]
+        join_code = client.get(f"/v1/sessions/{session_id}/lobby").json()["join_code"]
+        refused = client.post(
+            "/v1/lobby-join", json={"name": name, "join_code": join_code}
+        )
+        assert refused.status_code == 422
+        assert refused.json()["detail"]["code"] == code
+        lobby = client.get(f"/v1/sessions/{session_id}/lobby").json()
+        assert lobby["player_count"] == 0
+
+    def test_a_name_is_tidied_before_it_is_saved(self, client: TestClient) -> None:
+        created = client.post("/v1/sessions", json={"arc_id": "nightcap-couch-race-v1"})
+        session_id = created.json()["session_id"]
+        join_code = client.get(f"/v1/sessions/{session_id}/lobby").json()["join_code"]
+        with patch("firebase_admin.auth.create_custom_token") as create_token:
+            create_token.return_value = _FAKE_TOKEN
+            joined = client.post(
+                "/v1/lobby-join", json={"name": "  Ada   B  ", "join_code": join_code}
+            )
+        assert joined.status_code == 201, joined.text
+        assert joined.json()["display_name"] == "Ada B"
+
+
 class TestJoinAfterTheStart:
     """AW-331, spec 0095 M2: no new seat once the game has started."""
 

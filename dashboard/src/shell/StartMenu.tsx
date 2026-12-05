@@ -11,6 +11,8 @@ export interface StartMenuInfo {
   sessionStatus: string;
   // The engine's phase name, or null before there is one.
   phase: string | null;
+  // True while a rules card is up, so moving on only starts the timer.
+  briefing?: boolean;
   playerCount: number;
   minPlayers: number;
   controls: Controls;
@@ -123,7 +125,7 @@ export default function StartMenu(props: StartMenuProps) {
       {isHost &&
         live &&
         item(copy.menu.moveOn, () =>
-          props.phase === LAST_CALL_PHASE
+          props.phase === LAST_CALL_PHASE && !props.briefing
             ? setConfirming("moveOn")
             : void run(props.controls.moveOn),
         )}

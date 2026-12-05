@@ -40,7 +40,7 @@ test("a held finding never hides Ready, and it goes when its hold is over", asyn
       createElement(InvestigatePhone, slot("choices")),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Spend it");
+    await investigate.click("Sleuth it");
     await investigate.unmount();
 
     const eyes = await mount(createElement(EyesUpPhone, slot("scene")));
@@ -77,19 +77,22 @@ test("an older menu reply cannot replace a newer budget", async () => {
       }),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     await page.click("Back to the list");
     await page.clickContaining("Ask about the evening");
-    await page.click("Spend it");
-    assert.ok(page.text().includes("2 left"), "the newer budget is shown");
+    await page.click("Sleuth it");
+    assert.ok(
+      page.text().includes("2 sleuths left"),
+      "the newer budget is shown",
+    );
 
     release(); // the slow, older read lands last
     await settle();
     assert.ok(
-      page.text().includes("2 left"),
+      page.text().includes("2 sleuths left"),
       "the older reply did not put 3 back",
     );
-    assert.ok(!page.text().includes("3 left"));
+    assert.ok(!page.text().includes("3 sleuths left"));
     await page.unmount();
   });
 });
@@ -105,7 +108,7 @@ test("a choice refused after the screen is gone starts no request", async () => 
     engine.holdNextChoice = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     await page.unmount(); // thinking time ends while the choice is in flight
     const reads = engine.calls.filter((c) =>
       c.path.endsWith("/me/menu"),
@@ -166,7 +169,7 @@ test("the held finding survives React StrictMode, which the dev server uses", as
       createElement(InvestigatePhone, slot("choices")),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Spend it");
+    await investigate.click("Sleuth it");
     await investigate.unmount();
 
     const eyes = await mount(

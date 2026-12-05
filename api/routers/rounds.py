@@ -40,6 +40,7 @@ from api.schemas import (
     HoldingsResponse,
     MenuItemResponse,
     MenuResponse,
+    MoveOnRequest,
     PhaseStateResponse,
     PrivateResultResponse,
     ReadyRequest,
@@ -276,6 +277,7 @@ async def get_holdings(
 @router.post("/{session_id}/round/move-on", response_model=PhaseStateResponse)
 async def move_on(
     session_id: UUID,
+    body: MoveOnRequest | None = None,
     claims: JwtClaims = Depends(require_host_control),
     db: AsyncSession = Depends(get_async_session),
 ) -> PhaseStateResponse:
@@ -284,7 +286,13 @@ async def move_on(
     outbox = phases.Outbox(session_id)
     async with phases.delivery_lock(session_id):
         try:
-            state = await phases.host_move_on(db, session_id, _now(), outbox)
+            state = await phases.host_move_on(
+                db,
+                session_id,
+                _now(),
+                outbox,
+                phase_entry=body.phase_entry if body else None,
+            )
         except RoundError as error:
             raise _refuse(error)
         await _commit_then_tell(db, outbox, session_id)

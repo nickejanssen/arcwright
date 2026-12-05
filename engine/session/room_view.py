@@ -69,6 +69,13 @@ class RoomView:
     closing: dict[str, Any] | None
     notice: str | None = None
     """A stable code for something the room should be told, or None."""
+    briefing: dict[str, str | None] | None = None
+    """Set while a phase's rules are showing, before its timer starts: the
+    mini-game's ID and version, or both None for a commit phase."""
+    host_paced: bool = False
+    waiting_for: tuple[str, ...] = ()
+    """Participant IDs the room is waiting for, in seat order: players not yet
+    ready or locked, or the host in a phase the host paces."""
 
 
 async def _paused_by(db: AsyncSession, session_id: UUID) -> str | None:
@@ -152,6 +159,10 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         for pid, name in seated
     )
 
+    waiting = set(round_.waiting_ids)
+    if round_.host_paced and host is not None:
+        waiting = {str(host)}
+
     public: dict[str, Any] | None
     try:
         view = await closing.closing_view(db, session_id)
@@ -180,6 +191,18 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         over=round_.session_status in _OVER or round_.status == "ended",
         closing=public,
         notice=await _notice(db, session_id, round_.phase_entry),
+        briefing=(
+            {
+                "game_id": round_.briefing.game_id,
+                "definition_version": round_.briefing.definition_version,
+            }
+            if round_.briefing is not None
+            else None
+        ),
+        host_paced=round_.host_paced,
+        waiting_for=tuple(
+            p.participant_id for p in players if p.participant_id in waiting
+        ),
     )
 
 

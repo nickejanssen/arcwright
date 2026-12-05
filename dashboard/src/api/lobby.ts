@@ -36,7 +36,13 @@ export class ApiError extends Error {
 }
 
 // Why a join was refused. The words for each live in shell/copy.ts.
-export type JoinFailure = "bad_code" | "started" | "room_full" | "failed";
+export type JoinFailure =
+  | "bad_code"
+  | "started"
+  | "room_full"
+  | "name_refused"
+  | "name_too_long"
+  | "failed";
 
 export class JoinError extends Error {
   readonly failure: JoinFailure;
@@ -80,6 +86,17 @@ export async function joinLobby(
       body?.detail?.code === "room_full" ? "room_full" : "started",
       409,
     );
+  }
+  if (res.status === 422) {
+    // The engine's check on typed names (AW-399).
+    const body = await res.json().catch(() => null);
+    const code = String(body?.detail?.code ?? "");
+    if (code.startsWith("name_")) {
+      throw new JoinError(
+        code === "name_too_long" ? "name_too_long" : "name_refused",
+        422,
+      );
+    }
   }
   if (!res.ok) throw new JoinError("failed", res.status);
   return res.json() as Promise<LobbyJoinResult>;

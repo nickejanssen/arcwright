@@ -10,7 +10,7 @@ import { fetchRound } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
-import { mount, settle, typeInto } from "./helpers/dom.js";
+import { gameButtons, mount, settle, typeInto } from "./helpers/dom.js";
 import type { Mounted } from "./helpers/dom.js";
 import { ME, lobby, round, withFetch } from "./helpers/round-fixtures.js";
 
@@ -382,7 +382,7 @@ test("a phone with no locked theory says so and marks nothing", async () => {
         phone(round({ phase: "recap", players, closing })),
       );
       try {
-        assert.match(page.text(), /No theory was locked\./);
+        assert.match(page.text(), /No report was locked\./);
         assert.equal(
           page.container.querySelectorAll(".endgame-slot").length,
           0,
@@ -509,12 +509,12 @@ test("Thanks TV shows who has answered and no answers or controls", async () => 
     ),
   );
   try {
-    assert.match(page.text(), /Thanks for playing\./);
+    assert.match(page.text(), /Answer three quick questions/);
     assert.match(page.text(), /Answer three quick questions on your phone\./);
     assert.match(page.text(), /Avery\s*Answered/);
     assert.match(page.text(), /Blair\s*Not yet/);
     assert.doesNotMatch(page.text(), /MARKER|Placeholder line/);
-    assert.equal(page.buttons().length, 0);
+    assert.equal(gameButtons(page).length, 0);
     noInternals(page);
   } finally {
     await page.unmount();

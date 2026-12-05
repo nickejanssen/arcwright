@@ -8,7 +8,9 @@ export interface Controls {
   start(): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
-  moveOn(): Promise<void>;
+  // With the phase entry the host saw, a late or repeated tap does nothing
+  // once the game has moved past it.
+  moveOn(phaseEntry?: number): Promise<void>;
   end(): Promise<void>;
   resolveMiniGame(): Promise<void>;
   cancelMiniGame(): Promise<void>;
@@ -54,7 +56,13 @@ export function createControls(
     start: async () => void (await post("/start")),
     pause: async () => void (await post("/pause")),
     resume: async () => void (await post("/resume")),
-    moveOn: async () => void (await post("/round/move-on")),
+    moveOn: async (phaseEntry) =>
+      void (await post(
+        "/round/move-on",
+        typeof phaseEntry === "number"
+          ? { phase_entry: phaseEntry }
+          : undefined,
+      )),
     end: async () => void (await post("/end")),
     resolveMiniGame: () => hostCommand("resolve"),
     cancelMiniGame: () => hostCommand("cancel"),

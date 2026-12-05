@@ -3,14 +3,17 @@ import { theoryApi } from "../../api/endgame";
 import type { TheoryForm } from "../../api/endgame";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import LockedIn from "../../shell/LockedIn";
+import BriefingPhone from "../briefing/BriefingPhone";
 import PhoneRoundFrame from "../round/PhoneRoundFrame";
 
-export default function TheoryPhone({
-  sessionId,
-  getToken,
-  seat,
-  round,
-}: SlotProps) {
+export default function TheoryPhone(props: SlotProps) {
+  // The rules come first; the report opens with its clock.
+  if (props.round.briefing) return <BriefingPhone {...props} />;
+  return <Report {...props} />;
+}
+
+function Report({ sessionId, getToken, seat, round }: SlotProps) {
   const api = useMemo(
     () =>
       theoryApi(sessionId, async () => {
@@ -91,14 +94,19 @@ export default function TheoryPhone({
   const content = form && (
     <section className="endgame-theory">
       <h1 className="sh-title">{copy.endgame.yourTheory}</h1>
-      {form.theory.state === "locked" && <p>{copy.endgame.waiting}</p>}
+      {form.theory.state === "locked" && <LockedIn />}
       {form.theory.state === "no_theory" && <p>{copy.endgame.noTheory}</p>}
       <div>
         {(form.account.length
           ? form.account
           : form.slots.map((slot) => ({ text: "", slot_id: slot.slot_id }))
         ).map((part, i) => {
-          if (part.slot_id === null) return <span key={i}>{part.text}</span>;
+          if (part.slot_id === null) {
+            // Each blank sits on its own line, so the full stop that closed
+            // the line above is not drawn at the start of this one.
+            const text = part.text.replace(/^[\s.,;:]+/, "");
+            return text ? <span key={i}>{text}</span> : null;
+          }
           const slot = form.slots.find((item) => item.slot_id === part.slot_id);
           if (!slot) return null;
           return (

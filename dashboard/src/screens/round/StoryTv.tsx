@@ -6,8 +6,19 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
+import TvLayout from "../../tv/TvLayout";
 import { readLines, useStagedLines } from "./staging";
 import { ReadyList, TvClock, TvTitle } from "./TvParts";
+
+// After scrolling, the top of the box can cut a line in half. It is moved on to
+// the next line's start, so only whole lines are on screen.
+function startOnAWholeLine(list: HTMLElement): void {
+  if (list.scrollTop <= 0) return;
+  const next = Array.from(list.children)
+    .map((line) => (line as HTMLElement).offsetTop - list.offsetTop)
+    .find((top) => top >= list.scrollTop);
+  if (next !== undefined) list.scrollTop = next;
+}
 
 export default function StoryTv({ round }: SlotProps) {
   const lines = useMemo(() => readLines(round.lines), [round.lines]);
@@ -21,35 +32,47 @@ export default function StoryTv({ round }: SlotProps) {
   const before = useRef(0);
   useEffect(() => {
     if (before.current > 0 && shown.length > before.current) {
-      box.current?.lastElementChild?.scrollIntoView({ block: "end" });
+      const list = box.current;
+      list?.lastElementChild?.scrollIntoView({ block: "end" });
+      if (list) startOnAWholeLine(list);
     }
     before.current = shown.length;
   }, [shown.length]);
 
+  // A story the host moves on by hand is the ending being told.
+  const ending = Boolean(round.hostPaced);
   return (
-    <div className="tv-story">
-      <div className="tv-story-top">
-        <TvTitle title={round.beatName} />
-        <TvClock
-          seconds={round.secondsLeft}
-          running={round.status === "running"}
-        />
+    <TvLayout
+      round={round}
+      title={<TvTitle title={round.beatName} />}
+      aside={
+        ending ? null : (
+          <TvClock
+            seconds={round.secondsLeft}
+            running={round.status === "running"}
+          />
+        )
+      }
+      vesper={ending ? copy.vesper.truth : copy.vesper.story}
+      tune={ending ? "truth" : "lobby"}
+    >
+      <div className="tv-story tv-panel">
+        <div className="tv-lines" aria-live="polite" ref={box}>
+          {shown.map((line, i) => (
+            <p key={`${i}:${line.text}`} className="tv-line">
+              {line.speaker && (
+                <>
+                  <span className="tv-speaker">
+                    {copy.round.speaker(line.speaker)}
+                  </span>{" "}
+                </>
+              )}
+              {line.text}
+            </p>
+          ))}
+        </div>
+        {!ending && <ReadyList players={round.players} />}
       </div>
-      <div className="tv-lines" aria-live="polite" ref={box}>
-        {shown.map((line, i) => (
-          <p key={`${i}:${line.text}`} className="tv-line">
-            {line.speaker && (
-              <>
-                <span className="tv-speaker">
-                  {copy.round.speaker(line.speaker)}
-                </span>{" "}
-              </>
-            )}
-            {line.text}
-          </p>
-        ))}
-      </div>
-      <ReadyList players={round.players} />
-    </div>
+    </TvLayout>
   );
 }
