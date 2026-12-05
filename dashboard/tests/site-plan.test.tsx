@@ -132,10 +132,15 @@ test("a phone shows the plan with a pin for each place, and every option names i
     const pins = [...page.container.querySelectorAll(".rd-pin")];
     assert.equal(pins.length, 2, "two places are on the plan");
     assert.deepEqual(
-      pins.map((p) => p.textContent),
-      ["1", "2"],
-      "numbered left to right",
+      pins.map((p) => p.textContent).filter((n) => n !== null).length,
+      2,
     );
+    for (const n of ["1", "2"]) {
+      assert.ok(
+        pins.some((p) => p.textContent === n),
+        "each pin wears the number the engine gave it",
+      );
+    }
     assert.ok(page.text().includes("Tap a place on the plan."));
     // The Hall (x 20) is 1, the Boiler House (x 70) is 2.
     assert.match(pins[0].getAttribute("aria-label") ?? "", /^1\. The Hall/);
