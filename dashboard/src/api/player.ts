@@ -81,6 +81,8 @@ export interface Exchange {
   reply: string;
   // For a shown finding: whether the subject reacted.
   caught: boolean | null;
+  // For a shown finding: the key of its drawing, if it has one.
+  drawing: string | null;
   found: FoundObject[];
 }
 
@@ -189,6 +191,7 @@ interface ConversationWire {
     prompt: string;
     reply: string;
     caught?: boolean | null;
+    drawing?: string | null;
     found?: FoundWire[];
   }>;
   questions: Array<{ opportunity_id: string; label: string }>;
@@ -343,6 +346,7 @@ export function createPlayerApi(
           prompt: e.prompt,
           reply: e.reply,
           caught: e.caught ?? null,
+          drawing: e.drawing ?? null,
           found: foundFrom(e.found),
         })),
         questions: wire.questions.map((q) => ({

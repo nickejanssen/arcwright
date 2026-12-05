@@ -494,6 +494,12 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
     held, _ = _reach(case, beat_order)
     for slot in case.solution:
         accepted_values = {a.value for a in slot.accepted}
+        problems.extend(
+            f"slot {slot.slot_id!r}: accepted answer {a.value!r} is a hidden "
+            "marker, which a player is never offered"
+            for a in slot.accepted
+            if slot.kind == "concept" and a.value in case.hidden_concept_ids
+        )
         for answer in slot.accepted:
             if not _answer_needs(slot, answer) <= held:
                 problems.append(

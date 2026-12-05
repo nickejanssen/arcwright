@@ -638,15 +638,6 @@ class TestShowAFinding:
         }
 
     @pytest.mark.asyncio
-    async def test_a_catch_cannot_be_shown_twice_either(self, table: Table) -> None:
-        await table.pick(0, "o_ledger")
-        await table.talk(0)
-        await table.show(0, "c_ledger")
-        with pytest.raises(RoundError) as error:
-            await table.show(0, "c_ledger")
-        assert error.value.code == "already_shown"
-
-    @pytest.mark.asyncio
     async def test_showing_needs_the_conversation_to_be_open(
         self, table: Table
     ) -> None:
@@ -788,3 +779,122 @@ class TestWhatTheTvLearns:
         for event in table.rec.events:
             if event.target_audience is AudienceTarget.shared_display:
                 assert "Never touched it" not in json.dumps(event.payload)
+
+
+class TestReviewFixes:
+    @pytest.mark.asyncio
+    async def test_hidden_markers_are_never_offered_on_the_theory_form(
+        self, table: Table
+    ) -> None:
+        from engine.session import commit_phase
+
+        await table.pick(0, "o_ledger")
+        await table.talk(0)
+        case = parse_authored_case(raw())
+        character = await commit_phase._character_id(
+            table.db, table.seated.session_id, table.player(0)
+        )
+        held = await commit_phase._held(
+            table.db, table.seated.session_id, character, case
+        )
+        assert "tk_talk" in held, "the marker is held, so the filter is what hides it"
+        options = commit_phase._concept_options(case, held)
+        assert "c_ledger" in {o.value for o in options}
+        assert not {o.value for o in options} & case.hidden_concept_ids
+
+    def test_a_solution_answer_that_is_a_hidden_marker_is_refused(self) -> None:
+        data = raw()
+        by_id(data["solution"], "slot_id", "slot_how")["accepted"][0]["value"] = (
+            "tk_talk"
+        )
+        a6 = outcome(check(data), "A6")
+        assert a6.status == "fail"
+        assert any("hidden marker" in p for p in a6.problems)
+
+    @pytest.mark.asyncio
+    async def test_the_shown_finding_goes_by_its_short_name_with_its_drawing(
+        self, table: Table
+    ) -> None:
+        await table.pick(0, "o_ledger")
+        await table.talk(0)
+        await table.show(0, "c_ledger")
+        (shown,) = [e for e in (await table.view(0)).exchanges if e.kind == "show"]
+        assert shown.prompt == "The ledger"
+        assert shown.drawing == "ledger"
+
+    @pytest.mark.asyncio
+    async def test_a_question_needs_this_beats_opener_even_with_a_carried_token(
+        self,
+        db: AsyncSession,
+        registered: Callable[[ArcDefinition], None],
+        tmp_path: Path,
+    ) -> None:
+        data = raw()
+        porter = by_id(data["subjects"], "subject_id", SUBJECT)
+        by_id(data["opportunities"], "opportunity_id", "o_porter")["beats"] = [
+            "beat_three"
+        ]
+        by_id(data["opportunities"], "opportunity_id", "q_ledger")["beats"] = [
+            "beat_one",
+            "beat_two",
+        ]
+        second = copy.deepcopy(
+            by_id(data["opportunities"], "opportunity_id", "o_porter_talk")
+        )
+        second.update(
+            {
+                "opportunity_id": "o_porter_talk_two",
+                "beats": ["beat_two"],
+                "gives": ["tk_talk"],
+            }
+        )
+        data["opportunities"].append(second)
+        porter["confrontation"]["openers"].append("o_porter_talk_two")
+        path = tmp_path / "carried.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        arc = phased_arc(case_path=path)
+        registered(arc)
+        seated = await seat_session(db, arc, players=2)
+        rec = Recorder()
+        await tick(db, seated.session_id, at(0), rec)
+        await reach_phase(db, seated, "beat_one", "choices", at(100), rec)
+        table = Table(db, seated, rec)
+        await table.talk(0)
+        await reach_phase(db, seated, "beat_two", "choices", at(200), rec)
+        table.clock = 201.0
+        with pytest.raises(RoundError) as error:
+            await table.pick(0, "q_ledger")
+        assert error.value.code == "not_on_menu"
+        await table.pick(0, "o_porter_talk_two")
+        assert (await table.pick(0, "q_ledger")).cost == 0
+
+    @pytest.mark.asyncio
+    async def test_showing_the_same_finding_again_returns_the_first_result(
+        self, table: Table
+    ) -> None:
+        await table.pick(0, "o_ledger")
+        await table.talk(0)
+        first = await table.show(0, "c_ledger")
+        told = len(table.rec.events)
+        again = await table.show(0, "c_ledger")
+        assert (again.caught, again.line, again.concept_id) == (
+            first.caught,
+            first.line,
+            first.concept_id,
+        )
+        assert len(table.rec.events) == told, "the TV is not told twice"
+        with pytest.raises(RoundError) as error:
+            await table.show(0, "c_open_a")
+        assert error.value.code == "already_shown"
+
+    @pytest.mark.asyncio
+    async def test_a_finding_cannot_be_shown_after_the_choices_deadline(
+        self, table: Table
+    ) -> None:
+        await table.pick(0, "o_ledger")
+        await table.talk(0)
+        table.clock = 100000.0
+        with pytest.raises(RoundError) as error:
+            await table.show(0, "c_ledger")
+        assert error.value.code == "phase_time_up"
+        assert not table.rec.of_type("subject_squirmed")

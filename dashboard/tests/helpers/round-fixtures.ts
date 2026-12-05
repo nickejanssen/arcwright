@@ -367,7 +367,8 @@ export function fakeEngine(
         )!;
         exchanges.push({
           kind: "show",
-          prompt: option.label,
+          prompt: option.name ?? option.label,
+          drawing: option.drawing,
           reply: talk.shown.caught ? talk.catch_line : talk.shrug_line,
           caught: talk.shown.caught,
           found: [],

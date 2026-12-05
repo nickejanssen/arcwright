@@ -132,7 +132,8 @@
       "label": "Ledger entry",
       "text": "The ledger shows a crate signed out at nine.",
       "standing": "true",
-      "drawing": "ledger"
+      "drawing": "ledger",
+      "name": "The ledger"
     },
     {
       "concept_id": "c_gate_log",

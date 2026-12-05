@@ -127,6 +127,10 @@ test("a catch reads as a squirm, and a finding can be shown only once", async ()
     await page.clickContaining("The torn ledger");
     assert.ok(page.text().includes("Pip goes pale. Fine, I looked."));
     assert.ok(page.container.querySelector(".rd-bubble-catch"));
+    assert.ok(
+      page.container.querySelector(".rd-bubble-you .rd-bubble-art"),
+      "the shown finding drawing comes with the exchange",
+    );
     assert.ok(page.text().includes("They squirmed."));
     assert.ok(
       ![...page.container.querySelectorAll("button")].some(

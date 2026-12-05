@@ -44,6 +44,7 @@ from engine.session.phases import (
     Publish,
     RoundError,
     content_event,
+    current_phase,
     emit,
     session_lock,
 )
@@ -59,6 +60,8 @@ class Exchange:
     reply: str
     caught: bool | None = None
     """For a shown finding: whether the subject reacted."""
+    drawing: str | None = None
+    """For a shown finding: the key of its drawing, if it has one."""
     opportunity_id: str | None = None
     found: tuple[FoundObject, ...] = ()
 
@@ -138,13 +141,16 @@ async def read_conversation(
             and r.context.get("subject_id") == subject_id
             and r.context.get("beat_id") == beat_id
         ]
-        labels = {c.concept_id: c.label for c in ctx.case.concepts}
+        shown = {c.concept_id: c for c in ctx.case.concepts}
         for row in rows:
             if row.decision_type == CONFRONT_DECISION:
                 exchanges.append(
                     Exchange(
                         kind="show",
-                        prompt=labels.get(str(row.context["concept_id"]), ""),
+                        prompt=_shown_name(shown.get(str(row.context["concept_id"]))),
+                        drawing=getattr(
+                            shown.get(str(row.context["concept_id"])), "drawing", None
+                        ),
                         reply=str(row.outcome.get("line", "")),
                         caught=bool(row.outcome.get("caught")),
                         found=found_objects(ctx.case, row.outcome.get("gave", [])),
@@ -207,6 +213,11 @@ async def read_conversation(
     )
 
 
+def _shown_name(concept: object) -> str:
+    name = getattr(concept, "name", None)
+    return str(name or getattr(concept, "label", ""))
+
+
 def _catch_for(
     case: AuthoredCase, subject_id: str, concept_id: str
 ) -> AuthoredCatch | None:
@@ -244,12 +255,31 @@ async def show_finding(
         ledger = await _ledger(db, session_id, participant_id)
         if opener_id not in ledger.taken:
             raise RoundError("conversation_not_open", "talk to them first")
-        if any(
-            r.context.get("subject_id") == subject_id
-            and r.context.get("beat_id") == beat_id
-            for r in ledger.confrontations
-        ):
+        earlier = next(
+            (
+                r
+                for r in ledger.confrontations
+                if r.context.get("subject_id") == subject_id
+                and r.context.get("beat_id") == beat_id
+            ),
+            None,
+        )
+        if earlier is not None:
+            if earlier.context.get("concept_id") == concept_id:
+                return ShowResult(
+                    concept_id=concept_id,
+                    caught=bool(earlier.outcome.get("caught")),
+                    line=str(earlier.outcome.get("line", "")),
+                    found=found_objects(ctx.case, earlier.outcome.get("gave", [])),
+                )
             raise RoundError("already_shown", "you have already shown them something")
+        state = await current_phase(db, session_id)
+        if (
+            state is not None
+            and state.deadline_at is not None
+            and now >= state.deadline_at
+        ):
+            raise RoundError("phase_time_up", "the time for this phase is up")
         held = await _held_with_opening(db, ctx, locked=True)
         concept = next(
             (c for c in ctx.case.concepts if c.concept_id == concept_id), None

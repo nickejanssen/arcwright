@@ -510,6 +510,7 @@ class ExchangeResponse(BaseModel):
     prompt: str
     reply: str
     caught: Optional[bool] = None
+    drawing: Optional[str] = None
     opportunity_id: Optional[str] = None
     found: list[FoundObjectResponse] = Field(default_factory=list)
 

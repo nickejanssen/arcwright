@@ -686,6 +686,13 @@ async def choose(
         if opportunity_id not in {item.opportunity_id for item in menu}:
             raise RoundError("not_on_menu")
         opportunity = _opportunity(ctx.case, opportunity_id)
+        opener = ctx.case.opener_for(opportunity.subject_id, beat_id)
+        if (
+            opener is not None
+            and opener.opportunity_id != opportunity_id
+            and opener.opportunity_id not in taken
+        ):
+            raise RoundError("not_on_menu")
 
         first_time = opportunity_id not in taken
         cost = opportunity.cost if first_time else 0

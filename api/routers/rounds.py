@@ -328,6 +328,7 @@ async def get_conversation(
                 prompt=e.prompt,
                 reply=e.reply,
                 caught=e.caught,
+                drawing=e.drawing,
                 opportunity_id=e.opportunity_id,
                 found=[_found(f) for f in e.found],
             )

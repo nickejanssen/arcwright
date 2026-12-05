@@ -240,7 +240,6 @@ export const copy = {
     shareFailed: "That did not reach the TV. Try again.",
     tvSquirm: (name: string, subject: string) =>
       `${name} made ${subject} squirm!`,
-    tvSquirmed: (name: string, subject: string) => `${name} rattled ${subject}`,
     tvShows: (name: string, what: string) => `${name} shows: ${what}`,
     tvMoreShown: (n: number) => `and ${n} more shown`,
     tvMoreMarks: (n: number) => `+${n}`,
@@ -280,11 +279,9 @@ export const copy = {
     cancel: "Never mind",
     youShowed: (what: string) => `You showed them: ${what}`,
     caught: "They squirmed.",
-    shrugged: "No reaction.",
     closed: "Time is up. You can still reread.",
     failed: "That did not work. Try again.",
     loading: "One moment...",
-    open: "Open the conversation",
   },
 
   notebook: {

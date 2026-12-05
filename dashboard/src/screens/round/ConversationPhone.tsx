@@ -130,15 +130,12 @@ export default function ConversationPhone(props: {
   if (convo.greeting) {
     bubbles.push({ key: "greeting", who: "them", text: convo.greeting });
   }
-  const shownDrawing = (label: string) =>
-    convo.showOptions.find((o) => o.label === label)?.drawing ?? null;
   convo.exchanges.forEach((e, i) => {
     bubbles.push({
       key: `a${i}`,
       who: "you",
       text: e.kind === "show" ? copy.talk.youShowed(e.prompt) : e.prompt,
-      shown:
-        e.kind === "show" ? { drawing: shownDrawing(e.prompt) } : undefined,
+      shown: e.kind === "show" ? { drawing: e.drawing } : undefined,
     });
     bubbles.push({
       key: `r${i}`,
