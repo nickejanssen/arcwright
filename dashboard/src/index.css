@@ -893,13 +893,17 @@ html:has(.tv-root) {
 }
 
 /* The site plan (AW-399 M2), on a phone and on the TV. The plan is 4 wide by 3
-   tall; a pin sits at its place's percent position. Pins are numbered, and a
-   pin is filled once something was found there, so state is never colour
-   alone. */
+   tall; each place is a shape 30 by 20 percent of it, centred on the place's
+   percent position, holding its number and short name. A place with a find is
+   a gold shape with a cream border and the picture of what was found; a place
+   not yet opened is orange; a place that needs a find first is dashed with a
+   lock, so state is never colour alone. Every size is in the plan's own units
+   (cqw), so a phone and a TV lay out the same. */
 .rd-plan {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
+  container-type: inline-size;
   border: 2px solid var(--border);
   border-radius: 0.75rem;
   overflow: hidden;
@@ -908,128 +912,81 @@ html:has(.tv-root) {
   position: absolute;
   inset: 0;
 }
-.rd-plan-deco,
-.rd-plan-pins {
-  position: absolute;
-  inset: 0;
-}
-/* Names, drawings and marks sit under the pins and take no taps. */
-.rd-plan-deco {
-  pointer-events: none;
-  z-index: 1;
-}
-.rd-plan-pins {
-  z-index: 2;
-}
 .rd-pin-spot {
   position: absolute;
   display: flex;
+  width: 30%;
+  height: 20%;
   transform: translate(-50%, -50%);
 }
-.rd-pin,
-.rd-pin-anchor {
+.rd-pin {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.2cqw;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
   min-width: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 0.2cqw 0.6cqw;
   margin: 0;
-}
-.rd-pin-anchor {
-  visibility: hidden;
-}
-/* An unfound place is a round pin; a place with a find is a filled square, so
-   the two never differ by colour alone. A locked place is dashed with a lock. */
-.rd-pin {
-  position: relative;
   background: var(--accent);
   color: var(--on-accent);
-  border: 3px solid var(--bg);
-  border-radius: 50%;
+  border: 2px solid var(--bg);
+  border-radius: 1.2cqw;
   font-family: var(--font-ui);
-  font-size: 1.25rem;
-  font-weight: bold;
   line-height: 1;
+  overflow: hidden;
 }
 .rd-pin-found {
   background: var(--gold);
   color: var(--on-accent);
-  border-color: var(--cream);
-  border-radius: 10px;
+  border: 2px solid var(--cream);
 }
 .rd-pin-locked {
   background: var(--bg-2);
   color: var(--text);
-  border: 3px dashed var(--text);
-}
-.rd-pin-lock {
-  position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--text);
-  pointer-events: none;
+  border: 2px dashed var(--text);
 }
 .rd-pin-selected {
   border-color: var(--focus);
   outline: 3px solid var(--focus);
 }
-.rd-pin-name {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: max-content;
-  max-width: 5.25rem;
-  margin-top: 2px;
-  padding: 1px 6px;
-  background: var(--bg-2);
-  color: var(--text);
-  border-radius: 6px;
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
+.rd-pin-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  max-width: 100%;
+}
+.rd-pin-num {
+  font-size: 4.4cqw;
   font-weight: bold;
-  line-height: 1.15;
+  line-height: 1;
+}
+.rd-pin-extras {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+}
+.rd-pin-name {
+  max-width: 100%;
+  font-size: 3.5cqw;
+  font-weight: bold;
+  line-height: 1.05;
   text-align: center;
-  transform: translateX(-50%);
   overflow-wrap: anywhere;
 }
-.rd-pin-up .rd-pin-name {
-  top: auto;
-  bottom: 100%;
-  margin-top: 0;
-  margin-bottom: 2px;
-}
-.rd-pin-left .rd-pin-name {
-  left: 0;
-  text-align: left;
-  transform: none;
-}
-.rd-pin-right .rd-pin-name {
-  left: auto;
-  right: 0;
-  text-align: right;
-  transform: none;
-}
-.rd-pin-badges {
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  display: flex;
-  gap: 2px;
-  margin-left: 2px;
-  transform: translateY(-50%);
-}
-.rd-pin-flip .rd-pin-badges {
-  left: auto;
-  right: 100%;
-  margin-left: 0;
-  margin-right: 2px;
+.rd-pin-lock {
+  width: 4.2cqw;
+  height: 4.2cqw;
+  color: var(--text);
 }
 .rd-object.rd-pin-badge {
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 4.2cqw;
+  height: 4.2cqw;
 }
 .rd-object {
   display: block;
@@ -1037,32 +994,18 @@ html:has(.tv-root) {
   height: 2.5rem;
   flex: none;
 }
-.rd-pin-marks {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  display: flex;
-  gap: 2px;
-  margin-bottom: 2px;
-  transform: translateX(-50%);
-}
-.rd-pin-up .rd-pin-marks {
-  bottom: auto;
-  top: 100%;
-  margin-bottom: 0;
-  margin-top: 2px;
-}
 .rd-pin-mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  height: 2rem;
-  padding: 0 0.25rem;
+  min-width: 4.2cqw;
+  height: 4.2cqw;
+  padding: 0 0.6cqw;
+  box-sizing: border-box;
   background: var(--teal-deep);
   color: var(--text);
-  border-radius: 1rem;
-  font-size: 1.1rem;
+  border-radius: 2.1cqw;
+  font-size: 3cqw;
   font-weight: bold;
   line-height: 1;
 }
@@ -1168,32 +1111,6 @@ html:has(.tv-root) {
 .tv-plan-wrap .rd-plan {
   height: 100%;
   width: 100%;
-}
-.tv-plan-wrap .rd-pin,
-.tv-plan-wrap .rd-pin-anchor {
-  min-width: 3.5rem;
-  min-height: 3.5rem;
-  font-size: 2.25rem;
-}
-.tv-plan-wrap .rd-pin-lock {
-  width: 1.75rem;
-  height: 1.75rem;
-  right: -10px;
-  bottom: -10px;
-}
-.tv-plan-wrap .rd-pin-name {
-  max-width: 11rem;
-  padding: 2px 10px;
-  font-size: 1.5rem;
-}
-.tv-plan-wrap .rd-object.rd-pin-badge {
-  width: 3rem;
-  height: 3rem;
-}
-.tv-plan-wrap .rd-pin-mark {
-  min-width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.75rem;
 }
 .tv-plan-side {
   flex: 1;

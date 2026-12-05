@@ -53,6 +53,9 @@ export interface Menu {
   // In the order the route gave.
   items: MenuItem[];
   lockedPlaces: LockedPlace[];
+  // Every place on the round's plan, open or locked, by subject ID in the order
+  // of their numbers. Screens list places in this order and never sort.
+  planOrder: string[];
   // IDs are used only to acknowledge a reward in this browser. Never display.
   rewards: Array<{ grantId: string }>;
 }
@@ -95,6 +98,7 @@ interface MenuWire {
   open: boolean;
   remaining_budget: number;
   rewards?: Array<{ grant_id: string }>;
+  plan_order?: string[];
   locked_places?: Array<{
     subject_id: string;
     subject_kind: string;
@@ -209,6 +213,7 @@ export function createPlayerApi(
           found: foundFrom(i.found),
           shared: Boolean(i.shared),
         })),
+        planOrder: wire.plan_order ?? [],
         lockedPlaces: (wire.locked_places ?? []).map((p) => ({
           subjectId: p.subject_id,
           subjectKind: p.subject_kind,

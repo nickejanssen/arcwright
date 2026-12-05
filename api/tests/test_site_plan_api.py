@@ -179,6 +179,7 @@ class TestMenuAndChoice:
         assert isinstance(shed["plan_number"], int)
         assert items["o_porter"]["plan_x"] is None
         assert items["o_shed"]["found"] == []
+        assert client.get(url(who, "/me/menu")).json()["plan_order"] == ["s_shed"]
 
     @pytest.mark.asyncio
     async def test_a_choice_returns_found_objects_with_drawing_keys(

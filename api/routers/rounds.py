@@ -192,6 +192,7 @@ async def get_menu(
             )
             for i in menu.items
         ],
+        plan_order=list(menu.plan_order),
         locked_places=[
             LockedPlaceResponse(
                 subject_id=p.subject_id,

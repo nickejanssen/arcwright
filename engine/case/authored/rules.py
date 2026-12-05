@@ -8,7 +8,6 @@ part of the founder's summary (see ``reports.py``).
 from __future__ import annotations
 
 import heapq
-import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -18,19 +17,22 @@ from engine.case.authored.models import (
     AuthoredAnswer,
     AuthoredCase,
     AuthoredSlot,
-    AuthoredSubject,
 )
 
 DEFAULT_CHOICE_BUDGET = 6
-MIN_PLAN_GAP = 13.0
-PLAN_EDGE_MARGIN = 6.0
-"""A pin sits at least this far (percent) from every edge of the plan, so it is
-never clipped."""
+PLAN_SHAPE_WIDTH = 30.0
+PLAN_SHAPE_HEIGHT = 20.0
+"""Each place is drawn as a shape this wide and tall (percent of the plan's width
+and height) centred on its position, with its number and short name inside. The
+shapes are the same for every place, on phones and on the TV."""
+PLAN_SHAPE_MARGIN = 2.0
+"""Clear space between two shapes (percent), so a thumb never hits two and a
+drawing or mark by one shape never lands on another."""
 MAX_SHOWN_NAME = 40
-"""The longest short name a shared screen is asked to print, in characters."""
-"""Closest two pins may sit on the plan, in percent of its width. The plan is
-4 wide by 3 tall, so a step down counts three quarters as much as a step across.
-Nearer than this and a thumb cannot hit one without the other."""
+"""The longest short name a concept may have, in characters."""
+MAX_PLACE_NAME = 16
+"""The longest text printed inside a place's shape (its short name, else its
+label), in characters, so it fits the shape on the narrowest phone."""
 MAX_PLACES_PER_BEAT = 6
 """Most plan places one beat may offer. More and the plan is a crowd, not a
 choice."""
@@ -471,18 +473,27 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
 
 def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
     """A case with no plan positions passes with nothing checked. Where there
-    are positions: no pin sits so near an edge that it is clipped, no two pins
-    are too close to tap apart, no beat offers more places than the plan can
-    show, and every short name a shared screen prints is short."""
+    are positions: every place's shape sits wholly on the plan, no two shapes in
+    a beat overlap, no beat offers more places than the plan can show, the
+    text printed inside a shape is short, and every short name a shared screen
+    prints is short."""
     placed = [s for s in case.subjects if s.plan is not None]
     problems: list[str] = []
-    low, high = PLAN_EDGE_MARGIN, 100 - PLAN_EDGE_MARGIN
+    half_w, half_h = PLAN_SHAPE_WIDTH / 2, PLAN_SHAPE_HEIGHT / 2
     for subject in placed:
         assert subject.plan is not None
-        if not (low <= subject.plan.x <= high and low <= subject.plan.y <= high):
+        x, y = subject.plan.x, subject.plan.y
+        if not (half_w <= x <= 100 - half_w and half_h <= y <= 100 - half_h):
             problems.append(
-                f"subject {subject.subject_id!r} sits nearer an edge of the plan "
-                f"than {PLAN_EDGE_MARGIN}"
+                f"subject {subject.subject_id!r} sits so near an edge of the plan "
+                f"that its shape would be clipped (x {half_w} to {100 - half_w}, "
+                f"y {half_h} to {100 - half_h})"
+            )
+        shown = subject.name or subject.label
+        if len(shown) > MAX_PLACE_NAME:
+            problems.append(
+                f"subject {subject.subject_id!r} prints {len(shown)} characters "
+                f"in its shape; give it a name of at most {MAX_PLACE_NAME}"
             )
     if placed:
         for subject in case.subjects:
@@ -497,17 +508,6 @@ def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                     f"concept {concept.concept_id!r} has a name over "
                     f"{MAX_SHOWN_NAME} characters"
                 )
-    for i, first in enumerate(placed):
-        for second in placed[i + 1 :]:
-            assert first.plan is not None and second.plan is not None
-            gap = math.hypot(
-                first.plan.x - second.plan.x, (first.plan.y - second.plan.y) * 0.75
-            )
-            if gap < MIN_PLAN_GAP:
-                problems.append(
-                    f"subjects {first.subject_id!r} and {second.subject_id!r} "
-                    f"sit {gap:.1f} apart on the plan, under {MIN_PLAN_GAP}"
-                )
     on_plan = {s.subject_id for s in placed}
     for beat in beat_order:
         places = {
@@ -520,70 +520,23 @@ def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                 f"beat {beat!r} offers {len(places)} places on the plan, "
                 f"more than {MAX_PLACES_PER_BEAT}"
             )
-        shown = [s for s in placed if s.subject_id in places]
-        for i, first in enumerate(shown):
-            for second in shown[i + 1 :]:
-                if _names_collide(first, second):
+        shown_places = [s for s in placed if s.subject_id in places]
+        for i, first in enumerate(shown_places):
+            for second in shown_places[i + 1 :]:
+                assert first.plan is not None and second.plan is not None
+                across = abs(first.plan.x - second.plan.x)
+                down = abs(first.plan.y - second.plan.y)
+                if (
+                    across < PLAN_SHAPE_WIDTH + PLAN_SHAPE_MARGIN
+                    and down < PLAN_SHAPE_HEIGHT + PLAN_SHAPE_MARGIN
+                ):
                     problems.append(
-                        f"beat {beat!r}: the name printed by {first.subject_id!r} "
-                        f"runs into {second.subject_id!r} or its name"
+                        f"beat {beat!r}: subjects {first.subject_id!r} and "
+                        f"{second.subject_id!r} overlap on the plan (need "
+                        f"{PLAN_SHAPE_WIDTH + PLAN_SHAPE_MARGIN} across or "
+                        f"{PLAN_SHAPE_HEIGHT + PLAN_SHAPE_MARGIN} down)"
                     )
     return _outcome("A7", len(placed), problems)
-
-
-# A place's name is printed under its pin (above it in the lower third), set
-# in a box this wide per character, wrapping at the cap. These are the
-# percentages the plan's art leaves for a pin and its words; the check keeps one
-# place's name off another's pin and name.
-NAME_PERCENT_PER_CHAR = 2.0
-NAME_MAX_WIDTH = 24.0
-NAME_LINE_HEIGHT = 6.0
-PIN_HALF_WIDTH = 6.5
-PIN_HALF_HEIGHT = 8.5
-
-
-def _name_box(subject: AuthoredSubject) -> tuple[float, float, float, float]:
-    assert subject.plan is not None
-    text = subject.name or subject.label
-    wanted = len(text) * NAME_PERCENT_PER_CHAR
-    width = min(wanted, NAME_MAX_WIDTH)
-    height = NAME_LINE_HEIGHT * math.ceil(wanted / NAME_MAX_WIDTH)
-    x, y = subject.plan.x, subject.plan.y
-    if y > 66:
-        top = y - PIN_HALF_HEIGHT - height
-    else:
-        top = y + PIN_HALF_HEIGHT
-    return (x - width / 2, top, x + width / 2, top + height)
-
-
-def _pin_box(subject: AuthoredSubject) -> tuple[float, float, float, float]:
-    assert subject.plan is not None
-    x, y = subject.plan.x, subject.plan.y
-    return (
-        x - PIN_HALF_WIDTH,
-        y - PIN_HALF_HEIGHT,
-        x + PIN_HALF_WIDTH,
-        y + PIN_HALF_HEIGHT,
-    )
-
-
-def _overlap(
-    first: tuple[float, float, float, float], second: tuple[float, float, float, float]
-) -> bool:
-    return not (
-        first[2] <= second[0]
-        or second[2] <= first[0]
-        or first[3] <= second[1]
-        or second[3] <= first[1]
-    )
-
-
-def _names_collide(first: AuthoredSubject, second: AuthoredSubject) -> bool:
-    return (
-        _overlap(_name_box(first), _name_box(second))
-        or _overlap(_name_box(first), _pin_box(second))
-        or _overlap(_name_box(second), _pin_box(first))
-    )
 
 
 def _wrong_answers(

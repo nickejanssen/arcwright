@@ -473,6 +473,7 @@ class MenuResponse(BaseModel):
     remaining_budget: int
     items: list[MenuItemResponse]
     locked_places: list[LockedPlaceResponse] = Field(default_factory=list)
+    plan_order: list[str] = Field(default_factory=list)
     rewards: list[RewardGrantResponse] = Field(default_factory=list)
 
 

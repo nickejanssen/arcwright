@@ -47,8 +47,8 @@ function PlanStage({
       marks:
         marks.length > MARKS
           ? [
-              ...marks.slice(0, MARKS),
-              copy.round.tvMoreMarks(marks.length - MARKS),
+              ...marks.slice(0, MARKS - 1),
+              copy.round.tvMoreMarks(marks.length - (MARKS - 1)),
             ]
           : marks,
     };

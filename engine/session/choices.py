@@ -103,6 +103,9 @@ class Menu:
     rewards: tuple[RewardGrant, ...] = ()
     locked_places: tuple[LockedPlace, ...] = ()
     """Places on this round's plan with nothing this player can open yet."""
+    plan_order: tuple[str, ...] = ()
+    """Every place on this round's plan, open or locked, by subject id in the
+    order of their numbers, so a screen lists them 1, 2, 3 without sorting."""
 
 
 @dataclass(frozen=True)
@@ -392,6 +395,11 @@ async def read_menu(
         items=tuple(items),
         rewards=rewards,
         locked_places=_locked_places(ctx.case, ctx.orm.current_beat_id, items),
+        plan_order=tuple(
+            s.subject_id
+            for s in ctx.case.plan_places(ctx.orm.current_beat_id)
+            if s.plan is not None
+        ),
     )
 
 

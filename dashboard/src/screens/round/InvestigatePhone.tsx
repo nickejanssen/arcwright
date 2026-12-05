@@ -8,7 +8,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createChoiceTracker } from "../../api/player";
-import type { FoundObject, Menu, MenuItem } from "../../api/player";
+import type {
+  FoundObject,
+  LockedPlace,
+  Menu,
+  MenuItem,
+} from "../../api/player";
 import { ApiError } from "../../api/lobby";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
@@ -347,24 +352,40 @@ export default function InvestigatePhone(props: SlotProps) {
     number: p.number,
     items: p.items.map((entry) => entry.item),
   }));
-  const pins: PlanPin[] = places.map((p) => {
-    const found = p.items.flatMap((i) => i.found);
-    return {
-      id: p.subjectId,
-      number: p.number,
-      name: p.name ?? p.label,
-      x: p.x,
-      y: p.y,
-      drawings: found.map((f) => f.drawing),
-      found: found.length > 0,
-      selected: place === p.subjectId,
-      label: copy.round.planLabel(p.number, p.label, found.length > 0),
-    };
-  });
+  const openById = new Map(places.map((p) => [p.subjectId, p]));
+  const lockedById = new Map(locked.map((p) => [p.subjectId, p]));
+  // Every place on the plan in the engine's order of numbers, open or locked.
   // A place the round offers that nothing here opens yet is a locked pin, with
   // the number it will keep.
-  for (const p of locked) {
-    pins.push({
+  type Placing = {
+    open: (typeof places)[number] | null;
+    locked: LockedPlace | null;
+  };
+  const placedInOrder = (menu ? menu.planOrder : []).flatMap(
+    (id): Placing[] => {
+      const open = openById.get(id);
+      if (open) return [{ open, locked: null }];
+      const shut = lockedById.get(id);
+      return shut ? [{ open: null, locked: shut }] : [];
+    },
+  );
+  const pins: PlanPin[] = placedInOrder.map(({ open, locked: shut }) => {
+    if (open) {
+      const found = open.items.flatMap((i) => i.found);
+      return {
+        id: open.subjectId,
+        number: open.number,
+        name: open.name ?? open.label,
+        x: open.x,
+        y: open.y,
+        drawings: found.map((f) => f.drawing),
+        found: found.length > 0,
+        selected: place === open.subjectId,
+        label: copy.round.planLabel(open.number, open.label, found.length > 0),
+      };
+    }
+    const p = shut!;
+    return {
       id: p.subjectId,
       number: p.number,
       name: p.subjectName ?? p.subjectLabel,
@@ -375,8 +396,8 @@ export default function InvestigatePhone(props: SlotProps) {
       locked: true,
       selected: place === p.subjectId,
       label: copy.round.lockedLabel(p.number, p.subjectLabel),
-    });
-  }
+    };
+  });
   const openPlace = places.find((p) => p.subjectId === place) ?? null;
   const openLocked = locked.find((p) => p.subjectId === place) ?? null;
 
@@ -556,49 +577,50 @@ export default function InvestigatePhone(props: SlotProps) {
               <>
                 <p className="sh-line">{copy.round.tapPlan}</p>
                 <ol className="rd-legend">
-                  {places.map((p) => (
-                    <li key={p.subjectId}>
-                      <button
-                        type="button"
-                        className="rd-legend-row"
-                        disabled={busy}
-                        onClick={() => setPlace(p.subjectId)}
-                      >
-                        <span className="rd-legend-num">{p.number}</span>
-                        <span className="rd-legend-label">{p.label}</span>
-                        <span className="rd-legend-found">
-                          {p.items
-                            .flatMap((i) => i.found)
-                            .slice(0, 3)
-                            .map((f) => (
-                              <ObjectDrawing
-                                key={f.conceptId}
-                                drawing={f.drawing}
-                                className="rd-legend-art"
-                              />
-                            ))}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                  {locked.map((p) => (
-                    <li key={p.subjectId}>
-                      <button
-                        type="button"
-                        className="rd-legend-row rd-legend-locked"
-                        disabled={busy}
-                        onClick={() => setPlace(p.subjectId)}
-                      >
-                        <span className="rd-legend-num">{p.number}</span>
-                        <span className="rd-legend-label">
-                          {p.subjectLabel}
-                        </span>
-                        <span className="rd-legend-tag">
-                          {copy.round.lockedTag}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                  {placedInOrder.map(({ open: p, locked: shut }) =>
+                    p ? (
+                      <li key={p.subjectId}>
+                        <button
+                          type="button"
+                          className="rd-legend-row"
+                          disabled={busy}
+                          onClick={() => setPlace(p.subjectId)}
+                        >
+                          <span className="rd-legend-num">{p.number}</span>
+                          <span className="rd-legend-label">{p.label}</span>
+                          <span className="rd-legend-found">
+                            {p.items
+                              .flatMap((i) => i.found)
+                              .slice(0, 3)
+                              .map((f) => (
+                                <ObjectDrawing
+                                  key={f.conceptId}
+                                  drawing={f.drawing}
+                                  className="rd-legend-art"
+                                />
+                              ))}
+                          </span>
+                        </button>
+                      </li>
+                    ) : (
+                      <li key={shut!.subjectId}>
+                        <button
+                          type="button"
+                          className="rd-legend-row rd-legend-locked"
+                          disabled={busy}
+                          onClick={() => setPlace(shut!.subjectId)}
+                        >
+                          <span className="rd-legend-num">{shut!.number}</span>
+                          <span className="rd-legend-label">
+                            {shut!.subjectLabel}
+                          </span>
+                          <span className="rd-legend-tag">
+                            {copy.round.lockedTag}
+                          </span>
+                        </button>
+                      </li>
+                    ),
+                  )}
                 </ol>
               </>
             )}

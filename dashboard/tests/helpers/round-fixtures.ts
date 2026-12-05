@@ -273,6 +273,19 @@ export function fakeEngine(
         open: engine.open,
         remaining_budget: engine.budget,
         locked_places: engine.lockedPlaces,
+        // The real engine lists every place on the plan by number.
+        plan_order: [
+          ...engine.items.flatMap((i) =>
+            i.plan ? [{ id: i.subject_id, number: i.plan.number }] : [],
+          ),
+          ...engine.lockedPlaces.map((p) => ({
+            id: p.subject_id,
+            number: p.plan_number,
+          })),
+        ]
+          .sort((l, r) => l.number - r.number)
+          .map((p) => p.id)
+          .filter((id, at, all) => all.indexOf(id) === at),
         items: engine.items.map((i) => ({
           opportunity_id: i.opportunity_id,
           subject_id: i.subject_id,

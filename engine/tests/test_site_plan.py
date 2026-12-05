@@ -27,7 +27,13 @@ from engine.case.authored import (
     parse_authored_case,
     summary_report,
 )
-from engine.case.authored.rules import MAX_PLACES_PER_BEAT, MIN_PLAN_GAP, RuleOutcome
+from engine.case.authored.rules import (
+    MAX_PLACES_PER_BEAT,
+    PLAN_SHAPE_HEIGHT,
+    PLAN_SHAPE_MARGIN,
+    PLAN_SHAPE_WIDTH,
+    RuleOutcome,
+)
 from engine.db.orm import Decision
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.models import AudienceTarget
@@ -98,46 +104,46 @@ class TestFormat:
 
 
 class TestFairness:
-    def test_two_pins_too_close_to_tap_apart_are_refused(self) -> None:
+    def test_two_shapes_that_overlap_are_refused(self) -> None:
         data = raw()
         by_id = {s["subject_id"]: s for s in data["subjects"]}
+        # Both are offered in beat_three; 20 across and 0 down is far under a
+        # shape's width, so a thumb could not pick one.
         by_id["s_cellar"]["plan"] = {
-            "x": by_id["s_attic"]["plan"]["x"] + MIN_PLAN_GAP / 2,
+            "x": by_id["s_attic"]["plan"]["x"] - 20,
             "y": by_id["s_attic"]["plan"]["y"],
         }
         result = check(data)
         assert not result.passed
         assert result.first_failure is not None and result.first_failure.rule == "A7"
-        assert "apart on the plan" in result.first_failure.problems[0]
+        assert "overlap on the plan" in result.first_failure.problems[0]
 
-    @pytest.mark.parametrize(("x", "y"), [(3, 50), (97, 50), (50, 2), (50, 98)])
-    def test_a_pin_too_near_an_edge_of_the_plan_is_refused(
-        self, x: float, y: float
-    ) -> None:
-        data = raw()
-        data["subjects"][0]["plan"] = {"x": x, "y": y}
-        a7 = outcome(check(data), "A7")
-        assert a7.status == "fail"
-        assert any("edge" in p for p in a7.problems)
-
-    def test_a_short_name_passes_and_a_long_one_is_refused(self) -> None:
-        data = raw()
-        data["concepts"][0]["name"] = "Brass key"
-        data["subjects"][0]["name"] = "Shed"
-        assert check(data).passed
-        data["concepts"][0]["name"] = "x" * 41
-        a7 = outcome(check(data), "A7")
-        assert a7.status == "fail"
-        assert any("name over" in p for p in a7.problems)
-
-    def test_a_name_that_runs_into_a_neighbouring_pin_or_name_is_refused(self) -> None:
+    def test_shapes_that_are_apart_across_or_down_pass(self) -> None:
         data = raw()
         by_id = {s["subject_id"]: s for s in data["subjects"]}
-        # Far enough apart to tap, near enough that their names share a line.
-        by_id["s_attic"]["plan"] = {"x": 62, "y": 48}
+        base = by_id["s_attic"]["plan"]
+        # Side by side (just clear across) and stacked (just clear down).
+        by_id["s_cellar"]["plan"] = {
+            "x": base["x"] - (PLAN_SHAPE_WIDTH + PLAN_SHAPE_MARGIN),
+            "y": 80,
+        }
+        assert check(data).passed
+        by_id["s_cellar"]["plan"] = {
+            "x": base["x"],
+            "y": base["y"] + PLAN_SHAPE_HEIGHT + PLAN_SHAPE_MARGIN,
+        }
+        assert check(data).passed
+
+    def test_text_too_long_for_a_shape_is_refused_until_it_has_a_short_name(
+        self,
+    ) -> None:
+        data = raw()
+        data["subjects"][0]["label"] = "The old garden shed behind the barn"
         a7 = outcome(check(data), "A7")
         assert a7.status == "fail"
-        assert any("runs into" in p for p in a7.problems)
+        assert any("in its shape" in p for p in a7.problems)
+        data["subjects"][0]["name"] = "Shed"
+        assert check(data).passed
 
     def test_a_beat_with_too_many_places_is_refused(self) -> None:
         data = raw()
@@ -445,6 +451,30 @@ class TestLockedPlaces:
                 p.subject_id: p.plan_number for p in menu.locked_places
             }
             assert phone == tv
+
+
+class TestPlanOrder:
+    @pytest.mark.asyncio
+    async def test_every_place_is_listed_in_number_order_open_or_locked(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, _ = await open_choices(db, registered, beat="beat_two")
+        menu = await read_menu(db, seated.session_id, seated.participants[0])
+        numbers = {i.subject_id: i.plan_number for i in menu.items if i.plan} | {
+            p.subject_id: p.plan_number for p in menu.locked_places
+        }
+        assert list(menu.plan_order) == sorted(numbers, key=lambda s: numbers[s])
+        # The gate is locked yet holds number 2, after the place that opens.
+        assert [p.subject_id for p in menu.locked_places] == ["s_gate"]
+        assert menu.plan_order == ("s_bench", "s_gate")
+
+    @pytest.mark.asyncio
+    async def test_a_round_with_one_place_lists_it(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, _ = await open_choices(db, registered, beat="beat_one")
+        menu = await read_menu(db, seated.session_id, seated.participants[0])
+        assert menu.plan_order == ("s_shed",)
 
 
 class TestSharesCarryAcrossRounds:

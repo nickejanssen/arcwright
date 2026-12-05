@@ -16,7 +16,15 @@ import { TvView } from "../../src/screens/DisplayScreen.js";
 import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import { copy } from "../../src/shell/copy.js";
-import { lobby, round } from "../helpers/round-fixtures.js";
+import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
+import {
+  ME,
+  fakeEngine,
+  lobby,
+  round,
+  withFetch,
+} from "../helpers/round-fixtures.js";
+import type { FixtureItem } from "../helpers/round-fixtures.js";
 
 declare const FIT_CARD: unknown;
 
@@ -53,24 +61,30 @@ const SHOWN_LONG = [
   "A torn page from the ledger, with the last three entries crossed through",
   "A tide table pinned beside the pit, circled twice in thick red pencil",
 ];
-const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = [
-  [14, 20],
-  [45, 14],
-  [78, 22],
-  [22, 58],
-  [60, 52],
-  [84, 74],
-].map(([x, y], i) => ({
-  subjectId: `place-${i}`,
-  number: i + 1,
-  kind: "place",
-  label: `Place number ${i + 1}`,
-  // Half have a short name; the rest print the whole label, wrapped.
-  name: i % 2 === 0 ? `Place ${i + 1}` : null,
-  x,
-  y,
-  visitors: EVERYONE,
-}));
+// Where a case-shaped plan puts them: a place has a shape 30 by 20 percent of
+// the plan, and the engine's plan rule keeps two shapes at least 32 apart
+// across or 22 apart down.
+const CASE_SPOTS = [
+  [17, 12],
+  [50, 35],
+  [83, 12],
+  [17, 58],
+  [50, 81],
+  [83, 58],
+];
+const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = CASE_SPOTS.map(
+  ([x, y], i) => ({
+    subjectId: `place-${i}`,
+    number: i + 1,
+    kind: "place",
+    label: `Place number ${i + 1}`,
+    // Half have a short name; the rest print the whole label, wrapped.
+    name: i % 2 === 0 ? `Place ${i + 1}` : null,
+    x,
+    y,
+    visitors: EVERYONE,
+  }),
+);
 // Four finds shown over the game: three at places on this round's plan and one
 // at a person, which is named instead of numbered. The TV shows the newest two.
 const PLAN_CARDS: NonNullable<RoundState["plan"]>["cards"] = [
@@ -312,6 +326,188 @@ const SCREENS: Screen[] = [
   },
 ];
 
+// What the plan's shapes must satisfy wherever it is drawn (phone or TV): every
+// shape whole on the plan, each number and name inside its own shape and
+// touching no other, no two shapes touching, nothing cut off inside a shape,
+// and a phone's shape big enough to tap.
+function planProblems(tag: string): string[] {
+  const out: string[] = [];
+  const plan = document.querySelector<HTMLElement>(".rd-plan");
+  if (!plan) return [`${tag}: no plan is drawn`];
+  const planBox = plan.getBoundingClientRect();
+  const pins = [...plan.querySelectorAll<HTMLElement>(".rd-pin")];
+  if (pins.length === 0) out.push(`${tag}: the plan has no shapes`);
+  const boxes = pins.map((pin) => pin.getBoundingClientRect());
+  const text = (pin: HTMLElement) =>
+    pin.querySelector(".rd-pin-name")?.textContent ??
+    pin.querySelector(".rd-pin-num")?.textContent ??
+    "?";
+  const parts = (pin: HTMLElement) => [
+    ...pin.querySelectorAll<HTMLElement>(
+      ".rd-pin-num, .rd-pin-name, .rd-pin-badge, .rd-pin-mark, .rd-pin-lock",
+    ),
+  ];
+  const meets = (a: DOMRect, b: DOMRect, gap: number) =>
+    !(
+      a.right + gap <= b.left ||
+      b.right + gap <= a.left ||
+      a.bottom + gap <= b.top ||
+      b.bottom + gap <= a.top
+    );
+  for (const [i, pin] of pins.entries()) {
+    const who = clip(text(pin));
+    if (outside(boxes[i], planBox, 1, 1)) {
+      out.push(`${tag}: the shape of "${who}" runs off the plan`);
+    }
+    if (
+      pin.scrollWidth > pin.clientWidth + 1 ||
+      pin.scrollHeight > pin.clientHeight + 1
+    ) {
+      out.push(`${tag}: "${who}" does not fit inside its shape`);
+    }
+    if (
+      pin.tagName === "BUTTON" &&
+      (boxes[i].width < 44 || boxes[i].height < 44)
+    ) {
+      out.push(`${tag}: the shape of "${who}" is too small to tap`);
+    }
+    const name = pin.querySelector<HTMLElement>(".rd-pin-name");
+    if (name && parseFloat(getComputedStyle(name).fontSize) < 11) {
+      out.push(`${tag}: "${who}" is printed too small`);
+    }
+    for (const part of parts(pin)) {
+      const box = part.getBoundingClientRect();
+      if (outside(box, boxes[i], 0.5, 0.5)) {
+        out.push(
+          `${tag}: ${part.className} of "${who}" sticks out of its shape`,
+        );
+      }
+      for (const [j, other] of boxes.entries()) {
+        if (j !== i && meets(box, other, 1)) {
+          out.push(
+            `${tag}: ${part.className} of "${who}" touches another shape`,
+          );
+        }
+      }
+    }
+    const inside = parts(pin).map((part) => part.getBoundingClientRect());
+    for (const [a, first] of inside.entries()) {
+      for (const second of inside.slice(a + 1)) {
+        const w =
+          Math.min(first.right, second.right) -
+          Math.max(first.left, second.left);
+        const h =
+          Math.min(first.bottom, second.bottom) -
+          Math.max(first.top, second.top);
+        if (w > 1 && h > 1)
+          out.push(`${tag}: parts of "${who}" sit on each other`);
+      }
+    }
+    for (const [j, other] of boxes.entries()) {
+      if (j > i && meets(boxes[i], other, 1)) {
+        out.push(`${tag}: "${who}" and "${clip(text(pins[j]))}" touch`);
+      }
+    }
+  }
+  return out;
+}
+
+// A phone's investigate screen, as the real screen draws it, with a plan of
+// six places shaped like a case's: one with nothing yet, three found with
+// pictures, one the player cannot open until they find something, and one
+// whose name is as long as a name may be.
+const PHONE_PLACES: Array<[string, string, string, number, number, number]> = [
+  ["boat", "Boat shed", "Boat shed", 17, 12, 1],
+  ["lamp", "The lamp room", "Lamp room", 83, 12, 2],
+  ["pump", "Pressure pumps", "Pressure pumps", 50, 35, 3],
+  ["ticket", "The ticket office", "Ticket office", 17, 58, 4],
+  ["net", "Old net store", "Old net store", 83, 58, 5],
+];
+function phoneItems(): FixtureItem[] {
+  return PHONE_PLACES.map(([id, label, name, x, y, number], i) => ({
+    opportunity_id: `opp-${id}`,
+    subject_id: id,
+    subject_kind: "place",
+    subject_label: label,
+    subject_name: name,
+    label: `Look around the ${label}`,
+    cost: 1,
+    taken: i === 1 || i === 2 || i === 4,
+    content: "Words nobody reads in this test.",
+    gives: [],
+    plan: { x, y, number },
+    found:
+      i === 1 || i === 2 || i === 4
+        ? [
+            {
+              concept_id: `c-${id}`,
+              label: "A found thing",
+              name: "Found thing",
+              drawing: ["key", "ledger", "letter"][i % 3],
+            },
+          ]
+        : [],
+  }));
+}
+
+async function runPhone(width: number) {
+  const engine = fakeEngine({ budget: 3, items: phoneItems() });
+  engine.lockedPlaces = [
+    {
+      subject_id: "vault",
+      subject_kind: "place",
+      subject_label: "The strong room",
+      subject_name: "Strong room",
+      plan_x: 50,
+      plan_y: 81,
+      plan_number: 6,
+    },
+  ];
+  const problems: string[] = [];
+  document.documentElement.setAttribute("data-reduce-motion", "always");
+  await withFetch(engine, async () => {
+    const host = document.createElement("div");
+    host.className = "sh-phone";
+    host.style.width = `${width}px`;
+    host.style.boxSizing = "border-box";
+    document.body.style.margin = "0";
+    document.body.append(host);
+    const root = createRoot(host);
+    root.render(
+      createElement(InvestigatePhone, {
+        sessionId: "game-uuid-1111",
+        lobby: lobby(),
+        round: round({ phase: "choices" }),
+        seat: { participantId: ME, displayName: "Jordan" },
+        getToken: async () => "player-sign-in",
+      }),
+    );
+    for (let i = 0; i < 50 && !document.querySelector(".rd-pin"); i += 1) {
+      await sleep(100);
+    }
+    await sleep(500);
+    await document.fonts.ready;
+    problems.push(...planProblems(`phone ${width}`));
+    const numbers = [...document.querySelectorAll(".rd-legend-num")].map(
+      (n) => n.textContent,
+    );
+    if (numbers.join() !== "1,2,3,4,5,6") {
+      problems.push(`phone ${width}: the list runs ${numbers.join(",")}`);
+    }
+    if (host.scrollWidth > width + 1) {
+      problems.push(`phone ${width}: the page scrolls sideways`);
+    }
+    const found = document.querySelectorAll(".rd-pin-found").length;
+    const lockedPins = document.querySelectorAll(".rd-pin-locked").length;
+    if (found !== 3 || lockedPins !== 1) {
+      problems.push(`phone ${width}: expected 3 found and 1 locked shapes`);
+    }
+    root.unmount();
+    host.remove();
+  });
+  return problems;
+}
+
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const outside = (r: DOMRect, b: DOMRect, x: number, y: number) =>
@@ -324,6 +520,9 @@ const clip = (text: string) => text.trim().slice(0, 40);
 
 function look(): { problems: string[]; whole: string[] } {
   const problems: string[] = [];
+  if (document.querySelector(".rd-plan")) {
+    problems.push(...planProblems("plan"));
+  }
   // Each block of words, and whether every part of it is on screen whole.
   const blocks = new Map<Element, boolean>();
   for (const zone of document.querySelectorAll<HTMLElement>("[data-zone]")) {
@@ -390,7 +589,20 @@ function look(): { problems: string[]; whole: string[] } {
 }
 
 async function run() {
-  const [width, height] = window.location.hash.slice(1).split("x").map(Number);
+  const mode = window.location.hash.slice(1);
+  if (mode.startsWith("p")) {
+    await document.fonts.ready;
+    const width = Number(mode.slice(1));
+    const problems = await runPhone(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([{ screen: `phone ${width}`, problems, pages: "" }]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
+  const [width, height] = mode.split("x").map(Number);
   const sized = document.createElement("style");
   sized.textContent =
     `html:has(.tv-root){font-size:calc(${height}px / 67.5)!important}` +

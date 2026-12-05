@@ -342,7 +342,7 @@ function measure(browser: string, page: string, size: string) {
         "--no-first-run",
         ...(process.env.CI ? ["--no-sandbox"] : []),
         `--user-data-dir=${profile}`,
-        "--window-size=1920,1200",
+        `--window-size=${size.startsWith("p") ? `${size.slice(1)},900` : "1920,1200"}`,
         // The page's own clock runs as fast as it can.
         "--virtual-time-budget=3000000",
         "--dump-dom",
@@ -383,4 +383,21 @@ test("in a real browser, no TV words are cut off or overlap at either size", asy
   }
   assert.deepEqual(wrong, []);
   assert.deepEqual(paged[1], paged[0], "both sizes page the same words alike");
+});
+
+test("in a real browser, the site plan's shapes hold their numbers and names, whole and apart, on phones and the TV", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const page = await fitPage();
+  const wrong: string[] = [];
+  for (const width of [360, 390]) {
+    const report = measure(browser, page, `p${width}`);
+    assert.equal(report.length, 1, `the phone at ${width} was measured`);
+    wrong.push(...report[0].problems);
+  }
+  assert.deepEqual(wrong, []);
 });

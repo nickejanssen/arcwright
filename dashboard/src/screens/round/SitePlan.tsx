@@ -1,12 +1,12 @@
-// The site plan (AW-399 M2), drawn the same on a phone and on the TV: the plan
-// art with a numbered pin for each place the case puts on it, the place's short
-// name beside it. A phone's pins are buttons that pick a place; the TV's are
-// marks. Where a pin sits comes from the case (percent of the plan's width and
-// height); this file places what it is given and decides nothing.
-//
-// Two layers: the pins above, and the names, drawings and marks below them. A
-// mark can never cover a neighbouring pin, and none of the lower layer takes a
-// tap.
+// The site plan (AW-399 M2), drawn the same on a phone and on the TV: a plain
+// backdrop with one shape for each place the case puts on the plan, at the
+// place's position, holding the place's number and short name. A shape is the
+// same size for every place (30 by 20 percent of the plan; the engine's rule A7
+// keeps them apart), so a name is always inside its own shape and never nearer
+// another. A phone's shapes are buttons that pick a place; the TV's are marks.
+// Where a shape sits comes from the case (percent of the plan's width and
+// height); this file places what it is given and decides nothing. Sizes are in
+// container units of the plan, so a phone and a TV lay out the same.
 
 import Art from "../../art/Art";
 import { drawingFor } from "../../art/objects";
@@ -30,9 +30,9 @@ export interface PlanPin {
   number: number;
   x: number;
   y: number;
-  // The place's short name, printed by the pin.
+  // The place's short name, printed inside its shape.
   name?: string | null;
-  // Drawing keys of what has been found or shown here, drawn beside the pin.
+  // Drawing keys of what has been found or shown here, drawn inside its shape.
   drawings: Array<string | null>;
   // Something has happened here: the pin is a filled square, not a circle.
   found: boolean;
@@ -41,9 +41,12 @@ export interface PlanPin {
   selected?: boolean;
   // Phone only: the words a screen reader says for the pin.
   label?: string;
-  // The TV: marks drawn by the pin, such as each visitor's first letter.
+  // The TV: marks drawn in the shape, such as each visitor's first letter.
   marks?: string[];
 }
+
+// How many drawings a shape holds; the rest are in the list or on the cards.
+const BADGES = 2;
 
 const LOCK = (
   <svg
@@ -68,73 +71,59 @@ export default function SitePlan(props: {
   onPick?: (id: string) => void;
   disabled?: boolean;
 }) {
-  // Marks that would run off the plan's edge go the other way, and the name
-  // sits on the side of the pin with room.
-  const spotClass = (pin: PlanPin) =>
-    `rd-pin-spot${pin.x > 60 ? " rd-pin-flip" : ""}${
-      pin.y > 66 ? " rd-pin-up" : ""
-    }${pin.x < 24 ? " rd-pin-left" : ""}${pin.x > 76 ? " rd-pin-right" : ""}`;
-  const at = (pin: PlanPin) => ({ left: `${pin.x}%`, top: `${pin.y}%` });
   return (
     <div className="rd-plan" data-testid="site-plan">
       <Art svg={SITE_PLAN_SVG} className="rd-plan-art" />
-      <div className="rd-plan-deco">
-        {props.pins.map((pin) => (
-          <div key={pin.id} className={spotClass(pin)} style={at(pin)}>
-            <span className="rd-pin-anchor" aria-hidden="true" />
-            {pin.name && <span className="rd-pin-name">{pin.name}</span>}
-            {pin.drawings.length > 0 && (
-              <span className="rd-pin-badges">
-                {pin.drawings.slice(0, 3).map((key, i) => (
+      {props.pins.map((pin) => {
+        const classes = `rd-pin${pin.found ? " rd-pin-found" : ""}${
+          pin.locked ? " rd-pin-locked" : ""
+        }${pin.selected ? " rd-pin-selected" : ""}`;
+        const inside = (
+          <>
+            <span className="rd-pin-top">
+              <span className="rd-pin-num">{pin.number}</span>
+              <span className="rd-pin-extras">
+                {pin.locked && LOCK}
+                {pin.drawings.slice(0, BADGES).map((key, i) => (
                   <ObjectDrawing
                     key={i}
                     drawing={key}
                     className="rd-pin-badge"
                   />
                 ))}
-              </span>
-            )}
-            {pin.marks && pin.marks.length > 0 && (
-              <span className="rd-pin-marks">
-                {pin.marks.map((mark, i) => (
+                {pin.marks?.map((mark, i) => (
                   <span key={i} className="rd-pin-mark">
                     {mark}
                   </span>
                 ))}
               </span>
+            </span>
+            {pin.name && <span className="rd-pin-name">{pin.name}</span>}
+          </>
+        );
+        return (
+          <div
+            key={pin.id}
+            className="rd-pin-spot"
+            style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
+          >
+            {props.onPick ? (
+              <button
+                type="button"
+                className={classes}
+                aria-label={pin.label}
+                aria-pressed={pin.selected ?? false}
+                disabled={props.disabled}
+                onClick={() => props.onPick?.(pin.id)}
+              >
+                {inside}
+              </button>
+            ) : (
+              <span className={classes}>{inside}</span>
             )}
           </div>
-        ))}
-      </div>
-      <div className="rd-plan-pins">
-        {props.pins.map((pin) => {
-          const classes = `rd-pin${pin.found ? " rd-pin-found" : ""}${
-            pin.locked ? " rd-pin-locked" : ""
-          }${pin.selected ? " rd-pin-selected" : ""}`;
-          return (
-            <div key={pin.id} className={spotClass(pin)} style={at(pin)}>
-              {props.onPick ? (
-                <button
-                  type="button"
-                  className={classes}
-                  aria-label={pin.label}
-                  aria-pressed={pin.selected ?? false}
-                  disabled={props.disabled}
-                  onClick={() => props.onPick?.(pin.id)}
-                >
-                  {pin.number}
-                  {pin.locked && LOCK}
-                </button>
-              ) : (
-                <span className={classes}>
-                  {pin.number}
-                  {pin.locked && LOCK}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
+        );
+      })}
     </div>
   );
 }
