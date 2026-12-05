@@ -62,7 +62,7 @@ Asked on 4 December 2026 whether his voice would be modified, the answer recorde
 
 | ID | Line | Direction |
 |---|---|---|
-| HOW-01 | Listen carefully, because I will be judging you. Each round you get two sleuths. A sleuth is one proper look at a place, or one proper go at a person. | Clear, a teacher who enjoys this |
+| HOW-01 | Listen carefully, because I will be judging you. You get a pocketful of sleuths for the whole evening. A sleuth is one proper look at a place, or one proper go at a person. Spend them wisely; I don't do refunds. | Clear, a teacher who enjoys this |
 | HOW-02 | What you find is yours. Share it with the table, or hoard it like a magpie. I respect both. I respect one more. | Sly, a pause before the last sentence |
 | HOW-03 | After every round, a game. Win it, and you earn a bonus sleuth. Lose it, and I will remember. | Light, then a little menace |
 | HOW-04 | At the end comes Last Call. You name who did it, why, how, and your best piece of proof. Get it right and you're a genius. Get it wrong and you're staff. | Build to the punchline |
@@ -72,9 +72,9 @@ Asked on 4 December 2026 whether his voice would be modified, the answer recorde
 
 | ID | Line | Direction |
 |---|---|---|
-| RND-01 | Round one. Two sleuths each. Go and look at things with your eyes. | Brisk, a sergeant-major's starter pistol |
+| RND-01 | Round one. Off you go. Sleuth something. With your eyes, ideally. | Brisk, a sergeant-major's starter pistol |
 | RND-02 | Round two. Whatever you shared is on the board. Whatever you didn't, I noticed. | Pleasant, then pointed |
-| RND-03 | Last round of sleuthing. The sergeant is on his way, and his moustache has opinions. | Urgent-ish, amused |
+| RND-03 | Last round of sleuthing. The police are on their way, and they will take all the credit. | Urgent-ish, amused |
 | RND-04 | Somebody's found something and gone very quiet. Nobody look at them. Everybody's looking at them. | Stage whisper |
 | RND-05 | A finding, shared with the table. Teamwork. Disgusting. Well done. | Mock disgust, genuine praise at the end |
 | RND-06 | We're waiting on one detective. You know who you are. So do we. | Patient on the surface |
@@ -138,8 +138,8 @@ Asked on 4 December 2026 whether his voice would be modified, the answer recorde
 
 | ID | Line | Direction |
 |---|---|---|
-| LC-01 | Last Call. The sergeant is at the gate. Four cards: who, why, how, and your proof. Fill them in private. Lock them in. No take-backs. I mean it; I've tried. | Urgent but clear, every card word distinct |
-| LC-02 | One minute. The sergeant is wiping his feet. He never wipes his feet. | Rising worry |
+| LC-01 | Last Call. The police are at the door. Four cards: who, why, how, and your proof. Fill them in private. Lock them in. No take-backs. I mean it; I've tried. | Urgent but clear, every card word distinct |
+| LC-02 | One minute. The police are wiping their feet. They never wipe their feet. | Rising worry |
 | LC-03 | Every report locked. Now we find out who's a detective and who's just wearing the hat. | Relishing it |
 
 ### END: The ending
@@ -159,4 +159,5 @@ Asked on 4 December 2026 whether his voice would be modified, the answer recorde
 - Captions always stay on screen with the voice, so nothing depends on hearing it.
 - Names are never voiced (players type their own, D-177); lines that need a name use the caption only.
 - `docs/design/the-host.md` (v1.2) predates D-173, D-177 and D-180: it says Vesper is "she", addresses players by detective names, and never explains a rule. The founder's later decisions win: he is the agency's boss, uses players' own names in captions, and his lines double as instructions. The-host.md needs updating to match (D-173's open point on whether butler Vesper is Vesper in every case is still the founder's).
+- 5 December 2026: lines matched to the build (sleuths are a pocketful for the evening, not two per round; no sergeant appears, so the police arrive instead). The Last Call lines name four cards, which arrive with AW-399 M4.
 - Lines are a first draft for the founder's ear. Rewrite anything that does not land; recording is the real test.
