@@ -46,6 +46,7 @@ CHOICE_DECISION = "choice"
 BUDGET_GRANT_DECISION = "budget_grant"
 MENU_SHOWN_DECISION = "menu_shown"
 SHARE_DECISION = "finding_shared"
+CONFRONT_DECISION = "confrontation"
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,9 @@ class MenuItem:
     """What this player found here. Empty until they have taken it."""
     shared: bool = False
     """Whether this player has shown what they found here to the room."""
+    talks: bool = False
+    """True when this item opens a conversation with its subject; the questions
+    of that conversation are not on the menu, they are in the conversation."""
 
 
 @dataclass(frozen=True)
@@ -158,6 +162,10 @@ class _Ledger:
     rewards: tuple[RewardGrant, ...] = ()
     shared: frozenset[str] = frozenset()
     """Opportunity IDs this player has shown to the room."""
+    confrontations: tuple[Decision, ...] = ()
+    """This player's shown findings, oldest first."""
+    rows: tuple[Decision, ...] = ()
+    """Every row above, in the order they happened."""
 
     @property
     def spent(self) -> int:
@@ -178,7 +186,12 @@ async def _ledger(db: AsyncSession, session_id: UUID, participant_id: UUID) -> _
         .where(
             Decision.session_id == session_id,
             Decision.decision_type.in_(
-                [CHOICE_DECISION, BUDGET_GRANT_DECISION, SHARE_DECISION]
+                [
+                    CHOICE_DECISION,
+                    BUDGET_GRANT_DECISION,
+                    SHARE_DECISION,
+                    CONFRONT_DECISION,
+                ]
             ),
         )
         .order_by(Decision.timestamp, Decision.decision_id)
@@ -203,6 +216,8 @@ async def _ledger(db: AsyncSession, session_id: UUID, participant_id: UUID) -> _
             for r in mine
             if r.decision_type == SHARE_DECISION
         ),
+        confrontations=tuple(r for r in mine if r.decision_type == CONFRONT_DECISION),
+        rows=tuple(mine),
     )
 
 
@@ -288,11 +303,17 @@ def found_objects(
     case: AuthoredCase, concept_ids: Iterable[str]
 ) -> tuple[FoundObject, ...]:
     """The name and drawing key of each concept, in the order given."""
-    concepts = {c.concept_id: c for c in case.concepts}
+    concepts = {c.concept_id: c for c in case.concepts if not c.hidden}
     return tuple(
         FoundObject(c.concept_id, c.label, c.drawing, c.name)
         for c in (concepts[i] for i in concept_ids if i in concepts)
     )
+
+
+def shown_ids(case: AuthoredCase, concept_ids: Iterable[str]) -> list[str]:
+    """The concept IDs a player may be told they received: hidden ones left out."""
+    hidden = case.hidden_concept_ids
+    return [i for i in concept_ids if i not in hidden]
 
 
 def _locked_places(
@@ -315,18 +336,42 @@ def _locked_places(
     )
 
 
+def offered(
+    case: AuthoredCase,
+    o: AuthoredOpportunity,
+    beat_id: str,
+    held: frozenset[str],
+    taken: set[str],
+) -> bool:
+    """Whether an opportunity is on a player's menu: it is in this beat, they hold
+    what it needs, and they hold nothing that hides it (unless they have already
+    taken it, when it stays to be read again)."""
+    if beat_id not in o.beats or not set(o.requires) <= held:
+        return False
+    return o.opportunity_id in taken or not set(o.excludes) & held
+
+
 def _menu_items(
     case: AuthoredCase,
     beat_id: str,
     held: frozenset[str],
     taken: set[str],
     shared: frozenset[str] = frozenset(),
+    *,
+    with_questions: bool = False,
 ) -> list[MenuItem]:
     subjects = {s.subject_id: s for s in case.subjects}
     numbers = case.plan_numbers(beat_id)
     items: list[MenuItem] = []
     for o in case.opportunities:
-        if beat_id not in o.beats or not set(o.requires) <= held:
+        if not offered(case, o, beat_id, held, taken):
+            continue
+        opener = case.opener_for(o.subject_id, beat_id)
+        if (
+            opener is not None
+            and opener.opportunity_id != o.opportunity_id
+            and not with_questions
+        ):
             continue
         subject = subjects[o.subject_id]
         done = o.opportunity_id in taken
@@ -344,6 +389,7 @@ def _menu_items(
                 plan_number=numbers.get(o.subject_id),
                 found=found_objects(case, o.gives) if done else (),
                 shared=o.opportunity_id in shared,
+                talks=opener is not None and opener.opportunity_id == o.opportunity_id,
             )
         )
     return items
@@ -474,7 +520,7 @@ async def read_holdings(
     titles = {b.beat_id: (b.beat_name, n) for n, b in enumerate(rounds, start=1)}
     held_concepts: list[HeldConcept] = []
     for c in ctx.case.concepts:
-        if c.concept_id not in held:
+        if c.concept_id not in held or c.hidden:
             continue
         subject, beat = found.get(c.concept_id, (None, None))
         title, number = titles.get(beat, (None, None)) if beat else (None, None)
@@ -501,7 +547,7 @@ def _result_from_row(
         choice_id=str(row.context["choice_id"]),
         opportunity_id=opportunity.opportunity_id,
         content=opportunity.content,
-        gave=list(row.outcome.get("gave", [])),
+        gave=shown_ids(case, row.outcome.get("gave", [])),
         cost=int(row.outcome.get("cost", 0)),
         first_time=bool(row.outcome.get("first_time")),
         replayed=replayed,
@@ -534,6 +580,8 @@ async def share_finding(
         if opportunity_id not in ledger.taken or beat_id not in opportunity.beats:
             raise RoundError("not_found_yet", "you have not found that yet")
         found = found_objects(ctx.case, opportunity.gives)
+        if not found:
+            raise RoundError("nothing_to_show", "there is nothing to show there")
         if opportunity_id in ledger.shared:
             return found
         db.add(
@@ -634,10 +682,17 @@ async def choose(
         held = await _held_with_opening(db, ctx, locked=True)
         beat_id = ctx.orm.current_beat_id
         taken = ledger.taken
-        menu = _menu_items(ctx.case, beat_id, held, taken)
+        menu = _menu_items(ctx.case, beat_id, held, taken, with_questions=True)
         if opportunity_id not in {item.opportunity_id for item in menu}:
             raise RoundError("not_on_menu")
         opportunity = _opportunity(ctx.case, opportunity_id)
+        opener = ctx.case.opener_for(opportunity.subject_id, beat_id)
+        if (
+            opener is not None
+            and opener.opportunity_id != opportunity_id
+            and opener.opportunity_id not in taken
+        ):
+            raise RoundError("not_on_menu")
 
         first_time = opportunity_id not in taken
         cost = opportunity.cost if first_time else 0
@@ -685,7 +740,7 @@ async def choose(
             choice_id=choice_id,
             opportunity_id=opportunity_id,
             content=opportunity.content,
-            gave=gave,
+            gave=shown_ids(ctx.case, gave),
             cost=cost,
             first_time=first_time,
             replayed=False,

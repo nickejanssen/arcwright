@@ -27,10 +27,13 @@ from engine.session import phases
 from engine.session.case_seating import session_case
 from engine.session.choices import (
     CHOICE_DECISION,
+    CONFRONT_DECISION,
     SHARE_DECISION,
     FoundObject,
     found_objects,
 )
+
+SQUIRMS_KEPT = 3
 
 
 @dataclass(frozen=True)
@@ -61,9 +64,24 @@ class PlanPlace:
 
 
 @dataclass(frozen=True)
+class Squirm:
+    """A subject reacted to a finding a player showed. Public: who, and which
+    subject. Never the finding, the question or the reply."""
+
+    seq: int
+    """1 for the first reaction in the game, then 2, 3 and so on."""
+    participant_id: str
+    subject_id: str
+    subject_label: str
+    subject_name: str | None
+
+
+@dataclass(frozen=True)
 class PlanView:
     places: tuple[PlanPlace, ...]
     cards: tuple[SharedCard, ...]
+    squirms: tuple[Squirm, ...] = ()
+    """The newest reactions, oldest first."""
 
 
 async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
@@ -92,7 +110,9 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
                 select(Decision)
                 .where(
                     Decision.session_id == session_id,
-                    Decision.decision_type.in_([CHOICE_DECISION, SHARE_DECISION]),
+                    Decision.decision_type.in_(
+                        [CHOICE_DECISION, SHARE_DECISION, CONFRONT_DECISION]
+                    ),
                 )
                 .order_by(Decision.timestamp, Decision.decision_id)
             )
@@ -102,10 +122,14 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
     )
     visitors: dict[str, list[str]] = {}
     shares: list[tuple[str, str, str]] = []
+    reactions: list[tuple[str, str]] = []
     for row in rows:
         who = str(row.context["participant_id"])
         subject_id = str(row.context["subject_id"])
-        if row.decision_type == SHARE_DECISION:
+        if row.decision_type == CONFRONT_DECISION:
+            if row.outcome.get("caught"):
+                reactions.append((who, subject_id))
+        elif row.decision_type == SHARE_DECISION:
             shares.append((who, subject_id, str(row.context["opportunity_id"])))
         elif (
             row.context.get("beat_id") == beat_id
@@ -150,4 +174,19 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
                 visitors=tuple(visitors.get(subject.subject_id, ())),
             )
         )
-    return PlanView(places=tuple(places), cards=tuple(cards))
+    squirms = [
+        Squirm(
+            seq=seq,
+            participant_id=who,
+            subject_id=subject_id,
+            subject_label=subjects[subject_id].label,
+            subject_name=subjects[subject_id].name,
+        )
+        for seq, (who, subject_id) in enumerate(reactions, start=1)
+        if subject_id in subjects
+    ]
+    return PlanView(
+        places=tuple(places),
+        cards=tuple(cards),
+        squirms=tuple(squirms[-SQUIRMS_KEPT:]),
+    )

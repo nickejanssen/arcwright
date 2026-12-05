@@ -69,6 +69,16 @@ export interface PlanCard {
   found: PlanObject[];
 }
 
+// A subject reacted to a finding a player showed. Public: who, and which
+// subject. Never what was asked, shown or said.
+export interface PlanSquirm {
+  seq: number;
+  participantId: string;
+  subjectId: string;
+  subjectLabel: string;
+  subjectName: string | null;
+}
+
 export interface RoundState {
   sessionStatus: string;
   // The round's title, written by the case author (the beat's name).
@@ -95,7 +105,11 @@ export interface RoundState {
   // waits for nobody in particular.
   waitingFor?: string[];
   // The shared site plan; null or absent outside a sleuthing phase.
-  plan?: { places: PlanPlace[]; cards: PlanCard[] } | null;
+  plan?: {
+    places: PlanPlace[];
+    cards: PlanCard[];
+    squirms?: PlanSquirm[];
+  } | null;
   closing?: {
     reveal?: {
       players: Array<{
@@ -163,6 +177,13 @@ interface RoomWire {
         name?: string | null;
         drawing?: string | null;
       }>;
+    }>;
+    squirms?: Array<{
+      seq: number;
+      participant_id: string;
+      subject_id: string;
+      subject_label: string;
+      subject_name?: string | null;
     }>;
   } | null;
   lines?: Array<Record<string, unknown>>;
@@ -236,6 +257,13 @@ export async function fetchRound(
               name: f.name ?? null,
               drawing: f.drawing ?? null,
             })),
+          })),
+          squirms: (wire.plan.squirms ?? []).map((q) => ({
+            seq: q.seq,
+            participantId: q.participant_id,
+            subjectId: q.subject_id,
+            subjectLabel: q.subject_label,
+            subjectName: q.subject_name ?? null,
           })),
         }
       : null,

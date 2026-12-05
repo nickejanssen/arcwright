@@ -6,11 +6,14 @@
 // plan it is the quiet screen: the title, a large clock, the order to sleuth
 // and who is ready. In the last minute the host nudges.
 
+import { useEffect, useRef, useState } from "react";
 import type { RoundState } from "../../api/round";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { useNudge } from "../../shell/clock";
 import { copy } from "../../shell/copy";
 import TvLayout from "../../tv/TvLayout";
+import { playCue } from "../../tv/sfx";
+import Portrait from "./Portrait";
 import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
 import { ReadyList, TvClock, TvTitle } from "./TvParts";
@@ -19,6 +22,8 @@ import { ReadyList, TvClock, TvTitle } from "./TvParts";
 const SHOWN = 2;
 // Initials drawn by one pin before the rest are counted.
 const MARKS = 2;
+// How long a reaction fills the side of the screen, in milliseconds.
+const SQUIRM_MS = 7000;
 
 const initial = (name: string | null) =>
   (Array.from((name ?? copy.unnamedPlayer).trim())[0] ?? "?").toUpperCase();
@@ -32,6 +37,23 @@ function PlanStage({
 }) {
   const nameOf = (id: string) =>
     round.players.find((p) => p.participantId === id)?.name ?? null;
+
+  // A reaction that happens while this screen is up is shown big for a few
+  // seconds: who made whom squirm, never what was asked or shown. Reactions
+  // already there when the screen opened are not played again.
+  const squirms = plan.squirms ?? [];
+  const latest = squirms.length > 0 ? squirms[squirms.length - 1] : null;
+  const baseline = useRef(latest ? latest.seq : 0);
+  const [freshSeq, setFreshSeq] = useState<number | null>(null);
+  const latestSeq = latest ? latest.seq : 0;
+  useEffect(() => {
+    if (latestSeq <= baseline.current) return;
+    setFreshSeq(latestSeq);
+    playCue("sting");
+    const timer = setTimeout(() => setFreshSeq(null), SQUIRM_MS);
+    return () => clearTimeout(timer);
+  }, [latestSeq]);
+  const fresh = latest && freshSeq === latest.seq ? latest : null;
 
   const pins: PlanPin[] = plan.places.map((place) => {
     const here = plan.cards.filter((c) => c.subjectId === place.subjectId);
@@ -56,7 +78,8 @@ function PlanStage({
 
   // The newest finds, by the number the room view gave each as it was shown.
   const newest = Math.max(0, ...plan.cards.map((c) => c.seq));
-  const shown = plan.cards.filter((c) => c.seq > newest - SHOWN);
+  const room = fresh ? 1 : SHOWN;
+  const shown = plan.cards.filter((c) => c.seq > newest - room);
 
   return (
     <div className="tv-thinking tv-panel tv-plan-stage">
@@ -64,7 +87,23 @@ function PlanStage({
         <SitePlan pins={pins} />
       </div>
       <div className="tv-plan-side">
-        <p className="tv-plan-heading">{copy.round.investigateOnPhones}</p>
+        {fresh ? (
+          <div className="tv-squirm" role="status">
+            <Portrait
+              seed={fresh.subjectId}
+              mood="rattled"
+              className="tv-squirm-art"
+            />
+            <p className="tv-squirm-text">
+              {copy.round.tvSquirm(
+                nameOf(fresh.participantId) ?? copy.unnamedPlayer,
+                fresh.subjectName ?? fresh.subjectLabel,
+              )}
+            </p>
+          </div>
+        ) : (
+          <p className="tv-plan-heading">{copy.round.investigateOnPhones}</p>
+        )}
         <ul className="tv-shared">
           {shown.map((card) => (
             <li key={card.seq} className="tv-shared-card">

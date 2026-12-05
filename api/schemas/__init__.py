@@ -442,6 +442,8 @@ class MenuItemResponse(BaseModel):
     plan_number: Optional[int] = None
     found: list["FoundObjectResponse"] = Field(default_factory=list)
     shared: bool = False
+    talks: bool = False
+    """True when this item opens a conversation with its subject."""
 
 
 class RewardGrantResponse(BaseModel):
@@ -500,6 +502,52 @@ class ShareRequest(BaseModel):
 
 class ShareResponse(BaseModel):
     opportunity_id: str
+    found: list[FoundObjectResponse]
+
+
+class ExchangeResponse(BaseModel):
+    kind: Literal["question", "show"]
+    prompt: str
+    reply: str
+    caught: Optional[bool] = None
+    drawing: Optional[str] = None
+    opportunity_id: Optional[str] = None
+    found: list[FoundObjectResponse] = Field(default_factory=list)
+
+
+class QuestionResponse(BaseModel):
+    opportunity_id: str
+    label: str
+
+
+class ConversationResponse(BaseModel):
+    """One player's conversation with one subject. Private to that player."""
+
+    open: bool
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    opener_id: str
+    opener_label: str
+    opener_cost: int
+    started: bool
+    greeting: Optional[str] = None
+    exchanges: list[ExchangeResponse]
+    questions: list[QuestionResponse]
+    can_show: bool
+    show_options: list[FoundObjectResponse]
+    remaining_budget: int
+
+
+class ShowFindingRequest(BaseModel):
+    subject_id: str = Field(min_length=1, max_length=128)
+    concept_id: str = Field(min_length=1, max_length=128)
+
+
+class ShowFindingResponse(BaseModel):
+    concept_id: str
+    caught: bool
+    line: str
     found: list[FoundObjectResponse]
 
 

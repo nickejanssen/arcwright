@@ -51,6 +51,12 @@
 .art .f-skin {
   fill: #e2b48f;
 }
+.art .f-skin2 {
+  fill: #c98f67;
+}
+.art .f-skin3 {
+  fill: #8f5d3d;
+}
 .art .f-blush {
   fill: #e9877a;
 }
@@ -107,4 +113,21 @@
 }
 .art .t-type {
   font-family: var(--font-type);
+}
+
+/* The phone portrait shakes when a finding lands. The TV screens stay still. */
+.rd-portrait-squirm {
+  animation: rd-squirm 0.45s ease-in-out 4;
+}
+@keyframes rd-squirm {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(4deg);
+  }
 }

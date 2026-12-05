@@ -108,6 +108,20 @@ const PLAN_CARDS: NonNullable<RoundState["plan"]>["cards"] = [
   },
 ];
 
+// A reaction on the plan: who made which person squirm, and nothing else.
+const SQUIRM = {
+  seq: 1,
+  participantId: EVERYONE[1],
+  subjectId: "person-1",
+  subjectLabel: "A person whose name is as long as the longest one",
+  subjectName: null,
+};
+const SQUIRM_PLAN = {
+  places: PLAN_PLACES,
+  cards: PLAN_CARDS,
+  squirms: [SQUIRM],
+};
+
 const lines = (texts: string[]) =>
   texts.map((text) => ({ text, speaker: "Harbourmaster", hints: {} }));
 
@@ -205,6 +219,22 @@ const SCREENS: Screen[] = [
       `${NAMES[2]} shows: ${SHOWN_LONG[2]}`,
       `${NAMES[0]} shows: ${SHOWN_LONG[0]}`,
     ],
+  },
+  {
+    // The plan is up first; then a reaction arrives and fills the side.
+    name: "choices, a person squirms",
+    element: active({
+      phase: "choices",
+      plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+    }),
+    turns: [
+      active({
+        phase: "choices",
+        plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+      }),
+      active({ phase: "choices", plan: SQUIRM_PLAN }),
+    ],
+    expect: [copy.round.tvSquirm(NAMES[1], SQUIRM.subjectLabel)],
   },
   {
     name: "bridge",
@@ -508,6 +538,151 @@ async function runPhone(width: number) {
   return problems;
 }
 
+// A phone's conversation screen with long, invented words: a reply, a catch,
+// a long question and a long finding to show, at one phone width.
+const TALK_LONG =
+  "The lighthouse keeper polished every one of the brass rails on Monday and then wrote a stern letter about the price of polish and the manners of the gulls";
+async function runConversation(width: number) {
+  const opener: FixtureItem = {
+    opportunity_id: "opp-talk",
+    subject_id: "person-1",
+    subject_kind: "person",
+    subject_label: "The harbourmaster with the very long title",
+    subject_name: null,
+    label: "Talk to the harbourmaster",
+    cost: 1,
+    taken: true,
+    content: "Hello.",
+    gives: [],
+    talks: true,
+    found: [],
+  };
+  const engine = fakeEngine({ budget: 3, items: [opener] });
+  engine.conversations["person-1"] = {
+    subject_id: "person-1",
+    subject_label: opener.subject_label,
+    opener_id: "opp-talk",
+    greeting: TALK_LONG,
+    questions: [
+      { id: "q1", label: `Where were you? ${TALK_LONG}`, reply: TALK_LONG },
+      { id: "q2", label: "Who saw you there at the time?", reply: TALK_LONG },
+      { id: "q3", label: "What did you hear afterwards?", reply: TALK_LONG },
+    ],
+    options: [
+      {
+        concept_id: "c1",
+        label: TALK_LONG,
+        name: "A brass key",
+        drawing: "key",
+      },
+      {
+        concept_id: "c2",
+        label: "A torn page",
+        name: undefined,
+        drawing: "ledger",
+      },
+    ],
+    catch_concept: "c1",
+    catch_line: TALK_LONG,
+    shrug_line: "Hm.",
+    asked: [],
+    shown: null,
+    unlocked_by_catch: [],
+  };
+  const problems: string[] = [];
+  document.documentElement.setAttribute("data-reduce-motion", "always");
+  await withFetch(engine, async () => {
+    const host = document.createElement("div");
+    host.className = "sh-phone";
+    host.style.width = `${width}px`;
+    host.style.boxSizing = "border-box";
+    document.body.style.margin = "0";
+    document.body.append(host);
+    const root = createRoot(host);
+    root.render(
+      createElement(InvestigatePhone, {
+        sessionId: "game-uuid-1111",
+        lobby: lobby(),
+        round: round({ phase: "choices" }),
+        seat: { participantId: ME, displayName: "Jordan" },
+        getToken: async () => "player-sign-in",
+      }),
+    );
+    const click = async (find: () => Element | null | undefined) => {
+      for (let i = 0; i < 50 && !find(); i += 1) await sleep(100);
+      (find() as HTMLElement | null)?.click();
+      await sleep(400);
+    };
+    const buttonWith = (text: string) => () =>
+      [...document.querySelectorAll("button")].find((b) =>
+        (b.textContent ?? "").includes(text),
+      );
+    const check = (stage: string) => {
+      const tag = `conversation ${width} ${stage}`;
+      if (host.scrollWidth > width + 1) {
+        problems.push(`${tag}: the page scrolls sideways`);
+      }
+      const hostBox = host.getBoundingClientRect();
+      const boxes: Array<{ box: DOMRect; text: string }> = [];
+      for (const el of host.querySelectorAll<HTMLElement>(
+        ".rd-bubble, .rd-item, .sh-button, .rd-portrait, .rd-talk-name",
+      )) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0) continue;
+        const label = clip(el.textContent || el.className);
+        boxes.push({ box, text: label });
+        if (box.left < hostBox.left - 1 || box.right > hostBox.right + 1) {
+          problems.push(`${tag}: "${label}" leaves the screen`);
+        }
+        if (
+          el.scrollWidth > el.clientWidth + 1 &&
+          el.matches(".rd-bubble, .rd-item, .sh-button")
+        ) {
+          problems.push(`${tag}: "${label}" is cut off`);
+        }
+      }
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const w =
+            Math.min(a.box.right, b.box.right) -
+            Math.max(a.box.left, b.box.left);
+          const h =
+            Math.min(a.box.bottom, b.box.bottom) -
+            Math.max(a.box.top, b.box.top);
+          if (w > 4 && h > 4) {
+            problems.push(`${tag}: "${a.text}" sits on "${b.text}"`);
+          }
+        }
+      }
+      if (!document.querySelector(".rd-portrait svg")) {
+        problems.push(`${tag}: no portrait is drawn`);
+      }
+    };
+    await click(buttonWith("Talk to the harbourmaster"));
+    await sleep(400);
+    await document.fonts.ready;
+    if (!document.querySelector(".rd-chat")) {
+      problems.push(`conversation ${width}: the conversation did not open`);
+    }
+    check("opened");
+    await click(buttonWith("Where were you?"));
+    if (document.querySelectorAll(".rd-bubble-them").length < 2) {
+      problems.push(`conversation ${width}: the reply is not on screen`);
+    }
+    check("after a question");
+    await click(buttonWith("Show a finding"));
+    check("choosing a finding");
+    await click(buttonWith("A brass key"));
+    if (!document.querySelector(".rd-bubble-catch")) {
+      problems.push(`conversation ${width}: the catch is not on screen`);
+    }
+    check("after a catch");
+    root.unmount();
+    host.remove();
+  });
+  return problems;
+}
+
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const outside = (r: DOMRect, b: DOMRect, x: number, y: number) =>
@@ -590,6 +765,20 @@ function look(): { problems: string[]; whole: string[] } {
 
 async function run() {
   const mode = window.location.hash.slice(1);
+  if (mode.startsWith("c")) {
+    await document.fonts.ready;
+    const width = Number(mode.slice(1));
+    const problems = await runConversation(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([
+        { screen: `conversation ${width}`, problems, pages: "" },
+      ]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
   if (mode.startsWith("p")) {
     await document.fonts.ready;
     const width = Number(mode.slice(1));

@@ -32,6 +32,8 @@ export interface MenuItem {
   found: FoundObject[];
   // Whether this player has shown the finding to the room.
   shared: boolean;
+  // True when taking this opens a conversation with the subject.
+  talks: boolean;
 }
 
 // A place the round offers that this player cannot open yet: it needs a find
@@ -71,6 +73,50 @@ export interface Choice {
   found: FoundObject[];
 }
 
+// One thing said in a conversation, in order: a question and the reply, or a
+// finding shown and what the subject made of it.
+export interface Exchange {
+  kind: "question" | "show";
+  prompt: string;
+  reply: string;
+  // For a shown finding: whether the subject reacted.
+  caught: boolean | null;
+  // For a shown finding: the key of its drawing, if it has one.
+  drawing: string | null;
+  found: FoundObject[];
+}
+
+export interface ConversationQuestion {
+  opportunityId: string;
+  label: string;
+}
+
+export interface Conversation {
+  open: boolean;
+  subjectId: string;
+  subjectLabel: string;
+  subjectName: string | null;
+  openerId: string;
+  openerLabel: string;
+  openerCost: number;
+  started: boolean;
+  greeting: string | null;
+  exchanges: Exchange[];
+  questions: ConversationQuestion[];
+  // This player has not yet shown a finding in this conversation.
+  canShow: boolean;
+  // The findings this player holds and may show.
+  showOptions: FoundObject[];
+  remainingBudget: number;
+}
+
+export interface ShowResult {
+  conceptId: string;
+  caught: boolean;
+  line: string;
+  found: FoundObject[];
+}
+
 export interface Holding {
   label: string;
   text: string;
@@ -85,6 +131,10 @@ export interface PlayerApi {
   choose(choiceId: string, opportunityId: string): Promise<Choice>;
   // Shows what this player found at one place to the room's plan.
   share(opportunityId: string): Promise<void>;
+  // This player's conversation with one subject.
+  conversation(subjectId: string): Promise<Conversation>;
+  // Shows one finding in a conversation. One per conversation.
+  showFinding(subjectId: string, conceptId: string): Promise<ShowResult>;
   // Marks this player ready for the visit to the phase it saw. Resolves with
   // the phase entry the engine reports, which differs when the round moved on
   // (nothing was saved then).
@@ -122,7 +172,39 @@ interface MenuWire {
     plan_number?: number | null;
     found?: FoundWire[];
     shared?: boolean;
+    talks?: boolean;
   }>;
+}
+
+interface ConversationWire {
+  open: boolean;
+  subject_id: string;
+  subject_label: string;
+  subject_name?: string | null;
+  opener_id: string;
+  opener_label: string;
+  opener_cost: number;
+  started: boolean;
+  greeting?: string | null;
+  exchanges: Array<{
+    kind: "question" | "show";
+    prompt: string;
+    reply: string;
+    caught?: boolean | null;
+    drawing?: string | null;
+    found?: FoundWire[];
+  }>;
+  questions: Array<{ opportunity_id: string; label: string }>;
+  can_show: boolean;
+  show_options: FoundWire[];
+  remaining_budget: number;
+}
+
+interface ShowWire {
+  concept_id: string;
+  caught: boolean;
+  line: string;
+  found?: FoundWire[];
 }
 
 interface FoundWire {
@@ -212,6 +294,7 @@ export function createPlayerApi(
               : null,
           found: foundFrom(i.found),
           shared: Boolean(i.shared),
+          talks: Boolean(i.talks),
         })),
         planOrder: wire.plan_order ?? [],
         lockedPlaces: (wire.locked_places ?? []).map((p) => ({
@@ -243,6 +326,49 @@ export function createPlayerApi(
     },
     async share(opportunityId) {
       await call<unknown>("/share", { opportunity_id: opportunityId });
+    },
+    async conversation(subjectId) {
+      const wire = await call<ConversationWire>(
+        `/conversation/${encodeURIComponent(subjectId)}`,
+      );
+      return {
+        open: wire.open,
+        subjectId: wire.subject_id,
+        subjectLabel: wire.subject_label,
+        subjectName: wire.subject_name ?? null,
+        openerId: wire.opener_id,
+        openerLabel: wire.opener_label,
+        openerCost: wire.opener_cost,
+        started: wire.started,
+        greeting: wire.greeting ?? null,
+        exchanges: wire.exchanges.map((e) => ({
+          kind: e.kind,
+          prompt: e.prompt,
+          reply: e.reply,
+          caught: e.caught ?? null,
+          drawing: e.drawing ?? null,
+          found: foundFrom(e.found),
+        })),
+        questions: wire.questions.map((q) => ({
+          opportunityId: q.opportunity_id,
+          label: q.label,
+        })),
+        canShow: wire.can_show,
+        showOptions: foundFrom(wire.show_options),
+        remainingBudget: wire.remaining_budget,
+      };
+    },
+    async showFinding(subjectId, conceptId) {
+      const wire = await call<ShowWire>("/conversation/show", {
+        subject_id: subjectId,
+        concept_id: conceptId,
+      });
+      return {
+        conceptId: wire.concept_id,
+        caught: wire.caught,
+        line: wire.line,
+        found: foundFrom(wire.found),
+      };
     },
     async ready(phaseEntry) {
       const wire = await call<{ phase_entry: number }>("/ready", {

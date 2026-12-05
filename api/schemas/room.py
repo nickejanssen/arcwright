@@ -57,9 +57,21 @@ class PlanPlaceResponse(BaseModel):
     visitors: list[str]
 
 
+class PlanSquirmResponse(BaseModel):
+    """A subject reacted to a finding a player showed: who, and which subject.
+    Nothing about what was said or shown."""
+
+    seq: int
+    participant_id: str
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+
+
 class PlanResponse(BaseModel):
     places: list[PlanPlaceResponse]
     cards: list[PlanCardResponse]
+    squirms: list[PlanSquirmResponse] = Field(default_factory=list)
 
 
 class RoomResponse(BaseModel):
