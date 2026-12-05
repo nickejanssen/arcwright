@@ -8,7 +8,9 @@ Endpoints (base path /v1/sessions/{session_id}):
   GET  /round            optional JWT     Current beat, phase and deadline (public facts)
   GET  /me/menu          player JWT       This player's menu and budget
   POST /me/choices       player JWT       Make a choice (repeat-safe on choice_id)
-  POST /me/share         player JWT       Show a finding to the room's plan
+  POST /me/share         player JWT       Show a find to the room's plan
+  GET  /me/conversation/{subject_id}  player JWT  This player's conversation with a subject
+  POST /me/conversation/show  player JWT  Show a finding in a conversation
   POST /me/ready         player JWT       Mark ready for the phase the player saw
   GET  /me/holdings      player JWT       What this player found for themselves
   POST /round/move-on    host seat|host JWT  End the current phase by hand
@@ -38,6 +40,8 @@ from api.schemas import (
     ChoiceRequest,
     ChoiceResponse,
     ClosingResponse,
+    ConversationResponse,
+    ExchangeResponse,
     FoundObjectResponse,
     HeldConceptResponse,
     HoldingsResponse,
@@ -49,11 +53,14 @@ from api.schemas import (
     NextPageResponse,
     PhaseStateResponse,
     PrivateResultResponse,
+    QuestionResponse,
     ReadyRequest,
     RewardGrantResponse,
     RoundStateResponse,
     ShareRequest,
     ShareResponse,
+    ShowFindingRequest,
+    ShowFindingResponse,
     TheoryDraftRequest,
     TheoryFormResponse,
     TheoryOptionResponse,
@@ -62,7 +69,7 @@ from api.schemas import (
 )
 from engine.db import get_async_session
 from engine.events.models import ContentEvent
-from engine.session import choices, closing, commit_phase, phases
+from engine.session import choices, closing, commit_phase, conversation, phases
 from engine.session.phases import RoundError
 
 router = APIRouter(prefix="/sessions", tags=["rounds"])
@@ -189,6 +196,7 @@ async def get_menu(
                 plan_number=i.plan_number,
                 found=[_found(f) for f in i.found],
                 shared=i.shared,
+                talks=i.talks,
             )
             for i in menu.items
         ],
@@ -282,6 +290,89 @@ async def share_finding(
         await _commit_then_tell(db, outbox, session_id)
     return ShareResponse(
         opportunity_id=body.opportunity_id, found=[_found(f) for f in found]
+    )
+
+
+@router.get(
+    "/{session_id}/me/conversation/{subject_id}",
+    response_model=ConversationResponse,
+)
+async def get_conversation(
+    session_id: UUID,
+    subject_id: str,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> ConversationResponse:
+    """This player's conversation with one subject: what was said, what can be
+    asked now and whether a finding can still be shown. Private to them."""
+    assert who.claims.player_id is not None
+    try:
+        view = await conversation.read_conversation(
+            db, session_id, who.claims.player_id, subject_id
+        )
+    except RoundError as error:
+        raise _refuse(error)
+    return ConversationResponse(
+        open=view.open,
+        subject_id=view.subject_id,
+        subject_label=view.subject_label,
+        subject_name=view.subject_name,
+        opener_id=view.opener_id,
+        opener_label=view.opener_label,
+        opener_cost=view.opener_cost,
+        started=view.started,
+        greeting=view.greeting,
+        exchanges=[
+            ExchangeResponse(
+                kind=e.kind,
+                prompt=e.prompt,
+                reply=e.reply,
+                caught=e.caught,
+                opportunity_id=e.opportunity_id,
+                found=[_found(f) for f in e.found],
+            )
+            for e in view.exchanges
+        ],
+        questions=[
+            QuestionResponse(opportunity_id=q.opportunity_id, label=q.label)
+            for q in view.questions
+        ],
+        can_show=view.can_show,
+        show_options=[_found(f) for f in view.show_options],
+        remaining_budget=view.remaining_budget,
+    )
+
+
+@router.post("/{session_id}/me/conversation/show", response_model=ShowFindingResponse)
+async def show_finding(
+    session_id: UUID,
+    body: ShowFindingRequest,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> ShowFindingResponse:
+    """Show one finding in a conversation. One per conversation; the reply is
+    looked up from the case. The shared screen learns only who made whom react."""
+    assert who.claims.player_id is not None
+    outbox = phases.Outbox(session_id)
+    async with phases.delivery_lock(session_id):
+        try:
+            result = await conversation.show_finding(
+                db,
+                session_id,
+                who.claims.player_id,
+                body.subject_id,
+                body.concept_id,
+                _now(),
+                outbox,
+            )
+        except RoundError as error:
+            raise _refuse(error)
+        await _commit_then_tell(db, outbox, session_id)
+    return ShowFindingResponse(
+        concept_id=result.concept_id,
+        caught=result.caught,
+        line=result.line,
+        found=[_found(f) for f in result.found],
     )
 
 

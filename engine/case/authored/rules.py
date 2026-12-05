@@ -1,4 +1,4 @@
-"""The fairness rules A1 to A6 for a written case (spec 0093, Part A).
+"""The fairness rules A1 to A8 for a written case (spec 0093, Part A).
 
 The check is pure rules and search. No model is called. Every rule returns
 a ``RuleOutcome``; the author's detail lives in ``problems`` and is never
@@ -16,6 +16,7 @@ from itertools import count
 from engine.case.authored.models import (
     AuthoredAnswer,
     AuthoredCase,
+    AuthoredOpportunity,
     AuthoredSlot,
 )
 
@@ -47,6 +48,7 @@ RULE_NAMES: dict[str, str] = {
     "A5": "opportunity_unreachable_or_beat_thin",
     "A6": "answer_unobtainable_or_slot_too_easy",
     "A7": "plan_crowded_or_untappable",
+    "A8": "conversation_unfair",
 }
 
 
@@ -100,12 +102,14 @@ def check_case(
     beat_order: Sequence[str],
     budget: int = DEFAULT_CHOICE_BUDGET,
 ) -> CaseCheck:
-    """Run A1 to A6. ``beat_order`` is the arc's beats, first to last."""
+    """Run A1 to A8. ``beat_order`` is the arc's beats, first to last."""
     ids_outcome = _a1_ids(case, beat_order)
     outcomes = [ids_outcome]
     min_paid: int | None = None
     if ids_outcome.status == "fail":
-        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7"))
+        outcomes.extend(
+            _not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7", "A8")
+        )
     else:
         order = tuple(beat_order)
         outcomes.append(_a2_redundancy(case, order))
@@ -115,6 +119,7 @@ def check_case(
         outcomes.append(_a5_reachable(case, order))
         outcomes.append(_a6_answers(case, order))
         outcomes.append(_a7_plan(case, order))
+        outcomes.append(_a8_conversations(case, order))
     return CaseCheck(
         outcomes=tuple(outcomes),
         participant_counts=tuple(case.supported_participant_counts),
@@ -179,8 +184,20 @@ def _a1_ids(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
         known("subject", subject_ids, where, opp.subject_id)
         for ref in opp.beats:
             known("beat", beat_ids, where, ref)
-        for ref in [*opp.requires, *opp.gives]:
+        for ref in [*opp.requires, *opp.excludes, *opp.gives]:
             known("concept", concept_ids, where, ref)
+    opportunity_ids = set(id_groups["opportunity"])
+    for subject in case.subjects:
+        confrontation = subject.confrontation
+        if confrontation is None:
+            continue
+        where = f"subject {subject.subject_id!r} conversation"
+        for ref in confrontation.openers:
+            known("opportunity", opportunity_ids, where, ref)
+        for catch in confrontation.catches:
+            known("concept", concept_ids, where, catch.concept_id)
+            for ref in catch.gives:
+                known("concept", concept_ids, where, ref)
     for truth in case.essential_truths:
         for number, route in enumerate(truth.routes, start=1):
             for ref in route.concepts:
@@ -217,13 +234,16 @@ def _reach(
     ever take, ignoring the budget but obeying beats and prerequisites."""
     held = set(case.opening)
     taken: set[str] = set()
+    opportunities = case.rule_opportunities()
     for beat in beat_order:
         changed = True
         while changed:
             changed = False
-            for opp in case.opportunities:
+            for opp in opportunities:
                 oid = opp.opportunity_id
                 if oid in removed or oid in taken or beat not in opp.beats:
+                    continue
+                if set(opp.requires) & set(opp.excludes):
                     continue
                 if set(opp.requires) <= held:
                     taken.add(oid)
@@ -308,10 +328,12 @@ def _min_paid_choices(
 ) -> int | None:
     """Fewest paid choices one player needs to reach a route to every truth and
     hold an accepted answer for every slot. Exact search, no model."""
+    opportunities = case.rule_opportunities()
 
-    # A held concept can affect this search only if it satisfies a goal or
-    # unlocks an opportunity that can eventually satisfy one. Work backwards
-    # through all alternatives, including prerequisites obtained for free.
+    # A held concept can affect this search only if it satisfies a goal, unlocks
+    # an opportunity that can eventually satisfy one, or hides one (``excludes``).
+    # Work backwards through all alternatives, including prerequisites obtained
+    # for free.
     relevant = {
         concept
         for truth in case.essential_truths
@@ -323,32 +345,45 @@ def _min_paid_choices(
             relevant.update(_answer_needs(slot, answer))
     while True:
         before = len(relevant)
-        for opp in case.opportunities:
+        for opp in opportunities:
             if not relevant.isdisjoint(opp.gives):
                 relevant.update(opp.requires)
+                relevant.update(opp.excludes)
         if len(relevant) == before:
             break
 
-    by_beat = {
-        beat: [
-            (
+    # A free opportunity that hides nothing and gives nothing that hides another
+    # can only help, so it is always taken at once. Every other opportunity is a
+    # branch: taking it may close a door, so the order matters.
+    blockers = {concept for opp in opportunities for concept in opp.excludes}
+    by_beat: dict[str, tuple[list[_Step], list[_Step]]] = {}
+    for beat in beat_order:
+        always: list[_Step] = []
+        branching: list[_Step] = []
+        for opp in opportunities:
+            if beat not in opp.beats or relevant.isdisjoint(opp.gives):
+                continue
+            if set(opp.requires) & set(opp.excludes):
+                continue
+            step = _Step(
                 frozenset(opp.requires),
+                frozenset(opp.excludes),
                 frozenset(relevant.intersection(opp.gives)),
-                opp.cost,
+                1 if opp.cost > 0 else 0,
             )
-            for opp in case.opportunities
-            if beat in opp.beats and not relevant.isdisjoint(opp.gives)
-        ]
-        for beat in beat_order
-    }
+            if opp.cost == 0 and not opp.excludes and blockers.isdisjoint(opp.gives):
+                always.append(step)
+            else:
+                branching.append(step)
+        by_beat[beat] = (always, branching)
 
     def close_free(held: frozenset[str], beat: str) -> frozenset[str]:
         current = set(held)
         while True:
             before = len(current)
-            for needs, gives, cost in by_beat[beat]:
-                if cost == 0 and needs <= current:
-                    current.update(gives)
+            for step in by_beat[beat][0]:
+                if step.needs <= current:
+                    current.update(step.gives)
             if len(current) == before:
                 return frozenset(current)
 
@@ -364,15 +399,20 @@ def _min_paid_choices(
                 heapq.heappush(heap, (spent, next(tie), closed))
         while heap:
             spent, _, held = heapq.heappop(heap)
-            if spent > best[held] or spent >= budget:
+            if spent > best[held]:
                 continue
-            for needs, gives, cost in by_beat[beat]:
-                if cost == 0 or not needs <= held or gives <= held:
+            for step in by_beat[beat][1]:
+                if (
+                    not step.needs <= held
+                    or not step.blocked.isdisjoint(held)
+                    or step.gives <= held
+                    or spent + step.cost > budget
+                ):
                     continue
-                grown = close_free(held | gives, beat)
-                if spent + 1 < best.get(grown, budget + 1):
-                    best[grown] = spent + 1
-                    heapq.heappush(heap, (spent + 1, next(tie), grown))
+                grown = close_free(held | step.gives, beat)
+                if spent + step.cost < best.get(grown, budget + 1):
+                    best[grown] = spent + step.cost
+                    heapq.heappush(heap, (spent + step.cost, next(tie), grown))
         layer = best
 
     done = [
@@ -381,6 +421,14 @@ def _min_paid_choices(
         if _route_done(case, held) and _slots_done(case, held)
     ]
     return min(done) if done else None
+
+
+@dataclass(frozen=True)
+class _Step:
+    needs: frozenset[str]
+    blocked: frozenset[str]
+    gives: frozenset[str]
+    cost: int
 
 
 # --- A4: deceptions ------------------------------------------------------------
@@ -537,6 +585,175 @@ def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                         f"{PLAN_SHAPE_HEIGHT + PLAN_SHAPE_MARGIN} down)"
                     )
     return _outcome("A7", len(placed), problems)
+
+
+# --- A8: a conversation is fair ---------------------------------------------------
+
+
+def _used_concepts(case: AuthoredCase) -> set[str]:
+    """Every concept something in the case reads: a prerequisite, a hider, a
+    route, an answer, an exposer, an exposed lie."""
+    used: set[str] = set()
+    for opp in case.opportunities:
+        used.update(opp.requires)
+        used.update(opp.excludes)
+    for truth in case.essential_truths:
+        for route in truth.routes:
+            used.update(route.concepts)
+    for slot in case.solution:
+        for answer in slot.accepted:
+            used.update(_answer_needs(slot, answer))
+    for deception in case.deceptions:
+        used.add(deception.concept_id)
+        used.update(deception.exposed_by)
+    for subject in case.subjects:
+        if subject.confrontation is not None:
+            used.update(c.concept_id for c in subject.confrontation.catches)
+    return used
+
+
+def _a8_conversations(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
+    """Where a subject has a conversation: at most one opener per beat, the
+    opener gives a hidden concept, every question in that beat needs it, no
+    opportunity needs and hides the same concept, every question can be asked in
+    some order, every catch rests on a visible finding a player can hold, no two
+    catches share one, and everything a catch gives is read by something."""
+    problems: list[str] = []
+    checked = 0
+    by_id = {o.opportunity_id: o for o in case.opportunities}
+    hidden = case.hidden_concept_ids
+    full_held, _ = _reach(case, beat_order)
+    used = _used_concepts(case)
+
+    for opp in case.opportunities:
+        both = set(opp.requires) & set(opp.excludes)
+        if both:
+            problems.append(
+                f"opportunity {opp.opportunity_id!r} both needs and is hidden by "
+                f"{sorted(both)[0]!r}, so it can never be offered"
+            )
+
+    for subject in case.subjects:
+        confrontation = subject.confrontation
+        if confrontation is None:
+            continue
+        checked += 1
+        where = f"subject {subject.subject_id!r}"
+        openers = [by_id[i] for i in confrontation.openers if i in by_id]
+        for opener in openers:
+            if opener.subject_id != subject.subject_id:
+                problems.append(
+                    f"{where}: opener {opener.opportunity_id!r} is about a "
+                    "different subject"
+                )
+            if not any(g in hidden for g in opener.gives):
+                problems.append(
+                    f"{where}: opener {opener.opportunity_id!r} gives no hidden "
+                    "concept, so nothing can need the conversation to be open"
+                )
+        for beat in beat_order:
+            offered = [o for o in openers if beat in o.beats]
+            if len(offered) > 1:
+                problems.append(f"{where}: more than one opener in beat {beat!r}")
+        catch_concepts = [c.concept_id for c in confrontation.catches]
+        for concept_id, number in Counter(catch_concepts).items():
+            if number > 1:
+                problems.append(
+                    f"{where}: finding {concept_id!r} causes more than one catch"
+                )
+        for catch in confrontation.catches:
+            if catch.concept_id in hidden:
+                problems.append(
+                    f"{where}: catch on {catch.concept_id!r}, which is hidden and "
+                    "so can never be shown"
+                )
+            elif catch.concept_id not in full_held:
+                problems.append(
+                    f"{where}: catch on {catch.concept_id!r}, which no player can "
+                    "ever hold"
+                )
+            problems.extend(
+                f"{where}: a catch gives {given!r}, which nothing uses"
+                for given in catch.gives
+                if given not in used
+            )
+        for opener in openers:
+            problems.extend(
+                _conversation_problems(
+                    case, subject.subject_id, opener, full_held, hidden, where
+                )
+            )
+    return _outcome("A8", checked, problems)
+
+
+def _conversation_problems(
+    case: AuthoredCase,
+    subject_id: str,
+    opener: AuthoredOpportunity,
+    full_held: frozenset[str],
+    hidden: frozenset[str],
+    where: str,
+) -> list[str]:
+    subject = next(s for s in case.subjects if s.subject_id == subject_id)
+    confrontation = subject.confrontation
+    assert confrontation is not None
+    beats = set(opener.beats)
+    questions = [
+        o
+        for o in case.opportunities
+        if o.subject_id == subject_id
+        and o.opportunity_id not in confrontation.openers
+        and beats & set(o.beats)
+    ]
+    problems: list[str] = []
+    for question in questions:
+        if not set(question.requires) & set(opener.gives):
+            problems.append(
+                f"{where}: question {question.opportunity_id!r} does not need the "
+                "conversation to be open"
+            )
+    # Every order a player could play the conversation in, with every finding
+    # the case lets anyone hold, and one finding shown at most.
+    made_here = {
+        concept
+        for source in (*questions, *confrontation.catches)
+        for concept in source.gives
+        if concept in hidden
+    }
+    start = frozenset((full_held - made_here) | set(opener.gives))
+    seen: set[tuple[frozenset[str], frozenset[str], bool]] = set()
+    askable: set[str] = set()
+    stack: list[tuple[frozenset[str], frozenset[str], bool]] = [
+        (start, frozenset(), False)
+    ]
+    while stack:
+        state = stack.pop()
+        if state in seen:
+            continue
+        seen.add(state)
+        held, asked, shown = state
+        for question in questions:
+            qid = question.opportunity_id
+            if (
+                qid in asked
+                or not set(question.requires) <= held
+                or set(question.excludes) & held
+            ):
+                continue
+            askable.add(qid)
+            stack.append((held | set(question.gives), asked | {qid}, shown))
+        if not shown:
+            stack.extend(
+                (held | set(catch.gives), asked, True)
+                for catch in confrontation.catches
+                if catch.concept_id in held and catch.concept_id not in hidden
+            )
+    problems.extend(
+        f"{where}: question {q.opportunity_id!r} can never be asked in any order"
+        for q in questions
+        if q.opportunity_id not in askable and not set(q.requires) & set(q.excludes)
+    )
+    return problems
 
 
 def _wrong_answers(
