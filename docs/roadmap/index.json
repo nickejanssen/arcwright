@@ -3994,6 +3994,20 @@
         "issue_number": 609,
         "url": "https://github.com/nickejanssen/arcwright/issues/609"
       }
+    },
+    {
+      "id": "AW-400",
+      "title": "Record Vesper's Voice And Choose Music And Sound",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-400-record-vespers-voice-and-choose-music-and-sound.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 613,
+        "url": "https://github.com/nickejanssen/arcwright/issues/613"
+      }
     }
   ],
   "superseded_sources": [
