@@ -12,6 +12,26 @@ Last updated: 2026-12-01, "Where things stand" first two bullets checked against
 
 Keep them apart. Nothing in `engine/` may name Nightcap or assume a murder mystery.
 
+## North star, bar and expectations (founder-confirmed 4 December 2026)
+
+Every session, agent and build brief works to this. If a task's result would not meet it, say so and stop; do not ship "okay".
+
+**North star.** The game: "A cinematic competitive murder mystery where everyone gets to be the detective" (`docs/gdd/nightcap/00-governance/02-current-design-state.md`). The company: Pixar, then Valve, then Stripe (`docs/prd/01-overview.md`): Nightcap ships as a real hit on our own engine, more games follow, then the engine becomes the platform; the games always set the quality bar.
+
+**The bar.** The founder, 4 December 2026: "a billion dollar game value and a world class best selling game." It must feel like a game people want to replay and tell friends about: at least Jackbox quality, fun first. Case 1a "didnt feel like a game at all" on 1 December; never again. Nothing counts as done without evidence: a real run, tests, an independent review.
+
+**Expectations.**
+1. Gameplay before polish (D-174).
+2. Players in control: the game waits for them, every screen reads from the sofa, every step is taught before its timer.
+3. A different mini-game every round (D-167); tone of Archer, Slow Horses, Knives Out, Psych, Sherlock, Jackbox and Dungeon Crawler Carl (D-171, D-188); Vesper is the boss (D-173).
+4. No drift, no hallucination, no poor quality: build what was approved, verify at the source, send back anything merely okay.
+5. The engine decides by rule, never by AI; no game names in `engine/`; safety at the engine layer.
+6. Case solutions never enter git, PRs or anything players read (D-153).
+7. The founder's yes before spending, new tools, dependencies, deploys or any AGENTS.md hard-rule change; silence is never approval.
+8. Move fast with choices cheap to change (D-127); Opus plans, Sonnet builds; no waste.
+9. Nothing left in chat: findings and decisions go into the repo and a GitHub issue (D-119).
+10. To the founder: conclusion first, plain words, evidence labelled, one question at a time, always a recommendation.
+
 ## Where things stand
 
 - **Top priority (2026-12-01): make case 1a fun (AW-390, #570; mini-games AW-389, #565).** On 1 December the founder played case 1a end to end with one other player through `python scripts/host_game.py`. It worked technically and failed as a game ("didnt feel like a game at all"). Tests and merges are not progress on fun: design with the founder first (fun gap session, experience flow and storyboard, assets, writing), then build. Done means he plays it and calls it fun.
@@ -134,6 +154,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-04** North star, bar and expectations recorded at the top of this file, confirmed by the founder ("Confirmed"); linked from the orchestrator handoff; voice recordings get cleanup only unless he approves more (AW-400). Documents only. This line is in the same pull request as its change.
 - **2026-12-04** Vesper voice script and sound and music checklist for the founder (documents only): `docs/design/audio/vesper-voice-script.md` (about 45 case-agnostic lines with recording steps) and `docs/design/audio/sound-and-music-checklist.md` (15 music cues, 33 effects). Task AW-400 (#613). This line is in the same pull request as its change.
 - **2026-12-04** First playtest of the case 1a prototype recorded (documents only): the founder's words and a ranked fix list in `docs/design/fun-redesign/playtest-2026-12-04.md`; fix pass is AW-399 (#609); AW-398 (#602) now has a task record. Main finding: the game moves on before players act, and much TV and button text cannot be read. This line is in the same pull request as its change.
 - **2026-12-04** Orchestrator handoff updated (documents only): the AW-397 prototype is complete (#604, #606, #607); next is the founder's playtest. This line is in the same pull request as its change.

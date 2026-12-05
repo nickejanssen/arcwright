@@ -39,6 +39,13 @@ Default energy: amused, unhurried, in charge. Louder only where the direction sa
 
 Lines in *italics in brackets* are directions, not words to say. Words in a line are flexible: if a better word comes naturally, use it and keep going.
 
+## What we do to your recordings
+
+Asked on 4 December 2026 whether his voice would be modified, the answer recorded here is the rule:
+- **Always, as cleanup only:** pick the best take, trim silence and breaths at the ends, remove background hiss and hum, and even out the volume so every line sits at the same loudness. Your voice still sounds like you.
+- **Never without your yes:** changing pitch, speed or accent, adding character effects (echo, radio filter, reverb for The Truth), stitching words from different takes into a line you did not say, or training or using an AI voice clone of you.
+- Your recordings stay on your PC until you say where they should live.
+
 ## The script
 
 ### LOB: The agency office (lobby)
