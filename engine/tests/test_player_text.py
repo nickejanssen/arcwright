@@ -7,6 +7,7 @@ does not display them.
 from __future__ import annotations
 
 import codecs
+import unicodedata
 
 import pytest
 
@@ -94,3 +95,79 @@ def test_links_are_refused(name: str) -> None:
 )
 def test_blocked_words_are_refused_however_they_are_dressed(scrambled: str) -> None:
     assert refusal(hidden(scrambled)) == "blocked"
+
+
+def small_capitals(word: str) -> str:
+    return "".join(
+        unicodedata.lookup(f"LATIN LETTER SMALL CAPITAL {ch.upper()}") for ch in word
+    )
+
+
+@pytest.mark.parametrize(
+    "scrambled",
+    [
+        "avt tre",  # a slur cut into two pieces
+        "av tt re",  # three pieces
+        "avttr ef",  # cut near the end, plural
+        "sh px",
+        "shp x",
+        "Zef sh px",  # after an ordinary word
+    ],
+)
+def test_a_word_cut_into_pieces_is_refused(scrambled: str) -> None:
+    assert refusal(hidden(scrambled)) == "blocked"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Pen Isaac",
+        "Mo Lester",
+        "Tran Nguyen",
+        "Kris Hitchen",
+        "Ben Isaacs",
+        "Marcus Lutton",
+        "Fu Chen",
+        "Dick Headley",
+    ],
+)
+def test_two_ordinary_names_that_run_together_pass(name: str) -> None:
+    assert check_display_name(name) == name
+
+
+def test_small_capital_letters_are_read_as_letters() -> None:
+    word = hidden("avttre")
+    assert refusal(small_capitals(word)) == "blocked"
+    assert refusal(small_capitals(word[0]) + word[1:]) == "blocked"
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        "MODIFIER LETTER SMALL CAPITAL I",
+        "LATIN SMALL LETTER DOTLESS I",
+        "LATIN SMALL LETTER I WITH STROKE",
+        "LATIN SUBSCRIPT SMALL LETTER I",
+        "MODIFIER LETTER CAPITAL I",
+    ],
+)
+def test_other_letter_forms_are_read_as_letters(form: str) -> None:
+    word = hidden("avttre")
+    assert refusal(word[0] + unicodedata.lookup(form) + word[2:]) == "blocked"
+
+
+def test_ordinary_names_with_special_letters_pass() -> None:
+    for name in ("S\u00f8ren", "\u0141ukasz", "\u00c6sa", "Stra\u00dfer"):
+        assert check_display_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "name", ["evil.fr", "bad.link", "my.site", "x.de", "go.\u0440\u0444", "a\u3002cn"]
+)
+def test_any_dotted_ending_is_refused_in_a_name(name: str) -> None:
+    assert refusal(name) == "link"
+
+
+@pytest.mark.parametrize("name", ["Dr. Bo", "J.R. Ewing", "A.J.", "Bo Jr."])
+def test_initials_and_titles_pass(name: str) -> None:
+    assert check_display_name(name) == name

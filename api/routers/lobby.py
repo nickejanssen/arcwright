@@ -25,7 +25,7 @@ from engine.arc.registry import load_arc_definition
 from engine.db import get_async_session
 from engine.db.orm import Session as OrmSession
 from engine.db.orm import SessionParticipant as OrmParticipant
-from engine.safety.player_text import PlayerTextRefused, check_display_name
+from engine.safety.player_text import PlayerTextRefused
 from engine.session.service import (
     SeatClosedError,
     SessionNotFoundError,
@@ -85,7 +85,12 @@ async def lobby_join(
 ) -> LobbyJoinResponse:
     """Join a session by name and join_code. No auth required."""
     try:
-        name = check_display_name(body.name)
+        participant = await _session_service.lobby_join(
+            db,
+            join_code=body.join_code.upper(),
+            display_name=body.name,
+            join_attempt_key=body.join_attempt_key,
+        )
     except PlayerTextRefused as exc:
         raise HTTPException(
             status_code=422,
@@ -93,13 +98,6 @@ async def lobby_join(
                 "code": f"name_{exc.code}",
                 "message": "That name can't go on the screen. Try another.",
             },
-        )
-    try:
-        participant = await _session_service.lobby_join(
-            db,
-            join_code=body.join_code.upper(),
-            display_name=name,
-            join_attempt_key=body.join_attempt_key,
         )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Invalid join code")
@@ -123,7 +121,7 @@ async def lobby_join(
     return LobbyJoinResponse(
         participant_id=participant.participant_id,
         session_id=participant.session_id,
-        display_name=participant.display_name or name,
+        display_name=participant.display_name or body.name,
         character_id=participant.character_id,
         player_token=player_token,
     )
