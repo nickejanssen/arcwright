@@ -8,16 +8,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createChoiceTracker } from "../../api/player";
-import type { Menu, MenuItem } from "../../api/player";
+import type { FoundObject, Menu, MenuItem } from "../../api/player";
 import { ApiError } from "../../api/lobby";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
+import SitePlan, { ObjectDrawing } from "./SitePlan";
+import type { PlanPin } from "./SitePlan";
+import { groupPlaces } from "./planNumbers";
 
 interface Finding {
   subjectLabel: string;
   content: string;
+  // What was found, as small drawings and names. Absent on older holds.
+  found?: FoundObject[];
+  opportunityId?: string;
 }
 
 type View =
@@ -43,7 +49,12 @@ export function peekHeldFinding(
   return held &&
     held.sessionId === sessionId &&
     (held.at === null || now - held.at <= HOLD_MS)
-    ? { subjectLabel: held.subjectLabel, content: held.content }
+    ? {
+        subjectLabel: held.subjectLabel,
+        content: held.content,
+        found: held.found,
+        opportunityId: held.opportunityId,
+      }
     : null;
 }
 
@@ -69,14 +80,61 @@ export function FindingView(props: {
   // True when the time is up: the closing words replace "Saved to your notebook."
   closed: boolean;
   action: { label: string; onClick: () => void } | null;
+  // Show the finding to the room's plan: the state of the send and its tap.
+  share?: {
+    state: "idle" | "sending" | "shared" | "failed";
+    onShare: () => void;
+  } | null;
 }) {
+  const found = props.finding.found ?? [];
   return (
     <section className="rd-finding">
       <h2 className="sh-heading">{props.finding.subjectLabel}</h2>
+      {found.length > 0 && (
+        <ul className="rd-found" aria-label={copy.round.foundHere}>
+          {found.map((object) => (
+            <li key={object.conceptId} className="rd-found-item">
+              <ObjectDrawing
+                drawing={object.drawing}
+                className="rd-found-art"
+              />
+              <span className="rd-found-label">
+                {object.name ?? object.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="rd-content">{props.finding.content}</p>
       <p className="sh-line" role="status">
         {props.closed ? copy.round.timesUp : copy.round.saved}
       </p>
+      {props.share && !props.closed && (
+        <>
+          <button
+            type="button"
+            className="rd-share"
+            disabled={
+              props.share.state === "sending" || props.share.state === "shared"
+            }
+            onClick={props.share.onShare}
+          >
+            {props.share.state === "sending"
+              ? copy.round.sharing
+              : copy.round.share}
+          </button>
+          {props.share.state === "shared" && (
+            <p className="sh-line" role="status">
+              {copy.round.shared}
+            </p>
+          )}
+          {props.share.state === "failed" && (
+            <p className="sh-line" role="alert">
+              {copy.round.shareFailed}
+            </p>
+          )}
+        </>
+      )}
       {props.action && (
         <button
           type="button"
@@ -129,6 +187,12 @@ export default function InvestigatePhone(props: SlotProps) {
   const [view, setView] = useState<View>({ kind: "list" });
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The place whose options are open, by subject.
+  const [place, setPlace] = useState<string | null>(null);
+  // What this phone has asked the TV to show, by opportunity.
+  const [sharing, setSharing] = useState<
+    Record<string, "sending" | "shared" | "failed">
+  >({});
   // False once this screen is gone: a reply that lands after that is not shown
   // and holds nothing.
   const alive = useRef(true);
@@ -193,6 +257,8 @@ export default function InvestigatePhone(props: SlotProps) {
       const finding = {
         subjectLabel: item.subjectLabel,
         content: reply.content,
+        found: reply.found,
+        opportunityId: item.opportunityId,
       };
       held = { ...finding, sessionId, at: null };
       setView({ kind: "finding", finding });
@@ -222,6 +288,21 @@ export default function InvestigatePhone(props: SlotProps) {
     else setView({ kind: "confirm", item });
   }
 
+  async function share(opportunityId: string): Promise<void> {
+    setSharing((s) => ({ ...s, [opportunityId]: "sending" }));
+    try {
+      await api.share(opportunityId);
+      if (alive.current) {
+        setSharing((s) => ({ ...s, [opportunityId]: "shared" }));
+        void reread();
+      }
+    } catch {
+      if (alive.current) {
+        setSharing((s) => ({ ...s, [opportunityId]: "failed" }));
+      }
+    }
+  }
+
   function backToList(): void {
     clearHeldFinding();
     setFailed(false);
@@ -230,6 +311,136 @@ export default function InvestigatePhone(props: SlotProps) {
   }
 
   const closed = menu !== null && !menu.open;
+
+  // Each menu item goes under its place's pin when the case puts the subject
+  // on the plan, else into a section beside it. Nothing is dropped or moved;
+  // a case with no plan shows the plain list.
+  const onPlan: Array<{
+    subjectId: string;
+    label: string;
+    name: string | null;
+    x: number;
+    y: number;
+    number: number;
+    item: MenuItem;
+  }> = [];
+  const offPlan: MenuItem[] = [];
+  for (const item of menu ? menu.items : []) {
+    if (item.plan) {
+      onPlan.push({
+        subjectId: item.subjectId,
+        label: item.subjectLabel,
+        name: item.subjectName,
+        ...item.plan,
+        item,
+      });
+    } else offPlan.push(item);
+  }
+  const locked = menu ? menu.lockedPlaces : [];
+  const planned = onPlan.length > 0 || locked.length > 0;
+  const places = groupPlaces(onPlan).map((p) => ({
+    subjectId: p.subjectId,
+    label: p.label,
+    name: p.name,
+    x: p.x,
+    y: p.y,
+    number: p.number,
+    items: p.items.map((entry) => entry.item),
+  }));
+  const pins: PlanPin[] = places.map((p) => {
+    const found = p.items.flatMap((i) => i.found);
+    return {
+      id: p.subjectId,
+      number: p.number,
+      name: p.name ?? p.label,
+      x: p.x,
+      y: p.y,
+      drawings: found.map((f) => f.drawing),
+      found: found.length > 0,
+      selected: place === p.subjectId,
+      label: copy.round.planLabel(p.number, p.label, found.length > 0),
+    };
+  });
+  // A place the round offers that nothing here opens yet is a locked pin, with
+  // the number it will keep.
+  for (const p of locked) {
+    pins.push({
+      id: p.subjectId,
+      number: p.number,
+      name: p.subjectName ?? p.subjectLabel,
+      x: p.x,
+      y: p.y,
+      drawings: [],
+      found: false,
+      locked: true,
+      selected: place === p.subjectId,
+      label: copy.round.lockedLabel(p.number, p.subjectLabel),
+    });
+  }
+  const openPlace = places.find((p) => p.subjectId === place) ?? null;
+  const openLocked = locked.find((p) => p.subjectId === place) ?? null;
+
+  const people: MenuItem[] = [];
+  const briefs: MenuItem[] = [];
+  for (const item of offPlan) {
+    if (item.subjectKind === "record") briefs.push(item);
+    else people.push(item);
+  }
+  const sections: Array<{
+    key: string;
+    heading: string | null;
+    items: MenuItem[];
+  }> = [];
+  if (!planned) sections.push({ key: "all", heading: null, items: offPlan });
+  else {
+    const candidates = [
+      { key: "people", heading: copy.round.peopleHeading, items: people },
+      { key: "briefs", heading: copy.round.briefsHeading, items: briefs },
+    ];
+    for (const section of candidates) {
+      if (section.items.length > 0) sections.push(section);
+    }
+  }
+
+  function options(items: MenuItem[]) {
+    return (
+      <ul className="rd-items">
+        {items.map((item) => (
+          <li key={item.opportunityId}>
+            <button
+              type="button"
+              className="rd-item"
+              disabled={busy}
+              onClick={() => tap(item)}
+            >
+              <span className="rd-item-label">{item.label}</span>{" "}
+              <span className="rd-item-meta">
+                {item.taken ? (
+                  <span className="rd-item-state">{copy.round.done}</span>
+                ) : (
+                  <span className="rd-item-cost">
+                    {item.cost === 0
+                      ? copy.round.free
+                      : copy.round.costs(item.cost)}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  // The share control for the finding on screen, when the case pins places.
+  function shareFor(finding: Finding) {
+    const id = finding.opportunityId;
+    if (!planned || !id) return null;
+    const known = menu?.items.find((i) => i.opportunityId === id);
+    const state = sharing[id] ?? (known?.shared ? "shared" : "idle");
+    return { state, onShare: () => void share(id) };
+  }
+
   let now;
   if (menu === null) {
     now = failed ? (
@@ -243,8 +454,14 @@ export default function InvestigatePhone(props: SlotProps) {
         finding={view.finding}
         closed={closed}
         action={
-          closed ? null : { label: copy.round.backToList, onClick: backToList }
+          closed
+            ? null
+            : {
+                label: planned ? copy.round.closePlace : copy.round.backToList,
+                onClick: backToList,
+              }
         }
+        share={shareFor(view.finding)}
       />
     );
   } else if (closed) {
@@ -291,48 +508,134 @@ export default function InvestigatePhone(props: SlotProps) {
         {menu.remainingBudget === 0 && (
           <p className="sh-line">{copy.round.noneLeft}</p>
         )}
-        {groupBySubject(menu.items).map((group, gi) => (
-          <div key={`${gi}:${group.subjectId}`} className="rd-group">
-            <h3 className="rd-subject">
-              {copy.round.kinds[group.kind] && (
-                <>
-                  <span className="rd-kind">
-                    {copy.round.kinds[group.kind]}
-                  </span>{" "}
-                </>
-              )}
-              {/* Not twice where the only option is named like its subject. */}
-              {!(
-                group.items.length === 1 && group.items[0].label === group.label
-              ) && <span>{group.label}</span>}
-            </h3>
-            <ul className="rd-items">
-              {group.items.map((item) => (
-                <li key={item.opportunityId}>
-                  <button
-                    type="button"
-                    className="rd-item"
-                    disabled={busy}
-                    onClick={() => tap(item)}
-                  >
-                    <span className="rd-item-label">{item.label}</span>{" "}
-                    <span className="rd-item-meta">
-                      {item.taken ? (
-                        <span className="rd-item-state">{copy.round.done}</span>
-                      ) : (
-                        <span className="rd-item-cost">
-                          {item.cost === 0
-                            ? copy.round.free
-                            : copy.round.costs(item.cost)}
+        {planned && (
+          <>
+            <SitePlan
+              pins={pins}
+              disabled={busy}
+              onPick={(id) => {
+                setFailed(false);
+                setPlace((now) => (now === id ? null : id));
+              }}
+            />
+            {openPlace ? (
+              <section className="rd-place" aria-label={openPlace.label}>
+                <h3 className="rd-subject">
+                  {copy.round.placeHeading(openPlace.number, openPlace.label)}
+                </h3>
+                {options(openPlace.items)}
+                <button
+                  type="button"
+                  className="sh-button sh-button-quiet"
+                  onClick={() => setPlace(null)}
+                >
+                  {copy.round.closePlace}
+                </button>
+              </section>
+            ) : openLocked ? (
+              <section
+                className="rd-place"
+                aria-label={openLocked.subjectLabel}
+              >
+                <h3 className="rd-subject">
+                  {copy.round.placeHeading(
+                    openLocked.number,
+                    openLocked.subjectLabel,
+                  )}
+                </h3>
+                <p className="sh-line">{copy.round.lockedNote}</p>
+                <button
+                  type="button"
+                  className="sh-button sh-button-quiet"
+                  onClick={() => setPlace(null)}
+                >
+                  {copy.round.closePlace}
+                </button>
+              </section>
+            ) : (
+              <>
+                <p className="sh-line">{copy.round.tapPlan}</p>
+                <ol className="rd-legend">
+                  {places.map((p) => (
+                    <li key={p.subjectId}>
+                      <button
+                        type="button"
+                        className="rd-legend-row"
+                        disabled={busy}
+                        onClick={() => setPlace(p.subjectId)}
+                      >
+                        <span className="rd-legend-num">{p.number}</span>
+                        <span className="rd-legend-label">{p.label}</span>
+                        <span className="rd-legend-found">
+                          {p.items
+                            .flatMap((i) => i.found)
+                            .slice(0, 3)
+                            .map((f) => (
+                              <ObjectDrawing
+                                key={f.conceptId}
+                                drawing={f.drawing}
+                                className="rd-legend-art"
+                              />
+                            ))}
                         </span>
-                      )}
-                    </span>
-                  </button>
-                </li>
+                      </button>
+                    </li>
+                  ))}
+                  {locked.map((p) => (
+                    <li key={p.subjectId}>
+                      <button
+                        type="button"
+                        className="rd-legend-row rd-legend-locked"
+                        disabled={busy}
+                        onClick={() => setPlace(p.subjectId)}
+                      >
+                        <span className="rd-legend-num">{p.number}</span>
+                        <span className="rd-legend-label">
+                          {p.subjectLabel}
+                        </span>
+                        <span className="rd-legend-tag">
+                          {copy.round.lockedTag}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </>
+        )}
+        {sections.map((section) => {
+          const Wrap = section.heading ? "details" : "div";
+          return (
+            <Wrap
+              key={section.key}
+              className={section.heading ? "rd-section rd-fold" : "rd-section"}
+            >
+              {section.heading && (
+                <summary className="rd-section-head">{section.heading}</summary>
+              )}
+              {groupBySubject(section.items).map((group, gi) => (
+                <div key={`${gi}:${group.subjectId}`} className="rd-group">
+                  <h3 className="rd-subject">
+                    {copy.round.kinds[group.kind] && (
+                      <>
+                        <span className="rd-kind">
+                          {copy.round.kinds[group.kind]}
+                        </span>{" "}
+                      </>
+                    )}
+                    {/* Not twice where the only option is named like its subject. */}
+                    {!(
+                      group.items.length === 1 &&
+                      group.items[0].label === group.label
+                    ) && <span>{group.label}</span>}
+                  </h3>
+                  {options(group.items)}
+                </div>
               ))}
-            </ul>
-          </div>
-        ))}
+            </Wrap>
+          );
+        })}
         {failed && (
           <p className="sh-error" role="alert">
             {copy.round.failed}

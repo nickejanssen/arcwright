@@ -8,6 +8,7 @@ part of the founder's summary (see ``reports.py``).
 from __future__ import annotations
 
 import heapq
+import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -17,9 +18,22 @@ from engine.case.authored.models import (
     AuthoredAnswer,
     AuthoredCase,
     AuthoredSlot,
+    AuthoredSubject,
 )
 
 DEFAULT_CHOICE_BUDGET = 6
+MIN_PLAN_GAP = 13.0
+PLAN_EDGE_MARGIN = 6.0
+"""A pin sits at least this far (percent) from every edge of the plan, so it is
+never clipped."""
+MAX_SHOWN_NAME = 40
+"""The longest short name a shared screen is asked to print, in characters."""
+"""Closest two pins may sit on the plan, in percent of its width. The plan is
+4 wide by 3 tall, so a step down counts three quarters as much as a step across.
+Nearer than this and a thumb cannot hit one without the other."""
+MAX_PLACES_PER_BEAT = 6
+"""Most plan places one beat may offer. More and the plan is a crowd, not a
+choice."""
 
 MALFORMED = "A0"
 RULE_NAMES: dict[str, str] = {
@@ -30,6 +44,7 @@ RULE_NAMES: dict[str, str] = {
     "A4": "deception_not_exposable",
     "A5": "opportunity_unreachable_or_beat_thin",
     "A6": "answer_unobtainable_or_slot_too_easy",
+    "A7": "plan_crowded_or_untappable",
 }
 
 
@@ -88,7 +103,7 @@ def check_case(
     outcomes = [ids_outcome]
     min_paid: int | None = None
     if ids_outcome.status == "fail":
-        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6"))
+        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7"))
     else:
         order = tuple(beat_order)
         outcomes.append(_a2_redundancy(case, order))
@@ -97,6 +112,7 @@ def check_case(
         outcomes.append(_a4_deceptions(case, order))
         outcomes.append(_a5_reachable(case, order))
         outcomes.append(_a6_answers(case, order))
+        outcomes.append(_a7_plan(case, order))
     return CaseCheck(
         outcomes=tuple(outcomes),
         participant_counts=tuple(case.supported_participant_counts),
@@ -448,6 +464,126 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                 f"slot {slot.slot_id!r} has {len(wrong)} obtainable wrong answer(s)"
             )
     return _outcome("A6", len(case.solution), problems)
+
+
+# --- A7: the site plan can be tapped, and is not a crowd ------------------------
+
+
+def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
+    """A case with no plan positions passes with nothing checked. Where there
+    are positions: no pin sits so near an edge that it is clipped, no two pins
+    are too close to tap apart, no beat offers more places than the plan can
+    show, and every short name a shared screen prints is short."""
+    placed = [s for s in case.subjects if s.plan is not None]
+    problems: list[str] = []
+    low, high = PLAN_EDGE_MARGIN, 100 - PLAN_EDGE_MARGIN
+    for subject in placed:
+        assert subject.plan is not None
+        if not (low <= subject.plan.x <= high and low <= subject.plan.y <= high):
+            problems.append(
+                f"subject {subject.subject_id!r} sits nearer an edge of the plan "
+                f"than {PLAN_EDGE_MARGIN}"
+            )
+    if placed:
+        for subject in case.subjects:
+            if subject.name is not None and len(subject.name) > MAX_SHOWN_NAME:
+                problems.append(
+                    f"subject {subject.subject_id!r} has a name over "
+                    f"{MAX_SHOWN_NAME} characters"
+                )
+        for concept in case.concepts:
+            if concept.name is not None and len(concept.name) > MAX_SHOWN_NAME:
+                problems.append(
+                    f"concept {concept.concept_id!r} has a name over "
+                    f"{MAX_SHOWN_NAME} characters"
+                )
+    for i, first in enumerate(placed):
+        for second in placed[i + 1 :]:
+            assert first.plan is not None and second.plan is not None
+            gap = math.hypot(
+                first.plan.x - second.plan.x, (first.plan.y - second.plan.y) * 0.75
+            )
+            if gap < MIN_PLAN_GAP:
+                problems.append(
+                    f"subjects {first.subject_id!r} and {second.subject_id!r} "
+                    f"sit {gap:.1f} apart on the plan, under {MIN_PLAN_GAP}"
+                )
+    on_plan = {s.subject_id for s in placed}
+    for beat in beat_order:
+        places = {
+            o.subject_id
+            for o in case.opportunities
+            if beat in o.beats and o.subject_id in on_plan
+        }
+        if len(places) > MAX_PLACES_PER_BEAT:
+            problems.append(
+                f"beat {beat!r} offers {len(places)} places on the plan, "
+                f"more than {MAX_PLACES_PER_BEAT}"
+            )
+        shown = [s for s in placed if s.subject_id in places]
+        for i, first in enumerate(shown):
+            for second in shown[i + 1 :]:
+                if _names_collide(first, second):
+                    problems.append(
+                        f"beat {beat!r}: the name printed by {first.subject_id!r} "
+                        f"runs into {second.subject_id!r} or its name"
+                    )
+    return _outcome("A7", len(placed), problems)
+
+
+# A place's name is printed under its pin (above it in the lower third), set
+# in a box this wide per character, wrapping at the cap. These are the
+# percentages the plan's art leaves for a pin and its words; the check keeps one
+# place's name off another's pin and name.
+NAME_PERCENT_PER_CHAR = 2.0
+NAME_MAX_WIDTH = 24.0
+NAME_LINE_HEIGHT = 6.0
+PIN_HALF_WIDTH = 6.5
+PIN_HALF_HEIGHT = 8.5
+
+
+def _name_box(subject: AuthoredSubject) -> tuple[float, float, float, float]:
+    assert subject.plan is not None
+    text = subject.name or subject.label
+    wanted = len(text) * NAME_PERCENT_PER_CHAR
+    width = min(wanted, NAME_MAX_WIDTH)
+    height = NAME_LINE_HEIGHT * math.ceil(wanted / NAME_MAX_WIDTH)
+    x, y = subject.plan.x, subject.plan.y
+    if y > 66:
+        top = y - PIN_HALF_HEIGHT - height
+    else:
+        top = y + PIN_HALF_HEIGHT
+    return (x - width / 2, top, x + width / 2, top + height)
+
+
+def _pin_box(subject: AuthoredSubject) -> tuple[float, float, float, float]:
+    assert subject.plan is not None
+    x, y = subject.plan.x, subject.plan.y
+    return (
+        x - PIN_HALF_WIDTH,
+        y - PIN_HALF_HEIGHT,
+        x + PIN_HALF_WIDTH,
+        y + PIN_HALF_HEIGHT,
+    )
+
+
+def _overlap(
+    first: tuple[float, float, float, float], second: tuple[float, float, float, float]
+) -> bool:
+    return not (
+        first[2] <= second[0]
+        or second[2] <= first[0]
+        or first[3] <= second[1]
+        or second[3] <= first[1]
+    )
+
+
+def _names_collide(first: AuthoredSubject, second: AuthoredSubject) -> bool:
+    return (
+        _overlap(_name_box(first), _name_box(second))
+        or _overlap(_name_box(first), _pin_box(second))
+        or _overlap(_name_box(second), _pin_box(first))
+    )
 
 
 def _wrong_answers(

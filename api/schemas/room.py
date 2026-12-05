@@ -26,6 +26,42 @@ class BriefingResponse(BaseModel):
     definition_version: Optional[str] = None
 
 
+class PlanObjectResponse(BaseModel):
+    """A found object a player chose to show: its name and drawing key only."""
+
+    label: str
+    name: Optional[str] = None
+    drawing: Optional[str] = None
+
+
+class PlanCardResponse(BaseModel):
+    """One find a player chose to show, newest last by ``seq``."""
+
+    seq: int
+    participant_id: str
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    number: Optional[int] = None
+    found: list[PlanObjectResponse]
+
+
+class PlanPlaceResponse(BaseModel):
+    subject_id: str
+    number: int
+    kind: str
+    label: str
+    name: Optional[str] = None
+    x: float
+    y: float
+    visitors: list[str]
+
+
+class PlanResponse(BaseModel):
+    places: list[PlanPlaceResponse]
+    cards: list[PlanCardResponse]
+
+
 class RoomResponse(BaseModel):
     """What the shared screen rebuilds itself from. Public only: nothing here is
     private to a player, and it needs no sign-in."""
@@ -49,6 +85,7 @@ class RoomResponse(BaseModel):
     host_paced: bool = False
     host_page: int = 0
     waiting_for: list[str] = Field(default_factory=list)
+    plan: Optional[PlanResponse] = None
 
 
 class SeatResponse(BaseModel):

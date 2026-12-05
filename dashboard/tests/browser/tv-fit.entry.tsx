@@ -46,6 +46,54 @@ const LONG = [
   "And so the keeper hung up his cloth, locked the lamp room behind him, and walked down all two hundred and nine steps to tell the whole village exactly what he thought of every single one of them.",
 ];
 
+// Six places on the site plan, each with every player found something, and
+// three long findings shown to the room: the busiest the plan screen gets.
+const SHOWN_LONG = [
+  "A brass key with a green ribbon, found wedged behind the boiler house door",
+  "A torn page from the ledger, with the last three entries crossed through",
+  "A tide table pinned beside the pit, circled twice in thick red pencil",
+];
+const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = [
+  [14, 20],
+  [45, 14],
+  [78, 22],
+  [22, 58],
+  [60, 52],
+  [84, 74],
+].map(([x, y], i) => ({
+  subjectId: `place-${i}`,
+  number: i + 1,
+  kind: "place",
+  label: `Place number ${i + 1}`,
+  // Half have a short name; the rest print the whole label, wrapped.
+  name: i % 2 === 0 ? `Place ${i + 1}` : null,
+  x,
+  y,
+  visitors: EVERYONE,
+}));
+// Four finds shown over the game: three at places on this round's plan and one
+// at a person, which is named instead of numbered. The TV shows the newest two.
+const PLAN_CARDS: NonNullable<RoundState["plan"]>["cards"] = [
+  ...SHOWN_LONG.map((label, i) => ({
+    seq: i + 1,
+    participantId: EVERYONE[i],
+    subjectId: `place-${i}`,
+    subjectLabel: PLAN_PLACES[i].label,
+    subjectName: PLAN_PLACES[i].name,
+    number: i + 1,
+    found: [{ label, name: null, drawing: i === 0 ? "key" : null }],
+  })),
+  {
+    seq: 4,
+    participantId: EVERYONE[0],
+    subjectId: "person-1",
+    subjectLabel: "A person whose name is as long as the longest one",
+    subjectName: null,
+    number: null,
+    found: [{ label: SHOWN_LONG[0], name: null, drawing: "letter" }],
+  },
+];
+
 const lines = (texts: string[]) =>
   texts.map((text) => ({ text, speaker: "Harbourmaster", hints: {} }));
 
@@ -132,6 +180,18 @@ const SCREENS: Screen[] = [
     expect: LONG.slice(0, 4),
   },
   { name: "choices", element: active({ phase: "choices" }) },
+  {
+    name: "choices, on the site plan",
+    element: active({
+      phase: "choices",
+      plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+    }),
+    // The newest two: the third place's find and the find shown at a person.
+    expect: [
+      `${NAMES[2]} shows: ${SHOWN_LONG[2]}`,
+      `${NAMES[0]} shows: ${SHOWN_LONG[0]}`,
+    ],
+  },
   {
     name: "bridge",
     element: active({ phase: "bridge" }),
