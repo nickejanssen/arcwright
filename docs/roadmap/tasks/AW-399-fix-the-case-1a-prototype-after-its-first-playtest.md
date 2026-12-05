@@ -37,7 +37,7 @@ Work stays in `prototypes/nightcap-case-1a/`. In order: wait-for-players pacing 
 
 **Interaction profile:** Decision interview, then independent execution, then a facilitated playtest.
 
-**Founder input:** Three choices (player names, Alibi Hour content, prototype versus real build), plan approval, then his next playtest. He also offered sound examples and voice recordings.
+**Founder input:** Two remaining choices (Alibi Hour content, prototype versus real build; player names decided as own name, D-177), plan approval, then his next playtest. He also offered sound examples and voice recordings.
 
 **Current phase and next gate:** Recorded. The orchestrator asks the three choices one at a time, then a plan session writes the plan and stops for approval.
 
