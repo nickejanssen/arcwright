@@ -908,12 +908,26 @@ html:has(.tv-root) {
   position: absolute;
   inset: 0;
 }
+.rd-plan-deco,
+.rd-plan-pins {
+  position: absolute;
+  inset: 0;
+}
+/* Names, drawings and marks sit under the pins and take no taps. */
+.rd-plan-deco {
+  pointer-events: none;
+  z-index: 1;
+}
+.rd-plan-pins {
+  z-index: 2;
+}
 .rd-pin-spot {
   position: absolute;
   display: flex;
   transform: translate(-50%, -50%);
 }
-.rd-pin {
+.rd-pin,
+.rd-pin-anchor {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -921,6 +935,14 @@ html:has(.tv-root) {
   min-height: 44px;
   padding: 0;
   margin: 0;
+}
+.rd-pin-anchor {
+  visibility: hidden;
+}
+/* An unfound place is a round pin; a place with a find is a filled square, so
+   the two never differ by colour alone. A locked place is dashed with a lock. */
+.rd-pin {
+  position: relative;
   background: var(--accent);
   color: var(--on-accent);
   border: 3px solid var(--bg);
@@ -934,10 +956,61 @@ html:has(.tv-root) {
   background: var(--gold);
   color: var(--on-accent);
   border-color: var(--cream);
+  border-radius: 10px;
+}
+.rd-pin-locked {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 3px dashed var(--text);
+}
+.rd-pin-lock {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--text);
+  pointer-events: none;
 }
 .rd-pin-selected {
   border-color: var(--focus);
   outline: 3px solid var(--focus);
+}
+.rd-pin-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 9rem;
+  margin-top: 2px;
+  padding: 1px 6px;
+  background: var(--bg-2);
+  color: var(--text);
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: bold;
+  line-height: 1.15;
+  text-align: center;
+  transform: translateX(-50%);
+  overflow-wrap: anywhere;
+}
+.rd-pin-up .rd-pin-name {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 2px;
+}
+.rd-pin-left .rd-pin-name {
+  left: 0;
+  text-align: left;
+  transform: none;
+}
+.rd-pin-right .rd-pin-name {
+  left: auto;
+  right: 0;
+  text-align: right;
+  transform: none;
 }
 .rd-pin-badges {
   position: absolute;
@@ -966,28 +1039,29 @@ html:has(.tv-root) {
 }
 .rd-pin-marks {
   position: absolute;
-  top: 100%;
+  bottom: 100%;
   left: 50%;
   display: flex;
   gap: 2px;
-  margin-top: 2px;
+  margin-bottom: 2px;
   transform: translateX(-50%);
 }
 .rd-pin-up .rd-pin-marks {
-  top: auto;
-  bottom: 100%;
-  margin-top: 0;
-  margin-bottom: 2px;
+  bottom: auto;
+  top: 100%;
+  margin-bottom: 0;
+  margin-top: 2px;
 }
 .rd-pin-mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
+  min-width: 2rem;
   height: 2rem;
+  padding: 0 0.25rem;
   background: var(--teal-deep);
   color: var(--text);
-  border-radius: 50%;
+  border-radius: 1rem;
   font-size: 1.1rem;
   font-weight: bold;
   line-height: 1;
@@ -1095,17 +1169,29 @@ html:has(.tv-root) {
   height: 100%;
   width: 100%;
 }
-.tv-plan-wrap .rd-pin {
+.tv-plan-wrap .rd-pin,
+.tv-plan-wrap .rd-pin-anchor {
   min-width: 3.5rem;
   min-height: 3.5rem;
   font-size: 2.25rem;
+}
+.tv-plan-wrap .rd-pin-lock {
+  width: 1.75rem;
+  height: 1.75rem;
+  right: -10px;
+  bottom: -10px;
+}
+.tv-plan-wrap .rd-pin-name {
+  max-width: 14rem;
+  padding: 2px 10px;
+  font-size: 1.5rem;
 }
 .tv-plan-wrap .rd-object.rd-pin-badge {
   width: 3rem;
   height: 3rem;
 }
 .tv-plan-wrap .rd-pin-mark {
-  width: 2.5rem;
+  min-width: 2.5rem;
   height: 2.5rem;
   font-size: 1.75rem;
 }
@@ -1372,4 +1458,45 @@ html:has(.tv-root) {
 /* The final standing counts down to the winner, so it is one list, top down. */
 .bow-tv .bow-ranking.bow-countdown {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.tv-shared-who {
+  flex: none;
+  max-width: 16rem;
+  padding: 0.25rem 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 1rem;
+  font-size: 2rem;
+  font-weight: bold;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.rd-fold {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.rd-legend-tag {
+  flex: none;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.rd-legend-locked .rd-legend-num {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
 }

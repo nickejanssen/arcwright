@@ -316,6 +316,7 @@ export default function InvestigatePhone(props: SlotProps) {
   const onPlan: Array<{
     subjectId: string;
     label: string;
+    name: string | null;
     x: number;
     y: number;
     number: number;
@@ -327,15 +328,18 @@ export default function InvestigatePhone(props: SlotProps) {
       onPlan.push({
         subjectId: item.subjectId,
         label: item.subjectLabel,
+        name: item.subjectName,
         ...item.plan,
         item,
       });
     } else offPlan.push(item);
   }
-  const planned = onPlan.length > 0;
+  const locked = menu ? menu.lockedPlaces : [];
+  const planned = onPlan.length > 0 || locked.length > 0;
   const places = groupPlaces(onPlan).map((p) => ({
     subjectId: p.subjectId,
     label: p.label,
+    name: p.name,
     x: p.x,
     y: p.y,
     number: p.number,
@@ -346,6 +350,7 @@ export default function InvestigatePhone(props: SlotProps) {
     return {
       id: p.subjectId,
       number: p.number,
+      name: p.name ?? p.label,
       x: p.x,
       y: p.y,
       drawings: found.map((f) => f.drawing),
@@ -354,15 +359,30 @@ export default function InvestigatePhone(props: SlotProps) {
       label: copy.round.planLabel(p.number, p.label, found.length > 0),
     };
   });
+  // A place the round offers that nothing here opens yet is a locked pin, with
+  // the number it will keep.
+  for (const p of locked) {
+    pins.push({
+      id: p.subjectId,
+      number: p.number,
+      name: p.subjectName ?? p.subjectLabel,
+      x: p.x,
+      y: p.y,
+      drawings: [],
+      found: false,
+      locked: true,
+      selected: place === p.subjectId,
+      label: copy.round.lockedLabel(p.number, p.subjectLabel),
+    });
+  }
   const openPlace = places.find((p) => p.subjectId === place) ?? null;
+  const openLocked = locked.find((p) => p.subjectId === place) ?? null;
 
   const people: MenuItem[] = [];
   const briefs: MenuItem[] = [];
-  const elsewhere: MenuItem[] = [];
   for (const item of offPlan) {
-    if (item.subjectKind === "person") people.push(item);
-    else if (item.subjectKind === "record") briefs.push(item);
-    else elsewhere.push(item);
+    if (item.subjectKind === "record") briefs.push(item);
+    else people.push(item);
   }
   const sections: Array<{
     key: string;
@@ -374,11 +394,6 @@ export default function InvestigatePhone(props: SlotProps) {
     const candidates = [
       { key: "people", heading: copy.round.peopleHeading, items: people },
       { key: "briefs", heading: copy.round.briefsHeading, items: briefs },
-      {
-        key: "elsewhere",
-        heading: copy.round.elsewhereHeading,
-        items: elsewhere,
-      },
     ];
     for (const section of candidates) {
       if (section.items.length > 0) sections.push(section);
@@ -515,6 +530,26 @@ export default function InvestigatePhone(props: SlotProps) {
                   {copy.round.closePlace}
                 </button>
               </section>
+            ) : openLocked ? (
+              <section
+                className="rd-place"
+                aria-label={openLocked.subjectLabel}
+              >
+                <h3 className="rd-subject">
+                  {copy.round.placeHeading(
+                    openLocked.number,
+                    openLocked.subjectLabel,
+                  )}
+                </h3>
+                <p className="sh-line">{copy.round.lockedNote}</p>
+                <button
+                  type="button"
+                  className="sh-button sh-button-quiet"
+                  onClick={() => setPlace(null)}
+                >
+                  {copy.round.closePlace}
+                </button>
+              </section>
             ) : (
               <>
                 <p className="sh-line">{copy.round.tapPlan}</p>
@@ -544,37 +579,61 @@ export default function InvestigatePhone(props: SlotProps) {
                       </button>
                     </li>
                   ))}
+                  {locked.map((p) => (
+                    <li key={p.subjectId}>
+                      <button
+                        type="button"
+                        className="rd-legend-row rd-legend-locked"
+                        disabled={busy}
+                        onClick={() => setPlace(p.subjectId)}
+                      >
+                        <span className="rd-legend-num">{p.number}</span>
+                        <span className="rd-legend-label">
+                          {p.subjectLabel}
+                        </span>
+                        <span className="rd-legend-tag">
+                          {copy.round.lockedTag}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
                 </ol>
               </>
             )}
           </>
         )}
-        {sections.map((section) => (
-          <div key={section.key} className="rd-section">
-            {section.heading && (
-              <h3 className="sh-heading rd-section-head">{section.heading}</h3>
-            )}
-            {groupBySubject(section.items).map((group, gi) => (
-              <div key={`${gi}:${group.subjectId}`} className="rd-group">
-                <h3 className="rd-subject">
-                  {copy.round.kinds[group.kind] && (
-                    <>
-                      <span className="rd-kind">
-                        {copy.round.kinds[group.kind]}
-                      </span>{" "}
-                    </>
-                  )}
-                  {/* Not twice where the only option is named like its subject. */}
-                  {!(
-                    group.items.length === 1 &&
-                    group.items[0].label === group.label
-                  ) && <span>{group.label}</span>}
-                </h3>
-                {options(group.items)}
-              </div>
-            ))}
-          </div>
-        ))}
+        {sections.map((section) => {
+          const Wrap = section.heading ? "details" : "div";
+          return (
+            <Wrap
+              key={section.key}
+              className={section.heading ? "rd-section rd-fold" : "rd-section"}
+            >
+              {section.heading && (
+                <summary className="rd-section-head">{section.heading}</summary>
+              )}
+              {groupBySubject(section.items).map((group, gi) => (
+                <div key={`${gi}:${group.subjectId}`} className="rd-group">
+                  <h3 className="rd-subject">
+                    {copy.round.kinds[group.kind] && (
+                      <>
+                        <span className="rd-kind">
+                          {copy.round.kinds[group.kind]}
+                        </span>{" "}
+                      </>
+                    )}
+                    {/* Not twice where the only option is named like its subject. */}
+                    {!(
+                      group.items.length === 1 &&
+                      group.items[0].label === group.label
+                    ) && <span>{group.label}</span>}
+                  </h3>
+                  {options(group.items)}
+                </div>
+              ))}
+            </Wrap>
+          );
+        })}
         {failed && (
           <p className="sh-error" role="alert">
             {copy.round.failed}

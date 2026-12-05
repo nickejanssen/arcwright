@@ -73,6 +73,8 @@ export interface FixtureItem {
   subject_id: string;
   subject_kind: string;
   subject_label: string;
+  // A few words for the plan pin, when the case gives them.
+  subject_name?: string;
   label: string;
   cost: number;
   taken: boolean;
@@ -81,7 +83,23 @@ export interface FixtureItem {
   // Where the subject sits on the site plan, in percent, when it is on it.
   plan?: { x: number; y: number; number: number };
   // What taking it finds (a name and a drawing key; never its text).
-  found?: Array<{ concept_id: string; label: string; drawing: string | null }>;
+  found?: Array<{
+    concept_id: string;
+    label: string;
+    name?: string;
+    drawing: string | null;
+  }>;
+}
+
+// A place the round offers that this player cannot open yet.
+export interface FixtureLockedPlace {
+  subject_id: string;
+  subject_kind: string;
+  subject_label: string;
+  subject_name?: string;
+  plan_x: number;
+  plan_y: number;
+  plan_number: number;
 }
 
 export const ITEMS: FixtureItem[] = [
@@ -185,6 +203,8 @@ export interface FakeEngine {
   entryNow: number;
   // Opportunities this player asked the TV to show.
   shared: string[];
+  // Places on the round's plan that this player cannot open yet.
+  lockedPlaces: FixtureLockedPlace[];
   // The engine fails the next share.
   failNextShare: boolean;
   rewards: Array<{
@@ -219,6 +239,7 @@ export function fakeEngine(
     holdNextChoice: null,
     entryNow: 7,
     shared: [],
+    lockedPlaces: [],
     failNextShare: false,
     rewards: [],
     fetch: undefined as unknown as typeof fetch,
@@ -251,11 +272,13 @@ export function fakeEngine(
       const reply = json({
         open: engine.open,
         remaining_budget: engine.budget,
+        locked_places: engine.lockedPlaces,
         items: engine.items.map((i) => ({
           opportunity_id: i.opportunity_id,
           subject_id: i.subject_id,
           subject_kind: i.subject_kind,
           subject_label: i.subject_label,
+          subject_name: i.subject_name ?? null,
           label: i.label,
           cost: i.cost,
           taken: i.taken,

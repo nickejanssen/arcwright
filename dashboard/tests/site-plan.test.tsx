@@ -4,6 +4,8 @@
 // pins, who found something, and what players chose to show.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 
 import { createElement } from "react";
@@ -30,6 +32,7 @@ const PLAN_ITEMS: FixtureItem[] = [
     subject_id: "subj_internal_A",
     subject_kind: "place",
     subject_label: "The Boiler House",
+    subject_name: "Boiler",
     label: "Climb the stairs",
     cost: 1,
     taken: false,
@@ -49,6 +52,7 @@ const PLAN_ITEMS: FixtureItem[] = [
     subject_id: "subj_internal_A",
     subject_kind: "place",
     subject_label: "The Boiler House",
+    subject_name: "Boiler",
     label: "Check the dials",
     cost: 1,
     taken: false,
@@ -62,6 +66,7 @@ const PLAN_ITEMS: FixtureItem[] = [
     subject_id: "subj_internal_B",
     subject_kind: "place",
     subject_label: "The Hall",
+    subject_name: "Hall",
     label: "Search the desk",
     cost: 0,
     taken: false,
@@ -80,8 +85,8 @@ const PLAN_ITEMS: FixtureItem[] = [
     opportunity_id: "opp_internal_4",
     subject_id: "subj_internal_C",
     subject_kind: "record",
-    subject_label: "The Chairman's brief",
-    label: "Read the Chairman's brief",
+    subject_label: "The Night Clerk's brief",
+    label: "Read the Night Clerk's brief",
     cost: 1,
     taken: false,
     content: "A brief.",
@@ -97,8 +102,21 @@ const PLAN_ITEMS: FixtureItem[] = [
     taken: false,
     content: "He coughs.",
     gives: [],
+    found: [
+      { concept_id: "concept_internal_2", label: "A cough", drawing: null },
+    ],
   },
 ];
+
+const LOCKED = {
+  subject_id: "subj_internal_L",
+  subject_kind: "place",
+  subject_label: "The Locked Vault",
+  subject_name: "Vault",
+  plan_x: 45,
+  plan_y: 20,
+  plan_number: 3,
+};
 
 function screen() {
   return createElement(InvestigatePhone, {
@@ -157,26 +175,93 @@ test("a phone shows the plan with a pin for each place, and every option names i
   });
 });
 
-test("briefs and people read apart from the places", async () => {
+test("people and briefs are compact: closed folds, one tap to open, apart from the pins", async () => {
   const engine = fakeEngine({ items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    const text = page.text();
-    assert.ok(text.includes("Briefs to read"));
-    assert.ok(text.includes("People to question"));
-    const heads = [...page.container.querySelectorAll(".rd-section-head")];
+    const folds = [...page.container.querySelectorAll("details.rd-fold")];
     assert.deepEqual(
-      heads.map((h) => h.textContent),
-      ["People to question", "Briefs to read"],
+      folds.map((f) => f.querySelector("summary")!.textContent),
+      ["People and their things", "Briefs to read"],
     );
-    // A brief is not a pin.
+    assert.ok(
+      folds.every((f) => !f.hasAttribute("open")),
+      "both start closed so the plan leads",
+    );
+    // A brief or a person is not a pin.
     assert.ok(
       ![...page.container.querySelectorAll(".rd-pin")].some((p) =>
-        (p.getAttribute("aria-label") ?? "").includes("brief"),
+        /brief|butler/i.test(p.getAttribute("aria-label") ?? ""),
       ),
     );
     await page.unmount();
   });
+});
+
+test("a pin carries its place's short name, and a find makes it a different shape", async () => {
+  const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
+  engine.items[0].taken = true;
+  await withFetch(engine, async () => {
+    const page = await mount(screen());
+    const names = [...page.container.querySelectorAll(".rd-pin-name")].map(
+      (n) => n.textContent,
+    );
+    assert.deepEqual(names.sort(), ["Boiler", "Hall"]);
+    const pins = [...page.container.querySelectorAll(".rd-pin")];
+    const found = pins.filter((p) => p.classList.contains("rd-pin-found"));
+    assert.equal(found.length, 1, "only the place with a find is filled");
+    assert.equal(found[0].textContent, "2");
+    await page.unmount();
+  });
+});
+
+test("a place that needs a find is a locked pin with its number, and says so", async () => {
+  const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
+  engine.lockedPlaces = [LOCKED];
+  await withFetch(engine, async () => {
+    const page = await mount(screen());
+    const locked = page.container.querySelector(".rd-pin-locked")!;
+    assert.ok(locked, "the locked place is drawn");
+    assert.ok(locked.textContent!.startsWith("3"));
+    assert.equal(
+      locked.getAttribute("aria-label"),
+      "3. The Locked Vault, needs a find first",
+    );
+    assert.ok(locked.querySelector(".rd-pin-lock"), "a lock, not colour alone");
+    assert.equal(page.container.querySelectorAll(".rd-pin").length, 3);
+    // Tapping it says why, and spends nothing.
+    await page.clickContaining("The Locked Vault");
+    assert.ok(page.text().includes("Needs a find first."));
+    assert.equal(engine.calls.filter((c) => c.method === "POST").length, 0);
+    await page.unmount();
+  });
+});
+
+test("a find at a person can be shown to the room from the folded section", async () => {
+  const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
+  await withFetch(engine, async () => {
+    const page = await mount(screen());
+    await page.clickContaining("Speak to the Butler");
+    await page.click("Sleuth it");
+    assert.ok(page.container.querySelector(".rd-finding"));
+    await page.click("Show everyone");
+    assert.deepEqual(engine.shared, ["opp_internal_1b"]);
+    assert.ok(page.text().includes("Shown on the TV."));
+    await page.unmount();
+  });
+});
+
+test("names and drawings sit under the pins and take no taps", () => {
+  const css = readFileSync(join(process.cwd(), "src", "index.css"), "utf8");
+  const rule = (selector: string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => m[1].split(",").some((part) => part.trim() === selector))
+      .map((m) => m[2])
+      .join(";");
+  assert.match(rule(".rd-plan-deco"), /pointer-events:\s*none/);
+  const z = (selector: string) =>
+    Number(/z-index:\s*(\d+)/.exec(rule(selector))![1]);
+  assert.ok(z(".rd-plan-pins") > z(".rd-plan-deco"), "pins stay on top");
 });
 
 test("a finding is pinned on the plan with its drawing and can be shown to the room", async () => {
@@ -205,8 +290,8 @@ test("a finding is pinned on the plan with its drawing and can be shown to the r
     assert.ok(found, "the pin is filled once something is found");
     assert.equal(found!.textContent, "2");
     assert.ok(
-      found!.closest(".rd-pin-spot")!.querySelectorAll(".rd-pin-badge")
-        .length >= 1,
+      page.container.querySelectorAll(".rd-plan-deco .rd-pin-badge").length >=
+        1,
       "the drawing sits beside the pin",
     );
     await page.unmount();
@@ -261,102 +346,171 @@ function tv(plan: ReturnType<typeof round>["plan"]) {
   });
 }
 
-test("the TV shows the shared plan: pins, who found something, and what players chose to show", async () => {
+const place = (
+  subjectId: string,
+  number: number,
+  name: string | null,
+  x: number,
+  y: number,
+  visitors: string[],
+) => ({
+  subjectId,
+  number,
+  kind: "place",
+  label: `The ${subjectId} in full`,
+  name,
+  x,
+  y,
+  visitors,
+});
+
+const card = (
+  seq: number,
+  who: string,
+  subjectId: string,
+  number: number | null,
+  label: string,
+  name: string | null = null,
+) => ({
+  seq,
+  participantId: who,
+  subjectId,
+  subjectLabel: `The ${subjectId} in full`,
+  subjectName: null,
+  number,
+  found: [{ label, name, drawing: "key" }],
+});
+
+test("the TV shows the shared plan: named pins, who found something, and what players chose to show", async () => {
   const page = await mount(
     tv({
       places: [
-        {
-          subjectId: "a",
-          number: 1,
-          kind: "place",
-          label: "The Hall",
-          x: 20,
-          y: 60,
-          visitors: ["p1"],
-          shared: [],
-        },
-        {
-          subjectId: "b",
-          number: 2,
-          kind: "place",
-          label: "The Boiler House",
-          x: 70,
-          y: 40,
-          visitors: ["p1", "p2"],
-          shared: [
-            {
-              participantId: "p2",
-              found: [{ label: "A brass key", drawing: "key" }],
-            },
-          ],
-        },
-        {
-          subjectId: "c",
-          number: 3,
-          kind: "place",
-          label: "The Cellar",
-          x: 45,
-          y: 20,
-          visitors: [],
-          shared: [],
-        },
+        place("hall", 1, "Hall", 20, 60, ["p1"]),
+        place("boiler", 2, "Boiler", 70, 40, ["p1", "p2"]),
+        place("cellar", 3, null, 45, 20, []),
       ],
+      cards: [card(1, "p2", "boiler", 2, "A brass key with a green ribbon")],
     }),
   );
   const text = page.text();
-  const pins = [...page.container.querySelectorAll(".rd-pin")];
-  assert.equal(pins.length, 3);
+  assert.equal(page.container.querySelectorAll(".rd-pin").length, 3);
   assert.equal(
     page.container.querySelectorAll(".rd-pin-found").length,
     2,
-    "two places have a visitor",
+    "two places have a visitor or a shown find",
   );
-  assert.ok(text.includes("Jordan shows: A brass key"));
-  // Visitors are marked under their pin by first letter.
-  assert.equal(
-    page.container.querySelectorAll(".rd-pin-mark").length,
-    3,
-    "three visits",
+  assert.deepEqual(
+    [...page.container.querySelectorAll(".rd-pin-name")].map(
+      (n) => n.textContent,
+    ),
+    ["Hall", "Boiler", "The cellar in full"],
+    "the short name, else the whole label",
   );
-  // The TV draws the plan and the shown finding; nothing else about a place.
+  assert.ok(text.includes("Jordan shows: A brass key with a green ribbon"));
+  assert.equal(page.container.querySelectorAll(".rd-pin-mark").length, 3);
   assert.equal(page.container.querySelectorAll("button.rd-pin").length, 0);
   assert.ok(!text.includes("SECRET"));
   await page.unmount();
 });
 
-test("the TV keeps its newest two shown findings and says how many more", async () => {
-  const shared = (name: string, id: string) => ({
-    participantId: id,
-    found: [{ label: `Thing from ${name}`, drawing: null }],
-  });
+test("a find shown at a person is a card named for them, not a number", async () => {
   const page = await mount(
     tv({
-      places: [
+      places: [place("hall", 1, "Hall", 20, 60, [])],
+      cards: [
         {
-          subjectId: "a",
-          number: 1,
-          kind: "place",
-          label: "A",
-          x: 20,
-          y: 60,
-          visitors: ["p1", "p2"],
-          shared: [
-            shared("one", "p1"),
-            shared("two", "p2"),
-            shared("three", "p1"),
-            shared("four", "p2"),
-            shared("five", "p1"),
-          ],
+          ...card(1, "p1", "butler", null, "A cough"),
+          subjectName: "The Butler",
         },
       ],
     }),
   );
+  assert.equal(page.container.querySelectorAll(".tv-shared-num").length, 0);
+  assert.equal(
+    page.container.querySelector(".tv-shared-who")!.textContent,
+    "The Butler",
+  );
+  assert.ok(page.text().includes("Avery shows: A cough"));
+  await page.unmount();
+});
+
+test("the TV card prints a concept's short name, else its whole label", async () => {
+  const long =
+    "A very long description of the thing found, with a clause, and another, and an end.";
+  const page = await mount(
+    tv({
+      places: [place("hall", 1, "Hall", 20, 60, [])],
+      cards: [
+        card(1, "p1", "hall", 1, long, "Torn streamer"),
+        card(2, "p2", "hall", 1, long),
+      ],
+    }),
+  );
   const text = page.text();
-  assert.ok(!text.includes("Thing from one"));
-  assert.ok(!text.includes("Thing from three"));
-  assert.ok(text.includes("Thing from four"));
-  assert.ok(text.includes("Thing from five"));
+  assert.ok(text.includes("Avery shows: Torn streamer"));
+  assert.ok(text.includes(`Jordan shows: ${long}`), "whole, never cut");
+  assert.ok(!text.includes("..."));
+  await page.unmount();
+});
+
+test("the TV shows the two newest by their number, whatever order they arrive in, and says how many more", async () => {
+  const page = await mount(
+    tv({
+      places: [
+        place("a", 1, "A", 20, 60, ["p1", "p2"]),
+        place("b", 2, "B", 70, 40, []),
+      ],
+      cards: [
+        card(4, "p2", "b", 2, "Thing four"),
+        card(1, "p1", "a", 1, "Thing one"),
+        card(5, "p1", "a", 1, "Thing five"),
+        card(2, "p2", "a", 1, "Thing two"),
+        card(3, "p1", "b", 2, "Thing three"),
+      ],
+    }),
+  );
+  const text = page.text();
+  assert.ok(text.includes("Thing four"));
+  assert.ok(text.includes("Thing five"));
+  for (const old of ["one", "two", "three"]) {
+    assert.ok(!text.includes(`Thing ${old}`));
+  }
   assert.ok(text.includes("and 3 more shown"));
+  await page.unmount();
+});
+
+test("a find shown in an earlier round stays on the TV, and keeps its pin when the place is on this plan", async () => {
+  const page = await mount(
+    tv({
+      places: [place("hall", 1, "Hall", 20, 60, [])],
+      cards: [
+        card(1, "p1", "hall", 1, "Thing from before"),
+        card(2, "p2", "gone", null, "Thing from elsewhere"),
+      ],
+    }),
+  );
+  assert.ok(page.text().includes("Thing from before"));
+  assert.ok(page.text().includes("Thing from elsewhere"));
+  // The place is not visited this round but wears a find: the shape shows it.
+  assert.equal(page.container.querySelectorAll(".rd-pin-found").length, 1);
+  assert.equal(
+    page.container.querySelectorAll(".rd-pin-badge").length,
+    1,
+    "its drawing sits by the pin",
+  );
+  await page.unmount();
+});
+
+test("many visitors at one place show two initials and a count", async () => {
+  const ids = ["p1", "p2", "p3", "p4", "p5"];
+  const page = await mount(
+    tv({ places: [place("hall", 1, "Hall", 20, 60, ids)], cards: [] }),
+  );
+  const marks = [...page.container.querySelectorAll(".rd-pin-mark")].map(
+    (m) => m.textContent,
+  );
+  assert.equal(marks.length, 3);
+  assert.equal(marks[2], "+3");
   await page.unmount();
 });
 

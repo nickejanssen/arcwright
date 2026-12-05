@@ -37,6 +37,9 @@ export interface RoundResult {
 // (an object's name and the key of its drawing, never its text).
 export interface PlanObject {
   label: string;
+  // A few words the TV prints in place of the long label; null when the case
+  // gives none.
+  name: string | null;
   drawing: string | null;
 }
 
@@ -46,11 +49,24 @@ export interface PlanPlace {
   number: number;
   kind: string;
   label: string;
+  name: string | null;
   x: number;
   y: number;
   // Participant IDs who found something here, in order.
   visitors: string[];
-  shared: Array<{ participantId: string; found: PlanObject[] }>;
+}
+
+// One find a player chose to show the room, kept for the whole game. The
+// number is the pin of the place it was found at on this round's plan; null
+// when that place is not on it (a person, a brief, an earlier round's place).
+export interface PlanCard {
+  seq: number;
+  participantId: string;
+  subjectId: string;
+  subjectLabel: string;
+  subjectName: string | null;
+  number: number | null;
+  found: PlanObject[];
 }
 
 export interface RoundState {
@@ -79,7 +95,7 @@ export interface RoundState {
   // waits for nobody in particular.
   waitingFor?: string[];
   // The shared site plan; null or absent outside a sleuthing phase.
-  plan?: { places: PlanPlace[] } | null;
+  plan?: { places: PlanPlace[]; cards: PlanCard[] } | null;
   closing?: {
     reveal?: {
       players: Array<{
@@ -130,12 +146,22 @@ interface RoomWire {
       number: number;
       kind: string;
       label: string;
+      name?: string | null;
       x: number;
       y: number;
       visitors: string[];
-      shared: Array<{
-        participant_id: string;
-        found: Array<{ label: string; drawing?: string | null }>;
+    }>;
+    cards: Array<{
+      seq: number;
+      participant_id: string;
+      subject_id: string;
+      subject_label: string;
+      subject_name?: string | null;
+      number?: number | null;
+      found: Array<{
+        label: string;
+        name?: string | null;
+        drawing?: string | null;
       }>;
     }>;
   } | null;
@@ -193,15 +219,22 @@ export async function fetchRound(
             number: p.number,
             kind: p.kind,
             label: p.label,
+            name: p.name ?? null,
             x: p.x,
             y: p.y,
             visitors: p.visitors,
-            shared: p.shared.map((s) => ({
-              participantId: s.participant_id,
-              found: s.found.map((f) => ({
-                label: f.label,
-                drawing: f.drawing ?? null,
-              })),
+          })),
+          cards: wire.plan.cards.map((c) => ({
+            seq: c.seq,
+            participantId: c.participant_id,
+            subjectId: c.subject_id,
+            subjectLabel: c.subject_label,
+            subjectName: c.subject_name ?? null,
+            number: c.number ?? null,
+            found: c.found.map((f) => ({
+              label: f.label,
+              name: f.name ?? null,
+              drawing: f.drawing ?? null,
             })),
           })),
         }

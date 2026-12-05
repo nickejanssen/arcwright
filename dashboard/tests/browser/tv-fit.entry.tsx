@@ -65,19 +65,34 @@ const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = [
   number: i + 1,
   kind: "place",
   label: `Place number ${i + 1} with a name as long as the longest one`,
+  // Half have a short name; the rest print the whole label, wrapped.
+  name: i % 2 === 0 ? `Place ${i + 1}` : null,
   x,
   y,
   visitors: EVERYONE,
-  shared:
-    i < 3
-      ? [
-          {
-            participantId: EVERYONE[i],
-            found: [{ label: SHOWN_LONG[i], drawing: i === 0 ? "key" : null }],
-          },
-        ]
-      : [],
 }));
+// Four finds shown over the game: three at places on this round's plan and one
+// at a person, which is named instead of numbered. The TV shows the newest two.
+const PLAN_CARDS: NonNullable<RoundState["plan"]>["cards"] = [
+  ...SHOWN_LONG.map((label, i) => ({
+    seq: i + 1,
+    participantId: EVERYONE[i],
+    subjectId: `place-${i}`,
+    subjectLabel: PLAN_PLACES[i].label,
+    subjectName: PLAN_PLACES[i].name,
+    number: i + 1,
+    found: [{ label, name: null, drawing: i === 0 ? "key" : null }],
+  })),
+  {
+    seq: 4,
+    participantId: EVERYONE[0],
+    subjectId: "person-1",
+    subjectLabel: "A person whose name is as long as the longest one",
+    subjectName: null,
+    number: null,
+    found: [{ label: SHOWN_LONG[0], name: null, drawing: "letter" }],
+  },
+];
 
 const lines = (texts: string[]) =>
   texts.map((text) => ({ text, speaker: "Harbourmaster", hints: {} }));
@@ -167,10 +182,15 @@ const SCREENS: Screen[] = [
   { name: "choices", element: active({ phase: "choices" }) },
   {
     name: "choices, on the site plan",
-    element: active({ phase: "choices", plan: { places: PLAN_PLACES } }),
-    expect: SHOWN_LONG.slice(1).map(
-      (found, i) => `${NAMES[i + 1]} shows: ${found}`,
-    ),
+    element: active({
+      phase: "choices",
+      plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+    }),
+    // The newest two: the third place's find and the find shown at a person.
+    expect: [
+      `${NAMES[2]} shows: ${SHOWN_LONG[2]}`,
+      `${NAMES[0]} shows: ${SHOWN_LONG[0]}`,
+    ],
   },
   {
     name: "bridge",

@@ -5,6 +5,8 @@
 export interface Placed {
   subjectId: string;
   label: string;
+  // The place's short name, when the case gives one.
+  name: string | null;
   x: number;
   y: number;
   number: number;

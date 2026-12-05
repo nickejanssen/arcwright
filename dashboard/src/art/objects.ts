@@ -62,6 +62,48 @@ export const OBJECT_DRAWINGS: Readonly<Record<string, string>> = {
   booklet: frame(
     `<path d="M10 6 H38 V42 H10 Z" class="f-red s-ink" stroke-width="2.5" stroke-linejoin="round"/><rect x="15" y="12" width="18" height="12" class="f-cream"/><path d="M15 31 H33 M15 36 H27" class="f-none s-cream" stroke-width="2.5" stroke-linecap="round"/>`,
   ),
+  streamers: frame(
+    `<path d="M4 10 Q24 22 44 10" ${line}/><path d="M12 15 L8 30 L14 27 L12 40 M24 18 L24 32 L30 30 L28 42 M36 15 L40 28 L34 27 L38 40" class="f-none s-ink" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15 L8 30 L14 27 L12 40 M24 18 L24 32 L30 30 L28 42 M36 15 L40 28 L34 27 L38 40" class="f-none s-red" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  towel: frame(
+    `<path d="M9 8 H39 V40 H9 Z" class="f-cream s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 15 H39 M9 33 H39" class="f-none s-red" stroke-width="3.5"/><path d="M9 8 H39 V40 H9 Z" class="f-none s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 40 V45 M21 40 V45 M27 40 V45 M33 40 V45" ${line}/>`,
+  ),
+  tin: frame(
+    `<ellipse cx="24" cy="14" rx="16" ry="6" class="f-silver s-ink" stroke-width="2.5"/><path d="M8 14 V36 Q8 42 24 42 Q40 42 40 36 V14" class="f-amber s-ink" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="24" cy="14" rx="16" ry="6" class="f-silver s-ink" stroke-width="2.5"/><path d="M8 25 Q24 31 40 25" ${line}/>`,
+  ),
+  valve: frame(
+    `<path d="M20 30 H28 V44 H20 Z" class="f-grey s-ink" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="18" r="13" class="f-none s-ink" stroke-width="5"/><circle cx="24" cy="18" r="13" class="f-none s-red" stroke-width="2"/><path d="M24 5 V31 M11 18 H37" ${line}/><circle cx="24" cy="18" r="3.5" class="f-ink"/>`,
+  ),
+  hose: frame(
+    `<path d="M6 12 H14 Q42 12 42 24 Q42 36 24 36 Q12 36 12 28" class="f-none s-ink" stroke-width="8" stroke-linecap="round"/><path d="M6 12 H14 Q42 12 42 24 Q42 36 24 36 Q12 36 12 28" class="f-none s-vgreen" stroke-width="4.5" stroke-linecap="round"/><rect x="3" y="7" width="7" height="10" rx="1.5" class="f-silver s-ink" stroke-width="2.5"/>`,
+  ),
+  swimsuit: frame(
+    `<path d="M14 6 V15 Q14 24 20 28 L16 42 H32 L28 28 Q34 24 34 15 V6 L29 6 V14 Q24 18 19 14 V6 Z" class="f-ink2 s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 36 H31" class="f-none s-cream" stroke-width="2" stroke-linecap="round"/>`,
+  ),
+  frames: frame(
+    `<rect x="4" y="8" width="18" height="15" class="f-brown s-ink" stroke-width="2.5"/><rect x="8" y="12" width="10" height="7" class="f-grey"/><rect x="26" y="8" width="18" height="15" class="f-brown s-ink" stroke-width="2.5"/><rect x="30" y="12" width="10" height="7" class="f-grey"/><rect x="4" y="27" width="18" height="15" class="f-brown s-ink" stroke-width="2.5"/><rect x="8" y="31" width="10" height="7" class="f-grey"/><rect x="26" y="27" width="18" height="15" class="f-brown s-ink" stroke-width="2.5"/><rect x="30" y="31" width="10" height="7" class="f-grey"/>`,
+  ),
+  deed: frame(
+    `<path d="M9 5 H39 V43 H9 Z" class="f-manila s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 13 H33 M15 19 H33 M15 25 H27" ${line}/><circle cx="31" cy="35" r="6" class="f-red s-ink" stroke-width="2.5"/><path d="M28 39 L26 45 L31 42 L36 45 L34 39" class="f-red s-ink" stroke-width="2" stroke-linejoin="round"/>`,
+  ),
+  lid: frame(
+    `<ellipse cx="24" cy="27" rx="19" ry="10" class="f-ink2 s-ink" stroke-width="2.5"/><path d="M5 27 V31 Q5 41 24 41 Q43 41 43 31 V27" class="f-ink2 s-ink" stroke-width="2.5"/><ellipse cx="24" cy="25" rx="19" ry="10" class="f-grey s-ink" stroke-width="2.5"/><path d="M12 25 H36 M16 21 H32 M16 29 H32" ${line}/>`,
+  ),
+  turnstile: frame(
+    `<path d="M24 6 V42" class="f-none s-ink" stroke-width="5" stroke-linecap="round"/><path d="M24 24 L9 14 M24 24 L39 14 M24 24 V38" class="f-none s-ink" stroke-width="5" stroke-linecap="round"/><path d="M24 24 L9 14 M24 24 L39 14 M24 24 V38" class="f-none s-red" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="24" r="5" class="f-silver s-ink" stroke-width="2.5"/><path d="M6 44 H42" ${line}/>`,
+  ),
+  slip: frame(
+    `<path d="M10 8 H38 V40 H10 Z" class="f-cream s-ink" stroke-width="2.5" stroke-linejoin="round" transform="rotate(-5 24 24)"/><path d="M16 16 H32 M16 23 H32 M16 30 H25" ${line} transform="rotate(-5 24 24)"/>`,
+  ),
+  marker: frame(
+    `<path d="M24 5 L40 41 H8 Z" class="f-amber s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 41 H44" ${line}/><path d="M20 24 H28 M24 24 V34" class="f-none s-ink" stroke-width="3" stroke-linecap="round"/>`,
+  ),
+  box: frame(
+    `<path d="M6 18 H42 V40 H6 Z" class="f-silver s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 18 L10 8 H38 L42 18" class="f-grey s-ink" stroke-width="2.5" stroke-linejoin="round"/><rect x="20" y="24" width="8" height="9" rx="1.5" class="f-amber s-ink" stroke-width="2.5"/>`,
+  ),
+  speech: frame(
+    `<path d="M6 8 H42 V30 H24 L14 41 V30 H6 Z" class="f-cream s-ink" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 16 H35 M13 23 H28" ${line}/>`,
+  ),
 };
 
 export function drawingFor(key: string | null | undefined): string {

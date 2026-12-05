@@ -10,6 +10,8 @@ import { ApiError } from "./lobby";
 export interface FoundObject {
   conceptId: string;
   label: string;
+  // A few words for the pin and the TV; null when the case gives none.
+  name: string | null;
   drawing: string | null;
 }
 
@@ -19,6 +21,7 @@ export interface MenuItem {
   subjectId: string;
   subjectKind: string;
   subjectLabel: string;
+  subjectName: string | null;
   label: string;
   cost: number;
   taken: boolean;
@@ -31,12 +34,25 @@ export interface MenuItem {
   shared: boolean;
 }
 
+// A place the round offers that this player cannot open yet: it needs a find
+// first. It wears its number on the plan like any other.
+export interface LockedPlace {
+  subjectId: string;
+  subjectKind: string;
+  subjectLabel: string;
+  subjectName: string | null;
+  x: number;
+  y: number;
+  number: number;
+}
+
 export interface Menu {
   open: boolean;
   // The route's number. The screens print it and never work it out.
   remainingBudget: number;
   // In the order the route gave.
   items: MenuItem[];
+  lockedPlaces: LockedPlace[];
   // IDs are used only to acknowledge a reward in this browser. Never display.
   rewards: Array<{ grantId: string }>;
 }
@@ -79,11 +95,21 @@ interface MenuWire {
   open: boolean;
   remaining_budget: number;
   rewards?: Array<{ grant_id: string }>;
+  locked_places?: Array<{
+    subject_id: string;
+    subject_kind: string;
+    subject_label: string;
+    subject_name?: string | null;
+    plan_x: number;
+    plan_y: number;
+    plan_number: number;
+  }>;
   items: Array<{
     opportunity_id: string;
     subject_id: string;
     subject_kind: string;
     subject_label: string;
+    subject_name?: string | null;
     label: string;
     cost: number;
     taken: boolean;
@@ -98,6 +124,7 @@ interface MenuWire {
 interface FoundWire {
   concept_id: string;
   label: string;
+  name?: string | null;
   drawing?: string | null;
 }
 
@@ -105,6 +132,7 @@ function foundFrom(wire: FoundWire[] | undefined): FoundObject[] {
   return (wire ?? []).map((f) => ({
     conceptId: f.concept_id,
     label: f.label,
+    name: f.name ?? null,
     drawing: f.drawing ?? null,
   }));
 }
@@ -168,6 +196,7 @@ export function createPlayerApi(
           subjectId: i.subject_id,
           subjectKind: i.subject_kind,
           subjectLabel: i.subject_label,
+          subjectName: i.subject_name ?? null,
           label: i.label,
           cost: i.cost,
           taken: i.taken,
@@ -179,6 +208,15 @@ export function createPlayerApi(
               : null,
           found: foundFrom(i.found),
           shared: Boolean(i.shared),
+        })),
+        lockedPlaces: (wire.locked_places ?? []).map((p) => ({
+          subjectId: p.subject_id,
+          subjectKind: p.subject_kind,
+          subjectLabel: p.subject_label,
+          subjectName: p.subject_name ?? null,
+          x: p.plan_x,
+          y: p.plan_y,
+          number: p.plan_number,
         })),
       };
     },
