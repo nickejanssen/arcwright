@@ -39,13 +39,13 @@ Per D-180 the fixes go into the real build (engine and API in Python, screens in
 
 **Founder input:** No open choices (player names: own name, D-177; Alibi Hour: D-178 and D-179; real build, D-180), plan approval, then his next playtest. He also offered sound examples and voice recordings.
 
-**Current phase and next gate:** Recorded. Choices answered. A plan session writes the real-build plan and stops for approval.
+**Current phase and next gate:** Plan approved. M1 (one round, paced and readable) is built and in review; next gate is the independent review, then the founder's M1 playtest.
 
 **Review instructions:** Read the playtest record, then the plan's order of work and what each step changes on screen.
 
-**Approval evidence:** None yet. The playtest record is not approval.
+**Approval evidence:** The founder approved the real-build plan (`docs/superpowers/plans/2026-12-04-aw-399-case-1a-playtest-fixes-real-build.md`) on 4 December 2026, recorded on issue #609.
 
-**Outstanding owner actions:** Approve the plan; send sound examples when ready.
+**Outstanding owner actions:** M1 playtest after merge; send sound examples when ready.
 
 ## Acceptance Criteria
 
