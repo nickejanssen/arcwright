@@ -69,6 +69,8 @@ class MenuItem:
     taken: bool
     plan: tuple[float, float] | None = None
     """Where the subject sits on the site plan, in percent, or None."""
+    plan_number: int | None = None
+    """The number the subject's pin wears, or None when it is not on the plan."""
     found: tuple[FoundObject, ...] = ()
     """What this player found here. Empty until they have taken it."""
     shared: bool = False
@@ -278,6 +280,7 @@ def _menu_items(
     shared: frozenset[str] = frozenset(),
 ) -> list[MenuItem]:
     subjects = {s.subject_id: s for s in case.subjects}
+    numbers = case.plan_numbers(beat_id)
     items: list[MenuItem] = []
     for o in case.opportunities:
         if beat_id not in o.beats or not set(o.requires) <= held:
@@ -294,6 +297,7 @@ def _menu_items(
                 cost=o.cost,
                 taken=done,
                 plan=(subject.plan.x, subject.plan.y) if subject.plan else None,
+                plan_number=numbers.get(o.subject_id),
                 found=found_objects(case, o.gives) if done else (),
                 shared=o.opportunity_id in shared,
             )

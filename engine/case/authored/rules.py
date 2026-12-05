@@ -21,10 +21,10 @@ from engine.case.authored.models import (
 )
 
 DEFAULT_CHOICE_BUDGET = 6
-MIN_PLAN_GAP = 9.0
-"""Closest two pins may sit on the plan, in percent of its width or height
-(measured as straight-line distance): nearer than this and a thumb cannot hit
-one without the other."""
+MIN_PLAN_GAP = 13.0
+"""Closest two pins may sit on the plan, in percent of its width. The plan is
+4 wide by 3 tall, so a step down counts three quarters as much as a step across.
+Nearer than this and a thumb cannot hit one without the other."""
 MAX_PLACES_PER_BEAT = 6
 """Most plan places one beat may offer. More and the plan is a crowd, not a
 choice."""
@@ -472,7 +472,9 @@ def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
     for i, first in enumerate(placed):
         for second in placed[i + 1 :]:
             assert first.plan is not None and second.plan is not None
-            gap = math.hypot(first.plan.x - second.plan.x, first.plan.y - second.plan.y)
+            gap = math.hypot(
+                first.plan.x - second.plan.x, (first.plan.y - second.plan.y) * 0.75
+            )
             if gap < MIN_PLAN_GAP:
                 problems.append(
                     f"subjects {first.subject_id!r} and {second.subject_id!r} "

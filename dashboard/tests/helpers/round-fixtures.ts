@@ -78,6 +78,10 @@ export interface FixtureItem {
   taken: boolean;
   content: string;
   gives: string[];
+  // Where the subject sits on the site plan, in percent, when it is on it.
+  plan?: { x: number; y: number; number: number };
+  // What taking it finds (a name and a drawing key; never its text).
+  found?: Array<{ concept_id: string; label: string; drawing: string | null }>;
 }
 
 export const ITEMS: FixtureItem[] = [
@@ -179,6 +183,10 @@ export interface FakeEngine {
   holdNextChoice: Promise<void> | null;
   // The phase entry the engine reports from ready.
   entryNow: number;
+  // Opportunities this player asked the TV to show.
+  shared: string[];
+  // The engine fails the next share.
+  failNextShare: boolean;
   rewards: Array<{
     grant_id: string;
     run_id: string;
@@ -210,6 +218,8 @@ export function fakeEngine(
     menuGates: [],
     holdNextChoice: null,
     entryNow: 7,
+    shared: [],
+    failNextShare: false,
     rewards: [],
     fetch: undefined as unknown as typeof fetch,
   };
@@ -249,6 +259,11 @@ export function fakeEngine(
           label: i.label,
           cost: i.cost,
           taken: i.taken,
+          plan_x: i.plan?.x ?? null,
+          plan_y: i.plan?.y ?? null,
+          plan_number: i.plan?.number ?? null,
+          found: i.taken ? (i.found ?? []) : [],
+          shared: engine.shared.includes(i.opportunity_id),
         })),
         rewards: engine.rewards,
       });
@@ -310,6 +325,7 @@ export function fakeEngine(
           first_time: firstTime,
           replayed: false,
           remaining_budget: engine.budget,
+          found: item.found ?? [],
         };
         answers.set(choiceId, answer);
       }
@@ -334,6 +350,14 @@ export function fakeEngine(
         status: "running",
         deadline_at: null,
       });
+    }
+    if (path.endsWith("/me/share")) {
+      if (engine.failNextShare) {
+        engine.failNextShare = false;
+        return json({ detail: { code: "not_in_choices_phase" } }, 409);
+      }
+      engine.shared.push(String(body?.opportunity_id));
+      return json({ opportunity_id: body?.opportunity_id, found: [] });
     }
     if (path.endsWith("/me/holdings")) {
       return json({ concepts: engine.holdings });

@@ -81,7 +81,7 @@ class AuthoredConcept(_Strict):
     standing: Literal["true", "misleading"]
     drawing: str | None = Field(default=None, pattern=DRAWING_KEY)
     """A key for a small generic picture of the found object (a letter, a key),
-    drawn by the screens. It is never a clue's wording; a screen with no
+    drawn by the screens. It never carries what the finding says; a screen with no
     picture for the key draws a plain tag."""
 
 
@@ -167,6 +167,20 @@ class AuthoredCase(_Strict):
     """A short written account of what happened, with one ``{slot_id}`` blank
     per solution slot, in the slots' order (D-138). Optional."""
     closing: list[str]
+
+    def plan_numbers(self, beat_id: str) -> dict[str, int]:
+        """The number each place wears on the site plan in one beat, from 1:
+        left to right, then top to bottom, counting only the places that beat
+        offers. The one place the numbers are worked out, so a phone and the
+        shared screen always agree."""
+        offered = {o.subject_id for o in self.opportunities if beat_id in o.beats}
+        placed = [
+            (s.plan, s)
+            for s in self.subjects
+            if s.plan is not None and s.subject_id in offered
+        ]
+        ordered = sorted(placed, key=lambda p: (p[0].x, p[0].y, p[1].subject_id))
+        return {s.subject_id: n for n, (_, s) in enumerate(ordered, start=1)}
 
     @model_validator(mode="after")
     def _account_has_one_blank_per_slot_in_order(self) -> AuthoredCase:

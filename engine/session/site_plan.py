@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.models import PhaseKind
+from engine.arc.registry import load_arc_definition
 from engine.case.authored import AuthoredCase
 from engine.db.orm import Decision
 from engine.db.orm import Session as OrmSession
@@ -38,6 +39,7 @@ class SharedFinding:
 @dataclass(frozen=True)
 class PlanPlace:
     subject_id: str
+    number: int
     kind: str
     label: str
     x: float
@@ -68,7 +70,7 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
     orm = await db.get(OrmSession, session_id)
     if orm is None:
         return None
-    arc = phases.load_arc_definition(orm.arc_id)
+    arc = load_arc_definition(orm.arc_id)
     if arc is None or not arc.is_phased:
         return None
     state = await phases.current_phase(db, session_id)
@@ -117,6 +119,7 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
                 )
 
     subjects = {s.subject_id: s for s in case.subjects}
+    numbers = case.plan_numbers(beat_id)
     places = []
     for subject_id in ids:
         subject = subjects[subject_id]
@@ -124,6 +127,7 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
         places.append(
             PlanPlace(
                 subject_id=subject_id,
+                number=numbers[subject_id],
                 kind=subject.kind,
                 label=subject.label,
                 x=subject.plan.x,

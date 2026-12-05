@@ -46,6 +46,39 @@ const LONG = [
   "And so the keeper hung up his cloth, locked the lamp room behind him, and walked down all two hundred and nine steps to tell the whole village exactly what he thought of every single one of them.",
 ];
 
+// Six places on the site plan, each with every player found something, and
+// three long findings shown to the room: the busiest the plan screen gets.
+const SHOWN_LONG = [
+  "A brass key with a green ribbon, found wedged behind the boiler house door",
+  "A torn page from the ledger, with the last three entries crossed through",
+  "A tide table pinned beside the pit, circled twice in thick red pencil",
+];
+const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = [
+  [14, 20],
+  [45, 14],
+  [78, 22],
+  [22, 58],
+  [60, 52],
+  [84, 74],
+].map(([x, y], i) => ({
+  subjectId: `place-${i}`,
+  number: i + 1,
+  kind: "place",
+  label: `Place number ${i + 1} with a name as long as the longest one`,
+  x,
+  y,
+  visitors: EVERYONE,
+  shared:
+    i < 3
+      ? [
+          {
+            participantId: EVERYONE[i],
+            found: [{ label: SHOWN_LONG[i], drawing: i === 0 ? "key" : null }],
+          },
+        ]
+      : [],
+}));
+
 const lines = (texts: string[]) =>
   texts.map((text) => ({ text, speaker: "Harbourmaster", hints: {} }));
 
@@ -132,6 +165,13 @@ const SCREENS: Screen[] = [
     expect: LONG.slice(0, 4),
   },
   { name: "choices", element: active({ phase: "choices" }) },
+  {
+    name: "choices, on the site plan",
+    element: active({ phase: "choices", plan: { places: PLAN_PLACES } }),
+    expect: SHOWN_LONG.slice(1).map(
+      (found, i) => `${NAMES[i + 1]} shows: ${found}`,
+    ),
+  },
   {
     name: "bridge",
     element: active({ phase: "bridge" }),

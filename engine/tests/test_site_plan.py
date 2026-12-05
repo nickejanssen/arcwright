@@ -192,6 +192,24 @@ async def pick(
     )
 
 
+class TestPlanNumbers:
+    def test_each_beat_numbers_only_its_own_places_left_to_right(self) -> None:
+        case = parse_authored_case(raw())
+        assert case.plan_numbers("beat_one") == {"s_shed": 1}
+        assert case.plan_numbers("beat_two") == {
+            "s_gate": 1,
+            "s_bench": 2,
+        }
+        assert case.plan_numbers("beat_three") == {
+            "s_cellar": 1,
+            "s_gate": 2,
+            "s_attic": 3,
+        }
+
+    def test_a_beat_with_no_places_has_no_numbers(self) -> None:
+        assert parse_authored_case(raw()).plan_numbers("opening") == {}
+
+
 class TestMenuAndFinding:
     @pytest.mark.asyncio
     async def test_the_menu_carries_each_places_position_and_nothing_found_yet(

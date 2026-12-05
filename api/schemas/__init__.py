@@ -437,6 +437,7 @@ class MenuItemResponse(BaseModel):
     taken: bool
     plan_x: Optional[float] = None
     plan_y: Optional[float] = None
+    plan_number: Optional[int] = None
     found: list["FoundObjectResponse"] = Field(default_factory=list)
     shared: bool = False
 

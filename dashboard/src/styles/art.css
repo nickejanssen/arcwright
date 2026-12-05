@@ -96,6 +96,12 @@
 .art .s-venom {
   stroke: #d9e84a;
 }
+.art .s-brown {
+  stroke: #5e3d22;
+}
+.art .s-cork {
+  stroke: #8a6440;
+}
 .art .t-disp {
   font-family: var(--font-disp);
 }

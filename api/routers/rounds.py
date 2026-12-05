@@ -181,6 +181,7 @@ async def get_menu(
                 taken=i.taken,
                 plan_x=i.plan[0] if i.plan else None,
                 plan_y=i.plan[1] if i.plan else None,
+                plan_number=i.plan_number,
                 found=[_found(f) for f in i.found],
                 shared=i.shared,
             )

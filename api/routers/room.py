@@ -126,6 +126,7 @@ async def get_room(
                 places=[
                     PlanPlaceResponse(
                         subject_id=p.subject_id,
+                        number=p.number,
                         kind=p.kind,
                         label=p.label,
                         x=p.x,

@@ -40,6 +40,7 @@ class PlanSharedResponse(BaseModel):
 
 class PlanPlaceResponse(BaseModel):
     subject_id: str
+    number: int
     kind: str
     label: str
     x: float
