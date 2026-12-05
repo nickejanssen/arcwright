@@ -716,8 +716,11 @@ def _conversation_problems(
     # the case lets anyone hold, and one finding shown at most.
     made_here = {
         concept
-        for source in (*questions, *confrontation.catches)
-        for concept in source.gives
+        for gives in (
+            *(question.gives for question in questions),
+            *(catch.gives for catch in confrontation.catches),
+        )
+        for concept in gives
         if concept in hidden
     }
     start = frozenset((full_held - made_here) | set(opener.gives))
