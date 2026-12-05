@@ -421,6 +421,12 @@ class PhaseStateResponse(BaseModel):
     deadline_at: Optional[datetime] = None
 
 
+class FoundObjectResponse(BaseModel):
+    concept_id: str
+    label: str
+    drawing: Optional[str] = None
+
+
 class MenuItemResponse(BaseModel):
     opportunity_id: str
     subject_id: str
@@ -429,6 +435,10 @@ class MenuItemResponse(BaseModel):
     label: str
     cost: int
     taken: bool
+    plan_x: Optional[float] = None
+    plan_y: Optional[float] = None
+    found: list["FoundObjectResponse"] = Field(default_factory=list)
+    shared: bool = False
 
 
 class RewardGrantResponse(BaseModel):
@@ -464,6 +474,16 @@ class ChoiceResponse(BaseModel):
     first_time: bool
     replayed: bool
     remaining_budget: int
+    found: list[FoundObjectResponse] = Field(default_factory=list)
+
+
+class ShareRequest(BaseModel):
+    opportunity_id: str = Field(min_length=1, max_length=128)
+
+
+class ShareResponse(BaseModel):
+    opportunity_id: str
+    found: list[FoundObjectResponse]
 
 
 class HeldConceptResponse(BaseModel):
@@ -474,6 +494,7 @@ class HeldConceptResponse(BaseModel):
     found_in_beat: Optional[str] = None
     found_in_round_title: Optional[str] = None
     found_in_round_number: Optional[int] = None
+    drawing: Optional[str] = None
 
 
 class HoldingsResponse(BaseModel):

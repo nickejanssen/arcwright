@@ -8,6 +8,7 @@ Endpoints (base path /v1/sessions/{session_id}):
   GET  /round            optional JWT     Current beat, phase and deadline (public facts)
   GET  /me/menu          player JWT       This player's menu and budget
   POST /me/choices       player JWT       Make a choice (repeat-safe on choice_id)
+  POST /me/share         player JWT       Show a finding to the room's plan
   POST /me/ready         player JWT       Mark ready for the phase the player saw
   GET  /me/holdings      player JWT       What this player found for themselves
   POST /round/move-on    host seat|host JWT  End the current phase by hand
@@ -37,6 +38,7 @@ from api.schemas import (
     ChoiceRequest,
     ChoiceResponse,
     ClosingResponse,
+    FoundObjectResponse,
     HeldConceptResponse,
     HoldingsResponse,
     MenuItemResponse,
@@ -49,6 +51,8 @@ from api.schemas import (
     ReadyRequest,
     RewardGrantResponse,
     RoundStateResponse,
+    ShareRequest,
+    ShareResponse,
     TheoryDraftRequest,
     TheoryFormResponse,
     TheoryOptionResponse,
@@ -83,6 +87,12 @@ async def _commit_then_tell(
     Call it with ``phases.delivery_lock`` held, taken before the engine call."""
     await db.commit()
     await outbox.flush(_publisher(session_id))
+
+
+def _found(found: choices.FoundObject) -> FoundObjectResponse:
+    return FoundObjectResponse(
+        concept_id=found.concept_id, label=found.label, drawing=found.drawing
+    )
 
 
 def _refuse(error: RoundError) -> HTTPException:
@@ -169,6 +179,10 @@ async def get_menu(
                 label=i.label,
                 cost=i.cost,
                 taken=i.taken,
+                plan_x=i.plan[0] if i.plan else None,
+                plan_y=i.plan[1] if i.plan else None,
+                found=[_found(f) for f in i.found],
+                shared=i.shared,
             )
             for i in menu.items
         ],
@@ -219,6 +233,36 @@ async def make_choice(
         first_time=result.first_time,
         replayed=result.replayed,
         remaining_budget=result.remaining_budget,
+        found=[_found(f) for f in result.found],
+    )
+
+
+@router.post("/{session_id}/me/share", response_model=ShareResponse)
+async def share_finding(
+    session_id: UUID,
+    body: ShareRequest,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> ShareResponse:
+    """Show what this player found at one place on the shared plan: the name
+    and drawing of each object, never its text. Repeat-safe."""
+    assert who.claims.player_id is not None
+    outbox = phases.Outbox(session_id)
+    async with phases.delivery_lock(session_id):
+        try:
+            found = await choices.share_finding(
+                db,
+                session_id,
+                who.claims.player_id,
+                body.opportunity_id,
+                _now(),
+                outbox,
+            )
+        except RoundError as error:
+            raise _refuse(error)
+        await _commit_then_tell(db, outbox, session_id)
+    return ShareResponse(
+        opportunity_id=body.opportunity_id, found=[_found(f) for f in found]
     )
 
 
@@ -271,6 +315,7 @@ async def get_holdings(
                 found_in_beat=h.found_in_beat,
                 found_in_round_title=h.found_in_round_title,
                 found_in_round_number=h.found_in_round_number,
+                drawing=h.drawing,
             )
             for h in held
         ]

@@ -45,6 +45,17 @@ from engine.session.phases import (
 CHOICE_DECISION = "choice"
 BUDGET_GRANT_DECISION = "budget_grant"
 MENU_SHOWN_DECISION = "menu_shown"
+SHARE_DECISION = "finding_shared"
+
+
+@dataclass(frozen=True)
+class FoundObject:
+    """What one found concept looks like on a screen: its name and the key of
+    its small drawing. Never its text."""
+
+    concept_id: str
+    label: str
+    drawing: str | None = None
 
 
 @dataclass(frozen=True)
@@ -56,6 +67,12 @@ class MenuItem:
     label: str
     cost: int
     taken: bool
+    plan: tuple[float, float] | None = None
+    """Where the subject sits on the site plan, in percent, or None."""
+    found: tuple[FoundObject, ...] = ()
+    """What this player found here. Empty until they have taken it."""
+    shared: bool = False
+    """Whether this player has shown what they found here to the room."""
 
 
 @dataclass(frozen=True)
@@ -76,6 +93,8 @@ class ChoiceResult:
     first_time: bool
     replayed: bool
     remaining_budget: int
+    found: tuple[FoundObject, ...] = ()
+    """The concepts this choice gave (on a replay, the ones it gave first)."""
 
 
 @dataclass(frozen=True)
@@ -94,6 +113,8 @@ class HeldConcept:
     """That beat's name, the one a screen may print; None for what they held at the start."""
     found_in_round_number: int | None = None
     """That round's 1-based place among the rounds that offer choices."""
+    drawing: str | None = None
+    """The key of the concept's small drawing, when the case gives it one."""
 
 
 # --- the budget, worked out in one place ----------------------------------------
@@ -110,6 +131,8 @@ class _Ledger:
     choices: list[Decision]
     granted: list[int]
     rewards: tuple[RewardGrant, ...] = ()
+    shared: frozenset[str] = frozenset()
+    """Opportunity IDs this player has shown to the room."""
 
     @property
     def spent(self) -> int:
@@ -129,7 +152,9 @@ async def _ledger(db: AsyncSession, session_id: UUID, participant_id: UUID) -> _
         select(Decision)
         .where(
             Decision.session_id == session_id,
-            Decision.decision_type.in_([CHOICE_DECISION, BUDGET_GRANT_DECISION]),
+            Decision.decision_type.in_(
+                [CHOICE_DECISION, BUDGET_GRANT_DECISION, SHARE_DECISION]
+            ),
         )
         .order_by(Decision.timestamp, Decision.decision_id)
     )
@@ -147,6 +172,11 @@ async def _ledger(db: AsyncSession, session_id: UUID, participant_id: UUID) -> _
         ],
         rewards=rewards_from_rows(
             r for r in mine if r.decision_type == BUDGET_GRANT_DECISION
+        ),
+        shared=frozenset(
+            str(r.context["opportunity_id"])
+            for r in mine
+            if r.decision_type == SHARE_DECISION
         ),
     )
 
@@ -229,23 +259,46 @@ async def _grant_opening(db: AsyncSession, ctx: _Context) -> None:
         )
 
 
+def found_objects(
+    case: AuthoredCase, concept_ids: Iterable[str]
+) -> tuple[FoundObject, ...]:
+    """The name and drawing key of each concept, in the order given."""
+    concepts = {c.concept_id: c for c in case.concepts}
+    return tuple(
+        FoundObject(c.concept_id, c.label, c.drawing)
+        for c in (concepts[i] for i in concept_ids if i in concepts)
+    )
+
+
 def _menu_items(
-    case: AuthoredCase, beat_id: str, held: frozenset[str], taken: set[str]
+    case: AuthoredCase,
+    beat_id: str,
+    held: frozenset[str],
+    taken: set[str],
+    shared: frozenset[str] = frozenset(),
 ) -> list[MenuItem]:
     subjects = {s.subject_id: s for s in case.subjects}
-    return [
-        MenuItem(
-            opportunity_id=o.opportunity_id,
-            subject_id=o.subject_id,
-            subject_kind=subjects[o.subject_id].kind,
-            subject_label=subjects[o.subject_id].label,
-            label=o.label,
-            cost=o.cost,
-            taken=o.opportunity_id in taken,
+    items: list[MenuItem] = []
+    for o in case.opportunities:
+        if beat_id not in o.beats or not set(o.requires) <= held:
+            continue
+        subject = subjects[o.subject_id]
+        done = o.opportunity_id in taken
+        items.append(
+            MenuItem(
+                opportunity_id=o.opportunity_id,
+                subject_id=o.subject_id,
+                subject_kind=subject.kind,
+                subject_label=subject.label,
+                label=o.label,
+                cost=o.cost,
+                taken=done,
+                plan=(subject.plan.x, subject.plan.y) if subject.plan else None,
+                found=found_objects(case, o.gives) if done else (),
+                shared=o.opportunity_id in shared,
+            )
         )
-        for o in case.opportunities
-        if beat_id in o.beats and set(o.requires) <= held
-    ]
+    return items
 
 
 async def _choices_open(db: AsyncSession, orm: OrmSession) -> bool:
@@ -284,7 +337,9 @@ async def read_menu(
     if not await _choices_open(db, ctx.orm):
         return Menu(open=False, remaining_budget=left, items=(), rewards=rewards)
     held = await _held_with_opening(db, ctx, locked=False)
-    items = _menu_items(ctx.case, ctx.orm.current_beat_id, held, ledger.taken)
+    items = _menu_items(
+        ctx.case, ctx.orm.current_beat_id, held, ledger.taken, ledger.shared
+    )
     await _save_menu_shown(db, ctx, participant_id, items, now)
     return Menu(open=True, remaining_budget=left, items=tuple(items), rewards=rewards)
 
@@ -365,7 +420,16 @@ async def read_holdings(
         subject, beat = found.get(c.concept_id, (None, None))
         title, number = titles.get(beat, (None, None)) if beat else (None, None)
         held_concepts.append(
-            HeldConcept(c.concept_id, c.label, c.text, subject, beat, title, number)
+            HeldConcept(
+                c.concept_id,
+                c.label,
+                c.text,
+                subject,
+                beat,
+                title,
+                number,
+                c.drawing,
+            )
         )
     return held_concepts
 
@@ -383,7 +447,61 @@ def _result_from_row(
         first_time=bool(row.outcome.get("first_time")),
         replayed=replayed,
         remaining_budget=left,
+        found=found_objects(case, opportunity.gives),
     )
+
+
+async def share_finding(
+    db: AsyncSession,
+    session_id: UUID,
+    participant_id: UUID,
+    opportunity_id: str,
+    now: datetime,
+    publish: Publish = None,
+) -> tuple[FoundObject, ...]:
+    """Show what this player found at one place to the room: the shared screen
+    then pins each found object's name and drawing on the plan (never its
+    text). Allowed only for something this player has taken, in the choices
+    phase of the beat it belongs to. Sharing twice has one effect."""
+    async with session_lock(db, session_id) as orm:
+        ctx = await _context(db, orm, participant_id)
+        if not await _choices_open(db, ctx.orm):
+            raise RoundError("not_in_choices_phase")
+        ledger = await _ledger(db, session_id, participant_id)
+        opportunity = _opportunity(ctx.case, opportunity_id)
+        beat_id = ctx.orm.current_beat_id
+        if opportunity_id not in ledger.taken or beat_id not in opportunity.beats:
+            raise RoundError("not_found_yet", "you have not found that yet")
+        found = found_objects(ctx.case, opportunity.gives)
+        if opportunity_id in ledger.shared:
+            return found
+        db.add(
+            Decision(
+                session_id=session_id,
+                timestamp=now,
+                decision_type=SHARE_DECISION,
+                context={
+                    "participant_id": str(participant_id),
+                    "beat_id": beat_id,
+                    "opportunity_id": opportunity_id,
+                    "subject_id": opportunity.subject_id,
+                },
+                outcome={"concepts": list(opportunity.gives)},
+            )
+        )
+        await db.flush()
+        await emit(
+            publish,
+            content_event(
+                session_id,
+                now,
+                category=EventCategory.state_transition,
+                event_type="site_plan_changed",
+                audience=AudienceTarget.shared_display,
+                payload={"beat_id": beat_id},
+            ),
+        )
+        return found
 
 
 def _subject_kind(case: AuthoredCase, subject_id: str) -> str:
@@ -511,6 +629,7 @@ async def choose(
             first_time=first_time,
             replayed=False,
             remaining_budget=left,
+            found=found_objects(ctx.case, opportunity.gives),
         )
         await _announce(publish, session_id, participant_id, beat_id, result, now)
         return result
@@ -555,5 +674,18 @@ async def _announce(
                 event_type="choice_made",
                 audience=AudienceTarget.host_only,
                 payload={"participant_id": str(participant_id), "beat_id": beat_id},
+            ),
+        )
+        # The shared screen is told only that the plan changed. What it draws
+        # comes from the public room view, which holds no finding.
+        await emit(
+            publish,
+            content_event(
+                session_id,
+                now,
+                category=EventCategory.state_transition,
+                event_type="site_plan_changed",
+                audience=AudienceTarget.shared_display,
+                payload={"beat_id": beat_id},
             ),
         )

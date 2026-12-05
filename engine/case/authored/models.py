@@ -50,12 +50,26 @@ class AuthoredCast(_Strict):
     """Whether a player may name this character in the final theory."""
 
 
+DRAWING_KEY = r"^[a-z][a-z0-9_]{0,31}$"
+
+
+class PlanPoint(_Strict):
+    """Where a subject sits on the site plan, in percent of the plan's width
+    and height from its top left corner."""
+
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
+
+
 class AuthoredSubject(_Strict):
     """Something a player can look into: a person, place, object or record."""
 
     subject_id: str
     kind: str
     label: str
+    plan: PlanPoint | None = None
+    """Where a screen pins this subject on the shared site plan; None when it
+    is not on the plan (it is then listed beside the plan)."""
 
 
 class AuthoredConcept(_Strict):
@@ -65,6 +79,10 @@ class AuthoredConcept(_Strict):
     label: str
     text: str
     standing: Literal["true", "misleading"]
+    drawing: str | None = Field(default=None, pattern=DRAWING_KEY)
+    """A key for a small generic picture of the found object (a letter, a key),
+    drawn by the screens. It is never a clue's wording; a screen with no
+    picture for the key draws a plain tag."""
 
 
 class AuthoredOpportunity(_Strict):

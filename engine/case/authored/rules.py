@@ -8,6 +8,7 @@ part of the founder's summary (see ``reports.py``).
 from __future__ import annotations
 
 import heapq
+import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -20,6 +21,13 @@ from engine.case.authored.models import (
 )
 
 DEFAULT_CHOICE_BUDGET = 6
+MIN_PLAN_GAP = 9.0
+"""Closest two pins may sit on the plan, in percent of its width or height
+(measured as straight-line distance): nearer than this and a thumb cannot hit
+one without the other."""
+MAX_PLACES_PER_BEAT = 6
+"""Most plan places one beat may offer. More and the plan is a crowd, not a
+choice."""
 
 MALFORMED = "A0"
 RULE_NAMES: dict[str, str] = {
@@ -30,6 +38,7 @@ RULE_NAMES: dict[str, str] = {
     "A4": "deception_not_exposable",
     "A5": "opportunity_unreachable_or_beat_thin",
     "A6": "answer_unobtainable_or_slot_too_easy",
+    "A7": "plan_crowded_or_untappable",
 }
 
 
@@ -88,7 +97,7 @@ def check_case(
     outcomes = [ids_outcome]
     min_paid: int | None = None
     if ids_outcome.status == "fail":
-        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6"))
+        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7"))
     else:
         order = tuple(beat_order)
         outcomes.append(_a2_redundancy(case, order))
@@ -97,6 +106,7 @@ def check_case(
         outcomes.append(_a4_deceptions(case, order))
         outcomes.append(_a5_reachable(case, order))
         outcomes.append(_a6_answers(case, order))
+        outcomes.append(_a7_plan(case, order))
     return CaseCheck(
         outcomes=tuple(outcomes),
         participant_counts=tuple(case.supported_participant_counts),
@@ -448,6 +458,39 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                 f"slot {slot.slot_id!r} has {len(wrong)} obtainable wrong answer(s)"
             )
     return _outcome("A6", len(case.solution), problems)
+
+
+# --- A7: the site plan can be tapped, and is not a crowd ------------------------
+
+
+def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
+    """A case with no plan positions passes with nothing checked. Where there
+    are positions: no two pins are too close to tap apart, and no beat offers
+    more places than the plan can show."""
+    placed = [s for s in case.subjects if s.plan is not None]
+    problems: list[str] = []
+    for i, first in enumerate(placed):
+        for second in placed[i + 1 :]:
+            assert first.plan is not None and second.plan is not None
+            gap = math.hypot(first.plan.x - second.plan.x, first.plan.y - second.plan.y)
+            if gap < MIN_PLAN_GAP:
+                problems.append(
+                    f"subjects {first.subject_id!r} and {second.subject_id!r} "
+                    f"sit {gap:.1f} apart on the plan, under {MIN_PLAN_GAP}"
+                )
+    on_plan = {s.subject_id for s in placed}
+    for beat in beat_order:
+        places = {
+            o.subject_id
+            for o in case.opportunities
+            if beat in o.beats and o.subject_id in on_plan
+        }
+        if len(places) > MAX_PLACES_PER_BEAT:
+            problems.append(
+                f"beat {beat!r} offers {len(places)} places on the plan, "
+                f"more than {MAX_PLACES_PER_BEAT}"
+            )
+    return _outcome("A7", len(placed), problems)
 
 
 def _wrong_answers(

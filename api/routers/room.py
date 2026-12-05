@@ -29,6 +29,10 @@ from api.schemas.room import (
     BriefingResponse,
     HandOverRequest,
     HandOverResponse,
+    PlanObjectResponse,
+    PlanPlaceResponse,
+    PlanResponse,
+    PlanSharedResponse,
     RoomPlayerResponse,
     RoomResponse,
     SeatResponse,
@@ -117,6 +121,33 @@ async def get_room(
         host_paced=view.host_paced,
         host_page=view.host_page,
         waiting_for=list(view.waiting_for),
+        plan=(
+            PlanResponse(
+                places=[
+                    PlanPlaceResponse(
+                        subject_id=p.subject_id,
+                        kind=p.kind,
+                        label=p.label,
+                        x=p.x,
+                        y=p.y,
+                        visitors=list(p.visitors),
+                        shared=[
+                            PlanSharedResponse(
+                                participant_id=s.participant_id,
+                                found=[
+                                    PlanObjectResponse(label=f.label, drawing=f.drawing)
+                                    for f in s.found
+                                ],
+                            )
+                            for s in p.shared
+                        ],
+                    )
+                    for p in view.plan.places
+                ]
+            )
+            if view.plan is not None
+            else None
+        ),
     )
 
 
