@@ -39,7 +39,7 @@
               "speaker": "Vesper"
             },
             {
-              "text": "The Redacted Group has a case, and you are the finest detectives I could afford. Tap I'm ready on your phone.",
+              "text": "The Redacted Group has a case, and you are the finest detectives I could afford. Do tell me when you've recovered from the compliment.",
               "speaker": "Vesper"
             }
           ]
@@ -62,7 +62,7 @@
               "speaker": "Vesper"
             },
             {
-              "text": "Buy wisely, guard your notes, and file your report at Last Call. Tap I'm ready once that has sunk in.",
+              "text": "Buy wisely, guard your notes, and file your report at Last Call. I'll wait while that finds somewhere to sink in.",
               "speaker": "Vesper"
             }
           ]
@@ -81,7 +81,7 @@
           "seconds": 180,
           "lines": [
             {
-              "text": "Six sleuths in your pocket, pets, and no refunds. Tap I'm ready, then go digging.",
+              "text": "Six sleuths in your pocket, pets, and no refunds. Go digging, once you've finished admiring them.",
               "speaker": "Vesper"
             }
           ]
@@ -99,7 +99,7 @@
           "seconds": 180,
           "lines": [
             {
-              "text": "Back to your desks. Tap I'm ready, and try not to look so pleased with yourselves.",
+              "text": "Back to your desks. And try not to look so pleased with yourselves.",
               "speaker": "Vesper"
             }
           ]
@@ -128,7 +128,7 @@
           "seconds": 180,
           "lines": [
             {
-              "text": "Round two. The trail is cooling and so is my tea. Tap I'm ready, then sleuth something worthwhile.",
+              "text": "Round two. The trail is cooling and so is my tea. Sleuth something worthwhile before either is ruined.",
               "speaker": "Vesper"
             }
           ]
@@ -139,7 +139,7 @@
           "seconds": 180,
           "lines": [
             {
-              "text": "Close your notebooks. Tap I'm ready before I start docking pay.",
+              "text": "Close your notebooks before I start docking pay.",
               "speaker": "Vesper"
             }
           ]
@@ -158,7 +158,7 @@
           "seconds": 180,
           "lines": [
             {
-              "text": "Round three. Reread your notebook, then spend like you mean it. Tap I'm ready.",
+              "text": "Round three. Your notebook already knows more than you do. Humiliating, but consult it before you spend.",
               "speaker": "Vesper"
             }
           ]
@@ -167,7 +167,7 @@
         {
           "kind": "bridge",
           "seconds": 180,
-          "lines": [{"text": "One round left, my little liabilities. Tap I'm ready.", "speaker": "Vesper"}]
+          "lines": [{"text": "One round left. Those of you still guessing may now start guessing expensively.", "speaker": "Vesper"}]
         }
       ]
     },
@@ -183,7 +183,7 @@
           "seconds": 180,
           "lines": [
             {
-              "text": "Last round of sleuthing. Unspent sleuths buy you nothing in this life. Tap I'm ready, then empty your pockets.",
+              "text": "Last round of sleuthing. Unspent sleuths buy you nothing in this life. Empty your pockets.",
               "speaker": "Vesper"
             }
           ]

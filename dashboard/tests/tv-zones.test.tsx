@@ -1,13 +1,28 @@
-// AW-399: nothing on the TV overlaps. The four zones are checked as rectangles
-// at the two screen sizes, the stylesheet may place nothing outside them, and
-// every TV screen is drawn to show that all its words sit inside a zone. (What
-// a browser does with long words inside a zone was measured on the real build.)
+// AW-399: nothing on the TV overlaps or is cut off. The four zones are checked
+// as rectangles at the two screen sizes, the stylesheet may place nothing
+// outside them, and every TV screen is drawn to show that all its words sit
+// inside a zone. Zones hide what overflows them, and only a real browser can
+// say where words end up, so the last test draws each screen with long text in
+// headless Chrome and measures it. It needs no package: it uses the Chrome or
+// Chromium already installed (CI's Ubuntu runners have one; CHROME_PATH names
+// another). Without one it is skipped on a developer's machine and fails in CI.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 
+import { build } from "esbuild";
 import { createElement } from "react";
 import type { LobbyState } from "../src/api/lobby.js";
 import type { RoundState } from "../src/api/round.js";
@@ -245,4 +260,122 @@ test("all TV text sits in a zone: the rules before a game", async () => {
   } finally {
     await page.unmount();
   }
+});
+
+const card = () =>
+  readFileSync(
+    join(
+      dashboard,
+      "..",
+      "nightcap",
+      "mini_games",
+      "battle-of-wits",
+      "client",
+      "briefing.json",
+    ),
+    "utf8",
+  );
+
+function findBrowser(): string | null {
+  const local = process.env.LOCALAPPDATA ?? "";
+  return (
+    [
+      process.env.CHROME_PATH,
+      "/usr/bin/google-chrome",
+      "/usr/bin/google-chrome-stable",
+      "/usr/bin/chromium",
+      "/usr/bin/chromium-browser",
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+      local && join(local, "Google/Chrome/Application/chrome.exe"),
+    ].find((path): path is string => Boolean(path) && existsSync(path!)) ?? null
+  );
+}
+
+// Bundles the browser page once: the TV screens, the real stylesheet and fonts.
+async function fitPage(): Promise<string> {
+  const out = join(dashboard, "node_modules", ".cache", "tv-fit");
+  mkdirSync(out, { recursive: true });
+  await build({
+    entryPoints: [join(dashboard, "tests", "browser", "tv-fit.entry.tsx")],
+    outfile: join(out, "page.js"),
+    bundle: true,
+    format: "iife",
+    platform: "browser",
+    jsx: "automatic",
+    logLevel: "error",
+    loader: { ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl" },
+    define: {
+      "process.env.NODE_ENV": '"production"',
+      "import.meta.env": "{}",
+      FIT_CARD: card(),
+    },
+    alias: {
+      "@arcwright/mini-game-kit": join(
+        dashboard,
+        "src",
+        "mini-game-kit",
+        "index.ts",
+      ),
+    },
+  });
+  const page = join(out, "page.html");
+  writeFileSync(
+    page,
+    '<!doctype html><meta charset="utf-8">' +
+      '<link rel="stylesheet" href="page.css"><body>' +
+      '<script src="page.js"></script>',
+  );
+  return page;
+}
+
+function measure(browser: string, page: string, size: string) {
+  const profile = mkdtempSync(join(tmpdir(), "tv-fit-"));
+  try {
+    const run = spawnSync(
+      browser,
+      [
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--no-first-run",
+        ...(process.env.CI ? ["--no-sandbox"] : []),
+        `--user-data-dir=${profile}`,
+        "--window-size=1920,1200",
+        // The page's own clock runs as fast as it can.
+        "--virtual-time-budget=3000000",
+        "--dump-dom",
+        `${pathToFileURL(page).href}#${size}`,
+      ],
+      { encoding: "utf8", timeout: 180_000, maxBuffer: 64 * 1024 * 1024 },
+    );
+    const found = /<pre id="fit-report">([^<]*)<\/pre>/.exec(run.stdout ?? "");
+    assert.ok(found, `the browser gave no report: ${run.error ?? run.stderr}`);
+    return JSON.parse(decodeURIComponent(found[1])) as Array<{
+      screen: string;
+      problems: string[];
+    }>;
+  } finally {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+test("in a real browser, no TV words are cut off or overlap at either size", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const page = await fitPage();
+  const wrong: string[] = [];
+  for (const size of ["1920x1080", "1280x720"]) {
+    const report = measure(browser, page, size);
+    assert.ok(report.length > 10, "every screen was measured");
+    for (const { screen, problems } of report) {
+      wrong.push(...problems.map((p) => `${size} ${screen}: ${p}`));
+    }
+  }
+  assert.deepEqual(wrong, []);
 });

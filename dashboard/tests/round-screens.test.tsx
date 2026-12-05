@@ -13,6 +13,12 @@ import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
+import {
+  LINE_MAX_CHARS,
+  dwellMs,
+  paginate,
+  splitLong,
+} from "../src/screens/round/pages.js";
 import { scheduleLines } from "../src/screens/round/staging.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
@@ -209,7 +215,7 @@ test("screen 4, the TV story: title, speaker and line, clock, and who is ready b
     "reduced motion shows every line at once",
   );
   assert.ok(text.includes("1:42"), "the clock is the route's seconds");
-  assert.ok(text.includes("Ready:"));
+  assert.ok(text.includes("Tap I'm ready:"));
   assert.ok(
     /Avery\s*ready/.test(text.replace(/[^\w\s]/g, "")),
     "a ready player has the word ready",
@@ -346,7 +352,7 @@ test("screen 6, the TV thinking time: title, line, clock and ready list", async 
   assert.ok(text.includes("A Quiet Evening"));
   assert.ok(text.includes("Sleuth on your phones."));
   assert.ok(text.includes("1:42"));
-  assert.ok(text.includes("Ready:"));
+  assert.ok(text.includes("Tap I'm ready:"));
   assert.ok(text.includes("Avery") && text.includes("Jordan"));
   await page.unmount();
 });
@@ -526,48 +532,84 @@ test("a finding on screen when thinking time ends stays, with the time's-up word
   });
 });
 
-test("screen 4 scrolls each newly shown line into view; lines there from the start stay at the top", async () => {
-  const scrolled: string[] = [];
-  const proto = Element.prototype as unknown as {
-    scrollIntoView?: (arg?: unknown) => void;
+test("a long story is paged in whole lines", () => {
+  const rows = (...heights: number[]) => {
+    let top = 0;
+    return heights.map((height) => {
+      const row = { top, bottom: top + height };
+      top += height + 10;
+      return row;
+    });
   };
-  const original = proto.scrollIntoView;
-  proto.scrollIntoView = function (this: Element) {
-    scrolled.push(this.textContent ?? "");
-  };
-  try {
-    const lines = [
-      { text: "First line.", speaker: null, hints: { pause_before_ms: 0 } },
-      { text: "Second line.", speaker: null, hints: { pause_before_ms: 0 } },
-    ];
-    reduceMotion(true);
-    const still = await mount(
-      createElement(StoryTv, {
-        sessionId: "g",
-        lobby: lobby(),
-        round: round({ lines }),
-      }),
-    );
-    assert.ok(still.text().includes("Second line."));
-    assert.deepEqual(scrolled, [], "all shown at once: no scrolling");
-    await still.unmount();
+  assert.deepEqual(paginate(rows(100, 100, 100), 400), [0], "all of it fits");
+  assert.deepEqual(paginate(rows(100, 100, 100), 210), [0, 2]);
+  assert.deepEqual(paginate(rows(300, 100, 100), 210), [0, 1]);
+  assert.deepEqual(paginate(rows(100, 100), 0), [0], "nothing to measure");
+  assert.ok(dwellMs(10) >= 8000 && dwellMs(800) > dwellMs(400));
 
-    reduceMotion(false);
-    const staged = await mount(
+  const sentence = "A harbour sentence of a fair length goes here. ";
+  const long = sentence.repeat(20).trim();
+  const parts = splitLong(long);
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every((p) => p.length <= LINE_MAX_CHARS && p.endsWith(".")));
+  assert.equal(parts.join(" "), long, "not a word is lost");
+  assert.deepEqual(splitLong("Short."), ["Short."]);
+  assert.equal(splitLong("a".repeat(800)).join(""), "a".repeat(800));
+});
+
+test("a page turns once it has been read, and the pages come round again", async () => {
+  reduceMotion(true);
+  // A box that holds two lines, in a browser that cannot lay out, and page
+  // turns that wait to be called.
+  const proto = (globalThis as unknown as { HTMLElement: typeof HTMLElement })
+    .HTMLElement.prototype;
+  const rect = proto.getBoundingClientRect;
+  const height = Object.getOwnPropertyDescriptor(proto, "clientHeight");
+  proto.getBoundingClientRect = function (this: HTMLElement) {
+    const at = Array.from(this.parentElement?.children ?? []).indexOf(this);
+    return { top: at * 100, bottom: at * 100 + 90 } as DOMRect;
+  };
+  Object.defineProperty(proto, "clientHeight", {
+    configurable: true,
+    get: () => 200,
+  });
+  const real = globalThis.setTimeout;
+  const turns: Array<() => void> = [];
+  globalThis.setTimeout = ((run: () => void, ms?: number) => {
+    if ((ms ?? 0) < 8000) return real(run, ms);
+    turns.push(run);
+    return 0;
+  }) as typeof setTimeout;
+  try {
+    const lines = ["First.", "Second.", "Third."].map((text) => ({
+      text,
+      speaker: null,
+      hints: {},
+    }));
+    const page = await mount(
       createElement(StoryTv, {
         sessionId: "g",
         lobby: lobby(),
-        round: round({ lines }),
+        round: round({ lines, phase: "bridge", hostPaced: true }),
       }),
     );
-    assert.deepEqual(scrolled, [], "the first line is already in view");
-    await new Promise((resolve) => setTimeout(resolve, 2300));
-    await settle();
-    assert.ok(staged.text().includes("Second line."));
-    assert.deepEqual(scrolled, ["Second line."], "the new line is scrolled to");
-    await staged.unmount();
+    const turn = async () => {
+      turns.pop()!();
+      await settle();
+    };
+    assert.match(page.text(), /First\.Second\.Page 1 of 2/);
+    assert.doesNotMatch(page.text(), /Third/);
+    await turn();
+    assert.match(page.text(), /Third\.Page 2 of 2/);
+    assert.doesNotMatch(page.text(), /First/);
+    await turn();
+    assert.match(page.text(), /First\.Second\.Page 1 of 2/);
+    await page.unmount();
   } finally {
-    proto.scrollIntoView = original;
+    globalThis.setTimeout = real;
+    proto.getBoundingClientRect = rect;
+    if (height) Object.defineProperty(proto, "clientHeight", height);
+    else delete (proto as unknown as Record<string, unknown>).clientHeight;
     reduceMotion(false);
   }
 });

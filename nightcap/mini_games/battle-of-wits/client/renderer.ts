@@ -494,19 +494,19 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       parent,
       "p",
       phone
-        ? "Tap Ready when you have finished gloating."
-        : "Tap Ready on your phones, and I will carry on.",
+        ? "Tap I'm ready when you have finished gloating."
+        : "Tap I'm ready on your phones, and I will carry on.",
     );
     const markReady = ctx.markReady;
     if (phone && (readyRequested || hold.myReady === true)) {
       lockedIn(parent, "You're ready.");
     } else if (phone && markReady) {
-      const ready = button(parent, "Ready", () => {
+      const ready = button(parent, "I'm ready", () => {
         readyRequested = true;
         render();
         void markReady(hold.phaseEntry).catch(() => {
           readyRequested = false;
-          feedback = "Ready did not reach me. Try again.";
+          feedback = "That did not reach me. Try again.";
           render();
         });
       });

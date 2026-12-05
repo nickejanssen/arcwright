@@ -287,7 +287,7 @@ test("result hold reads the saved standing from last to first and names shared w
   try {
     const text = display.root.textContent;
     assert.match(text, /2\. Pat.*1\. River, Kit.*Winners: River, Kit/s);
-    assert.match(text, /Tap Ready on your phones/);
+    assert.match(text, /Tap I'm ready on your phones/);
     assert.doesNotMatch(JSON.stringify(definition), /correct_order|answer_key/);
     const winnerIsHidden = () =>
       [...display.root.querySelectorAll("p")].find((line) =>

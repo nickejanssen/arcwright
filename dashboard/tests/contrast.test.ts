@@ -1,7 +1,9 @@
-// AW-399: every screen reads from the sofa. The token file names each text
-// colour and background used together; each pair must reach WCAG AA (4.5 to 1),
-// no colour may be written outside the token file and the art, and no rule may
-// put text on a background that has no pair.
+// AW-399: every screen reads from the sofa. Text must reach WCAG AA (4.5 to 1)
+// against the background it really sits on: every rule that colours text is
+// checked against its own background, or against each background listed for it
+// here, and any light colour must also read on any dark ground (and any dark
+// ink on any light one), so no nesting can pair two that fail. No colour may be
+// written outside the token file and the art.
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -148,6 +150,137 @@ test("every rule that puts text on a background uses a declared pair", () => {
     }
   }
   assert.ok(checked >= 20, `only ${checked} rules set both`);
+});
+
+// Where each rule that colours text, and sets no background of its own, puts
+// its words. A new such rule has to be listed here.
+const GROUNDS: Record<string, string[]> = {
+  ".sh-brand": ["--bg"],
+  ".sh-heading": ["--bg", "--bg-2"],
+  ".sh-line": ["--bg", "--surface"],
+  ".sh-error": ["--bg", "--surface"],
+  ".sh-label": ["--bg", "--surface"],
+  ".sh-button-quiet": ["--bg", "--surface"],
+  ".tv-host-name": ["--venom-deep"],
+  ".tv-waiting": ["--bg-2"],
+  ".tv-brand": ["--bg-2"],
+  ".tv-agency": ["--bg-2"],
+  ".tv-label": ["--bg-2"],
+  ".tv-code": ["--bg-2"],
+  ".tv-title": ["--bg-2"],
+  ".tv-notice": ["--bg-2"],
+  ".tv-round-title": ["--bg-2"],
+  ".tv-clock": ["--bg-2"],
+  ".tv-page": ["--bg-2"],
+  ".tv-speaker": ["--bg-2"],
+  ".tv-ready-label": ["--bg-2"],
+  ".tv-mark": ["--bg-2"],
+  ".tv-ready-word": ["--bg-2"],
+  ".tv-ready-in, .tv-ready-in .tv-mark, .tv-ready-in .tv-ready-word": [
+    "--bg-2",
+  ],
+  ".tv-count": ["--bg-2"],
+  ".tv-subhead": ["--bg-2"],
+  ".tv-demo-step": ["--bg-2"],
+  ".rd-name": ["--bg"],
+  ".rd-title": ["--bg"],
+  ".rd-tab": ["--bg"],
+  ".rd-subject": ["--bg", "--surface"],
+  ".rd-kind": ["--bg", "--surface"],
+  ".rd-item-state, .rd-note-round": ["--surface", "--surface-2"],
+  ".rd-item-cost": ["--surface", "--surface-2"],
+  ".rd-summary": ["--bg", "--surface"],
+  ".rd-count": ["--bg"],
+  ".tv-verdict-winner": ["--bg-2"],
+  ".endgame-mark": ["--bg", "--bg-2"],
+  ".rd-finding .sh-heading, .rd-finding .sh-line": ["--paper"],
+  ".rd-card .sh-title": ["--manila"],
+  ".bow-head h2": ["--bg", "--bg-2"],
+  ".bow-timer": ["--bg", "--bg-2"],
+  ".bow-locks": ["--bg", "--bg-2"],
+  ".bow-waiting": ["--bg", "--bg-2"],
+};
+
+const squash = (selector: string) => selector.replace(/\s+/g, " ");
+
+function reads(text: string, background: string, where: string): void {
+  const found = ratio(colours.get(text)!, colours.get(background)!);
+  assert.ok(
+    found >= 4.5,
+    `${where}: ${text} on ${background} is ${found.toFixed(2)} to 1`,
+  );
+}
+
+// Each colour rule with the grounds its words sit on, and the ground itself.
+function coloured() {
+  return rules(css).map((rule) => ({
+    selector: squash(rule.selector),
+    text: token(declaration(rule.body, "color")),
+    background: token(declaration(rule.body, "background(?:-color)?")),
+  }));
+}
+
+test("every rule's text reads against the background it really sits on", () => {
+  const listed = new Set<string>();
+  for (const { selector, text, background } of coloured()) {
+    if (text && background) reads(text, background, selector);
+    else if (background) reads("--text", background, selector);
+    else if (text) {
+      const grounds = GROUNDS[selector];
+      assert.ok(grounds, `${selector}: say which backgrounds it sits on`);
+      listed.add(selector);
+      for (const ground of grounds) reads(text, ground, selector);
+    }
+  }
+  assert.deepEqual(
+    Object.keys(GROUNDS).filter((selector) => !listed.has(selector)),
+    [],
+    "no listed rule has gone",
+  );
+});
+
+test("no light text colour and dark ground in use can fail together", () => {
+  const light = (name: string) => luminance(colours.get(name)!) > 0.18;
+  const all = coloured();
+  const inks = new Set(all.flatMap((r) => (r.text ? [r.text] : [])));
+  const grounds = new Set(
+    all.flatMap((r) => (r.background ? [r.background] : [])),
+  );
+  for (const ink of inks) {
+    for (const ground of grounds) {
+      if (light(ink) !== light(ground)) reads(ink, ground, "palette");
+    }
+  }
+});
+
+test("words drawn into the art read against what is behind them", () => {
+  const art = read("src", "styles", "art.css");
+  const fills = new Map(
+    [
+      ...art.matchAll(/\.art \.(f-[\w-]+)\s*\{\s*fill:\s*(#[0-9a-fA-F]{6})/g),
+    ].map((match) => [match[1], match[2]] as const),
+  );
+  // The office door sign: its name plate is black, the door around it dark.
+  const behind: Record<string, string> = {
+    The: "f-ink2",
+    REDACTED: "f-black",
+    Group: "f-ink2",
+  };
+  const words = [
+    ...["office.ts", "vesper.ts"]
+      .map((file) => read("src", "art", file))
+      .join("")
+      .matchAll(/<text [^>]*class="(?:[^"]* )?(f-[\w-]+)[^"]*"[^>]*>([^<]+)</g),
+  ];
+  assert.equal(
+    words.length,
+    Object.keys(behind).length,
+    "every word is listed",
+  );
+  for (const [, fill, word] of words) {
+    const found = ratio(fills.get(fill)!, fills.get(behind[word])!);
+    assert.ok(found >= 4.5, `art "${word}" is ${found.toFixed(2)} to 1`);
+  }
 });
 
 test("nothing is faded out, so a disabled control stays readable", () => {

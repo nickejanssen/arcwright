@@ -126,12 +126,13 @@ export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
     );
   }
 
-  const notices = [
-    ...(round?.notice === "mini_game_stalled"
+  // The corner holds one notice. Losing the engine matters more than anything
+  // it last said.
+  const notices = feed.unreachable
+    ? [copy.tv.cannotReach]
+    : round?.notice === "mini_game_stalled"
       ? [copy.round.miniGameStalled]
-      : []),
-    ...(feed.unreachable ? [copy.tv.cannotReach] : []),
-  ];
+      : [];
   return <TvPage notices={notices}>{body}</TvPage>;
 }
 

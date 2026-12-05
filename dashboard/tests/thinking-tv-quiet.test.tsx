@@ -47,7 +47,7 @@ test("the TV in thinking time shows the title, the clock and who is ready, and n
 
     assert.ok(text.includes("A Quiet Evening"), "the round title");
     assert.ok(text.includes("1:42"), "the clock");
-    assert.ok(text.includes("Ready:"), "the ready list");
+    assert.ok(text.includes("Tap I'm ready:"), "the ready list");
     assert.ok(text.includes("Avery") && text.includes("Jordan"));
 
     // Nothing from a menu, holdings, lines, or anyone's spending.

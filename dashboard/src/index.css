@@ -484,20 +484,19 @@ html:has(.tv-root) {
   gap: 1.5rem;
   width: 100%;
   max-width: 1500px;
-  /* A long story scrolls instead of being cut off; the newest line is kept in
-     view by StoryTv. No scrollbar on the TV. */
+  /* Lines that do not all fit are paged by PagedLines, never cut off. */
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: hidden;
   text-align: left;
 }
-/* Room below the newest line, so the box can start on a whole line. */
-.tv-lines-long::after {
-  content: "";
-  flex: 0 0 100%;
+.tv-lines > .tv-line {
+  flex: none;
 }
-.tv-lines::-webkit-scrollbar {
-  display: none;
+.tv-page {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 2.5rem;
+  line-height: 1.15;
 }
 .tv-line {
   font-family: var(--font-voice);
@@ -509,6 +508,7 @@ html:has(.tv-root) {
   font-size: 2.5rem;
 }
 .tv-ready {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -553,7 +553,7 @@ html:has(.tv-root) {
 }
 .tv-briefing {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 1rem;
 }
 .tv-rules,
@@ -564,6 +564,9 @@ html:has(.tv-root) {
   min-height: 0;
   overflow: hidden;
 }
+.tv-rules {
+  padding: 0.5rem 1.5rem;
+}
 .tv-subhead {
   color: var(--accent);
   font-family: var(--font-disp);
@@ -573,7 +576,7 @@ html:has(.tv-root) {
 .tv-rule-list {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.3rem;
   padding-left: 3rem;
 }
 .tv-rule {

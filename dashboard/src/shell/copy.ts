@@ -28,7 +28,7 @@ export const copy = {
   vesper: {
     name: "Vesper",
     lobby:
-      "Ah. Detectives. Welcome to The Redacted Group, the finest agency nobody has ever heard of. Type the code on your telephone. Slowly. I've seen you type.",
+      "Ah. Detectives. Welcome to The Redacted Group, the finest agency nobody has ever heard of. Scan the square with your telephone, or type the code. Slowly. I've seen you type.",
     lobbyReady:
       "That will do. The host may press Start, and we may all pretend this was punctual.",
     connecting: "Stand still. I am finding the room.",
@@ -38,20 +38,19 @@ export const copy = {
     ended: "Dismissed. Take your coats and none of my spoons.",
     playContinues: "Carry on. Follow your phone.",
     paused: "A pause. Someone tap Resume on a phone before I age.",
-    story:
-      "Read it, then tap I'm ready on your phone. I will wait. Resentfully.",
+    story: "Read it properly. I will wait. Resentfully.",
     choices: "Opening a place is free; the options cost. Spend like it hurts.",
     choicesNudge:
       'One minute. I say that kindly, the way a guillotine says "mind your head". Finish up and tap I\'m ready.',
     briefing:
       "Game time. The rules are on your telephone. Read them, then tap Got it. I'll know if you didn't.",
-    miniGame: "Lock an answer on your phone. Hesitation is so unattractive.",
-    miniGameOver: "Gloat quickly, then tap Ready on your phone.",
+    miniGame: "Eyes up, thumbs ready. Hesitation is so unattractive.",
+    miniGameOver: "Gloat quickly. I have other disappointments to attend to.",
     lastCall:
       "Last Call. Fill in your report in private, then lock it. No take-backs. I mean it; I've tried.",
     lastCallNudge: "One minute. Lock your report or go home with nothing.",
     accused:
-      "Let's hear who you've named. Suspects, do try to look innocent. Host, tap Next when the gasping stops.",
+      "Let's hear whom you've named. Detectives, try to look as though you can back it up. Host, tap Next when the gasping stops.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
@@ -196,10 +195,11 @@ export const copy = {
   // file supply the round title, the lines, the subject and choice labels and
   // the notebook text.
   round: {
-    ready: "Ready:",
+    ready: "Tap I'm ready:",
     readyWord: "ready",
     notReadyWord: "not yet",
     speaker: (name: string) => `${name}:`,
+    page: (n: number, of: number) => `Page ${n} of ${of}`,
     investigateOnPhones: "Sleuth on your phones.",
     eyesUp: "Eyes on the TV.",
     imReady: "I'm ready",
