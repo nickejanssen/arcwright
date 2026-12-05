@@ -20,6 +20,22 @@ from engine.case.authored.models import (
 )
 
 DEFAULT_CHOICE_BUDGET = 6
+PLAN_SHAPE_WIDTH = 30.0
+PLAN_SHAPE_HEIGHT = 20.0
+"""Each place is drawn as a shape this wide and tall (percent of the plan's width
+and height) centred on its position, with its number and short name inside. The
+shapes are the same for every place, on phones and on the TV."""
+PLAN_SHAPE_MARGIN = 2.0
+"""Clear space between two shapes (percent), so a thumb never hits two and a
+drawing or mark by one shape never lands on another."""
+MAX_SHOWN_NAME = 40
+"""The longest short name a concept may have, in characters."""
+MAX_PLACE_NAME = 16
+"""The longest text printed inside a place's shape (its short name, else its
+label), in characters, so it fits the shape on the narrowest phone."""
+MAX_PLACES_PER_BEAT = 6
+"""Most plan places one beat may offer. More and the plan is a crowd, not a
+choice."""
 
 MALFORMED = "A0"
 RULE_NAMES: dict[str, str] = {
@@ -30,6 +46,7 @@ RULE_NAMES: dict[str, str] = {
     "A4": "deception_not_exposable",
     "A5": "opportunity_unreachable_or_beat_thin",
     "A6": "answer_unobtainable_or_slot_too_easy",
+    "A7": "plan_crowded_or_untappable",
 }
 
 
@@ -88,7 +105,7 @@ def check_case(
     outcomes = [ids_outcome]
     min_paid: int | None = None
     if ids_outcome.status == "fail":
-        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6"))
+        outcomes.extend(_not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7"))
     else:
         order = tuple(beat_order)
         outcomes.append(_a2_redundancy(case, order))
@@ -97,6 +114,7 @@ def check_case(
         outcomes.append(_a4_deceptions(case, order))
         outcomes.append(_a5_reachable(case, order))
         outcomes.append(_a6_answers(case, order))
+        outcomes.append(_a7_plan(case, order))
     return CaseCheck(
         outcomes=tuple(outcomes),
         participant_counts=tuple(case.supported_participant_counts),
@@ -448,6 +466,77 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                 f"slot {slot.slot_id!r} has {len(wrong)} obtainable wrong answer(s)"
             )
     return _outcome("A6", len(case.solution), problems)
+
+
+# --- A7: the site plan can be tapped, and is not a crowd ------------------------
+
+
+def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
+    """A case with no plan positions passes with nothing checked. Where there
+    are positions: every place's shape sits wholly on the plan, no two shapes in
+    a beat overlap, no beat offers more places than the plan can show, the
+    text printed inside a shape is short, and every short name a shared screen
+    prints is short."""
+    placed = [s for s in case.subjects if s.plan is not None]
+    problems: list[str] = []
+    half_w, half_h = PLAN_SHAPE_WIDTH / 2, PLAN_SHAPE_HEIGHT / 2
+    for subject in placed:
+        assert subject.plan is not None
+        x, y = subject.plan.x, subject.plan.y
+        if not (half_w <= x <= 100 - half_w and half_h <= y <= 100 - half_h):
+            problems.append(
+                f"subject {subject.subject_id!r} sits so near an edge of the plan "
+                f"that its shape would be clipped (x {half_w} to {100 - half_w}, "
+                f"y {half_h} to {100 - half_h})"
+            )
+        shown = subject.name or subject.label
+        if len(shown) > MAX_PLACE_NAME:
+            problems.append(
+                f"subject {subject.subject_id!r} prints {len(shown)} characters "
+                f"in its shape; give it a name of at most {MAX_PLACE_NAME}"
+            )
+    if placed:
+        for subject in case.subjects:
+            if subject.name is not None and len(subject.name) > MAX_SHOWN_NAME:
+                problems.append(
+                    f"subject {subject.subject_id!r} has a name over "
+                    f"{MAX_SHOWN_NAME} characters"
+                )
+        for concept in case.concepts:
+            if concept.name is not None and len(concept.name) > MAX_SHOWN_NAME:
+                problems.append(
+                    f"concept {concept.concept_id!r} has a name over "
+                    f"{MAX_SHOWN_NAME} characters"
+                )
+    on_plan = {s.subject_id for s in placed}
+    for beat in beat_order:
+        places = {
+            o.subject_id
+            for o in case.opportunities
+            if beat in o.beats and o.subject_id in on_plan
+        }
+        if len(places) > MAX_PLACES_PER_BEAT:
+            problems.append(
+                f"beat {beat!r} offers {len(places)} places on the plan, "
+                f"more than {MAX_PLACES_PER_BEAT}"
+            )
+        shown_places = [s for s in placed if s.subject_id in places]
+        for i, first in enumerate(shown_places):
+            for second in shown_places[i + 1 :]:
+                assert first.plan is not None and second.plan is not None
+                across = abs(first.plan.x - second.plan.x)
+                down = abs(first.plan.y - second.plan.y)
+                if (
+                    across < PLAN_SHAPE_WIDTH + PLAN_SHAPE_MARGIN
+                    and down < PLAN_SHAPE_HEIGHT + PLAN_SHAPE_MARGIN
+                ):
+                    problems.append(
+                        f"beat {beat!r}: subjects {first.subject_id!r} and "
+                        f"{second.subject_id!r} overlap on the plan (need "
+                        f"{PLAN_SHAPE_WIDTH + PLAN_SHAPE_MARGIN} across or "
+                        f"{PLAN_SHAPE_HEIGHT + PLAN_SHAPE_MARGIN} down)"
+                    )
+    return _outcome("A7", len(placed), problems)
 
 
 def _wrong_answers(

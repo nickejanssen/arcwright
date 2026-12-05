@@ -6,15 +6,44 @@
 
 import { ApiError } from "./lobby";
 
+// A found object: its name and the key of its small drawing. Never its text.
+export interface FoundObject {
+  conceptId: string;
+  label: string;
+  // A few words for the pin and the TV; null when the case gives none.
+  name: string | null;
+  drawing: string | null;
+}
+
 export interface MenuItem {
   // Needed to send a choice. Never shown.
   opportunityId: string;
   subjectId: string;
   subjectKind: string;
   subjectLabel: string;
+  subjectName: string | null;
   label: string;
   cost: number;
   taken: boolean;
+  // Where the subject sits on the site plan, in percent; null when it is not
+  // on the plan and is listed beside it.
+  plan: { x: number; y: number; number: number } | null;
+  // What this player found here; empty until they have taken it.
+  found: FoundObject[];
+  // Whether this player has shown the finding to the room.
+  shared: boolean;
+}
+
+// A place the round offers that this player cannot open yet: it needs a find
+// first. It wears its number on the plan like any other.
+export interface LockedPlace {
+  subjectId: string;
+  subjectKind: string;
+  subjectLabel: string;
+  subjectName: string | null;
+  x: number;
+  y: number;
+  number: number;
 }
 
 export interface Menu {
@@ -23,6 +52,10 @@ export interface Menu {
   remainingBudget: number;
   // In the order the route gave.
   items: MenuItem[];
+  lockedPlaces: LockedPlace[];
+  // Every place on the round's plan, open or locked, by subject ID in the order
+  // of their numbers. Screens list places in this order and never sort.
+  planOrder: string[];
   // IDs are used only to acknowledge a reward in this browser. Never display.
   rewards: Array<{ grantId: string }>;
 }
@@ -35,6 +68,7 @@ export interface Choice {
   firstTime: boolean;
   replayed: boolean;
   remainingBudget: number;
+  found: FoundObject[];
 }
 
 export interface Holding {
@@ -49,6 +83,8 @@ export interface Holding {
 export interface PlayerApi {
   menu(): Promise<Menu>;
   choose(choiceId: string, opportunityId: string): Promise<Choice>;
+  // Shows what this player found at one place to the room's plan.
+  share(opportunityId: string): Promise<void>;
   // Marks this player ready for the visit to the phase it saw. Resolves with
   // the phase entry the engine reports, which differs when the round moved on
   // (nothing was saved then).
@@ -62,15 +98,47 @@ interface MenuWire {
   open: boolean;
   remaining_budget: number;
   rewards?: Array<{ grant_id: string }>;
+  plan_order?: string[];
+  locked_places?: Array<{
+    subject_id: string;
+    subject_kind: string;
+    subject_label: string;
+    subject_name?: string | null;
+    plan_x: number;
+    plan_y: number;
+    plan_number: number;
+  }>;
   items: Array<{
     opportunity_id: string;
     subject_id: string;
     subject_kind: string;
     subject_label: string;
+    subject_name?: string | null;
     label: string;
     cost: number;
     taken: boolean;
+    plan_x?: number | null;
+    plan_y?: number | null;
+    plan_number?: number | null;
+    found?: FoundWire[];
+    shared?: boolean;
   }>;
+}
+
+interface FoundWire {
+  concept_id: string;
+  label: string;
+  name?: string | null;
+  drawing?: string | null;
+}
+
+function foundFrom(wire: FoundWire[] | undefined): FoundObject[] {
+  return (wire ?? []).map((f) => ({
+    conceptId: f.concept_id,
+    label: f.label,
+    name: f.name ?? null,
+    drawing: f.drawing ?? null,
+  }));
 }
 
 interface ChoiceWire {
@@ -81,6 +149,7 @@ interface ChoiceWire {
   first_time: boolean;
   replayed: boolean;
   remaining_budget: number;
+  found?: FoundWire[];
 }
 
 interface HoldingsWire {
@@ -131,9 +200,28 @@ export function createPlayerApi(
           subjectId: i.subject_id,
           subjectKind: i.subject_kind,
           subjectLabel: i.subject_label,
+          subjectName: i.subject_name ?? null,
           label: i.label,
           cost: i.cost,
           taken: i.taken,
+          plan:
+            typeof i.plan_x === "number" &&
+            typeof i.plan_y === "number" &&
+            typeof i.plan_number === "number"
+              ? { x: i.plan_x, y: i.plan_y, number: i.plan_number }
+              : null,
+          found: foundFrom(i.found),
+          shared: Boolean(i.shared),
+        })),
+        planOrder: wire.plan_order ?? [],
+        lockedPlaces: (wire.locked_places ?? []).map((p) => ({
+          subjectId: p.subject_id,
+          subjectKind: p.subject_kind,
+          subjectLabel: p.subject_label,
+          subjectName: p.subject_name ?? null,
+          x: p.plan_x,
+          y: p.plan_y,
+          number: p.plan_number,
         })),
       };
     },
@@ -150,7 +238,11 @@ export function createPlayerApi(
         firstTime: wire.first_time,
         replayed: wire.replayed,
         remainingBudget: wire.remaining_budget,
+        found: foundFrom(wire.found),
       };
+    },
+    async share(opportunityId) {
+      await call<unknown>("/share", { opportunity_id: opportunityId });
     },
     async ready(phaseEntry) {
       const wire = await call<{ phase_entry: number }>("/ready", {

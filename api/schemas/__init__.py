@@ -421,14 +421,27 @@ class PhaseStateResponse(BaseModel):
     deadline_at: Optional[datetime] = None
 
 
+class FoundObjectResponse(BaseModel):
+    concept_id: str
+    label: str
+    name: Optional[str] = None
+    drawing: Optional[str] = None
+
+
 class MenuItemResponse(BaseModel):
     opportunity_id: str
     subject_id: str
     subject_kind: str
     subject_label: str
+    subject_name: Optional[str] = None
     label: str
     cost: int
     taken: bool
+    plan_x: Optional[float] = None
+    plan_y: Optional[float] = None
+    plan_number: Optional[int] = None
+    found: list["FoundObjectResponse"] = Field(default_factory=list)
+    shared: bool = False
 
 
 class RewardGrantResponse(BaseModel):
@@ -443,10 +456,24 @@ class RewardGrantResponse(BaseModel):
     kind: str
 
 
+class LockedPlaceResponse(BaseModel):
+    """A place on this round's plan the player cannot open yet."""
+
+    subject_id: str
+    subject_kind: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    plan_x: float
+    plan_y: float
+    plan_number: int
+
+
 class MenuResponse(BaseModel):
     open: bool
     remaining_budget: int
     items: list[MenuItemResponse]
+    locked_places: list[LockedPlaceResponse] = Field(default_factory=list)
+    plan_order: list[str] = Field(default_factory=list)
     rewards: list[RewardGrantResponse] = Field(default_factory=list)
 
 
@@ -464,6 +491,16 @@ class ChoiceResponse(BaseModel):
     first_time: bool
     replayed: bool
     remaining_budget: int
+    found: list[FoundObjectResponse] = Field(default_factory=list)
+
+
+class ShareRequest(BaseModel):
+    opportunity_id: str = Field(min_length=1, max_length=128)
+
+
+class ShareResponse(BaseModel):
+    opportunity_id: str
+    found: list[FoundObjectResponse]
 
 
 class HeldConceptResponse(BaseModel):
@@ -474,6 +511,7 @@ class HeldConceptResponse(BaseModel):
     found_in_beat: Optional[str] = None
     found_in_round_title: Optional[str] = None
     found_in_round_number: Optional[int] = None
+    drawing: Optional[str] = None
 
 
 class HoldingsResponse(BaseModel):

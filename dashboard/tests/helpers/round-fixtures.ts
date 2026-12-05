@@ -73,11 +73,33 @@ export interface FixtureItem {
   subject_id: string;
   subject_kind: string;
   subject_label: string;
+  // A few words for the plan pin, when the case gives them.
+  subject_name?: string;
   label: string;
   cost: number;
   taken: boolean;
   content: string;
   gives: string[];
+  // Where the subject sits on the site plan, in percent, when it is on it.
+  plan?: { x: number; y: number; number: number };
+  // What taking it finds (a name and a drawing key; never its text).
+  found?: Array<{
+    concept_id: string;
+    label: string;
+    name?: string;
+    drawing: string | null;
+  }>;
+}
+
+// A place the round offers that this player cannot open yet.
+export interface FixtureLockedPlace {
+  subject_id: string;
+  subject_kind: string;
+  subject_label: string;
+  subject_name?: string;
+  plan_x: number;
+  plan_y: number;
+  plan_number: number;
 }
 
 export const ITEMS: FixtureItem[] = [
@@ -179,6 +201,12 @@ export interface FakeEngine {
   holdNextChoice: Promise<void> | null;
   // The phase entry the engine reports from ready.
   entryNow: number;
+  // Opportunities this player asked the TV to show.
+  shared: string[];
+  // Places on the round's plan that this player cannot open yet.
+  lockedPlaces: FixtureLockedPlace[];
+  // The engine fails the next share.
+  failNextShare: boolean;
   rewards: Array<{
     grant_id: string;
     run_id: string;
@@ -210,6 +238,9 @@ export function fakeEngine(
     menuGates: [],
     holdNextChoice: null,
     entryNow: 7,
+    shared: [],
+    lockedPlaces: [],
+    failNextShare: false,
     rewards: [],
     fetch: undefined as unknown as typeof fetch,
   };
@@ -241,14 +272,34 @@ export function fakeEngine(
       const reply = json({
         open: engine.open,
         remaining_budget: engine.budget,
+        locked_places: engine.lockedPlaces,
+        // The real engine lists every place on the plan by number.
+        plan_order: [
+          ...engine.items.flatMap((i) =>
+            i.plan ? [{ id: i.subject_id, number: i.plan.number }] : [],
+          ),
+          ...engine.lockedPlaces.map((p) => ({
+            id: p.subject_id,
+            number: p.plan_number,
+          })),
+        ]
+          .sort((l, r) => l.number - r.number)
+          .map((p) => p.id)
+          .filter((id, at, all) => all.indexOf(id) === at),
         items: engine.items.map((i) => ({
           opportunity_id: i.opportunity_id,
           subject_id: i.subject_id,
           subject_kind: i.subject_kind,
           subject_label: i.subject_label,
+          subject_name: i.subject_name ?? null,
           label: i.label,
           cost: i.cost,
           taken: i.taken,
+          plan_x: i.plan?.x ?? null,
+          plan_y: i.plan?.y ?? null,
+          plan_number: i.plan?.number ?? null,
+          found: i.taken ? (i.found ?? []) : [],
+          shared: engine.shared.includes(i.opportunity_id),
         })),
         rewards: engine.rewards,
       });
@@ -310,6 +361,7 @@ export function fakeEngine(
           first_time: firstTime,
           replayed: false,
           remaining_budget: engine.budget,
+          found: item.found ?? [],
         };
         answers.set(choiceId, answer);
       }
@@ -334,6 +386,14 @@ export function fakeEngine(
         status: "running",
         deadline_at: null,
       });
+    }
+    if (path.endsWith("/me/share")) {
+      if (engine.failNextShare) {
+        engine.failNextShare = false;
+        return json({ detail: { code: "not_in_choices_phase" } }, 409);
+      }
+      engine.shared.push(String(body?.opportunity_id));
+      return json({ opportunity_id: body?.opportunity_id, found: [] });
     }
     if (path.endsWith("/me/holdings")) {
       return json({ concepts: engine.holdings });

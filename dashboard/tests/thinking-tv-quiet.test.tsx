@@ -1,6 +1,8 @@
-// D-134, AW-332 criterion 2: the TV in thinking time shows only the round
-// title, a clock and the ready list. Marker words sit in the fixture's lines,
-// menu and holdings; none may reach the TV, and the TV must call no route.
+// D-134, AW-332 criterion 2, kept for a case with no site plan (D-169 replaced
+// the rule for one that has a plan; see site-plan.test.tsx): the TV in thinking
+// time shows only the round title, a clock and the ready list. Marker words sit
+// in the fixture's lines, menu and holdings; none may reach the TV, and the TV
+// must call no route.
 
 import assert from "node:assert/strict";
 import test from "node:test";

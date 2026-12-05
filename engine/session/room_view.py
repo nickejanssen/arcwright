@@ -31,6 +31,7 @@ from engine.session import (
     host_seat,
     mini_game_phase,
     phases,
+    site_plan,
     survey,
 )
 from engine.session.models import SessionStatus
@@ -78,6 +79,9 @@ class RoomView:
     waiting_for: tuple[str, ...] = ()
     """Participant IDs the room is waiting for, in seat order: players not yet
     ready or locked, or the host in a phase the host paces."""
+    plan: site_plan.PlanView | None = None
+    """The shared site plan while a choices phase runs: this beat's places,
+    who found something at each, and what players chose to show."""
 
 
 async def _paused_by(db: AsyncSession, session_id: UUID) -> str | None:
@@ -206,6 +210,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         waiting_for=tuple(
             p.participant_id for p in players if p.participant_id in waiting
         ),
+        plan=await site_plan.public_plan(db, session_id),
     )
 
 

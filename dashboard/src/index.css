@@ -892,6 +892,290 @@ html:has(.tv-root) {
   gap: 0.5rem;
 }
 
+/* The site plan (AW-399 M2), on a phone and on the TV. The plan is 4 wide by 3
+   tall; each place is a shape 30 by 20 percent of it, centred on the place's
+   percent position, holding its number and short name. A place with a find is
+   a gold shape with a cream border and the picture of what was found; a place
+   not yet opened is orange; a place that needs a find first is dashed with a
+   lock, so state is never colour alone. Every size is in the plan's own units
+   (cqw), so a phone and a TV lay out the same. */
+.rd-plan {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  container-type: inline-size;
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.rd-plan-art {
+  position: absolute;
+  inset: 0;
+}
+.rd-pin-spot {
+  position: absolute;
+  display: flex;
+  width: 30%;
+  height: 20%;
+  transform: translate(-50%, -50%);
+}
+.rd-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2cqw;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2cqw 0.6cqw;
+  margin: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--bg);
+  border-radius: 1.2cqw;
+  font-family: var(--font-ui);
+  line-height: 1;
+  overflow: hidden;
+}
+.rd-pin-found {
+  background: var(--gold);
+  color: var(--on-accent);
+  border: 2px solid var(--cream);
+}
+.rd-pin-locked {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
+}
+.rd-pin-selected {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+}
+.rd-pin-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  max-width: 100%;
+}
+.rd-pin-num {
+  font-size: 4.4cqw;
+  font-weight: bold;
+  line-height: 1;
+}
+.rd-pin-extras {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+}
+.rd-pin-name {
+  max-width: 100%;
+  font-size: 3.5cqw;
+  font-weight: bold;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rd-pin-lock {
+  width: 4.2cqw;
+  height: 4.2cqw;
+  color: var(--text);
+}
+.rd-object.rd-pin-badge {
+  width: 4.2cqw;
+  height: 4.2cqw;
+}
+.rd-object {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+}
+.rd-pin-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.2cqw;
+  height: 4.2cqw;
+  padding: 0 0.6cqw;
+  box-sizing: border-box;
+  background: var(--teal-deep);
+  color: var(--text);
+  border-radius: 2.1cqw;
+  font-size: 3cqw;
+  font-weight: bold;
+  line-height: 1;
+}
+.rd-legend {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.05rem;
+  text-align: left;
+}
+.rd-legend-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font-weight: bold;
+}
+.rd-legend-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rd-legend-found {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.rd-object.rd-legend-art {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.rd-place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-found {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-found-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.rd-found-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: bold;
+}
+.rd-share {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--manila);
+  color: var(--paper-ink);
+  border: 2px solid var(--brown);
+  border-radius: 6px;
+  font-size: 1.05rem;
+}
+
+/* The TV's site plan: the plan on the left, what players showed on the right,
+   all inside the one stage zone. */
+.tv-plan-stage {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2rem;
+  text-align: left;
+  min-height: 0;
+}
+.tv-plan-wrap {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
+}
+.tv-plan-wrap .rd-plan {
+  height: 100%;
+  width: 100%;
+}
+.tv-plan-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow: hidden;
+}
+.tv-plan-heading {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.tv-found-line {
+  font-size: 2.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tv-shared {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+.tv-shared-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+}
+.tv-shared-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font-size: 2.25rem;
+  font-weight: bold;
+}
+.tv-shared-art {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+.rd-object.tv-shared-object {
+  width: 4rem;
+  height: 4rem;
+}
+.tv-shared-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 2.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 /* Findings read as pages from a file. */
 .rd-finding,
 .rd-card {
@@ -1091,4 +1375,45 @@ html:has(.tv-root) {
 /* The final standing counts down to the winner, so it is one list, top down. */
 .bow-tv .bow-ranking.bow-countdown {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.tv-shared-who {
+  flex: none;
+  max-width: 16rem;
+  padding: 0.25rem 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 1rem;
+  font-size: 2rem;
+  font-weight: bold;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.rd-fold {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.rd-legend-tag {
+  flex: none;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.rd-legend-locked .rd-legend-num {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
 }

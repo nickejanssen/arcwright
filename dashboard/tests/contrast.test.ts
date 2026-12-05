@@ -191,6 +191,8 @@ const GROUNDS: Record<string, string[]> = {
   ".rd-item-cost": ["--surface", "--surface-2"],
   ".rd-summary": ["--bg", "--surface"],
   ".rd-count": ["--bg"],
+  ".rd-legend-tag": ["--bg", "--surface"],
+  ".rd-pin-lock": ["--bg-2"],
   ".tv-verdict-winner": ["--bg-2"],
   ".endgame-mark": ["--bg", "--bg-2"],
   ".rd-finding .sh-heading, .rd-finding .sh-line": ["--paper"],

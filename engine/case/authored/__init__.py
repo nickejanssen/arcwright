@@ -24,6 +24,7 @@ from engine.case.authored.models import (
     AuthoredSlot,
     AuthoredSubject,
     AuthoredTruth,
+    PlanPoint,
     split_account,
 )
 from engine.case.authored.reports import full_report, summary_report
@@ -52,6 +53,7 @@ __all__ = [
     "AuthoredSlot",
     "AuthoredSubject",
     "AuthoredTruth",
+    "PlanPoint",
     "CaseCheck",
     "RuleOutcome",
     "check_authored_case_file",

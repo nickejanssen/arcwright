@@ -32,6 +32,43 @@ export interface RoundResult {
   players: Array<{ participant_id: string; solved: boolean }>;
 }
 
+// The shared site plan while the room is sleuthing. Public: it names the
+// places, who found something at each, and what players chose to show
+// (an object's name and the key of its drawing, never its text).
+export interface PlanObject {
+  label: string;
+  // A few words the TV prints in place of the long label; null when the case
+  // gives none.
+  name: string | null;
+  drawing: string | null;
+}
+
+export interface PlanPlace {
+  subjectId: string;
+  // The number the place's pin wears, the same on every phone and the TV.
+  number: number;
+  kind: string;
+  label: string;
+  name: string | null;
+  x: number;
+  y: number;
+  // Participant IDs who found something here, in order.
+  visitors: string[];
+}
+
+// One find a player chose to show the room, kept for the whole game. The
+// number is the pin of the place it was found at on this round's plan; null
+// when that place is not on it (a person, a brief, an earlier round's place).
+export interface PlanCard {
+  seq: number;
+  participantId: string;
+  subjectId: string;
+  subjectLabel: string;
+  subjectName: string | null;
+  number: number | null;
+  found: PlanObject[];
+}
+
 export interface RoundState {
   sessionStatus: string;
   // The round's title, written by the case author (the beat's name).
@@ -57,6 +94,8 @@ export interface RoundState {
   // The participants the game is waiting for, in seat order. Empty when it
   // waits for nobody in particular.
   waitingFor?: string[];
+  // The shared site plan; null or absent outside a sleuthing phase.
+  plan?: { places: PlanPlace[]; cards: PlanCard[] } | null;
   closing?: {
     reveal?: {
       players: Array<{
@@ -101,6 +140,31 @@ interface RoomWire {
   host_paced?: boolean;
   host_page?: number;
   waiting_for?: string[];
+  plan?: {
+    places: Array<{
+      subject_id: string;
+      number: number;
+      kind: string;
+      label: string;
+      name?: string | null;
+      x: number;
+      y: number;
+      visitors: string[];
+    }>;
+    cards: Array<{
+      seq: number;
+      participant_id: string;
+      subject_id: string;
+      subject_label: string;
+      subject_name?: string | null;
+      number?: number | null;
+      found: Array<{
+        label: string;
+        name?: string | null;
+        drawing?: string | null;
+      }>;
+    }>;
+  } | null;
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
   notice?: string | null;
@@ -148,6 +212,33 @@ export async function fetchRound(
     hostPaced: Boolean(wire.host_paced),
     hostPage: wire.host_page ?? 0,
     waitingFor: wire.waiting_for ?? [],
+    plan: wire.plan
+      ? {
+          places: wire.plan.places.map((p) => ({
+            subjectId: p.subject_id,
+            number: p.number,
+            kind: p.kind,
+            label: p.label,
+            name: p.name ?? null,
+            x: p.x,
+            y: p.y,
+            visitors: p.visitors,
+          })),
+          cards: wire.plan.cards.map((c) => ({
+            seq: c.seq,
+            participantId: c.participant_id,
+            subjectId: c.subject_id,
+            subjectLabel: c.subject_label,
+            subjectName: c.subject_name ?? null,
+            number: c.number ?? null,
+            found: c.found.map((f) => ({
+              label: f.label,
+              name: f.name ?? null,
+              drawing: f.drawing ?? null,
+            })),
+          })),
+        }
+      : null,
     lines: wire.lines ?? [],
     closing: wire.closing ?? null,
     notice: wire.notice ?? null,
