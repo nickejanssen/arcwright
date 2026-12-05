@@ -42,7 +42,8 @@ const PLAN_ITEMS: FixtureItem[] = [
     found: [
       {
         concept_id: "concept_internal_1",
-        label: "A brass key",
+        label: "A brass key with a green ribbon, found behind the door",
+        name: "Brass key",
         drawing: "key",
       },
     ],
@@ -275,7 +276,8 @@ test("a finding is pinned on the plan with its drawing and can be shown to the r
 
     // The finding: its name, its drawing and its words, here on this phone.
     const view = page.container.querySelector(".rd-finding")!;
-    assert.ok(view.textContent!.includes("A brass key"));
+    assert.ok(view.textContent!.includes("Brass key"), "the short name");
+    assert.ok(!view.textContent!.includes("green ribbon"));
     assert.ok(view.textContent!.includes(PIT_TEXT));
     assert.equal(view.querySelectorAll(".rd-found-art").length, 1);
 

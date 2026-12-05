@@ -18,6 +18,7 @@ from engine.case.authored.models import (
     AuthoredAnswer,
     AuthoredCase,
     AuthoredSlot,
+    AuthoredSubject,
 )
 
 DEFAULT_CHOICE_BUDGET = 6
@@ -519,7 +520,70 @@ def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
                 f"beat {beat!r} offers {len(places)} places on the plan, "
                 f"more than {MAX_PLACES_PER_BEAT}"
             )
+        shown = [s for s in placed if s.subject_id in places]
+        for i, first in enumerate(shown):
+            for second in shown[i + 1 :]:
+                if _names_collide(first, second):
+                    problems.append(
+                        f"beat {beat!r}: the name printed by {first.subject_id!r} "
+                        f"runs into {second.subject_id!r} or its name"
+                    )
     return _outcome("A7", len(placed), problems)
+
+
+# A place's name is printed under its pin (above it in the lower third), set
+# in a box this wide per character, wrapping at the cap. These are the
+# percentages the plan's art leaves for a pin and its words; the check keeps one
+# place's name off another's pin and name.
+NAME_PERCENT_PER_CHAR = 2.0
+NAME_MAX_WIDTH = 24.0
+NAME_LINE_HEIGHT = 6.0
+PIN_HALF_WIDTH = 6.5
+PIN_HALF_HEIGHT = 8.5
+
+
+def _name_box(subject: AuthoredSubject) -> tuple[float, float, float, float]:
+    assert subject.plan is not None
+    text = subject.name or subject.label
+    wanted = len(text) * NAME_PERCENT_PER_CHAR
+    width = min(wanted, NAME_MAX_WIDTH)
+    height = NAME_LINE_HEIGHT * math.ceil(wanted / NAME_MAX_WIDTH)
+    x, y = subject.plan.x, subject.plan.y
+    if y > 66:
+        top = y - PIN_HALF_HEIGHT - height
+    else:
+        top = y + PIN_HALF_HEIGHT
+    return (x - width / 2, top, x + width / 2, top + height)
+
+
+def _pin_box(subject: AuthoredSubject) -> tuple[float, float, float, float]:
+    assert subject.plan is not None
+    x, y = subject.plan.x, subject.plan.y
+    return (
+        x - PIN_HALF_WIDTH,
+        y - PIN_HALF_HEIGHT,
+        x + PIN_HALF_WIDTH,
+        y + PIN_HALF_HEIGHT,
+    )
+
+
+def _overlap(
+    first: tuple[float, float, float, float], second: tuple[float, float, float, float]
+) -> bool:
+    return not (
+        first[2] <= second[0]
+        or second[2] <= first[0]
+        or first[3] <= second[1]
+        or second[3] <= first[1]
+    )
+
+
+def _names_collide(first: AuthoredSubject, second: AuthoredSubject) -> bool:
+    return (
+        _overlap(_name_box(first), _name_box(second))
+        or _overlap(_name_box(first), _pin_box(second))
+        or _overlap(_name_box(second), _pin_box(first))
+    )
 
 
 def _wrong_answers(

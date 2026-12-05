@@ -98,7 +98,9 @@ export function FindingView(props: {
                 drawing={object.drawing}
                 className="rd-found-art"
               />
-              <span className="rd-found-label">{object.label}</span>
+              <span className="rd-found-label">
+                {object.name ?? object.label}
+              </span>
             </li>
           ))}
         </ul>

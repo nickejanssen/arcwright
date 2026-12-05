@@ -981,7 +981,7 @@ html:has(.tv-root) {
   top: 100%;
   left: 50%;
   width: max-content;
-  max-width: 9rem;
+  max-width: 5.25rem;
   margin-top: 2px;
   padding: 1px 6px;
   background: var(--bg-2);
@@ -1182,7 +1182,7 @@ html:has(.tv-root) {
   bottom: -10px;
 }
 .tv-plan-wrap .rd-pin-name {
-  max-width: 14rem;
+  max-width: 11rem;
   padding: 2px 10px;
   font-size: 1.5rem;
 }

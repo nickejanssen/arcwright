@@ -130,6 +130,15 @@ class TestFairness:
         assert a7.status == "fail"
         assert any("name over" in p for p in a7.problems)
 
+    def test_a_name_that_runs_into_a_neighbouring_pin_or_name_is_refused(self) -> None:
+        data = raw()
+        by_id = {s["subject_id"]: s for s in data["subjects"]}
+        # Far enough apart to tap, near enough that their names share a line.
+        by_id["s_attic"]["plan"] = {"x": 62, "y": 48}
+        a7 = outcome(check(data), "A7")
+        assert a7.status == "fail"
+        assert any("runs into" in p for p in a7.problems)
+
     def test_a_beat_with_too_many_places_is_refused(self) -> None:
         data = raw()
         count = MAX_PLACES_PER_BEAT + 1

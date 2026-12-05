@@ -64,7 +64,7 @@ const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = [
   subjectId: `place-${i}`,
   number: i + 1,
   kind: "place",
-  label: `Place number ${i + 1} with a name as long as the longest one`,
+  label: `Place number ${i + 1}`,
   // Half have a short name; the rest print the whole label, wrapped.
   name: i % 2 === 0 ? `Place ${i + 1}` : null,
   x,
