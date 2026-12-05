@@ -6,7 +6,8 @@
     "You get 15 seconds to pick one, or 20 seconds to sort four.",
     "You have 2 hearts. A wrong or missing answer costs one.",
     "Sorting: 2 or more in the right place keeps your heart.",
-    "Last one standing wins one extra sleuth."
+    "Last one standing wins one extra sleuth.",
+    "Or, after 15 questions, most hearts, then most points. Ties share, unless everyone ties."
   ],
   "demo": {
     "prompt": "Which of these does a good butler polish?",

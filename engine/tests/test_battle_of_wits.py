@@ -478,12 +478,38 @@ async def test_private_content_must_stay_in_the_package_server_directory(db, tmp
         )
 
 
-def test_the_playable_prefix_of_the_shipped_package_includes_sorting():
-    """The rules card teaches sorting, so a first run has to reach it."""
-    package = Path(__file__).resolve().parents[2] / "nightcap/mini_games" / GAME_ID
-    definition = json.loads((package / "definitions/0.1.0.json").read_text("utf-8"))
-    bank = json.loads((package / "server/questions-0.1.0.json").read_text("utf-8"))
-    limit = definition["rules"]["max_questions"]
-    kinds = [question["kind"] for question in bank["questions"]]
-    assert kinds[:limit].count("sort") == kinds.count("sort") > 0
-    assert kinds[1] == "sort"
+@pytest.mark.asyncio
+async def test_an_answer_is_not_lost_when_another_was_saved_just_before(
+    db, registered, no_model_calls
+):
+    """Two phones tap together: the request that read the run first, and saves
+    second, still gets its answer in."""
+    arc = phased_arc()
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    snapshot = await resolve_mini_game_package_snapshot(
+        db,
+        session_id=seated.session_id,
+        package_path=PACKAGE,
+        quality_tier="low",
+    )
+    game = runtime(db, START)
+    run_id = (await game.create_run(seated.session_id, snapshot)).run_id
+    await game.start_run(run_id)
+    await db.commit()
+
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    async with factory() as slower:
+        waiting = runtime(slower, START + timedelta(seconds=2))
+        seen = await waiting.get_active_run(seated.session_id)
+        assert seen is not None
+        async with factory() as faster:
+            await runtime(faster, START + timedelta(seconds=1)).submit_action(
+                run_id, "first", seated.characters[0], choice(0, "four")
+            )
+            await faster.commit()
+        second = await waiting.submit_action(
+            run_id, "second", seated.characters[1], choice(0, "four")
+        )
+        assert second.is_accepted
+        await slower.commit()

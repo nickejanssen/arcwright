@@ -15,10 +15,10 @@
       "kind": "sort",
       "prompt": "Put these in order of size, smallest first.",
       "options": [
-        { "id": "a", "label": "A teaspoon" },
         { "id": "b", "label": "A lake" },
-        { "id": "c", "label": "The Lido" },
-        { "id": "d", "label": "A bath" }
+        { "id": "a", "label": "A teaspoon" },
+        { "id": "d", "label": "A bath" },
+        { "id": "c", "label": "The Lido" }
       ],
       "answer": ["a", "d", "c", "b"]
     },
@@ -70,10 +70,10 @@
       "kind": "sort",
       "prompt": "Put these in order of how many legs they have, fewest first.",
       "options": [
-        { "id": "a", "label": "A goldfish" },
-        { "id": "b", "label": "A swan" },
+        { "id": "d", "label": "A dog" },
         { "id": "c", "label": "A spider" },
-        { "id": "d", "label": "A dog" }
+        { "id": "a", "label": "A goldfish" },
+        { "id": "b", "label": "A swan" }
       ],
       "answer": ["a", "b", "d", "c"]
     },
@@ -125,10 +125,10 @@
       "kind": "sort",
       "prompt": "Put these in order, earliest first.",
       "options": [
-        { "id": "a", "label": "The telephone" },
         { "id": "b", "label": "The year 2000" },
-        { "id": "c", "label": "The moon landing" },
-        { "id": "d", "label": "Concorde's first passengers" }
+        { "id": "d", "label": "Concorde's first passengers" },
+        { "id": "a", "label": "The telephone" },
+        { "id": "c", "label": "The moon landing" }
       ],
       "answer": ["a", "c", "d", "b"]
     },
