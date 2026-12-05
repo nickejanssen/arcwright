@@ -3,7 +3,7 @@ id: engineeringpractice.superpowers.plans.2026-12-04-aw-399-case-1a-playtest-fix
 namespace: engineering-practice
 title: "AW-399 Case 1a Playtest Fixes in the Real Build: Plan"
 owner: Nico Janssen
-status: draft
+status: approved
 review_by: "2027-03-04"
 sensitivity: internal
 source: authored
@@ -13,7 +13,7 @@ supersedes: []
 
 # AW-399 Case 1a Playtest Fixes in the Real Build: Plan
 
-> Status: **Draft. Not approved.** Nothing is built until the founder approves this plan on issue [#609](https://github.com/nickejanssen/arcwright/issues/609) in his own words, including each item in section 4 ("What needs your explicit yes").
+> Status: **Approved.** The founder approved this plan on 4 December 2026 ("Approve, start M1"), with yes 1 to 8, recorded on [#609](https://github.com/nickejanssen/arcwright/issues/609). His answers to section 9: content session may use the local case file ("Yes"), local QR file ("(b) Local QR file"), local font files ("(b) Local font files"), partial credit per D-187 below.
 > Last updated: 2026-12-04
 > Task: AW-399 (#609), `docs/roadmap/tasks/AW-399-build-the-playtest-fixes-into-the-real-case-1a-game.md`.
 > Inputs: the playtest record `docs/design/fun-redesign/playtest-2026-12-04.md` (ranked fix list), D-153, D-163, D-167 to D-186 (D-181 to D-186 merged to main in #611, 2e19d70f), `docs/design/fun-redesign/interrogation-patterns.md`, the prototype plan `docs/superpowers/plans/2026-12-03-aw-397-playable-case-1a-prototype.md` and code `prototypes/nightcap-case-1a/`, AW-394 (#584).
@@ -259,7 +259,7 @@ The prototype stays in its folder untouched as a reference (D-180) and is delete
 
 **Interrogation order (D-183).** One sleuth opens a conversation with one suspect. You may ask all three starter questions, in any order. Each suspect is written with one temper, for example "clams up if pressed first" or "warms up to small talk": a pressing question asked too early gives a hidden "rattled" concept that switches the remaining answers to guarded ones; a friendly opener gives "warmed up", which unlocks fuller answers. One Show a finding per conversation: the right finding plays the squirm on the TV and unlocks a fourth question; anything else plays a shrug. All of it is authored per suspect and looked up by the engine; nothing is decided by a model.
 
-**Four-card report and partial credit (D-184).** Each card is right or wrong. All four right solves the case. If one or more detectives solve it, the winner is decided as today (D-125: one solver wins; several, then mini-game wins, then placings, then shared; D-152 for the final race). If nobody solves it, the detective or detectives with the most cards right, at least two, are named **closest** and win the evening while the case stays unsolved; ties go to the same D-125 tie-breaks. Vesper's verdict says how many cards each got right, never which ones were wrong until The Truth. This is my recommendation; the alternative is a points total for everyone (one per card, two extra for all four), which changes D-125 more.
+**Four-card report and partial credit (D-184).** Each card is right or wrong. All four right solves the case. If one or more detectives solve it, the winner is decided as today (D-125: one solver wins; several, then mini-game wins, then placings, then shared; D-152 for the final race). If nobody solves it, the detective with the most cards right, at least two, is named **closest** and wins the evening while the case stays unsolved. **A tie for closest goes to one last sudden-death mini-game** staged by Vesper (D-187: "one last mini game to break the tie. sudden death style mwahahah"; "Only unsolved ties"). Ties among detectives who fully solved it keep D-125. Vesper's verdict says how many cards each got right, never which ones were wrong until The Truth. The sudden-death game is a short head-to-head; its choice and rules are settled in M4 (default: reuse the lock race's timing method as a one-pin duel, built in M4 so the tie-break works before M5).
 
 **Alibi Hour (D-179).** One turn per player (2 to 4 turns). Vesper reads a prompt about the subject ("What is Nicolas's favourite food?"). Everyone types an answer in 90 seconds, 40 characters at most; the subject types the truth. The answers that pass the safety check appear on the TV, shuffled; everyone but the subject votes for the one they think is true. Scores: one point to a liar for each player who picks their lie; one point to each voter who finds the truth; one point to the subject for each voter who finds the truth. Each voter sees every answer except their own. **Two-player rule**, stated on the rules card: with only one liar, Vesper adds one written decoy answer (marked in the definitions, never shown as his), so the liar still chooses between two answers that are not theirs; a decoy picked scores for nobody. If the safety check refuses an answer and its writer does not retype in time, a written decoy takes its place. The name stays "Alibi Hour" for now (cheap to change). The prompt bank: about 40 short, easy, party-safe questions, written by a content session, never about the case and never sensitive (no health, money, relationships, politics or religion).
 
@@ -304,8 +304,10 @@ Checks before each pull request: `pytest engine/tests/`, `pytest api/tests`, `py
 1. **May a content session read case 1a's local file** (you have accepted spoilers on case 1, D-153) to write the site-plan positions, the interrogation tempers and question order, and the motive and method cards with their wrong options into that same git-ignored file? **I recommend yes.** Without it, I cannot write case content the plan needs from M2 onward, and you would author it yourself.
 2. **The QR code** (needed by M1): (a) keep the outside service for now, as on 1 December, and replace it later; (b) draw it in the page with a small open-source QR file copied into `dashboard/` (a new dependency, MIT licence, no install, works offline, sends nothing out); (c) write our own QR drawing code (no dependency, about a day of work and harder to trust). **I recommend (b)**: it removes the privacy leak and the internet need for one small file.
 3. **Fonts** (yes 7, needed by M1): (b) copy the open-licence font files in (recommended), (a) Google Fonts, or (c) system fonts.
-4. **Partial credit when nobody solves it**: "closest wins the evening" (section 6, recommended) or a points total for everyone.
-5. **Plan approval**: approve the plan with yes 1 to 8, or name what to change.
+4. **Partial credit when nobody solves it**: answered, D-187 (closest wins; a tie for closest goes to a sudden-death mini-game; solver ties keep D-125).
+5. **Plan approval**: approved, "Approve, start M1" (4 December 2026).
+
+Tone reference added the same evening: Dungeon Crawler Carl (D-188), for Vesper's game-show cruelty and snark.
 
 Questions 2 to 5 are asked only after question 1 is answered, one at a time.
 
