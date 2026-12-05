@@ -33,6 +33,7 @@ from engine.db.testing import make_sqlite_session_factory
 from engine.events.models import AudienceTarget
 from engine.session.choices import choose, read_holdings, read_menu, share_finding
 from engine.session.phases import RoundError, host_move_on, tick
+from engine.session.service import SessionService
 from engine.session.site_plan import public_plan
 from engine.tests.rounds_support import (
     Recorder,
@@ -109,6 +110,26 @@ class TestFairness:
         assert result.first_failure is not None and result.first_failure.rule == "A7"
         assert "apart on the plan" in result.first_failure.problems[0]
 
+    @pytest.mark.parametrize(("x", "y"), [(3, 50), (97, 50), (50, 2), (50, 98)])
+    def test_a_pin_too_near_an_edge_of_the_plan_is_refused(
+        self, x: float, y: float
+    ) -> None:
+        data = raw()
+        data["subjects"][0]["plan"] = {"x": x, "y": y}
+        a7 = outcome(check(data), "A7")
+        assert a7.status == "fail"
+        assert any("edge" in p for p in a7.problems)
+
+    def test_a_short_name_passes_and_a_long_one_is_refused(self) -> None:
+        data = raw()
+        data["concepts"][0]["name"] = "Brass key"
+        data["subjects"][0]["name"] = "Shed"
+        assert check(data).passed
+        data["concepts"][0]["name"] = "x" * 41
+        a7 = outcome(check(data), "A7")
+        assert a7.status == "fail"
+        assert any("name over" in p for p in a7.problems)
+
     def test_a_beat_with_too_many_places_is_refused(self) -> None:
         data = raw()
         count = MAX_PLACES_PER_BEAT + 1
@@ -179,7 +200,13 @@ async def open_choices(
 
 
 async def pick(
-    db: AsyncSession, seated: Seated, who: int, opportunity: str, rec: Recorder
+    db: AsyncSession,
+    seated: Seated,
+    who: int,
+    opportunity: str,
+    rec: Recorder,
+    *,
+    now: float = 101,
 ):
     return await choose(
         db,
@@ -187,22 +214,33 @@ async def pick(
         seated.participants[who],
         f"c-{uuid4()}",
         opportunity,
-        at(101),
+        at(now),
         rec,
     )
 
 
 class TestPlanNumbers:
-    def test_each_beat_numbers_only_its_own_places_left_to_right(self) -> None:
+    def test_each_round_numbers_only_its_own_places_in_reading_order(self) -> None:
         case = parse_authored_case(raw())
         assert case.plan_numbers("beat_one") == {"s_shed": 1}
-        assert case.plan_numbers("beat_two") == {
-            "s_gate": 1,
-            "s_bench": 2,
-        }
+        assert case.plan_numbers("beat_two") == {"s_bench": 1, "s_gate": 2}
         assert case.plan_numbers("beat_three") == {
-            "s_cellar": 1,
-            "s_gate": 2,
+            "s_gate": 1,
+            "s_attic": 2,
+            "s_cellar": 3,
+        }
+
+    def test_places_at_nearly_the_same_height_are_one_row_read_left_to_right(
+        self,
+    ) -> None:
+        data = raw()
+        by_id = {s["subject_id"]: s for s in data["subjects"]}
+        by_id["s_cellar"]["plan"] = {"x": 30, "y": 66}
+        by_id["s_attic"]["plan"] = {"x": 78, "y": 62}
+        case = parse_authored_case(data)
+        assert case.plan_numbers("beat_three") == {
+            "s_gate": 1,
+            "s_cellar": 2,
             "s_attic": 3,
         }
 
@@ -253,7 +291,8 @@ class TestPublicPlan:
         plan = await public_plan(db, seated.session_id)
         assert plan is not None
         assert {p.subject_id for p in plan.places} == {"s_shed"}
-        assert all(p.visitors == () and p.shared == () for p in plan.places)
+        assert all(p.visitors == () for p in plan.places)
+        assert plan.cards == ()
 
     @pytest.mark.asyncio
     async def test_a_visit_pins_the_visitor_without_any_finding(
@@ -265,7 +304,7 @@ class TestPublicPlan:
         assert plan is not None
         shed = next(p for p in plan.places if p.subject_id == "s_shed")
         assert shed.visitors == (str(seated.participants[0]),)
-        assert shed.shared == ()
+        assert plan.cards == ()
         case = parse_authored_case(raw())
         for concept in case.concepts:
             assert concept.text not in repr(plan)
@@ -282,8 +321,8 @@ class TestPublicPlan:
         )
         plan = await public_plan(db, seated.session_id)
         assert plan is not None
-        shed = next(p for p in plan.places if p.subject_id == "s_shed")
-        (shared,) = shed.shared
+        (shared,) = plan.cards
+        assert shared.subject_id == "s_shed" and shared.number == 1
         assert {f.drawing for f in shared.found} == {"key", None}
         case = parse_authored_case(raw())
         labels = {c.label for c in case.concepts if c.concept_id == "c_shed_key"}
@@ -350,3 +389,104 @@ class TestPublicPlan:
         assert len(to_tv) == 2
         for event in to_tv:
             assert set(event.payload) == {"beat_id"}
+
+
+class TestOffPlanShares:
+    @pytest.mark.asyncio
+    async def test_a_find_shown_at_a_person_gets_a_card_with_the_name_not_a_number(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec = await open_choices(db, registered)
+        await pick(db, seated, 0, "o_porter", rec)
+        await share_finding(
+            db, seated.session_id, seated.participants[0], "o_porter", at(102), rec
+        )
+        plan = await public_plan(db, seated.session_id)
+        assert plan is not None
+        (card,) = plan.cards
+        assert card.subject_id == "s_porter"
+        assert card.number is None
+        assert str(card.participant_id) == str(seated.participants[0])
+
+
+class TestLockedPlaces:
+    @pytest.mark.asyncio
+    async def test_a_place_needing_a_find_is_a_locked_pin_until_it_is_found(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec = await open_choices(db, registered, beat="beat_two")
+        first = await read_menu(db, seated.session_id, seated.participants[0])
+        assert [p.subject_id for p in first.locked_places] == ["s_gate"]
+        assert first.locked_places[0].plan_number == 2
+        other = await read_menu(db, seated.session_id, seated.participants[1])
+        assert [p.subject_id for p in other.locked_places] == ["s_gate"]
+
+    @pytest.mark.asyncio
+    async def test_phone_and_tv_number_the_same_places_with_no_gap(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, _ = await open_choices(db, registered, beat="beat_two")
+        plan = await public_plan(db, seated.session_id)
+        assert plan is not None
+        tv = {p.subject_id: p.number for p in plan.places}
+        assert sorted(tv.values()) == [1, 2]
+        for who in (0, 1):
+            menu = await read_menu(db, seated.session_id, seated.participants[who])
+            phone = {i.subject_id: i.plan_number for i in menu.items if i.plan} | {
+                p.subject_id: p.plan_number for p in menu.locked_places
+            }
+            assert phone == tv
+
+
+class TestSharesCarryAcrossRounds:
+    @pytest.mark.asyncio
+    async def test_a_find_shown_in_round_one_is_still_shown_in_round_two(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec = await open_choices(db, registered)
+        await pick(db, seated, 0, "o_shed", rec)
+        await share_finding(
+            db, seated.session_id, seated.participants[0], "o_shed", at(102), rec
+        )
+        await reach_phase(db, seated, "beat_two", "choices", at(200), rec)
+        plan = await public_plan(db, seated.session_id)
+        assert plan is not None
+        (card,) = plan.cards
+        assert card.subject_id == "s_shed" and card.number is None
+
+
+class TestNewestShare:
+    @pytest.mark.asyncio
+    async def test_cards_carry_the_order_they_were_shown_in(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec = await open_choices(db, registered)
+        await pick(db, seated, 0, "o_shed", rec)
+        await pick(db, seated, 0, "o_porter", rec)
+        await share_finding(
+            db, seated.session_id, seated.participants[0], "o_porter", at(110), rec
+        )
+        await share_finding(
+            db, seated.session_id, seated.participants[0], "o_shed", at(120), rec
+        )
+        plan = await public_plan(db, seated.session_id)
+        assert plan is not None
+        assert [(c.seq, c.subject_id) for c in plan.cards] == [
+            (1, "s_porter"),
+            (2, "s_shed"),
+        ]
+
+
+class TestSharingNeedsAnOpenGame:
+    @pytest.mark.asyncio
+    async def test_a_paused_session_refuses_a_share(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec = await open_choices(db, registered)
+        await pick(db, seated, 0, "o_shed", rec)
+        await SessionService().pause_session(db, seated.session_id, now=at(105))
+        with pytest.raises(RoundError) as refused:
+            await share_finding(
+                db, seated.session_id, seated.participants[0], "o_shed", at(106), rec
+            )
+        assert refused.value.code == "session_not_active"

@@ -51,6 +51,9 @@ class AuthoredCast(_Strict):
 
 
 DRAWING_KEY = r"^[a-z][a-z0-9_]{0,31}$"
+PLAN_ROW_TOLERANCE = 8.0
+"""Two plan positions whose heights differ by no more than this (percent of the
+plan's height) count as one row when places are numbered."""
 
 
 class PlanPoint(_Strict):
@@ -67,6 +70,9 @@ class AuthoredSubject(_Strict):
     subject_id: str
     kind: str
     label: str
+    name: str | None = None
+    """A few words a screen can print beside the subject's pin on the plan.
+    A screen with no name prints the whole label."""
     plan: PlanPoint | None = None
     """Where a screen pins this subject on the shared site plan; None when it
     is not on the plan (it is then listed beside the plan)."""
@@ -77,6 +83,9 @@ class AuthoredConcept(_Strict):
 
     concept_id: str
     label: str
+    name: str | None = None
+    """A few words a shared screen prints for the found object. A screen with
+    no name prints the whole label."""
     text: str
     standing: Literal["true", "misleading"]
     drawing: str | None = Field(default=None, pattern=DRAWING_KEY)
@@ -168,19 +177,46 @@ class AuthoredCase(_Strict):
     per solution slot, in the slots' order (D-138). Optional."""
     closing: list[str]
 
-    def plan_numbers(self, beat_id: str) -> dict[str, int]:
-        """The number each place wears on the site plan in one beat, from 1:
-        left to right, then top to bottom, counting only the places that beat
-        offers. The one place the numbers are worked out, so a phone and the
-        shared screen always agree."""
+    def plan_places(self, beat_id: str) -> list[AuthoredSubject]:
+        """The places on the site plan in one beat, in the order they are
+        numbered: every subject with a position that the beat offers, whether or
+        not a player holds what it needs yet. Rows run top to bottom and, in a
+        row, left to right; two places whose heights differ by less than
+        ``PLAN_ROW_TOLERANCE`` are in the same row. The one place this is worked
+        out, so a phone and the shared screen always agree."""
         offered = {o.subject_id for o in self.opportunities if beat_id in o.beats}
-        placed = [
-            (s.plan, s)
-            for s in self.subjects
-            if s.plan is not None and s.subject_id in offered
-        ]
-        ordered = sorted(placed, key=lambda p: (p[0].x, p[0].y, p[1].subject_id))
-        return {s.subject_id: n for n, (_, s) in enumerate(ordered, start=1)}
+        placed = sorted(
+            (
+                s
+                for s in self.subjects
+                if s.plan is not None and s.subject_id in offered
+            ),
+            key=lambda s: (s.plan.y, s.plan.x, s.subject_id),  # type: ignore[union-attr]
+        )
+        rows: list[list[AuthoredSubject]] = []
+        row_top = 0.0
+        for subject in placed:
+            assert subject.plan is not None
+            if not rows or subject.plan.y - row_top > PLAN_ROW_TOLERANCE:
+                rows.append([])
+                row_top = subject.plan.y
+            rows[-1].append(subject)
+        ordered: list[AuthoredSubject] = []
+        for row in rows:
+            ordered.extend(
+                sorted(
+                    row,
+                    key=lambda s: (s.plan.x, s.subject_id),  # type: ignore[union-attr]
+                )
+            )
+        return ordered
+
+    def plan_numbers(self, beat_id: str) -> dict[str, int]:
+        """The number each place wears on the plan in one beat, from 1, in the
+        order of ``plan_places``."""
+        return {
+            s.subject_id: n for n, s in enumerate(self.plan_places(beat_id), start=1)
+        }
 
     @model_validator(mode="after")
     def _account_has_one_blank_per_slot_in_order(self) -> AuthoredCase:

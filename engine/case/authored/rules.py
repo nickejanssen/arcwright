@@ -22,6 +22,11 @@ from engine.case.authored.models import (
 
 DEFAULT_CHOICE_BUDGET = 6
 MIN_PLAN_GAP = 13.0
+PLAN_EDGE_MARGIN = 6.0
+"""A pin sits at least this far (percent) from every edge of the plan, so it is
+never clipped."""
+MAX_SHOWN_NAME = 40
+"""The longest short name a shared screen is asked to print, in characters."""
 """Closest two pins may sit on the plan, in percent of its width. The plan is
 4 wide by 3 tall, so a step down counts three quarters as much as a step across.
 Nearer than this and a thumb cannot hit one without the other."""
@@ -465,10 +470,32 @@ def _a6_answers(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
 
 def _a7_plan(case: AuthoredCase, beat_order: Sequence[str]) -> RuleOutcome:
     """A case with no plan positions passes with nothing checked. Where there
-    are positions: no two pins are too close to tap apart, and no beat offers
-    more places than the plan can show."""
+    are positions: no pin sits so near an edge that it is clipped, no two pins
+    are too close to tap apart, no beat offers more places than the plan can
+    show, and every short name a shared screen prints is short."""
     placed = [s for s in case.subjects if s.plan is not None]
     problems: list[str] = []
+    low, high = PLAN_EDGE_MARGIN, 100 - PLAN_EDGE_MARGIN
+    for subject in placed:
+        assert subject.plan is not None
+        if not (low <= subject.plan.x <= high and low <= subject.plan.y <= high):
+            problems.append(
+                f"subject {subject.subject_id!r} sits nearer an edge of the plan "
+                f"than {PLAN_EDGE_MARGIN}"
+            )
+    if placed:
+        for subject in case.subjects:
+            if subject.name is not None and len(subject.name) > MAX_SHOWN_NAME:
+                problems.append(
+                    f"subject {subject.subject_id!r} has a name over "
+                    f"{MAX_SHOWN_NAME} characters"
+                )
+        for concept in case.concepts:
+            if concept.name is not None and len(concept.name) > MAX_SHOWN_NAME:
+                problems.append(
+                    f"concept {concept.concept_id!r} has a name over "
+                    f"{MAX_SHOWN_NAME} characters"
+                )
     for i, first in enumerate(placed):
         for second in placed[i + 1 :]:
             assert first.plan is not None and second.plan is not None

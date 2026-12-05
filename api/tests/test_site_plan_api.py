@@ -243,7 +243,7 @@ class TestTheRoomNeverLeaksAnUnsharedFinding:
         plan = room.json()["plan"]
         shed = next(p for p in plan["places"] if p["subject_id"] == "s_shed")
         assert shed["visitors"] == [str(ids[0])]
-        assert shed["shared"] == []
+        assert plan["cards"] == []
         case = parse_authored_case(
             __import__("json").loads(CASE.read_text(encoding="utf-8"))
         )
@@ -267,8 +267,8 @@ class TestTheRoomNeverLeaksAnUnsharedFinding:
         )
         room = client.get(url(who, "/room"))
         plan = room.json()["plan"]
-        shed = next(p for p in plan["places"] if p["subject_id"] == "s_shed")
-        (shared,) = shed["shared"]
+        (shared,) = plan["cards"]
+        assert shared["subject_id"] == "s_shed" and shared["number"] == 1
         assert {f["drawing"] for f in shared["found"]} >= {"key"}
         assert "Shed key" in {f["label"] for f in shared["found"]}
         case = parse_authored_case(
@@ -286,10 +286,20 @@ class TestTheRoomNeverLeaksAnUnsharedFinding:
         who.player_id = ids[1]
         choose(client, who, "o_shed")
         client.post(url(who, "/me/share"), json={"opportunity_id": "o_shed"})
-        shed = next(
-            p
-            for p in client.get(url(who, "/room")).json()["plan"]["places"]
-            if p["subject_id"] == "s_shed"
-        )
-        assert [s["participant_id"] for s in shed["shared"]] == [str(ids[1])]
+        plan = client.get(url(who, "/room")).json()["plan"]
+        shed = next(p for p in plan["places"] if p["subject_id"] == "s_shed")
+        assert [c["participant_id"] for c in plan["cards"]] == [str(ids[1])]
         assert set(shed["visitors"]) == {str(ids[0]), str(ids[1])}
+
+    @pytest.mark.asyncio
+    async def test_a_find_shown_at_a_person_reaches_the_room_as_a_named_card(
+        self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
+    ) -> None:
+        await seed_choices(db_factory, who)
+        choose(client, who, "o_porter")
+        shared = client.post(url(who, "/me/share"), json={"opportunity_id": "o_porter"})
+        assert shared.status_code == 200
+        room = client.get(url(who, "/room"))
+        (card,) = room.json()["plan"]["cards"]
+        assert card["subject_id"] == "s_porter" and card["number"] is None
+        assert "figure" not in room.text

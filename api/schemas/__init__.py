@@ -424,6 +424,7 @@ class PhaseStateResponse(BaseModel):
 class FoundObjectResponse(BaseModel):
     concept_id: str
     label: str
+    name: Optional[str] = None
     drawing: Optional[str] = None
 
 
@@ -432,6 +433,7 @@ class MenuItemResponse(BaseModel):
     subject_id: str
     subject_kind: str
     subject_label: str
+    subject_name: Optional[str] = None
     label: str
     cost: int
     taken: bool
@@ -454,10 +456,23 @@ class RewardGrantResponse(BaseModel):
     kind: str
 
 
+class LockedPlaceResponse(BaseModel):
+    """A place on this round's plan the player cannot open yet."""
+
+    subject_id: str
+    subject_kind: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    plan_x: float
+    plan_y: float
+    plan_number: int
+
+
 class MenuResponse(BaseModel):
     open: bool
     remaining_budget: int
     items: list[MenuItemResponse]
+    locked_places: list[LockedPlaceResponse] = Field(default_factory=list)
     rewards: list[RewardGrantResponse] = Field(default_factory=list)
 
 

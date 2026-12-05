@@ -41,6 +41,7 @@ from api.schemas import (
     FoundObjectResponse,
     HeldConceptResponse,
     HoldingsResponse,
+    LockedPlaceResponse,
     MenuItemResponse,
     MenuResponse,
     MoveOnRequest,
@@ -91,7 +92,10 @@ async def _commit_then_tell(
 
 def _found(found: choices.FoundObject) -> FoundObjectResponse:
     return FoundObjectResponse(
-        concept_id=found.concept_id, label=found.label, drawing=found.drawing
+        concept_id=found.concept_id,
+        label=found.label,
+        name=found.name,
+        drawing=found.drawing,
     )
 
 
@@ -176,6 +180,7 @@ async def get_menu(
                 subject_id=i.subject_id,
                 subject_kind=i.subject_kind,
                 subject_label=i.subject_label,
+                subject_name=i.subject_name,
                 label=i.label,
                 cost=i.cost,
                 taken=i.taken,
@@ -186,6 +191,18 @@ async def get_menu(
                 shared=i.shared,
             )
             for i in menu.items
+        ],
+        locked_places=[
+            LockedPlaceResponse(
+                subject_id=p.subject_id,
+                subject_kind=p.subject_kind,
+                subject_label=p.subject_label,
+                subject_name=p.subject_name,
+                plan_x=p.plan[0],
+                plan_y=p.plan[1],
+                plan_number=p.plan_number,
+            )
+            for p in menu.locked_places
         ],
         rewards=[
             RewardGrantResponse(

@@ -56,6 +56,23 @@ class FoundObject:
     concept_id: str
     label: str
     drawing: str | None = None
+    name: str | None = None
+    """A few words a shared screen prints instead of the label, when the case
+    gives them."""
+
+
+@dataclass(frozen=True)
+class LockedPlace:
+    """A place on the plan this player cannot open yet, because the options
+    there need something they have not found. It keeps its number and position
+    so the plan has no gaps."""
+
+    subject_id: str
+    subject_kind: str
+    subject_label: str
+    subject_name: str | None
+    plan: tuple[float, float]
+    plan_number: int
 
 
 @dataclass(frozen=True)
@@ -67,6 +84,7 @@ class MenuItem:
     label: str
     cost: int
     taken: bool
+    subject_name: str | None = None
     plan: tuple[float, float] | None = None
     """Where the subject sits on the site plan, in percent, or None."""
     plan_number: int | None = None
@@ -83,6 +101,8 @@ class Menu:
     remaining_budget: int
     items: tuple[MenuItem, ...]
     rewards: tuple[RewardGrant, ...] = ()
+    locked_places: tuple[LockedPlace, ...] = ()
+    """Places on this round's plan with nothing this player can open yet."""
 
 
 @dataclass(frozen=True)
@@ -267,8 +287,28 @@ def found_objects(
     """The name and drawing key of each concept, in the order given."""
     concepts = {c.concept_id: c for c in case.concepts}
     return tuple(
-        FoundObject(c.concept_id, c.label, c.drawing)
+        FoundObject(c.concept_id, c.label, c.drawing, c.name)
         for c in (concepts[i] for i in concept_ids if i in concepts)
+    )
+
+
+def _locked_places(
+    case: AuthoredCase, beat_id: str, items: list[MenuItem]
+) -> tuple[LockedPlace, ...]:
+    """The places this beat puts on the plan that have no option on the menu."""
+    open_places = {i.subject_id for i in items}
+    numbers = case.plan_numbers(beat_id)
+    return tuple(
+        LockedPlace(
+            subject_id=s.subject_id,
+            subject_kind=s.kind,
+            subject_label=s.label,
+            subject_name=s.name,
+            plan=(s.plan.x, s.plan.y),
+            plan_number=numbers[s.subject_id],
+        )
+        for s in case.plan_places(beat_id)
+        if s.plan is not None and s.subject_id not in open_places
     )
 
 
@@ -296,6 +336,7 @@ def _menu_items(
                 label=o.label,
                 cost=o.cost,
                 taken=done,
+                subject_name=subject.name,
                 plan=(subject.plan.x, subject.plan.y) if subject.plan else None,
                 plan_number=numbers.get(o.subject_id),
                 found=found_objects(case, o.gives) if done else (),
@@ -345,7 +386,13 @@ async def read_menu(
         ctx.case, ctx.orm.current_beat_id, held, ledger.taken, ledger.shared
     )
     await _save_menu_shown(db, ctx, participant_id, items, now)
-    return Menu(open=True, remaining_budget=left, items=tuple(items), rewards=rewards)
+    return Menu(
+        open=True,
+        remaining_budget=left,
+        items=tuple(items),
+        rewards=rewards,
+        locked_places=_locked_places(ctx.case, ctx.orm.current_beat_id, items),
+    )
 
 
 async def _save_menu_shown(
@@ -469,6 +516,8 @@ async def share_finding(
     phase of the beat it belongs to. Sharing twice has one effect."""
     async with session_lock(db, session_id) as orm:
         ctx = await _context(db, orm, participant_id)
+        if ctx.orm.status != SessionStatus.active.value:
+            raise RoundError("session_not_active", f"session is {ctx.orm.status}")
         if not await _choices_open(db, ctx.orm):
             raise RoundError("not_in_choices_phase")
         ledger = await _ledger(db, session_id, participant_id)

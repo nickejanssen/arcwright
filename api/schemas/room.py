@@ -30,11 +30,19 @@ class PlanObjectResponse(BaseModel):
     """A found object a player chose to show: its name and drawing key only."""
 
     label: str
+    name: Optional[str] = None
     drawing: Optional[str] = None
 
 
-class PlanSharedResponse(BaseModel):
+class PlanCardResponse(BaseModel):
+    """One find a player chose to show, newest last by ``seq``."""
+
+    seq: int
     participant_id: str
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    number: Optional[int] = None
     found: list[PlanObjectResponse]
 
 
@@ -43,14 +51,15 @@ class PlanPlaceResponse(BaseModel):
     number: int
     kind: str
     label: str
+    name: Optional[str] = None
     x: float
     y: float
     visitors: list[str]
-    shared: list[PlanSharedResponse]
 
 
 class PlanResponse(BaseModel):
     places: list[PlanPlaceResponse]
+    cards: list[PlanCardResponse]
 
 
 class RoomResponse(BaseModel):
