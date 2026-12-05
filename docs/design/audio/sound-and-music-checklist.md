@@ -37,7 +37,7 @@ Tone references for everything: Archer, Knives Out, Slow Horses, Psych, Sherlock
 - [ ] **M-08 Alibi Hour.** Sly poker-face bluffing, lounge or heist.
 - [ ] **M-09 The Locked Hut.** Racing the clock, ticking tension.
 - [ ] **M-10 Sudden death.** Gleeful, over-the-top showdown; game-show doom.
-- [ ] **M-11 Last Call.** The sergeant is coming. Slow building dread, a clock in it.
+- [ ] **M-11 Last Call.** The police are coming. Slow building dread, a clock in it.
 - [ ] **M-12 The Truth.** The solution revealed. Dramatic, a little gothic, quiet at first.
 - [ ] **M-13 Verdict win.** Winner fanfare, short.
 - [ ] **M-14 The case wins.** Comic sad trombone energy, but classy.
@@ -79,7 +79,7 @@ Tone references for everything: Archer, Knives Out, Slow Horses, Psych, Sherlock
 - [ ] **S-27** Mini-game winner.
 
 **Last Call and the ending**
-- [ ] **S-28** The sergeant's footsteps.
+- [ ] **S-28** The police arriving (footsteps, a knock).
 - [ ] **S-29** A report locked in.
 - [ ] **S-30** Each accusation shown.
 - [ ] **S-31** The big reveal hit in The Truth.
