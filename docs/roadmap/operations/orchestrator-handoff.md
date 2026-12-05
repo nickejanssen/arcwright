@@ -16,7 +16,7 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-02, by the orchestrator session of 1 to 2 December 2026. Read "Playable prototype in progress (3 December 2026)", then "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
+Last updated: 2026-12-02, by the orchestrator session of 1 to 2 December 2026. Read "First playtest held (4 December 2026)", then "Playable prototype in progress (3 December 2026)", then "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
 
 ## Starting a new Claude orchestrator
 
@@ -153,7 +153,13 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 2. **The first case's state is unknown here.** Branch `claude/lido-case-and-spec-followups` had unpushed work on 15 November. AW-305 waits on it.
 3. **The mini-games are now a design-and-build job, not a tweak** (D-136): distinct mechanics designed for 2 to 4 players (AW-337, size L), several per round (AW-344) and solo mini-games (AW-345), all wanted in session 1 as A/B variants (D-137, AW-346). This adds an estimated 6 to 10 build days (inferred). The core variant gates the dates; extra variants that are not ready are simply not played.
 
-## Playable prototype in progress (3 December 2026), read this first
+## First playtest held (4 December 2026), read this first
+
+**What happened.** The founder played the whole prototype on his phone and the TV, with Claude as the second detective from the in-app browser (no second person was there). His words, screen by screen, and a ranked fix list are in `docs/design/fun-redesign/playtest-2026-12-04.md`. Verdict: right direction, font, finding cards, music and sound landed; but "Everything keeps moving so quickly" and text is "hard to read or illegible" on most screens. Interrogation is "cool, but didn't work" (the reply lands silently at the bottom of the notes).
+
+**Next.** AW-399 (#609) builds the fixes into the real game (D-180), in the ranked order: wait for players, readability, teach each step, investigation on the site plan, interrogation as a conversation, a suspect/motive/method/evidence report, Vesper as the agency's boss, lobby QR code and names, Alibi Hour content, then art. His choices are recorded: own names (D-177), Alibi Hour as a vote-the-truth game about each player (D-178, D-179), real build not prototype (D-180). Next is a real-build plan for his approval. He offered to send sound examples against the cue list and to record Vesper's voice from scripts (scripts after the fix pass). AW-397's "at least one other person" is only met by Claude; a run with friends waits on AW-398 (#602), which now has a task record.
+
+## Playable prototype in progress (3 December 2026), now superseded by the section above
 
 **State.** The founder reviewed the storyboard (#593, private page https://claude.ai/artifact/We1Lkb2itE27WzsbsovLaE, four versions so far): "a lot better and getting closer to my vision", flow good, but "it would be helpful to actually be able to playtest this". Recorded: D-170 interrogation (authored lines first, no free typing), D-171 tone references (Archer, Knives Out, Slow Horses, Psych, Sherlock, Jackbox), D-172 the agency is The Redacted Group, D-173 Vesper is a fabulous old butler man in a viper-inspired outfit with cat-eye makeup (open: his identity everywhere or this agency's look; recommend core identity, dressed per case; `docs/design/the-host.md` still says she), D-174 gameplay before polish, D-175 playable prototype first, D-176 an art direction he calls "a test. Not final." (rubber-hose slapstick, lineless characters, painterly gothic sets).
 

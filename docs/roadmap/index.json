@@ -3964,6 +3964,36 @@
         "issue_number": 600,
         "url": "https://github.com/nickejanssen/arcwright/issues/600"
       }
+    },
+    {
+      "id": "AW-398",
+      "title": "Decide How To Handle Public Case 1 Spoiler Files",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-398-decide-how-to-handle-public-case-1-spoiler-files.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 602,
+        "url": "https://github.com/nickejanssen/arcwright/issues/602"
+      }
+    },
+    {
+      "id": "AW-399",
+      "title": "Build The Playtest Fixes Into The Real Case 1a Game",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-397"
+      ],
+      "path": "docs/roadmap/tasks/AW-399-build-the-playtest-fixes-into-the-real-case-1a-game.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 609,
+        "url": "https://github.com/nickejanssen/arcwright/issues/609"
+      }
     }
   ],
   "superseded_sources": [
