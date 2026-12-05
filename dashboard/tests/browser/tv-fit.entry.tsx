@@ -321,7 +321,8 @@ async function run() {
   document.head.append(sized);
   await document.fonts.ready;
 
-  const report: Array<{ screen: string; problems: string[] }> = [];
+  const report: Array<{ screen: string; problems: string[]; pages: string }> =
+    [];
   for (const screen of SCREENS) {
     if (screen.moving) {
       document.documentElement.removeAttribute("data-reduce-motion");
@@ -334,6 +335,7 @@ async function run() {
     root.render(screen.element);
     const problems = new Set<string>();
     const unseen = new Set(screen.expect ?? []);
+    let pages = "";
     // The first looks come after the screen has settled; paged text is then
     // watched for up to two minutes of the page's own clock.
     for (let second = 1; second <= 120; second += 1) {
@@ -341,6 +343,8 @@ async function run() {
       await document.fonts.ready;
       const seen = look();
       seen.problems.forEach((p) => problems.add(p));
+      const counter = document.querySelector(".tv-page")?.textContent;
+      pages = counter?.split(" of ")[1] ?? pages;
       for (const words of unseen) {
         if (seen.whole.some((text) => text.includes(words)))
           unseen.delete(words);
@@ -350,7 +354,7 @@ async function run() {
     for (const words of unseen) {
       problems.add(`never on screen whole: "${clip(words)}"`);
     }
-    report.push({ screen: screen.name, problems: [...problems] });
+    report.push({ screen: screen.name, problems: [...problems], pages });
     root.unmount();
     host.remove();
   }

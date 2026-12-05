@@ -483,7 +483,8 @@ html:has(.tv-root) {
   justify-content: flex-start;
   gap: 1.5rem;
   width: 100%;
-  max-width: 1500px;
+  /* In rem, so lines break alike on every screen size. */
+  max-width: 108rem;
   /* Lines that do not all fit are paged by PagedLines, never cut off. */
   min-height: 0;
   overflow: hidden;

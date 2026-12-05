@@ -1054,6 +1054,11 @@ class MiniGameRuntime:
         if run is None:
             raise MiniGameRuntimeError(f"run {run_id} not found")
         self._normalize_prepared_deadline(run)
+        if to_change and run.deadline is not None and run.deadline.tzinfo is None:
+            # Reading the row again drops the zone on SQLite, whatever it held.
+            set_committed_value(
+                run, "deadline", run.deadline.replace(tzinfo=timezone.utc)
+            )
         return run
 
     def _normalize_prepared_deadline(self, run: MiniGameRun) -> None:

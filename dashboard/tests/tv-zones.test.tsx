@@ -355,6 +355,8 @@ function measure(browser: string, page: string, size: string) {
     return JSON.parse(decodeURIComponent(found[1])) as Array<{
       screen: string;
       problems: string[];
+      // How many pages the screen's lines took, where they took more than one.
+      pages: string;
     }>;
   } finally {
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
@@ -370,12 +372,15 @@ test("in a real browser, no TV words are cut off or overlap at either size", asy
   }
   const page = await fitPage();
   const wrong: string[] = [];
+  const paged: string[][] = [];
   for (const size of ["1920x1080", "1280x720"]) {
     const report = measure(browser, page, size);
     assert.ok(report.length > 10, "every screen was measured");
+    paged.push(report.map((r) => `${r.screen}: ${r.pages}`));
     for (const { screen, problems } of report) {
       wrong.push(...problems.map((p) => `${size} ${screen}: ${p}`));
     }
   }
   assert.deepEqual(wrong, []);
+  assert.deepEqual(paged[1], paged[0], "both sizes page the same words alike");
 });
