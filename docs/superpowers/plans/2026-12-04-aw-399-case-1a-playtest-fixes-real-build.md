@@ -3,7 +3,7 @@ id: engineeringpractice.superpowers.plans.2026-12-04-aw-399-case-1a-playtest-fix
 namespace: engineering-practice
 title: "AW-399 Case 1a Playtest Fixes in the Real Build: Plan"
 owner: Nico Janssen
-status: approved
+status: active
 review_by: "2027-03-04"
 sensitivity: internal
 source: authored
