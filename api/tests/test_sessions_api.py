@@ -14,7 +14,8 @@ from collections.abc import AsyncIterator, Iterator
 from datetime import datetime, timezone
 from decimal import Decimal
 from secrets import token_hex
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -882,6 +883,71 @@ async def test_lobby_replays_one_private_attempt_at_capacity_and_after_start(
     finished = client.post("/v1/lobby-join", json=replay_params)
     assert finished.status_code == 409
     assert finished.json()["detail"]["code"] == "game_over"
+
+
+class TestTypedNames:
+    """AW-399: a typed name is checked before any screen can show it."""
+
+    @pytest.mark.parametrize(
+        "name, code",
+        [
+            ("Seventeen letters", "name_too_long"),
+            ("www.example", "name_link"),
+            ("   ", "name_empty"),
+        ],
+    )
+    def test_a_refused_name_takes_no_seat(
+        self, client: TestClient, name: str, code: str
+    ) -> None:
+        created = client.post("/v1/sessions", json={"arc_id": "nightcap-couch-race-v1"})
+        session_id = created.json()["session_id"]
+        join_code = client.get(f"/v1/sessions/{session_id}/lobby").json()["join_code"]
+        refused = client.post(
+            "/v1/lobby-join", json={"name": name, "join_code": join_code}
+        )
+        assert refused.status_code == 422
+        assert refused.json()["detail"]["code"] == code
+        lobby = client.get(f"/v1/sessions/{session_id}/lobby").json()
+        assert lobby["player_count"] == 0
+
+    def test_a_name_is_tidied_before_it_is_saved(self, client: TestClient) -> None:
+        created = client.post("/v1/sessions", json={"arc_id": "nightcap-couch-race-v1"})
+        session_id = created.json()["session_id"]
+        join_code = client.get(f"/v1/sessions/{session_id}/lobby").json()["join_code"]
+        with patch("firebase_admin.auth.create_custom_token") as create_token:
+            create_token.return_value = _FAKE_TOKEN
+            joined = client.post(
+                "/v1/lobby-join", json={"name": "  Ada   B  ", "join_code": join_code}
+            )
+        assert joined.status_code == 201, joined.text
+        assert joined.json()["display_name"] == "Ada B"
+
+    def test_the_reply_never_falls_back_to_the_unchecked_name(
+        self, client: TestClient
+    ) -> None:
+        """Only a name the engine checked and saved may be sent back."""
+        unnamed = SimpleNamespace(
+            participant_id=uuid4(),
+            session_id=uuid4(),
+            display_name=None,
+            character_id=uuid4(),
+            surface_type="mobile",
+        )
+        with (
+            patch(
+                "api.routers.lobby._session_service.lobby_join",
+                new=AsyncMock(return_value=unnamed),
+            ),
+            patch("api.routers.lobby._ensure_firebase_app"),
+            patch("firebase_admin.auth.create_custom_token") as create_token,
+        ):
+            create_token.return_value = _FAKE_TOKEN
+            joined = client.post(
+                "/v1/lobby-join",
+                json={"name": "raw typed text", "join_code": "ABCDEF"},
+            )
+        assert joined.status_code == 201, joined.text
+        assert joined.json()["display_name"] == ""
 
 
 class TestJoinAfterTheStart:

@@ -118,7 +118,15 @@ def _print_next_step(shown: str) -> None:
         print(f"Next, play it on phones: {TOOL_COMMAND} play {quoted}")
 
 
-def play(path: str, port: int | None, check_only: bool, *, reload: bool = False) -> int:
+def play(
+    path: str,
+    port: int | None,
+    check_only: bool,
+    *,
+    reload: bool = False,
+    join_code: bool = False,
+    local: bool = False,
+) -> int:
     try:
         room = _room()
     except ImportError as exc:
@@ -128,6 +136,10 @@ def play(path: str, port: int | None, check_only: bool, *, reload: bool = False)
         )
     package = Path(path).resolve()
     try:
+        if check_only and (join_code or local):
+            return _fail(
+                "--join-code and --local are for serving a room. Remove --check."
+            )
         if check_only:
             loaded = asyncio.run(room.check_playable(package))
             definition = loaded.definition
@@ -136,7 +148,12 @@ def play(path: str, port: int | None, check_only: bool, *, reload: bool = False)
                 f"{definition.min_players} to {definition.max_players} players"
             )
         else:
-            room.serve(package, port, reload=reload)
+            access = {}
+            if join_code:
+                access["require_code"] = True
+            if local:
+                access["local"] = True
+            room.serve(package, port, reload=reload, **access)
     except room.NotPlayable as exc:
         return _fail(f"cannot play this package yet: {exc}")
     return 0
@@ -771,7 +788,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="open a phone room for one package on this Wi-Fi",
         description=(
             "Open a room that phones on the same Wi-Fi join to play one mini-game. "
-            "Use a trusted network: the room has no join code. Press Ctrl+C to stop."
+            "Use a trusted network, add --join-code for a private group, or use --local. Press Ctrl+C to stop."
         ),
     )
     play_parser.add_argument(
@@ -791,6 +808,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--reload",
         action="store_true",
         help="restart the room on save and keep its players seated",
+    )
+    play_parser.add_argument(
+        "--join-code", action="store_true", help="Require the printed code for players"
+    )
+    play_parser.add_argument(
+        "--local", action="store_true", help="Keep the room on this PC only"
     )
     return parser
 
@@ -827,7 +850,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "playtest":
         return playtest(args)
     if args.command == "play":
-        return play(args.path, args.port, args.check, reload=args.reload)
+        return play(
+            args.path,
+            args.port,
+            args.check,
+            reload=args.reload,
+            join_code=args.join_code,
+            local=args.local,
+        )
     return _fail(f"unknown command: {args.command}")
 
 

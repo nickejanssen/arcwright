@@ -73,11 +73,60 @@ export interface FixtureItem {
   subject_id: string;
   subject_kind: string;
   subject_label: string;
+  // A few words for the plan pin, when the case gives them.
+  subject_name?: string;
   label: string;
   cost: number;
   taken: boolean;
   content: string;
   gives: string[];
+  // Where the subject sits on the site plan, in percent, when it is on it.
+  plan?: { x: number; y: number; number: number };
+  // True when taking it opens a conversation with the subject.
+  talks?: boolean;
+  // What taking it finds (a name and a drawing key; never its text).
+  found?: Array<{
+    concept_id: string;
+    label: string;
+    name?: string;
+    drawing: string | null;
+  }>;
+}
+
+// A place the round offers that this player cannot open yet.
+export interface FixtureLockedPlace {
+  subject_id: string;
+  subject_kind: string;
+  subject_label: string;
+  subject_name?: string;
+  plan_x: number;
+  plan_y: number;
+  plan_number: number;
+}
+
+// A scripted conversation: what can be asked, what each answer says, the one
+// finding that makes the person squirm, and the findings the player holds.
+export interface FixtureConversation {
+  subject_id: string;
+  subject_label: string;
+  opener_id: string;
+  greeting: string;
+  questions: Array<{ id: string; label: string; reply: string }>;
+  // Held findings that can be shown.
+  options: Array<{
+    concept_id: string;
+    label: string;
+    name?: string;
+    drawing: string | null;
+  }>;
+  catch_concept: string;
+  catch_line: string;
+  shrug_line: string;
+  // Asked so far, in order, and whether a finding was shown (and which).
+  asked: string[];
+  shown: { concept_id: string; caught: boolean } | null;
+  // Questions that only appear after a catch.
+  unlocked_by_catch: string[];
 }
 
 export const ITEMS: FixtureItem[] = [
@@ -179,6 +228,14 @@ export interface FakeEngine {
   holdNextChoice: Promise<void> | null;
   // The phase entry the engine reports from ready.
   entryNow: number;
+  // Opportunities this player asked the TV to show.
+  shared: string[];
+  // Places on the round's plan that this player cannot open yet.
+  lockedPlaces: FixtureLockedPlace[];
+  // The engine fails the next share.
+  failNextShare: boolean;
+  // Scripted conversations, by subject.
+  conversations: Record<string, FixtureConversation>;
   rewards: Array<{
     grant_id: string;
     run_id: string;
@@ -210,6 +267,10 @@ export function fakeEngine(
     menuGates: [],
     holdNextChoice: null,
     entryNow: 7,
+    shared: [],
+    lockedPlaces: [],
+    failNextShare: false,
+    conversations: {},
     rewards: [],
     fetch: undefined as unknown as typeof fetch,
   };
@@ -241,23 +302,132 @@ export function fakeEngine(
       const reply = json({
         open: engine.open,
         remaining_budget: engine.budget,
+        locked_places: engine.lockedPlaces,
+        // The real engine lists every place on the plan by number.
+        plan_order: [
+          ...engine.items.flatMap((i) =>
+            i.plan ? [{ id: i.subject_id, number: i.plan.number }] : [],
+          ),
+          ...engine.lockedPlaces.map((p) => ({
+            id: p.subject_id,
+            number: p.plan_number,
+          })),
+        ]
+          .sort((l, r) => l.number - r.number)
+          .map((p) => p.id)
+          .filter((id, at, all) => all.indexOf(id) === at),
         items: engine.items.map((i) => ({
           opportunity_id: i.opportunity_id,
           subject_id: i.subject_id,
           subject_kind: i.subject_kind,
           subject_label: i.subject_label,
+          subject_name: i.subject_name ?? null,
           label: i.label,
           cost: i.cost,
           taken: i.taken,
+          plan_x: i.plan?.x ?? null,
+          plan_y: i.plan?.y ?? null,
+          plan_number: i.plan?.number ?? null,
+          found: i.taken ? (i.found ?? []) : [],
+          shared: engine.shared.includes(i.opportunity_id),
+          talks: i.talks ?? false,
         })),
         rewards: engine.rewards,
       });
       if (gate) await gate;
       return reply;
     }
+    const talkMatch = /\/me\/conversation\/([^/]+)$/.exec(path);
+    if (talkMatch && talkMatch[1] !== "show") {
+      const talk = engine.conversations[decodeURIComponent(talkMatch[1])];
+      if (!talk) return json({ detail: { code: "no_conversation" } }, 409);
+      const opener = engine.items.find(
+        (i) => i.opportunity_id === talk.opener_id,
+      );
+      const started = Boolean(opener?.taken);
+      const caught = talk.shown?.caught === true;
+      const askable = talk.questions.filter(
+        (q) =>
+          !talk.asked.includes(q.id) &&
+          (!talk.unlocked_by_catch.includes(q.id) || caught),
+      );
+      const exchanges: Array<Record<string, unknown>> = [];
+      for (const id of talk.asked) {
+        const q = talk.questions.find((x) => x.id === id)!;
+        exchanges.push({
+          kind: "question",
+          prompt: q.label,
+          reply: q.reply,
+          found: [],
+        });
+      }
+      if (talk.shown) {
+        const option = talk.options.find(
+          (o) => o.concept_id === talk.shown!.concept_id,
+        )!;
+        exchanges.push({
+          kind: "show",
+          prompt: option.name ?? option.label,
+          drawing: option.drawing,
+          reply: talk.shown.caught ? talk.catch_line : talk.shrug_line,
+          caught: talk.shown.caught,
+          found: [],
+        });
+      }
+      return json({
+        open: engine.open,
+        subject_id: talk.subject_id,
+        subject_label: talk.subject_label,
+        subject_name: null,
+        opener_id: talk.opener_id,
+        opener_label: opener?.label ?? "Talk",
+        opener_cost: opener?.cost ?? 1,
+        started,
+        greeting: started ? talk.greeting : null,
+        exchanges: started ? exchanges : [],
+        questions: started
+          ? askable.map((q) => ({ opportunity_id: q.id, label: q.label }))
+          : [],
+        can_show: started && !talk.shown,
+        show_options: started ? talk.options : [],
+        remaining_budget: engine.budget,
+      });
+    }
+    if (path.endsWith("/me/conversation/show")) {
+      const talk = engine.conversations[String(body?.subject_id)];
+      if (!talk) return json({ detail: { code: "no_conversation" } }, 409);
+      if (talk.shown) {
+        return json({ detail: { code: "already_shown" } }, 409);
+      }
+      const caught = body?.concept_id === talk.catch_concept;
+      talk.shown = { concept_id: String(body?.concept_id), caught };
+      return json({
+        concept_id: body?.concept_id,
+        caught,
+        line: caught ? talk.catch_line : talk.shrug_line,
+        found: [],
+      });
+    }
     if (path.endsWith("/me/choices")) {
       const choiceId = String(body?.choice_id);
       const opportunityId = String(body?.opportunity_id);
+      for (const talk of Object.values(engine.conversations)) {
+        const q = talk.questions.find((x) => x.id === opportunityId);
+        if (q) {
+          if (!talk.asked.includes(q.id)) talk.asked.push(q.id);
+          return json({
+            choice_id: choiceId,
+            opportunity_id: opportunityId,
+            content: q.reply,
+            gave: [],
+            cost: 0,
+            first_time: true,
+            replayed: false,
+            remaining_budget: engine.budget,
+            found: [],
+          });
+        }
+      }
       if (engine.unavailableNextChoice) {
         engine.unavailableNextChoice = false;
         return json({ detail: "bad gateway" }, 503);
@@ -310,6 +480,7 @@ export function fakeEngine(
           first_time: firstTime,
           replayed: false,
           remaining_budget: engine.budget,
+          found: item.found ?? [],
         };
         answers.set(choiceId, answer);
       }
@@ -334,6 +505,14 @@ export function fakeEngine(
         status: "running",
         deadline_at: null,
       });
+    }
+    if (path.endsWith("/me/share")) {
+      if (engine.failNextShare) {
+        engine.failNextShare = false;
+        return json({ detail: { code: "not_in_choices_phase" } }, 409);
+      }
+      engine.shared.push(String(body?.opportunity_id));
+      return json({ opportunity_id: body?.opportunity_id, found: [] });
     }
     if (path.endsWith("/me/holdings")) {
       return json({ concepts: engine.holdings });

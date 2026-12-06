@@ -61,6 +61,7 @@ const controls = {
   pause: noop,
   resume: noop,
   moveOn: noop,
+  nextPage: noop,
   end: noop,
   resolveMiniGame: noop,
   cancelMiniGame: noop,
@@ -193,19 +194,24 @@ test("the shipped slot maps cover every phase, Last Call to the recap", () => {
 
 test("both screens say when a stuck mini-game moved the game on", async () => {
   const l = lobby("active");
-  const line = "That game got stuck, so we're moving on.";
-  for (const view of [tv, phone]) {
+  const line = "That game jammed, so we're moving on. You saw nothing.";
+  // The TV draws the notice in its screen's own controls zone, so the real TV
+  // screen is used for it.
+  for (const [view, slots] of [
+    [tv, DEFAULT_SLOTS],
+    [phone, fullSlots],
+  ] as const) {
     const told = await mount(
       view(
         l,
         { ...round("bridge", "running"), notice: "mini_game_stalled" },
-        fullSlots,
+        slots,
       ),
     );
     assert.ok(told.text().includes(line));
     await told.unmount();
 
-    const quiet = await mount(view(l, round("bridge", "running"), fullSlots));
+    const quiet = await mount(view(l, round("bridge", "running"), slots));
     assert.ok(!quiet.text().includes(line));
     await quiet.unmount();
   }

@@ -32,6 +32,9 @@ const DEFAULT_DEPS: JoinDeps = {
   navigate: (path) => window.location.replace(path),
 };
 
+// The engine's cap on a typed name; it is the engine that refuses.
+const NAME_MAX_LENGTH = 16;
+
 interface Props {
   code?: string;
   deps?: Partial<JoinDeps>;
@@ -46,6 +49,8 @@ function failureText(error: unknown): string {
     if (error.failure === "bad_code") return copy.join.errors.badCode;
     if (error.failure === "started") return copy.join.errors.started;
     if (error.failure === "room_full") return copy.join.errors.roomFull;
+    if (error.failure === "name_refused") return copy.join.errors.nameRefused;
+    if (error.failure === "name_too_long") return copy.join.errors.nameTooLong;
   }
   return copy.join.errors.failed;
 }
@@ -183,7 +188,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={64}
+            maxLength={NAME_MAX_LENGTH}
             disabled={loading}
             autoComplete="given-name"
           />

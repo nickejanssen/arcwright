@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from copy import deepcopy
+from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Any, Sequence
 
@@ -14,7 +15,11 @@ if __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.build_playtest_site import build_site
-from scripts.playtest_catalog import load_catalog, validate_catalog
+from scripts.playtest_catalog import (
+    load_catalog,
+    validate_catalog,
+    write_json_atomically,
+)
 
 SUCCESS = 0
 OPERATIONAL_FAILURE = 1
@@ -80,10 +85,7 @@ def _load_catalog(args: argparse.Namespace) -> dict[str, Any]:
 def _write_catalog(args: argparse.Namespace, catalog: dict[str, Any]) -> None:
     path = _catalog_path(args)
     try:
-        path.write_text(
-            json.dumps(catalog, indent=2, sort_keys=False) + "\n",
-            encoding="utf-8",
-        )
+        write_json_atomically(path, catalog)
     except OSError as exc:
         raise OperationalError(f"could not write catalog: {exc}") from exc
 
@@ -258,7 +260,7 @@ def _find_entry(entries: list[dict[str, Any]], entry_id: str) -> dict[str, Any] 
     return None
 
 
-def _command_new(args: argparse.Namespace) -> int:
+def plan_new(args: argparse.Namespace) -> tuple[dict, dict, Path]:
     catalog = _load_catalog(args)
     entries = catalog.get("entries")
     if not isinstance(entries, list):
@@ -297,7 +299,11 @@ def _command_new(args: argparse.Namespace) -> int:
     if not isinstance(candidate_entries, list):
         raise InvalidInputError("catalog entries must be a list")
     candidate_entries.append(entry)
+    return candidate, entry, source_path
 
+
+def _command_new(args: argparse.Namespace) -> int:
+    candidate, entry, source_path = plan_new(args)
     if args.use_existing_source:
         _ensure_valid_catalog(candidate, args.repo_root)
         _write_catalog(args, candidate)
@@ -344,8 +350,13 @@ def _command_new(args: argparse.Namespace) -> int:
     return SUCCESS
 
 
-def _command_archive(args: argparse.Namespace) -> int:
-    catalog = _load_catalog(args)
+def plan_archive(catalog: dict[str, Any], args: argparse.Namespace) -> dict:
+    try:
+        if date.fromisoformat(args.archived_on).isoformat() != args.archived_on:
+            raise ValueError
+    except (TypeError, ValueError) as exc:
+        raise InvalidInputError("Use --archived-on YYYY-MM-DD.") from exc
+    catalog = deepcopy(catalog)
     entries = catalog.get("entries")
     if not isinstance(entries, list):
         raise InvalidInputError("catalog entries must be a list")
@@ -354,6 +365,10 @@ def _command_archive(args: argparse.Namespace) -> int:
         raise InvalidInputError(f"unknown playtest id: {args.id}")
     if entry.get("status") == "archived":
         raise InvalidInputError(f"entry already archived: {args.id}")
+    if entry.get("status") not in {"current", "published"}:
+        raise InvalidInputError(
+            "Only a public playtest can be archived. Review and publish drafts through the toolkit."
+        )
     current_tests = catalog.get("current_tests")
     if (
         entry.get("status") == "current"
@@ -376,6 +391,12 @@ def _command_archive(args: argparse.Namespace) -> int:
                 del current_tests[game]
 
     _ensure_valid_catalog(catalog, args.repo_root)
+    return catalog
+
+
+def _command_archive(args: argparse.Namespace) -> int:
+    catalog = plan_archive(_load_catalog(args), args)
+    entry = _find_entry(catalog["entries"], args.id)
     _write_catalog(args, catalog)
     _emit(args, {"ok": True, "entry": entry}, f"Archived entry: {args.id}")
     return SUCCESS

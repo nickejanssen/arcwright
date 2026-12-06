@@ -2,36 +2,245 @@
   "questions": [
     {
       "kind": "choice",
-      "prompt": "The Moonray Café sets out two cups at each of two tables. How many cups is that?",
+      "prompt": "It is the summer of 1976. No rain since June, reservoirs like saucers. The government appoints a Minister for Drought. What happens shortly after?",
       "options": [
-        { "id": "one", "label": "One" },
-        { "id": "six", "label": "Six" },
-        { "id": "four", "label": "Four" },
-        { "id": "eight", "label": "Eight" }
+        { "id": "a", "label": "It rains. A lot." },
+        { "id": "b", "label": "He moves to Wales." },
+        { "id": "c", "label": "The Thames is sold to France." },
+        { "id": "d", "label": "He bans tea." }
       ],
-      "answer": ["four"]
+      "answer": ["a"]
     },
     {
       "kind": "sort",
-      "prompt": "Put these fictional ferry departures in order from earliest to latest.",
+      "prompt": "Put these in order of size, smallest first.",
       "options": [
-        { "id": "opal", "label": "Opal, 10:10" },
-        { "id": "willow", "label": "Willow, 09:50" },
-        { "id": "copper", "label": "Copper, 09:15" },
-        { "id": "pine", "label": "Pine, 09:40" }
+        { "id": "b", "label": "A lake" },
+        { "id": "a", "label": "A teaspoon" },
+        { "id": "d", "label": "A bath" },
+        { "id": "c", "label": "The Lido" }
       ],
-      "answer": ["copper", "pine", "willow", "opal"]
+      "answer": ["a", "d", "c", "b"]
     },
     {
       "kind": "choice",
-      "prompt": "A robot faces north at a crossroads and turns right once. Which way does it face now?",
+      "prompt": "The 1976 drought government told households to save water. Which was the famous advice for the bath?",
       "options": [
-        { "id": "west", "label": "West" },
-        { "id": "south", "label": "South" },
-        { "id": "north", "label": "North" },
-        { "id": "east", "label": "East" }
+        { "id": "a", "label": "Bath on alternate Tuesdays" },
+        { "id": "b", "label": "Bath with a friend" },
+        { "id": "c", "label": "Bath in the Lido" },
+        { "id": "d", "label": "Bath in tea" }
       ],
-      "answer": ["east"]
+      "answer": ["b"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Which Swedish group topped the British charts in the summer of 1976 with a song about a girl who is only seventeen, dancing?",
+      "options": [
+        { "id": "a", "label": "Volvo" },
+        { "id": "b", "label": "ABBA" },
+        { "id": "c", "label": "Saab" },
+        { "id": "d", "label": "The Wurzels" }
+      ],
+      "answer": ["b"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "In January 1976 the first passenger flights of a supersonic airliner began, London to Bahrain. What was it called?",
+      "options": [
+        { "id": "a", "label": "Concordat" },
+        { "id": "b", "label": "Concordia" },
+        { "id": "c", "label": "Concorde" },
+        { "id": "d", "label": "Concord grape" }
+      ],
+      "answer": ["c"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "The papers say it reached 35 degrees Celsius that summer. Which is closest in Fahrenheit?",
+      "options": [
+        { "id": "a", "label": "35" },
+        { "id": "b", "label": "95" },
+        { "id": "c", "label": "75" },
+        { "id": "d", "label": "115" }
+      ],
+      "answer": ["b"]
+    },
+    {
+      "kind": "sort",
+      "prompt": "Put these in order of how many legs they have, fewest first.",
+      "options": [
+        { "id": "d", "label": "A dog" },
+        { "id": "c", "label": "A spider" },
+        { "id": "a", "label": "A goldfish" },
+        { "id": "b", "label": "A swan" }
+      ],
+      "answer": ["a", "b", "d", "c"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Fingerprints, agents. Scotland Yard has filed them since 1901. Which animal has fingerprints so like ours a lab could mix them up?",
+      "options": [
+        { "id": "a", "label": "The koala" },
+        { "id": "b", "label": "The tortoise" },
+        { "id": "c", "label": "A man from the council" },
+        { "id": "d", "label": "The otter" }
+      ],
+      "answer": ["a"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "In old detective stories there is a tired rule about who did it. Which of these is the cliche, to which I take personal offence?",
+      "options": [
+        { "id": "a", "label": "The goldfish" },
+        { "id": "b", "label": "The gardener" },
+        { "id": "c", "label": "The vicar" },
+        { "id": "d", "label": "The butler" }
+      ],
+      "answer": ["d"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Agatha Christie's most famous detective is a very tidy Belgian with a magnificent moustache. Who?",
+      "options": [
+        { "id": "a", "label": "Jane Marple" },
+        { "id": "b", "label": "Inspector Clouseau" },
+        { "id": "c", "label": "Hercule Poirot" },
+        { "id": "d", "label": "Inspector Gadget" }
+      ],
+      "answer": ["c"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Sherlock Holmes lives at 221B which street in London?",
+      "options": [
+        { "id": "a", "label": "Baker Street" },
+        { "id": "b", "label": "Bow Street" },
+        { "id": "c", "label": "Biscuit Street" },
+        { "id": "d", "label": "Bakers Dozen Lane" }
+      ],
+      "answer": ["a"]
+    },
+    {
+      "kind": "sort",
+      "prompt": "Put these in order, earliest first.",
+      "options": [
+        { "id": "b", "label": "The year 2000" },
+        { "id": "d", "label": "Concorde's first passengers" },
+        { "id": "a", "label": "The telephone" },
+        { "id": "c", "label": "The moon landing" }
+      ],
+      "answer": ["a", "c", "d", "b"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Britain built lidos by the dozen in the 1930s. The word is Italian, borrowed from a famous bathing beach near which city?",
+      "options": [
+        { "id": "a", "label": "Lisbon" },
+        { "id": "b", "label": "Blackpool" },
+        { "id": "c", "label": "Nice" },
+        { "id": "d", "label": "Venice" }
+      ],
+      "answer": ["d"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "The Lido sign says: No running. No bombing. At a swimming pool, what does bombing mean?",
+      "options": [
+        { "id": "a", "label": "Swimming under the water" },
+        { "id": "b", "label": "Dropping an explosive" },
+        { "id": "c", "label": "Jumping in tucked up, to splash everyone" },
+        { "id": "d", "label": "Floating on your back" }
+      ],
+      "answer": ["c"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "The Lido is a 25 metre pool. How many lengths make a kilometre?",
+      "options": [
+        { "id": "a", "label": "40" },
+        { "id": "b", "label": "50" },
+        { "id": "c", "label": "20" },
+        { "id": "d", "label": "100" }
+      ],
+      "answer": ["a"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "In which swimming stroke do both arms go over the water together, like a very damp bird?",
+      "options": [
+        { "id": "a", "label": "Butterfly" },
+        { "id": "b", "label": "Crawl" },
+        { "id": "c", "label": "Backstroke" },
+        { "id": "d", "label": "Doggy paddle" }
+      ],
+      "answer": ["a"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Three swimmers, Ada, Bea and Cy, are in lanes 1, 2 and 3. Ada is not in a lane next to Cy. Who is in lane 2?",
+      "options": [
+        { "id": "a", "label": "The lifeguard" },
+        { "id": "b", "label": "Ada" },
+        { "id": "c", "label": "Bea" },
+        { "id": "d", "label": "Cy" }
+      ],
+      "answer": ["c"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "Tilverton has a gnome thief. Monday: the gnome at number 3 goes. Wednesday: number 7. Friday: number 11. Which house should hide its gnome on Sunday?",
+      "options": [
+        { "id": "a", "label": "Number 17" },
+        { "id": "b", "label": "All of them" },
+        { "id": "c", "label": "Number 13" },
+        { "id": "d", "label": "Number 15" }
+      ],
+      "answer": ["d"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "One lifeguard takes 2 minutes to blow a whistle at one bomber. How long do five lifeguards take to blow whistles at five bombers at the same time?",
+      "options": [
+        { "id": "a", "label": "1 minute" },
+        { "id": "b", "label": "5 minutes" },
+        { "id": "c", "label": "10 minutes" },
+        { "id": "d", "label": "2 minutes" }
+      ],
+      "answer": ["d"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "The Lido closes at the third whistle. The whistles sound every 5 minutes, starting at 10:00. When does it close?",
+      "options": [
+        { "id": "a", "label": "10:10" },
+        { "id": "b", "label": "10:05" },
+        { "id": "c", "label": "10:30" },
+        { "id": "d", "label": "10:15" }
+      ],
+      "answer": ["a"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "The vicar is older than the milkman. The postman is younger than the milkman. The ice-cream man is older than the vicar. Who is the youngest?",
+      "options": [
+        { "id": "a", "label": "The ice-cream man" },
+        { "id": "b", "label": "The postman" },
+        { "id": "c", "label": "The milkman" },
+        { "id": "d", "label": "The vicar" }
+      ],
+      "answer": ["b"]
+    },
+    {
+      "kind": "choice",
+      "prompt": "The pool is 3 feet deep at one end and 9 feet at the other, sloping evenly all the way. How deep is the middle?",
+      "options": [
+        { "id": "a", "label": "6 feet" },
+        { "id": "b", "label": "5 feet" },
+        { "id": "c", "label": "7 feet" },
+        { "id": "d", "label": "12 feet" }
+      ],
+      "answer": ["a"]
     }
   ]
 }

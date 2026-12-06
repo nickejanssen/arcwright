@@ -4,3 +4,5 @@ dashboard/vite.config.js
 dashboard/vite.config.d.ts
 dashboard/tsconfig.tsbuildinfo
 dashboard/tsconfig.node.tsbuildinfo
+# Copied source, kept as published (dashboard/third_party/README.md).
+dashboard/third_party/**

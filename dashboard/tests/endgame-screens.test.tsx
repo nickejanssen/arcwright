@@ -77,7 +77,7 @@ test("Last Call TV shows the clock without private theory content", async () => 
     assert.match(page.text(), /Last Call/i);
     assert.match(page.text(), /1:42/);
     assert.match(page.text(), /Alex\s*Locked/);
-    assert.match(page.text(), /Blair\s*Not locked/);
+    assert.match(page.text(), /Blair\s*Still writing/);
     assert.doesNotMatch(page.text(), /private-id/);
     assert.doesNotMatch(page.text(), /PRIVATE THEORY MARKER/);
   } finally {

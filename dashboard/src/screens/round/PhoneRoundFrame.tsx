@@ -8,8 +8,9 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { PlayerApi } from "../../api/player";
 import type { RoundState } from "../../api/round";
-import { formatClock, useCountdown } from "../../shell/clock";
+import { formatClock, isNudging, useCountdown } from "../../shell/clock";
 import { copy } from "../../shell/copy";
+import LockedIn from "../../shell/LockedIn";
 import type { SlotSeat } from "../../shell/phaseScreens";
 import Notebook from "../notebook/Notebook";
 
@@ -30,6 +31,15 @@ export default function PhoneRoundFrame(props: FrameProps) {
   const { round } = props;
   const [tab, setTab] = useState<Tab>("now");
   const clock = useCountdown(round.secondsLeft, round.status === "running");
+  const nudging = isNudging(round, clock);
+  // The place for the nudge is kept for the whole thinking phase, so its
+  // arrival never moves a button from under a finger.
+  const nudgeLine =
+    round.phase === "choices"
+      ? copy.vesper.choicesNudge
+      : round.phase === "commit" && !round.briefing
+        ? copy.vesper.lastCallNudge
+        : null;
 
   return (
     <div className="rd-frame">
@@ -38,13 +48,20 @@ export default function PhoneRoundFrame(props: FrameProps) {
           <span className="rd-name">{props.seat.displayName}</span>
         )}{" "}
         {round.beatName && <span className="rd-title">{round.beatName}</span>}{" "}
-        {props.showClock !== false && clock !== null && (
+        {/* A step the host paces has no clock to hurry anyone. */}
+        {props.showClock !== false && !round.hostPaced && clock !== null && (
           <span className="rd-clock">{formatClock(clock)}</span>
         )}{" "}
         {props.left !== null && (
           <span className="rd-left">{copy.round.left(props.left)}</span>
         )}
       </header>
+
+      {nudgeLine && (
+        <p className={`rd-nudge${nudging ? " rd-nudge-on" : ""}`} role="status">
+          {nudging ? nudgeLine : ""}
+        </p>
+      )}
 
       <div className="rd-body">
         {tab === "now" ? (
@@ -87,6 +104,9 @@ export function ReadyControl(props: {
   api: PlayerApi;
   round: RoundState;
   seat: SlotSeat | undefined;
+  // Another word for the same tap, such as "Got it" on a rules card.
+  label?: string;
+  done?: string;
 }) {
   const { api, round, seat } = props;
   const [sentFor, setSentFor] = useState<number | null>(null);
@@ -99,12 +119,10 @@ export function ReadyControl(props: {
   const entry = round.phaseEntry;
   const isReady = Boolean(mine?.ready) || (entry !== null && sentFor === entry);
 
+  // On a step the host paces, ready changes nothing, so it is not offered.
+  if (round.hostPaced) return null;
   if (isReady) {
-    return (
-      <p className="sh-line rd-ready" role="status">
-        {copy.round.readyWaiting}
-      </p>
-    );
+    return <LockedIn detail={props.done ?? copy.round.youAreReady} />;
   }
   if (entry === null) return null;
 
@@ -129,7 +147,7 @@ export function ReadyControl(props: {
         disabled={busy}
         onClick={() => void mark(entry)}
       >
-        {copy.round.imReady}
+        {props.label ?? copy.round.imReady}
       </button>
       {failed && (
         <p className="sh-error" role="alert">

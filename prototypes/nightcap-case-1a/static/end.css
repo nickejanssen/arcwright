@@ -1,0 +1,28 @@
+/* Last Call, the accused, the Truth, the Verdict, the postmortem and the survey. Page layout only; colours come from tokens.css. */
+.lcslots { display: flex; gap: 1.2cqw; flex-wrap: wrap; }
+.lcslots .chip { font-size: clamp(12px, 2cqw, 28px); }
+.accrows { display: flex; flex-direction: column; gap: 1cqw; align-self: stretch; max-width: 62%; }
+.accrow { background: rgba(9,17,22,.9); border-left: 5px solid var(--amber); border-radius: 8px; padding: .8cqw 1.2cqw; font-size: clamp(11px, 1.7cqw, 24px); }
+.accrow.now { box-shadow: 0 0 0 .3cqw var(--amber); }
+.accrow .reply { font-family: var(--voice); font-style: italic; color: var(--cream-dim); display: block; margin-top: .3cqw; }
+.accrow .ex { display: block; font-size: .75em; color: var(--muted); margin-top: .2cqw; }
+.accwho { position: absolute; right: 5%; bottom: 30%; width: 17%; z-index: 1; }
+.truthcard { align-self: center; max-width: 80%; background: var(--paper); color: var(--paper-ink); font-family: var(--type); font-size: clamp(16px, 3cqw, 44px); line-height: 1.35; padding: 2cqw 2.6cqw; border-radius: 6px; box-shadow: 0 .6cqw 0 rgba(0,0,0,.4); }
+.truthcard b { background: var(--ink); color: var(--venom); padding: 0 .3em; border-radius: 3px; font-family: var(--disp); font-weight: 400; }
+.vrows { display: flex; flex-direction: column; gap: .8cqw; align-self: stretch; max-width: 70%; }
+.vrow { display: flex; align-items: center; gap: 1.4cqw; background: rgba(9,17,22,.9); border-radius: 8px; padding: .7cqw 1.4cqw; font-size: clamp(12px, 2cqw, 28px); }
+.vrow.win { box-shadow: 0 0 0 .35cqw var(--amber); }
+.vrow .st { margin-left: auto; font-family: var(--disp); }
+.vrow .st.ok { color: var(--ok); } .vrow .st.no { color: var(--bad); }
+.acct { line-height: 2; font-size: 15px; }
+.acct .blank { display: inline-block; min-width: 5.5em; border: 0; border-bottom: 2px dashed var(--brown); background: rgba(0,0,0,.06); color: var(--paper-ink); font: inherit; font-weight: 700; padding: 0 .4em; border-radius: 4px; }
+.acct .blank.on { background: var(--amber); border-bottom-style: solid; }
+.acct .blank.full { border-bottom-style: solid; background: var(--tile-2); }
+.opts { display: flex; flex-direction: column; gap: 6px; }
+.opts .pbtn small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.pwrap .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pwrap .scale .pbtn, .pwrap .yn .pbtn { text-align: center; padding: 12px 4px; }
+.pwrap .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.endlow { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.slotrow { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.slotrow.right b { color: var(--ok); } .slotrow.wrong b { color: var(--bad); }

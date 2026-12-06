@@ -8,9 +8,13 @@ Endpoints (base path /v1/sessions/{session_id}):
   GET  /round            optional JWT     Current beat, phase and deadline (public facts)
   GET  /me/menu          player JWT       This player's menu and budget
   POST /me/choices       player JWT       Make a choice (repeat-safe on choice_id)
+  POST /me/share         player JWT       Show a find to the room's plan
+  GET  /me/conversation/{subject_id}  player JWT  This player's conversation with a subject
+  POST /me/conversation/show  player JWT  Show a finding in a conversation
   POST /me/ready         player JWT       Mark ready for the phase the player saw
   GET  /me/holdings      player JWT       What this player found for themselves
   POST /round/move-on    host seat|host JWT  End the current phase by hand
+  POST /round/next-page  host seat|host JWT  Turn the page of a host-paced step
   GET  /me/theory        player JWT       This player's theory form and saved draft
   PUT  /me/theory        player JWT       Save (replace) this player's draft
   POST /me/theory/lock   player JWT       Lock the saved draft
@@ -36,15 +40,27 @@ from api.schemas import (
     ChoiceRequest,
     ChoiceResponse,
     ClosingResponse,
+    ConversationResponse,
+    ExchangeResponse,
+    FoundObjectResponse,
     HeldConceptResponse,
     HoldingsResponse,
+    LockedPlaceResponse,
     MenuItemResponse,
     MenuResponse,
+    MoveOnRequest,
+    NextPageRequest,
+    NextPageResponse,
     PhaseStateResponse,
     PrivateResultResponse,
+    QuestionResponse,
     ReadyRequest,
     RewardGrantResponse,
     RoundStateResponse,
+    ShareRequest,
+    ShareResponse,
+    ShowFindingRequest,
+    ShowFindingResponse,
     TheoryDraftRequest,
     TheoryFormResponse,
     TheoryOptionResponse,
@@ -53,7 +69,7 @@ from api.schemas import (
 )
 from engine.db import get_async_session
 from engine.events.models import ContentEvent
-from engine.session import choices, closing, commit_phase, phases
+from engine.session import choices, closing, commit_phase, conversation, phases
 from engine.session.phases import RoundError
 
 router = APIRouter(prefix="/sessions", tags=["rounds"])
@@ -79,6 +95,15 @@ async def _commit_then_tell(
     Call it with ``phases.delivery_lock`` held, taken before the engine call."""
     await db.commit()
     await outbox.flush(_publisher(session_id))
+
+
+def _found(found: choices.FoundObject) -> FoundObjectResponse:
+    return FoundObjectResponse(
+        concept_id=found.concept_id,
+        label=found.label,
+        name=found.name,
+        drawing=found.drawing,
+    )
 
 
 def _refuse(error: RoundError) -> HTTPException:
@@ -162,11 +187,31 @@ async def get_menu(
                 subject_id=i.subject_id,
                 subject_kind=i.subject_kind,
                 subject_label=i.subject_label,
+                subject_name=i.subject_name,
                 label=i.label,
                 cost=i.cost,
                 taken=i.taken,
+                plan_x=i.plan[0] if i.plan else None,
+                plan_y=i.plan[1] if i.plan else None,
+                plan_number=i.plan_number,
+                found=[_found(f) for f in i.found],
+                shared=i.shared,
+                talks=i.talks,
             )
             for i in menu.items
+        ],
+        plan_order=list(menu.plan_order),
+        locked_places=[
+            LockedPlaceResponse(
+                subject_id=p.subject_id,
+                subject_kind=p.subject_kind,
+                subject_label=p.subject_label,
+                subject_name=p.subject_name,
+                plan_x=p.plan[0],
+                plan_y=p.plan[1],
+                plan_number=p.plan_number,
+            )
+            for p in menu.locked_places
         ],
         rewards=[
             RewardGrantResponse(
@@ -215,6 +260,120 @@ async def make_choice(
         first_time=result.first_time,
         replayed=result.replayed,
         remaining_budget=result.remaining_budget,
+        found=[_found(f) for f in result.found],
+    )
+
+
+@router.post("/{session_id}/me/share", response_model=ShareResponse)
+async def share_finding(
+    session_id: UUID,
+    body: ShareRequest,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> ShareResponse:
+    """Show what this player found at one place on the shared plan: the name
+    and drawing of each object, never its text. Repeat-safe."""
+    assert who.claims.player_id is not None
+    outbox = phases.Outbox(session_id)
+    async with phases.delivery_lock(session_id):
+        try:
+            found = await choices.share_finding(
+                db,
+                session_id,
+                who.claims.player_id,
+                body.opportunity_id,
+                _now(),
+                outbox,
+            )
+        except RoundError as error:
+            raise _refuse(error)
+        await _commit_then_tell(db, outbox, session_id)
+    return ShareResponse(
+        opportunity_id=body.opportunity_id, found=[_found(f) for f in found]
+    )
+
+
+@router.get(
+    "/{session_id}/me/conversation/{subject_id}",
+    response_model=ConversationResponse,
+)
+async def get_conversation(
+    session_id: UUID,
+    subject_id: str,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> ConversationResponse:
+    """This player's conversation with one subject: what was said, what can be
+    asked now and whether a finding can still be shown. Private to them."""
+    assert who.claims.player_id is not None
+    try:
+        view = await conversation.read_conversation(
+            db, session_id, who.claims.player_id, subject_id
+        )
+    except RoundError as error:
+        raise _refuse(error)
+    return ConversationResponse(
+        open=view.open,
+        subject_id=view.subject_id,
+        subject_label=view.subject_label,
+        subject_name=view.subject_name,
+        opener_id=view.opener_id,
+        opener_label=view.opener_label,
+        opener_cost=view.opener_cost,
+        started=view.started,
+        greeting=view.greeting,
+        exchanges=[
+            ExchangeResponse(
+                kind=e.kind,
+                prompt=e.prompt,
+                reply=e.reply,
+                caught=e.caught,
+                drawing=e.drawing,
+                opportunity_id=e.opportunity_id,
+                found=[_found(f) for f in e.found],
+            )
+            for e in view.exchanges
+        ],
+        questions=[
+            QuestionResponse(opportunity_id=q.opportunity_id, label=q.label)
+            for q in view.questions
+        ],
+        can_show=view.can_show,
+        show_options=[_found(f) for f in view.show_options],
+        remaining_budget=view.remaining_budget,
+    )
+
+
+@router.post("/{session_id}/me/conversation/show", response_model=ShowFindingResponse)
+async def show_finding(
+    session_id: UUID,
+    body: ShowFindingRequest,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> ShowFindingResponse:
+    """Show one finding in a conversation. One per conversation; the reply is
+    looked up from the case. The shared screen learns only who made whom react."""
+    assert who.claims.player_id is not None
+    outbox = phases.Outbox(session_id)
+    async with phases.delivery_lock(session_id):
+        try:
+            result = await conversation.show_finding(
+                db,
+                session_id,
+                who.claims.player_id,
+                body.subject_id,
+                body.concept_id,
+                _now(),
+                outbox,
+            )
+        except RoundError as error:
+            raise _refuse(error)
+        await _commit_then_tell(db, outbox, session_id)
+    return ShowFindingResponse(
+        concept_id=result.concept_id,
+        caught=result.caught,
+        line=result.line,
+        found=[_found(f) for f in result.found],
     )
 
 
@@ -267,6 +426,7 @@ async def get_holdings(
                 found_in_beat=h.found_in_beat,
                 found_in_round_title=h.found_in_round_title,
                 found_in_round_number=h.found_in_round_number,
+                drawing=h.drawing,
             )
             for h in held
         ]
@@ -276,6 +436,7 @@ async def get_holdings(
 @router.post("/{session_id}/round/move-on", response_model=PhaseStateResponse)
 async def move_on(
     session_id: UUID,
+    body: MoveOnRequest | None = None,
     claims: JwtClaims = Depends(require_host_control),
     db: AsyncSession = Depends(get_async_session),
 ) -> PhaseStateResponse:
@@ -284,11 +445,43 @@ async def move_on(
     outbox = phases.Outbox(session_id)
     async with phases.delivery_lock(session_id):
         try:
-            state = await phases.host_move_on(db, session_id, _now(), outbox)
+            state = await phases.host_move_on(
+                db,
+                session_id,
+                _now(),
+                outbox,
+                phase_entry=body.phase_entry if body else None,
+            )
         except RoundError as error:
             raise _refuse(error)
         await _commit_then_tell(db, outbox, session_id)
     return _phase_state_response(state)
+
+
+@router.post("/{session_id}/round/next-page", response_model=NextPageResponse)
+async def next_page(
+    session_id: UUID,
+    body: NextPageRequest,
+    claims: JwtClaims = Depends(require_host_control),
+    db: AsyncSession = Depends(get_async_session),
+) -> NextPageResponse:
+    """The host turns to the next page of a host-paced step."""
+    _require_session_match(session_id, claims)
+    outbox = phases.Outbox(session_id)
+    async with phases.delivery_lock(session_id):
+        try:
+            entry, page = await phases.host_next_page(
+                db,
+                session_id,
+                _now(),
+                outbox,
+                phase_entry=body.phase_entry,
+                from_page=body.from_page,
+            )
+        except RoundError as error:
+            raise _refuse(error)
+        await _commit_then_tell(db, outbox, session_id)
+    return NextPageResponse(phase_entry=entry, page=page)
 
 
 def _theory_response(theory: commit_phase.Theory) -> TheoryResponse:

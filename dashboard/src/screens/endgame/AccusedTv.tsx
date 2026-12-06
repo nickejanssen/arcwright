@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import TvLayout from "../../tv/TvLayout";
+import { playCue } from "../../tv/sfx";
 import { TvTitle } from "../round/TvParts";
 import { prefersReducedMotion } from "../round/staging";
 
@@ -38,17 +40,24 @@ export default function AccusedTv({ round }: SlotProps) {
     );
     return () => timers.forEach(clearTimeout);
   }, [key]);
+  useEffect(() => playCue("drum"), [step]);
   const shown = step >= rows.length ? rows : rows.slice(step, step + 1);
   return (
-    <div className="tv-thinking">
-      <TvTitle title={copy.endgame.accused} />
-      <div className="tv-lines" aria-live="polite">
-        {shown.map((row) => (
-          <p className="tv-line" key={row.id}>
-            {copy.endgame.accuses(row.name, row.answer)}
-          </p>
-        ))}
+    <TvLayout
+      round={round}
+      title={<TvTitle title={copy.endgame.accused} />}
+      vesper={copy.vesper.accused}
+      tune="tension"
+    >
+      <div className="tv-thinking tv-panel">
+        <div className="tv-lines" aria-live="polite">
+          {shown.map((row) => (
+            <p className="tv-line" key={row.id}>
+              {copy.endgame.accuses(row.name, row.answer)}
+            </p>
+          ))}
+        </div>
       </div>
-    </div>
+    </TvLayout>
   );
 }

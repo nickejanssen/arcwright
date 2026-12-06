@@ -13,6 +13,14 @@ supersedes: []
 
 # Vesper  -  The Host of Nightcap
 
+## Founder direction, 3 December 2026
+
+> Updated by D-173. The rest of this file predates this direction and still says "she" and describes the earlier look. Read the rest with this in mind until the file is updated.
+
+He said, giving feedback on the case 1a storyboard (AW-390, #570): "Can Vesper be a fabulous old butler man with viper inspiraed outfit and a cateye makeup. He is the dysfunctional leader of The Redacted Group." He also said: "The Redacted Group should be the detective agencey." (D-172).
+
+Open: whether this is Vesper's identity everywhere in Nightcap or only this agency's look. D-084 says one Vesper who redresses per wrapper. Settle that, then update this file.
+
 > Current version: v1.2
 > Last updated: 2026-07-20
 > Status: Approved (AW-267 v1.0, see docs/product/aw267-discovery-and-checkpoints.md; §3 roast amendment founder-approved 2026-07-19, D-081; §5 race-master moods + nudge ladder founder-approved 2026-07-20, D-087).
