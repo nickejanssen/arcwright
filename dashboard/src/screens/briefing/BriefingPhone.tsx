@@ -15,6 +15,9 @@ export default function BriefingPhone(
   const api = usePlayerApi(sessionId, getToken);
   const card = useBriefingCard(round.briefing, props.load);
   const whole = typeof card === "object" ? card : null;
+  const eligible = round.eligibleToPlay ?? [];
+  const watching =
+    eligible.length > 0 && !eligible.includes(seat?.participantId ?? "");
 
   return (
     <PhoneRoundFrame
@@ -30,7 +33,9 @@ export default function BriefingPhone(
             <h1 className="sh-title">
               {whole?.title ?? copy.briefing.howItWorks}
             </h1>
-            {whole ? (
+            {watching ? (
+              <p>{copy.endgame.duelWatching}</p>
+            ) : whole ? (
               <ul className="rd-rules">
                 {whole.rules.map((rule) => (
                   <li key={rule}>{rule}</li>
@@ -44,13 +49,15 @@ export default function BriefingPhone(
               </p>
             )}
           </section>
-          <ReadyControl
-            api={api}
-            round={round}
-            seat={seat}
-            label={copy.briefing.gotIt}
-            done={copy.briefing.done}
-          />
+          {!watching && (
+            <ReadyControl
+              api={api}
+              round={round}
+              seat={seat}
+              label={copy.briefing.gotIt}
+              done={copy.briefing.done}
+            />
+          )}
         </>
       }
     />

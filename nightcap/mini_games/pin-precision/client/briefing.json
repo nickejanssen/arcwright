@@ -1,0 +1,15 @@
+{
+  "title": "Sudden Death",
+  "host_line": "A tie. How embarrassing for both of you. Sudden death. One game. One shot each. One very long silence afterwards.",
+  "rules": [
+    "Watch the marker sweep across the pin.",
+    "Tap once when the marker is in gold.",
+    "Closest to the centre wins. A tie gets one replay."
+  ],
+  "demo": {
+    "prompt": "Catch the centre",
+    "options": ["Outside the gold", "On the centre mark"],
+    "answer": 1,
+    "steps": ["Wait for the marker to enter the gold.", "Tap once. The pin clicks into place."]
+  }
+}

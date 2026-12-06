@@ -342,7 +342,7 @@ function measure(browser: string, page: string, size: string) {
         "--no-first-run",
         ...(process.env.CI ? ["--no-sandbox"] : []),
         `--user-data-dir=${profile}`,
-        `--window-size=${/^[pc]/.test(size) ? `${size.slice(1)},900` : "1920,1200"}`,
+        `--window-size=${/^[pcr]/.test(size) ? `${size.slice(1)},900` : "1920,1200"}`,
         // The page's own clock runs as fast as it can.
         "--virtual-time-budget=3000000",
         "--dump-dom",
@@ -400,6 +400,21 @@ test("in a real browser, the site plan's shapes hold their numbers and names, wh
     wrong.push(...report[0].problems);
   }
   assert.deepEqual(wrong, []);
+});
+
+test("the four-card phone report wraps and keeps every card readable at 360px and 390px", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const page = await fitPage();
+  for (const width of [360, 390]) {
+    const report = measure(browser, page, `r${width}`);
+    assert.equal(report.length, 1);
+    assert.deepEqual(report[0].problems, []);
+  }
 });
 
 test("in a real browser, a conversation on a phone is readable: nothing cut off or overlapping, the reply and the catch on screen", async (t) => {

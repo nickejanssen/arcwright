@@ -8,9 +8,10 @@ from typing import Any
 from uuid import UUID
 
 from engine.db.orm import MiniGameSubmission
+from engine.events.models import AudienceTarget, EventCategory
 from engine.mini_games.audience_view import AudienceRule
 from engine.mini_games.resolver import ResolvedMiniGameSnapshot
-from engine.mini_games.runtime import MechanicProgress
+from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
 
 MECHANIC_TYPE = "precision-tap"
 PRECISION_MS = 10
@@ -112,6 +113,14 @@ class PrecisionTapPlugin:
         return MechanicProgress(
             state={**state, "pressed": pressed},
             finalize_status="completed" if len(pressed) == len(participants) else None,
+            events=(
+                MechanicEventDirective(
+                    category=EventCategory.state_transition,
+                    event_type="mini_game_precision_press",
+                    target_audience=AudienceTarget.all,
+                    payload={},
+                ),
+            ),
         )
 
     def on_deadline_expired(

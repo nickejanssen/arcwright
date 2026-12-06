@@ -6,6 +6,7 @@ import type { SlotProps } from "../../shell/phaseScreens";
 import LockedIn from "../../shell/LockedIn";
 import BriefingPhone from "../briefing/BriefingPhone";
 import PhoneRoundFrame from "../round/PhoneRoundFrame";
+import ReportCards from "./ReportCards";
 
 export default function TheoryPhone(props: SlotProps) {
   // The rules come first; the report opens with its clock.
@@ -72,7 +73,9 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
     setFailed(false);
     const version = ++requestVersion.current;
     try {
-      const theory = await api.lock();
+      const theory = await api.lock(
+        form?.four_card_report ? form.phase_entry : undefined,
+      );
       if (requestVersion.current === version)
         setForm((current) => (current ? { ...current, theory } : current));
       if (requestVersion.current === version) setConfirm(false);
@@ -91,106 +94,120 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
   const complete = Boolean(
     form && form.slots.every((slot) => form.theory.answers[slot.slot_id]),
   );
-  const content = form && (
-    <section className="endgame-theory">
-      <h1 className="sh-title">{copy.endgame.yourTheory}</h1>
-      {form.theory.state === "locked" && <LockedIn />}
-      {form.theory.state === "no_theory" && <p>{copy.endgame.noTheory}</p>}
-      <div>
-        {(form.account.length
-          ? form.account
-          : form.slots.map((slot) => ({ text: "", slot_id: slot.slot_id }))
-        ).map((part, i) => {
-          if (part.slot_id === null) {
-            // Each blank sits on its own line, so the full stop that closed
-            // the line above is not drawn at the start of this one.
-            const text = part.text.replace(/^[\s.,;:]+/, "");
-            return text ? <span key={i}>{text}</span> : null;
-          }
-          const slot = form.slots.find((item) => item.slot_id === part.slot_id);
-          if (!slot) return null;
-          return (
-            <label key={i}>
-              {slot.label}{" "}
-              <select
-                aria-label={slot.label}
-                value={form.theory.answers[slot.slot_id] ?? ""}
-                disabled={locked || busy}
-                onChange={(event) =>
-                  void save(
-                    {
-                      ...form.theory.answers,
-                      [slot.slot_id]: event.target.value,
-                    },
-                    form.theory.proof,
-                  )
-                }
-              >
-                <option value="">{copy.endgame.choose}</option>
-                {slot.options.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          );
-        })}
-      </div>
-      <label>
-        {copy.endgame.proof}{" "}
-        <select
-          aria-label={copy.endgame.proof}
-          value={form.theory.proof ?? ""}
-          disabled={locked || busy}
-          onChange={(event) =>
-            void save(form.theory.answers, event.target.value || null)
-          }
-        >
-          <option value="">{copy.endgame.choose}</option>
-          {form.proof_options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!locked && (
-        <>
-          <p>{copy.endgame.saved}</p>
-          {confirm ? (
-            <div role="dialog" aria-label={copy.endgame.confirmLock}>
-              <p>{copy.endgame.confirmLock}</p>
+  const content = form?.four_card_report ? (
+    <ReportCards
+      {...{ form, locked, busy, confirm, setConfirm, save, lock }}
+      waitingFor={round.players
+        .filter(
+          (player) =>
+            player.participantId !== seat?.participantId && !player.locked,
+        )
+        .map((player) => player.name ?? copy.unnamedPlayer)}
+    />
+  ) : (
+    form && (
+      <section className="endgame-theory">
+        <h1 className="sh-title">{copy.endgame.yourTheory}</h1>
+        {form.theory.state === "locked" && <LockedIn />}
+        {form.theory.state === "no_theory" && <p>{copy.endgame.noTheory}</p>}
+        <div>
+          {(form.account.length
+            ? form.account
+            : form.slots.map((slot) => ({ text: "", slot_id: slot.slot_id }))
+          ).map((part, i) => {
+            if (part.slot_id === null) {
+              // Each blank sits on its own line, so the full stop that closed
+              // the line above is not drawn at the start of this one.
+              const text = part.text.replace(/^[\s.,;:]+/, "");
+              return text ? <span key={i}>{text}</span> : null;
+            }
+            const slot = form.slots.find(
+              (item) => item.slot_id === part.slot_id,
+            );
+            if (!slot) return null;
+            return (
+              <label key={i}>
+                {slot.label}{" "}
+                <select
+                  aria-label={slot.label}
+                  value={form.theory.answers[slot.slot_id] ?? ""}
+                  disabled={locked || busy}
+                  onChange={(event) =>
+                    void save(
+                      {
+                        ...form.theory.answers,
+                        [slot.slot_id]: event.target.value,
+                      },
+                      form.theory.proof,
+                    )
+                  }
+                >
+                  <option value="">{copy.endgame.choose}</option>
+                  {slot.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+        <label>
+          {copy.endgame.proof}{" "}
+          <select
+            aria-label={copy.endgame.proof}
+            value={form.theory.proof ?? ""}
+            disabled={locked || busy}
+            onChange={(event) =>
+              void save(form.theory.answers, event.target.value || null)
+            }
+          >
+            <option value="">{copy.endgame.choose}</option>
+            {form.proof_options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!locked && (
+          <>
+            <p>{copy.endgame.saved}</p>
+            {confirm ? (
+              <div role="dialog" aria-label={copy.endgame.confirmLock}>
+                <p>{copy.endgame.confirmLock}</p>
+                <button
+                  type="button"
+                  className="sh-button"
+                  disabled={busy}
+                  onClick={() => void lock()}
+                >
+                  {copy.endgame.lock}
+                </button>
+                <button
+                  type="button"
+                  className="sh-button"
+                  disabled={busy}
+                  onClick={() => setConfirm(false)}
+                >
+                  {copy.round.notNow}
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
                 className="sh-button"
-                disabled={busy}
-                onClick={() => void lock()}
+                disabled={!complete || busy}
+                onClick={() => setConfirm(true)}
               >
                 {copy.endgame.lock}
               </button>
-              <button
-                type="button"
-                className="sh-button"
-                disabled={busy}
-                onClick={() => setConfirm(false)}
-              >
-                {copy.round.notNow}
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="sh-button"
-              disabled={!complete || busy}
-              onClick={() => setConfirm(true)}
-            >
-              {copy.endgame.lock}
-            </button>
-          )}
-        </>
-      )}
-    </section>
+            )}
+          </>
+        )}
+      </section>
+    )
   );
   return (
     <PhoneRoundFrame

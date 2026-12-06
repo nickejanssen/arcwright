@@ -32,6 +32,70 @@ function formResponse(overrides: Record<string, unknown> = {}) {
   };
 }
 
+test("M4 files a four-card report with a visit key and shows confirmation", async () => {
+  const previous = globalThis.fetch;
+  const labels = ["Suspect", "Motive", "Method", "Evidence"];
+  const slots = labels.map((label, i) => ({
+    slot_id: `card${i}`,
+    label,
+    options: [{ value: `pick${i}`, label: `Choice ${i + 1}`, text: null }],
+  }));
+  const current = {
+    card0: "pick0",
+    card1: "pick1",
+    card2: "pick2",
+    card3: "pick3",
+  };
+  let sent: unknown;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/lock")) {
+      sent = JSON.parse(String(init?.body));
+      return new Response(
+        JSON.stringify({
+          state: "locked",
+          answers: current,
+          revision: 4,
+          proof: null,
+        }),
+      );
+    }
+    return new Response(
+      JSON.stringify(
+        formResponse({
+          four_card_report: true,
+          slots,
+          theory: {
+            state: "drafting",
+            answers: current,
+            proof: null,
+            revision: 4,
+          },
+        }),
+      ),
+    );
+  };
+  const page = await mount(
+    createElement(endgameScreens.commit.phone!, {
+      sessionId: "game",
+      lobby: lobby(),
+      round: round({ phase: "commit", phaseEntry: 7 }),
+      seat: { participantId: ME, displayName: "Jordan" },
+      getToken: async () => "token",
+    }),
+  );
+  try {
+    for (const label of labels) assert.match(page.text(), new RegExp(label));
+    assert.equal(page.container.querySelectorAll("select").length, 0);
+    await page.click("File my report");
+    await page.click("Seal report");
+    assert.deepEqual(sent, { phase_entry: 7 });
+    assert.match(page.text(), /Report filed/);
+  } finally {
+    await page.unmount();
+    globalThis.fetch = previous;
+  }
+});
+
 test("without an account the phone renders every slot in route order", async () => {
   const previous = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(formResponse()));

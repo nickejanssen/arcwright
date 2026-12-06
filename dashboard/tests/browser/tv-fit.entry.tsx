@@ -12,9 +12,12 @@ import { createRoot } from "react-dom/client";
 
 import type { LobbyState } from "../../src/api/lobby.js";
 import type { RoundState } from "../../src/api/round.js";
+import type { TheoryForm } from "../../src/api/endgame.js";
 import { TvView } from "../../src/screens/DisplayScreen.js";
 import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
+import ReportCards from "../../src/screens/endgame/ReportCards.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
+import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
 import {
@@ -252,7 +255,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "accused",
-    element: hostPaced({
+    ...turned({
       phase: "reveal",
       closing: {
         reveal: {
@@ -306,6 +309,67 @@ const SCREENS: Screen[] = [
       },
     }),
     expect: NAMES,
+  },
+  {
+    name: "report counts",
+    element: hostPaced({
+      phase: "result",
+      closing: {
+        result: {
+          decided_by: "closest_tie",
+          winner_deferred: true,
+          winners: [],
+          players: EVERYONE.map((participant_id, correct_count) => ({
+            participant_id,
+            correct_count: Math.min(2, correct_count),
+            solved: false,
+          })),
+        },
+      },
+    }),
+    expect: NAMES,
+  },
+  {
+    name: "shared evening win",
+    element: hostPaced({
+      phase: "winner",
+      closing: {
+        result: {
+          decided_by: "duel_shared",
+          winner_deferred: false,
+          winners: EVERYONE.map((participant_id) => ({
+            participant_id,
+            proof: null,
+          })),
+          players: EVERYONE.map((participant_id) => ({
+            participant_id,
+            correct_count: 2,
+            solved: false,
+          })),
+        },
+      },
+    }),
+    expect: NAMES,
+  },
+  {
+    name: "sudden death briefing",
+    element: createElement(
+      "main",
+      { className: "tv-root" },
+      createElement(BriefingTv, {
+        round: playing({
+          phase: "mini_game",
+          eligibleToPlay: EVERYONE.slice(0, 2),
+          briefing: {
+            gameId: "pin-precision",
+            definitionVersion: "0.1.0",
+            tieBreakAttempt: 1,
+          },
+        }),
+        load: async () => precisionBriefing,
+      }),
+    ),
+    expect: precisionBriefing.rules,
   },
   {
     name: "postmortem",
@@ -538,6 +602,93 @@ async function runPhone(width: number) {
   return problems;
 }
 
+async function runReport(width: number, capture?: "expanded" | "focused") {
+  const labels = ["Suspect", "Motive", "Method", "Evidence"];
+  const form: TheoryForm = {
+    open: true,
+    phase_entry: 7,
+    deadline_at: null,
+    seconds_left: 30,
+    four_card_report: true,
+    account: [],
+    proof_options: [],
+    theory: {
+      state: "drafting",
+      answers: { card0: "pick0" },
+      proof: null,
+      revision: 1,
+    },
+    slots: labels.map((label, i) => ({
+      slot_id: `card${i}`,
+      label,
+      kind: "concept",
+      options: SHOWN_LONG.map((words, j) => ({
+        value: `pick${j}`,
+        label: words,
+        text: null,
+      })),
+    })),
+  };
+  const host = document.createElement("div");
+  host.className = "sh-phone endgame-theory";
+  host.style.width = `${width}px`;
+  document.body.append(host);
+  const root = createRoot(host);
+  root.render(
+    createElement(ReportCards, {
+      form,
+      locked: false,
+      busy: false,
+      confirm: false,
+      setConfirm() {},
+      async save() {},
+      async lock() {},
+    }),
+  );
+  for (let i = 0; i < 50 && !host.querySelector("nav"); i += 1)
+    await sleep(100);
+  await document.fonts.ready;
+  const tabs = [
+    ...host.querySelectorAll<HTMLButtonElement>(".report-card-tab"),
+  ];
+  const cards = [...host.querySelectorAll<HTMLFieldSetElement>(".report-card")];
+  if (capture) {
+    if (capture === "expanded") for (const card of cards) card.hidden = false;
+    document.body.dataset.compare = capture;
+    document.body.dataset.reportHeight = String(
+      Math.ceil(host.getBoundingClientRect().height),
+    );
+    return [];
+  }
+  const problems: string[] = [];
+  if (tabs.length !== labels.length)
+    problems.push("expected all four card tabs");
+  for (const tab of tabs) {
+    tab.click();
+    await sleep(100);
+    if (cards.filter((card) => !card.hidden).length !== 1)
+      problems.push("expected one expanded card");
+    for (const node of host.querySelectorAll<HTMLElement>(
+      "h1, legend, button, small, button span",
+    )) {
+      if (node.getClientRects().length === 0) continue;
+      const css = getComputedStyle(node);
+      if (Number.parseFloat(css.fontSize) < 11)
+        problems.push("font below 11px");
+      if (
+        css.textOverflow === "ellipsis" ||
+        (node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0)
+      ) {
+        problems.push(`text does not fit: ${node.textContent}`);
+      }
+    }
+    if (host.scrollWidth > width + 1) problems.push("report scrolls sideways");
+  }
+  root.unmount();
+  host.remove();
+  return [...new Set(problems)];
+}
+
 // A phone's conversation screen with long, invented words: a reply, a catch,
 // a long question and a long finding to show, at one phone width.
 const TALK_LONG =
@@ -765,6 +916,21 @@ function look(): { problems: string[]; whole: string[] } {
 
 async function run() {
   const mode = window.location.hash.slice(1);
+  if (mode === "expanded" || mode === "focused") {
+    await runReport(360, mode);
+    return;
+  }
+  if (mode.startsWith("r")) {
+    const width = Number(mode.slice(1));
+    const problems = await runReport(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([{ screen: `report ${width}`, problems, pages: "" }]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
   if (mode.startsWith("c")) {
     await document.fonts.ready;
     const width = Number(mode.slice(1));
@@ -824,6 +990,14 @@ async function run() {
       await document.fonts.ready;
       const seen = look();
       seen.problems.forEach((p) => problems.add(p));
+      if (height === 1080 && screen.name !== "accused") {
+        for (const node of document.querySelectorAll(
+          ".tv-report-counts li, .tv-m4-status, .tv-m4-winner-name",
+        )) {
+          if (Number.parseFloat(getComputedStyle(node).fontSize) < 28)
+            problems.add("report text below 28px");
+        }
+      }
       const counter = document.querySelector(".tv-page")?.textContent;
       pages = counter?.split(" of ")[1] ?? pages;
       for (const words of unseen) {

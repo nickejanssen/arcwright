@@ -221,6 +221,7 @@ class Briefing:
 
     game_id: str | None = None
     definition_version: str | None = None
+    tie_break_attempt: int | None = None
 
 
 @dataclass(frozen=True)
@@ -994,6 +995,19 @@ async def public_mini_game_result(
             or not valid_result_standing(standing, eligible)
         ):
             return None
+        precision: dict[str, Any] = {}
+        if run.game_id == "pin-precision":
+            seats = await db.execute(
+                select(
+                    SessionParticipant.character_id, SessionParticipant.participant_id
+                ).where(SessionParticipant.session_id == session_id)
+            )
+            marks = outcome.get("marks", {})
+            precision["landing_marks"] = {
+                str(participant): marks[str(character)]
+                for character, participant in seats
+                if str(participant) in eligible and str(character) in marks
+            }
         return {
             "run_id": str(run.run_id),
             "game_id": run.game_id,
@@ -1001,6 +1015,7 @@ async def public_mini_game_result(
             "phase_entry": state.entry,
             "deadline_at": state.deadline_at,
             "standing": standing,
+            **precision,
         }
 
 
@@ -1546,7 +1561,9 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
                 else None
             )
             briefing = (
-                Briefing(binding.game_id, binding.version) if binding else Briefing()
+                Briefing(binding.game_id, binding.version, binding.tie_break_attempt)
+                if binding
+                else Briefing()
             )
         host_paced = _host_paced(arc, state)
         running_game = (

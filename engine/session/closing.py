@@ -274,6 +274,7 @@ async def _enter_result(
     saved_winners = public["winners"]
     if defer_winner:
         public["winners"] = []
+        public["winner_deferred"] = True
     private = _private_results(case, result)
     db.add(
         Decision(
@@ -325,6 +326,7 @@ async def _enter_winner(
         raise phases.RoundError("result_not_ready")
     result = dict(saved.outcome["public"])
     result["winners"] = saved.outcome.get("winners", result["winners"])
+    result["winner_deferred"] = False
     contenders = tuple(result.get("contenders", ()))
     if contenders:
         first = await _attempt_leaders(db, session_id, 1)

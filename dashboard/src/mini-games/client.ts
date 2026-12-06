@@ -92,6 +92,7 @@ const STATE_TRANSITION_EVENT_TYPES = new Set([
   "mini_game_resumed",
   "mini_game_result_hold",
   "mini_game_result_ready_changed",
+  "mini_game_precision_press",
   "phase_changed",
 ]);
 
@@ -280,6 +281,7 @@ export async function bootMiniGameStage(
     readFailed = false;
     const url = `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/active${opts.token ? "" : "/display"}`;
     let res: Response;
+    const requestStarted = performanceNow(view);
     try {
       res = await doFetch(url, { headers: authHeaders() });
     } catch {
@@ -303,6 +305,7 @@ export async function bootMiniGameStage(
           phase_entry: number;
           deadline_at: string | null;
           standing: string[][];
+          landing_marks?: Record<string, number>;
         };
         let myReady = false;
         let readyCount: number | undefined;
@@ -360,6 +363,7 @@ export async function bootMiniGameStage(
           resultHold: {
             phaseEntry: data.phase_entry,
             standing: data.standing,
+            landingMarks: data.landing_marks,
             myReady,
             readyCount,
             playerCount,
@@ -384,6 +388,7 @@ export async function bootMiniGameStage(
       definition_version?: string | null;
       status: MiniGameState["status"];
       deadline_at: string | null;
+      server_now?: string | null;
       runtime_state?: Record<string, unknown> | null;
       presentation?: Record<string, unknown> | null;
       phase_state?: Record<string, unknown> | null;
@@ -393,6 +398,8 @@ export async function bootMiniGameStage(
         rejection_reason?: string | null;
       }>;
     };
+    const localMs = performanceNow(view);
+    const sample = data.server_now ? Date.parse(data.server_now) : NaN;
     return {
       runId: data.run_id,
       gameId: data.game_id,
@@ -401,6 +408,14 @@ export async function bootMiniGameStage(
         : {}),
       status: data.status,
       deadlineAt: data.deadline_at,
+      ...(Number.isFinite(sample)
+        ? {
+            clock: {
+              serverMs: sample + (localMs - requestStarted) / 2,
+              localMs,
+            },
+          }
+        : {}),
       ...(data.runtime_state ? { runtimeState: data.runtime_state } : {}),
       ...(data.presentation ? { presentation: data.presentation } : {}),
       ...(data.phase_state ? { phaseState: data.phase_state } : {}),

@@ -20,16 +20,22 @@ export interface RoundPlayer {
 export interface RoundBriefing {
   gameId: string | null;
   definitionVersion: string | null;
+  tieBreakAttempt?: number | null;
 }
 
 // The public part of the result: who solved it, who won and by which rule.
 export interface RoundResult {
   decided_by: string;
+  winner_deferred?: boolean;
   winners: Array<{
     participant_id: string;
     proof: { label: string; concept_id?: string } | null;
   }>;
-  players: Array<{ participant_id: string; solved: boolean }>;
+  players: Array<{
+    participant_id: string;
+    solved: boolean;
+    correct_count?: number | null;
+  }>;
 }
 
 // The shared site plan while the room is sleuthing. Public: it names the
@@ -104,6 +110,7 @@ export interface RoundState {
   // The participants the game is waiting for, in seat order. Empty when it
   // waits for nobody in particular.
   waitingFor?: string[];
+  eligibleToPlay?: string[];
   // The shared site plan; null or absent outside a sleuthing phase.
   plan?: {
     places: PlanPlace[];
@@ -150,10 +157,12 @@ interface RoomWire {
   briefing?: {
     game_id?: string | null;
     definition_version?: string | null;
+    tie_break_attempt?: number | null;
   } | null;
   host_paced?: boolean;
   host_page?: number;
   waiting_for?: string[];
+  eligible_to_play?: string[];
   plan?: {
     places: Array<{
       subject_id: string;
@@ -228,11 +237,13 @@ export async function fetchRound(
       ? {
           gameId: wire.briefing.game_id ?? null,
           definitionVersion: wire.briefing.definition_version ?? null,
+          tieBreakAttempt: wire.briefing.tie_break_attempt,
         }
       : null,
     hostPaced: Boolean(wire.host_paced),
     hostPage: wire.host_page ?? 0,
     waitingFor: wire.waiting_for ?? [],
+    eligibleToPlay: wire.eligible_to_play ?? [],
     plan: wire.plan
       ? {
           places: wire.plan.places.map((p) => ({

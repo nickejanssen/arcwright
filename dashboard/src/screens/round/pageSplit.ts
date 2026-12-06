@@ -5,6 +5,7 @@
 
 import type { RoundState } from "../../api/round";
 import { copy } from "../../shell/copy";
+import { accusationRows } from "../endgame/accusations";
 import { splitLong } from "./pages";
 import { readLines } from "./staging";
 import type { StageLine } from "./staging";
@@ -90,6 +91,7 @@ export function storyLabel(line: StageLine): string | null {
 
 // The pages of the current step; empty when it shows no written lines.
 export function hostPages(round: RoundState): PageBlock[][] {
+  if (round.phase === "reveal") return accusationRows(round).map(() => []);
   if (round.phase === "recap") {
     return budgetPages(toBlocks(recapLines(round), recapLabel));
   }

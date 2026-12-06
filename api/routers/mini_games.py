@@ -19,6 +19,7 @@ Endpoints:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Optional, cast
 from uuid import UUID
 
@@ -456,6 +457,7 @@ async def get_active_mini_game(
         if isinstance(run.definition_snapshot, dict)
         else None,
         deadline_at=run.deadline,
+        server_now=datetime.now(timezone.utc),
         phase_state=_build_phase_state_for_game(
             run,
             claims=claims,
@@ -558,6 +560,7 @@ async def get_active_mini_game_display(
         if isinstance(run.definition_snapshot, dict)
         else None,
         deadline_at=run.deadline,
+        server_now=datetime.now(timezone.utc),
         phase_state=_build_phase_state_for_game(
             run,
             claims=display_claims,

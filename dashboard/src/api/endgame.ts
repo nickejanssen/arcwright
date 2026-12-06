@@ -5,6 +5,8 @@ export interface TheoryOption {
 }
 export interface TheoryForm {
   open: boolean;
+  phase_entry?: number | null;
+  four_card_report?: boolean;
   slots: Array<{ slot_id: string; label: string; options: TheoryOption[] }>;
   account: Array<{ text: string; slot_id: string | null }>;
   proof_options: TheoryOption[];
@@ -46,7 +48,12 @@ export function theoryApi(sessionId: string, getToken: () => Promise<string>) {
     read: () => request<TheoryForm>("/theory", "GET"),
     save: (answers: Record<string, string>, proof: string | null) =>
       request<TheoryForm["theory"]>("/theory", "PUT", { answers, proof }),
-    lock: () => request<TheoryForm["theory"]>("/theory/lock", "POST"),
+    lock: (phaseEntry?: number | null) =>
+      request<TheoryForm["theory"]>(
+        "/theory/lock",
+        "POST",
+        phaseEntry == null ? undefined : { phase_entry: phaseEntry },
+      ),
     result: () => request<PrivateResult>("/result", "GET"),
   };
 }

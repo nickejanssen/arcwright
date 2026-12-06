@@ -75,6 +75,7 @@ export interface MiniGameState {
   definitionVersion?: string;
   status: MiniGameStatus;
   deadlineAt: string | null;
+  clock?: { serverMs: number; localMs: number };
   runtimeState?: Record<string, unknown>;
   presentation?: Record<string, unknown>;
   phaseState?: Record<string, unknown>;
@@ -82,6 +83,7 @@ export interface MiniGameState {
   resultHold?: {
     phaseEntry: number;
     standing: string[][];
+    landingMarks?: Record<string, number>;
     myReady?: boolean;
     readyCount?: number;
     playerCount?: number;

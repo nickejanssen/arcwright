@@ -24,6 +24,7 @@ class BriefingResponse(BaseModel):
 
     game_id: Optional[str] = None
     definition_version: Optional[str] = None
+    tie_break_attempt: Optional[int] = None
 
 
 class PlanObjectResponse(BaseModel):
