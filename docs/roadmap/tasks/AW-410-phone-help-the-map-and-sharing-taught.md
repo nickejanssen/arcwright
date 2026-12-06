@@ -28,6 +28,8 @@ From the 6 December 2026 friend playtest (`docs/design/fun-redesign/playtest-202
 
 ## Technical Scope
 
+**The map needs a real redesign, not just labels.** The founder, later on 6 December: "Can you make sure that the map was better, but still not intuitive and needs the design, art, and aesthetic upleveled for it to be usable." The M2 site plan (plain shapes on a plain ground) improved on the old list, but it must now read at a glance as a place, with art and a look that fit the case's setting and the D-176 art direction. Start with a low-cost mock-up of the redesigned map (two or three directions) for his approval before building. The M2 layout rules still hold: A7, shapes that never overlap, names never cut off, the same layout on phone and TV.
+
 Organise the phone so fewer things compete at once. Add first-use help (tooltips or pop-ups) for each part: sleuths, the map, its symbols, Show everyone, the notebook. Make the map self-explaining: say what it is, explain or stop the layout and name changes between rounds, and add a legend for the symbols. Make shared clues on the TV and phones easy to read. Teach Show everyone as a tactic: it can help the table or throw people off.
 
 ## Human Collaboration Contract
@@ -38,6 +40,7 @@ Organise the phone so fewer things compete at once. Add first-use help (tooltips
 
 ## Acceptance Criteria
 
+- The founder approves a redesigned map (design, art and look) from the mock-up, and finds it intuitive when he plays it.
 - Every player question about the map, symbols, shared clues and sharing has an answer on screen.
 - The phone shows fewer controls at once than today, and the founder approves the mock-up.
 - Shared clues read from the sofa.
