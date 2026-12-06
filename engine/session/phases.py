@@ -995,18 +995,19 @@ async def public_mini_game_result(
             or not valid_result_standing(standing, eligible)
         ):
             return None
-        precision: dict[str, Any] = {}
-        if run.game_id == "pin-precision":
+        public_details: dict[str, Any] = {}
+        marks = outcome.get("landing_marks")
+        if isinstance(marks, dict):
             seats = await db.execute(
                 select(
                     SessionParticipant.character_id, SessionParticipant.participant_id
                 ).where(SessionParticipant.session_id == session_id)
             )
-            marks = outcome.get("marks", {})
-            precision["landing_marks"] = {
+            public_details["landing_marks"] = {
                 str(participant): marks[str(character)]
                 for character, participant in seats
-                if str(participant) in eligible and str(character) in marks
+                if str(participant) in eligible
+                and type(marks.get(str(character))) is int
             }
         return {
             "run_id": str(run.run_id),
@@ -1015,7 +1016,7 @@ async def public_mini_game_result(
             "phase_entry": state.entry,
             "deadline_at": state.deadline_at,
             "standing": standing,
-            **precision,
+            **public_details,
         }
 
 

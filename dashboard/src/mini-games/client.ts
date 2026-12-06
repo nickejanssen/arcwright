@@ -281,7 +281,6 @@ export async function bootMiniGameStage(
     readFailed = false;
     const url = `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/active${opts.token ? "" : "/display"}`;
     let res: Response;
-    const requestStarted = performanceNow(view);
     try {
       res = await doFetch(url, { headers: authHeaders() });
     } catch {
@@ -388,7 +387,6 @@ export async function bootMiniGameStage(
       definition_version?: string | null;
       status: MiniGameState["status"];
       deadline_at: string | null;
-      server_now?: string | null;
       runtime_state?: Record<string, unknown> | null;
       presentation?: Record<string, unknown> | null;
       phase_state?: Record<string, unknown> | null;
@@ -399,7 +397,8 @@ export async function bootMiniGameStage(
       }>;
     };
     const localMs = performanceNow(view);
-    const sample = data.server_now ? Date.parse(data.server_now) : NaN;
+    const serverTime = res.headers.get("X-Arcwright-Server-Time");
+    const sample = serverTime ? Date.parse(serverTime) : NaN;
     return {
       runId: data.run_id,
       gameId: data.game_id,
@@ -411,7 +410,7 @@ export async function bootMiniGameStage(
       ...(Number.isFinite(sample)
         ? {
             clock: {
-              serverMs: sample + (localMs - requestStarted) / 2,
+              serverMs: sample,
               localMs,
             },
           }

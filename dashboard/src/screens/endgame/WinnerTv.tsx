@@ -24,11 +24,13 @@ export default function WinnerTv({ round }: SlotProps) {
       ? copy.endgame.duelWinner
       : reason === "duel_shared"
         ? copy.endgame.duelShared
-        : reason === "closest"
-          ? "Nobody solved it. But one of you came closest."
-          : reason === "no_solver"
-            ? "The case would like it known that it isn't gloating. It is, a bit."
-            : copy.vesper.verdict;
+        : reason === "duel_unavailable"
+          ? copy.endgame.duelUnavailable
+          : reason === "closest"
+            ? "Nobody solved it. But one of you came closest."
+            : reason === "no_solver"
+              ? "The case would like it known that it isn't gloating. It is, a bit."
+              : copy.vesper.verdict;
   const title =
     winners.length > 1
       ? copy.endgame.eveningShared

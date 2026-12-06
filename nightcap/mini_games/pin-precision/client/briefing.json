@@ -4,7 +4,7 @@
   "rules": [
     "Watch the marker sweep across the pin.",
     "Tap once when the marker is in gold.",
-    "Closest to the centre wins. A tie gets one replay."
+    "Closest to centre wins. First tie replays. Second tie shares."
   ],
   "demo": {
     "prompt": "Catch the centre",

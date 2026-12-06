@@ -14,8 +14,6 @@ from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
 
 MECHANIC_TYPE = "precision-tap"
-PRECISION_MS = 10
-MAX_CLOCK_LEAD_MS = 150
 
 
 def _distance(offset: int, period: int) -> int:
@@ -62,7 +60,6 @@ class PrecisionTapPlugin:
     ) -> MechanicProgress:
         return MechanicProgress(
             state={
-                "started_at": now.isoformat(),
                 "period_ms": snapshot.rules["period_ms"],
                 "target_half_width_ms": snapshot.rules["target_half_width_ms"],
                 "contenders": [str(participant) for _, participant in participants],
@@ -72,9 +69,23 @@ class PrecisionTapPlugin:
         )
 
     def validate_payload(self, payload: dict[str, Any]) -> None:
-        elapsed = payload.get("elapsed_ms")
-        if type(elapsed) is not int or elapsed < 0:
-            raise ValueError("elapsed_ms must be a nonnegative integer")
+        if payload.get("tap") is not True:
+            raise ValueError("a tap is required")
+
+    def stamp_submission(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        received_at: datetime,
+        deadline: datetime | None,
+    ) -> dict[str, Any]:
+        if deadline is None:
+            raise ValueError("press is outside the scoring window")
+        duration = snapshot.duration_seconds * 1000
+        elapsed = round(duration - (deadline - received_at).total_seconds() * 1000)
+        if not 0 <= elapsed < duration:
+            raise ValueError("press is outside the scoring window")
+        return {"elapsed_ms": elapsed}
 
     def is_threshold_met(
         self, snapshot: ResolvedMiniGameSnapshot, submissions: list[MiniGameSubmission]
@@ -91,15 +102,6 @@ class PrecisionTapPlugin:
         accepted_submissions: list[MiniGameSubmission],
         now: datetime,
     ) -> MechanicProgress:
-        elapsed = submission.payload["elapsed_ms"]
-        since_start = (
-            now - datetime.fromisoformat(state["started_at"])
-        ).total_seconds() * 1000
-        if (
-            elapsed >= snapshot.duration_seconds * 1000
-            or elapsed > since_start + MAX_CLOCK_LEAD_MS
-        ):
-            raise ValueError("press is outside the scoring window")
         by_character = {
             character: participant for character, participant in participants
         }
@@ -138,17 +140,14 @@ class PrecisionTapPlugin:
         self, snapshot: ResolvedMiniGameSnapshot, submissions: list[MiniGameSubmission]
     ) -> dict[str, Any]:
         period = snapshot.rules["period_ms"]
-        width = snapshot.rules["target_half_width_ms"]
         marks: dict[str, int] = {}
         scored: dict[str, int] = {}
         for submission in submissions:
             character = str(submission.character_id)
             elapsed = submission.payload["elapsed_ms"]
             marks[character] = elapsed
-            distance = _distance(elapsed, period)
-            if distance <= width:
-                scored[character] = distance // PRECISION_MS
-        return {"scores": scored, "marks": marks}
+            scored[character] = _distance(elapsed, period)
+        return {"scores": scored, "landing_marks": marks}
 
     def standing(
         self,

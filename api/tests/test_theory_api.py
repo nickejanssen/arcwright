@@ -35,8 +35,8 @@ from engine.db.testing import make_sqlite_session_factory
 from engine.knowledge.holdings import grant_concept
 from engine.session.phases import current_phase, host_move_on, tick
 from engine.session.service import SessionService
-from engine.tests.rounds_support import timer_race_registry
-from engine.tests.test_commit_phase import VALID_CASE, commit_arc
+from engine.tests.rounds_support import VALID_CASE, timer_race_registry
+from engine.tests.test_commit_phase import commit_arc
 
 RIGHT = {"slot_who": "marlowe", "slot_how": "c_how_true"}
 

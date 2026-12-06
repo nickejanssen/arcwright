@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from datetime import timedelta
 
 import pytest
 import pytest_asyncio
@@ -66,36 +67,43 @@ async def test_precision_uses_the_frozen_roster_and_the_closest_press(
             run.run_id,
             "spectator",
             room.characters[2],
-            {"elapsed_ms": 500},
+            {"tap": True},
             participant_id=spectator,
         )
+    clock = at(1) + timedelta(milliseconds=650)
     first_reply = await runtime.submit_action(
         run.run_id,
         "first",
         room.characters[0],
-        {"elapsed_ms": 580},
+        {"tap": True, "elapsed_ms": 500},
         participant_id=first,
     )
     assert first_reply.is_accepted
+    assert first_reply.payload == {"elapsed_ms": 1650}
     clock = at(2)
+    await runtime.pause_run(run.run_id)
+    clock = at(10)
+    await runtime.resume_run(run.run_id)
+    clock += timedelta(milliseconds=760)
     second_reply = await runtime.submit_action(
         run.run_id,
         "second",
         room.characters[1],
-        {"elapsed_ms": 1502},
+        {"tap": True},
         participant_id=second,
     )
     assert second_reply.is_accepted
+    assert second_reply.payload == {"elapsed_ms": 2760}
     await db.refresh(run)
     assert run.status == "completed"
     assert run.outcome is not None
-    assert run.outcome["standing"] == [[str(second)], [str(first)]]
+    assert run.outcome["standing"] == [[str(first)], [str(second)]]
 
     retry = await runtime.submit_action(
         run.run_id,
         "second",
         room.characters[1],
-        {"elapsed_ms": 1502},
+        {"tap": True},
         participant_id=second,
     )
     assert retry.submission_id == second_reply.submission_id

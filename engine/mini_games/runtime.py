@@ -224,6 +224,21 @@ class RunPreparingMechanic(Protocol):
         ...
 
 
+@runtime_checkable
+class ServerTimedMechanic(Protocol):
+    """Opt-in for mechanics that score when the engine received a submission."""
+
+    def stamp_submission(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        received_at: datetime,
+        deadline: datetime | None,
+    ) -> dict[str, Any]:
+        """Return the authoritative timing data stored with a valid submission."""
+        ...
+
+
 @dataclass(frozen=True)
 class EarlierRun:
     """What an earlier run of the same game in this session saved."""
@@ -524,6 +539,7 @@ class MiniGameRuntime:
           increment still refuses a write from a stale read.
         - Duplicate submission_id returns the existing record unchanged.
         """
+        received_at = self._clock()
         run = await self._load_run(run_id, to_change=True)
         saved_roster = self._saved_roster(run)
         if saved_roster is not None:
@@ -579,6 +595,10 @@ class MiniGameRuntime:
         is_accepted = True
         try:
             plugin.validate_payload(payload)
+            if isinstance(plugin, ServerTimedMechanic):
+                payload = plugin.stamp_submission(
+                    snapshot, received_at=received_at, deadline=run.deadline
+                )
         except (ValueError, TypeError) as exc:
             rejection_reason = str(exc)
             is_accepted = False

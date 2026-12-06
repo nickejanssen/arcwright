@@ -210,8 +210,7 @@ async def tie_break_players(
         return ()
     eligible = tuple(row.outcome["public"].get("contenders", ()))
     if attempt == 2 and eligible:
-        leaders = await _attempt_leaders(db, session_id, 1)
-        eligible = leaders or eligible
+        eligible = await _attempt_leaders(db, session_id, 1)
     return eligible if len(eligible) >= 2 else ()
 
 
@@ -330,13 +329,13 @@ async def _enter_winner(
     contenders = tuple(result.get("contenders", ()))
     if contenders:
         first = await _attempt_leaders(db, session_id, 1)
-        if len(first) == 1:
-            winners = first
+        winners = await _attempt_leaders(db, session_id, 2) if len(first) > 1 else first
+        if not winners:
+            winners = first or contenders
+            result["decided_by"] = "duel_unavailable"
         else:
-            replay = await _attempt_leaders(db, session_id, 2)
-            winners = replay or first or contenders
+            result["decided_by"] = "duel" if len(winners) == 1 else "duel_shared"
         result["winners"] = [{"participant_id": who, "proof": None} for who in winners]
-        result["decided_by"] = "duel" if len(winners) == 1 else "duel_shared"
     db.add(
         Decision(
             session_id=session_id,

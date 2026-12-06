@@ -180,7 +180,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     pressedAt ??= Math.floor(ms);
     button.disabled = true;
     try {
-      const response = await guard.submit({ elapsed_ms: pressedAt });
+      const response = await guard.submit({ tap: true });
       feedback = response?.isAccepted ? "" : "The tap did not go through.";
     } catch {
       feedback = "The tap did not go through. Retry to send the same tap.";

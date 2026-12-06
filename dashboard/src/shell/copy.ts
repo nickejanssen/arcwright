@@ -329,6 +329,7 @@ export const copy = {
     eveningShared: "Shared win",
     duelWinner: "Settled. The loser may now lie down.",
     duelShared: "Settled. The agency has to print more certificates.",
+    duelUnavailable: "The duel ended early. You'll have to share the evening.",
     solved: (name: string) => `${name} solved it.`,
     notSolved: (name: string) => `${name} did not solve it.`,
     theirProof: (proof: string) => `Their proof: ${proof}`,

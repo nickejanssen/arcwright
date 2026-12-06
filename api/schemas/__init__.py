@@ -284,7 +284,6 @@ class MiniGameRunResponse(BaseModel):
     status: str
     mechanic_type: Optional[str] = None
     deadline_at: Optional[datetime] = None
-    server_now: Optional[datetime] = None
     phase_state: Optional[MiniGamePhaseState] = None
     runtime_state: dict[str, Any] = Field(default_factory=dict)
     presentation: dict[str, Any] = Field(default_factory=dict)
