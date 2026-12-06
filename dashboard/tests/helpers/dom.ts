@@ -55,6 +55,14 @@ export async function typeInto(
   await settle();
 }
 
+// The TV's only buttons are its own two setup ones (sound and full screen);
+// these are the ones that would act on the game.
+export function gameButtons(page: {
+  buttons(): HTMLButtonElement[];
+}): HTMLButtonElement[] {
+  return page.buttons().filter((button) => !button.closest(".tv-buttons"));
+}
+
 export interface Mounted {
   container: HTMLElement;
   text(): string;

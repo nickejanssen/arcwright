@@ -14,7 +14,7 @@ supersedes: []
 
 # AW-371: Resolve Mini-Game Performance Beacons That Return 404
 
-- **Milestone / Epic:** M7 / M7-A
+**Milestone / Epic:** M7 / M7-A
 - **Size:** M
 - **Product:** Shared
 - **Owner:** One build session after founder approval of the telemetry plan

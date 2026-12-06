@@ -45,7 +45,7 @@ Test whether variety is what makes mini-games fun. Success is that players name 
 
 | Compared with | Difference |
 | --- | --- |
-| 1a Agency race | The opposite bet: 1a repeats one game and builds to a race; 1e never repeats and has no climax. This is the cleanest test of the founder's no-repeat rule (D-136) |
+| 1a Agency race | Both never repeat a game (D-167); 1a builds to a race and 1e has no climax. This compares the race and the scoreboard weight against variety alone |
 | 1b Newcomers | Three different games with no extra explanation; harder to learn |
 | 1c Story and intrigue | Games are the main event, not interruptions; the scoreboard is shown |
 | 1d Deduction and puzzles | Three different skills, not three kinds of puzzle; a bluffing game and no logic-only round |
@@ -56,7 +56,7 @@ Test whether variety is what makes mini-games fun. Success is that players name 
 - Does the same player win every round, or do wins spread?
 - Does the bluffing game work with 2 to 4 players?
 - Which of the four games do players name as their favorite?
-- Is variety better liked than 1a's repeated game?
+- Is 1e's variety without a race better liked than 1a's variety with one?
 
 ## Why this variation
 

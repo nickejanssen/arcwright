@@ -8,6 +8,12 @@ version = "0.1.0"
 description = "Shared developer tooling configuration for the Arcwright monorepo."
 requires-python = ">=3.11"
 
+[project.scripts]
+arcwright = "scripts.arcwright_entry:main"
+
+[tool.setuptools.packages.find]
+include = ["scripts"]
+
 [project.optional-dependencies]
 dev = [
     "mypy==1.13.0",

@@ -68,6 +68,8 @@ class PhaseVisit:
     left_reason: str | None
     active_seconds: float | None
     """Time spent running, not counting a pause. None while still inside."""
+    briefing: bool = False
+    """A visit that showed a phase's rules, before the phase itself."""
 
 
 async def story_unit_visits(db: AsyncSession, session_id: UUID) -> list[PhaseVisit]:
@@ -90,6 +92,7 @@ async def story_unit_visits(db: AsyncSession, session_id: UUID) -> list[PhaseVis
                 "active": 0.0,
                 "left_at": None,
                 "left_reason": None,
+                "briefing": bool(payload.get("briefing")),
             },
         )
         status = payload["status"]
@@ -111,6 +114,7 @@ async def story_unit_visits(db: AsyncSession, session_id: UUID) -> list[PhaseVis
             left_at=v["left_at"],
             left_reason=v["left_reason"],
             active_seconds=v["active"] if v["left_at"] is not None else None,
+            briefing=v["briefing"],
         )
         for entry, v in sorted(visits.items())
     ]
@@ -395,7 +399,7 @@ async def stalled_phases(db: AsyncSession, session_id: UUID) -> list[PhaseStall]
             ended_by=v.left_reason,
             not_ready=tuple(
                 sorted(human_ids - ready.get(v.entry, set()), key=str)
-                if v.phase in READY_ABLE_PHASES
+                if v.phase in READY_ABLE_PHASES or v.briefing
                 else ()
             ),
         )

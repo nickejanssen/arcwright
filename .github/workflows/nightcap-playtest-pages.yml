@@ -1,18 +1,12 @@
 name: Nightcap Playtest Pages
-on:
-  push:
-    branches: [main]
-    paths:
-      - "playtests/**"
-      - "scripts/build_playtest_site.py"
-      - "scripts/playtest_catalog.py"
-      - "scripts/playtest_tool.py"
-      - "scripts/tests/**"
-      - "docs/specs/0088-arcwright-playtest-lab-contract.md"
-      - "docs/skills/arcwright-playtest-*/**"
-      - ".agents/skills/arcwright-playtest-*/**"
-      - ".github/workflows/nightcap-playtest-pages.yml"
+"on":
   workflow_dispatch:
+    inputs:
+      approve_deploy:
+        description: "I approve deploying Playtest Pages from main"
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
   pages: write
@@ -22,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor_id == '13890257' && github.triggering_actor == github.actor && inputs.approve_deploy }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

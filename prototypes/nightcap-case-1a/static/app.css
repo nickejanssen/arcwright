@@ -1,0 +1,88 @@
+/* Page layout for the TV and phone pages, and the Battle of Wits skin. Colours and fonts come from tokens.css only. */
+.st-vdark { stop-color: var(--v-dark); } .st-vgreen { stop-color: var(--v-green); }
+
+html, body { height: 100%; }
+body.tvbody { overflow: hidden; background: var(--bezel); display: grid; place-items: center; }
+.tv.full { width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+.tvtools { position: fixed; right: 10px; bottom: 8px; z-index: 5; display: flex; gap: 8px; opacity: .55; }
+.tvtools:hover { opacity: 1; }
+.tvtools .btn { font-size: 13px; padding: 5px 12px; }
+.codeblock { display: flex; flex-direction: column; gap: .6cqw; align-items: flex-start; }
+.roomcode { font-family: var(--disp); font-size: clamp(40px, 12cqw, 170px); line-height: .95; color: var(--venom); letter-spacing: .06em; text-shadow: 0 .5cqw 0 var(--ink); }
+.joinurl { font-family: var(--type); font-size: clamp(14px, 3cqw, 44px); background: rgba(9,17,22,.9); padding: .3cqw 1.2cqw; border-radius: 6px; color: var(--cream); }
+.chairs { display: flex; gap: 1.2cqw; flex-wrap: wrap; }
+.sergeant { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.06); } }
+.scene { position: absolute; inset: 14% 4% 26% 4%; background: rgba(9,17,22,.93); border-radius: 12px; padding: 2cqw; z-index: 2; box-shadow: 0 0 0 .4cqw var(--amber); }
+.scene .int { height: 100%; }
+.cameo.generic svg text { font-family: var(--disp); }
+.qcard { position: relative; }
+
+/* Battle of Wits, skinned: hearts that squash and stretch, answers that bob on the beat, a hard spotlight. */
+.hh { width: 1.6em; height: 1.45em; vertical-align: -.25em; margin: 0 .08em; transform-origin: 50% 90%; }
+.hh.full { animation: hbeat .9s ease-in-out infinite; }
+.hh.lost { opacity: .55; }
+@keyframes hbeat { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.14, .88); } 55% { transform: scale(.94, 1.1); } }
+.chip.break .hh.lost { animation: hsnap .6s ease 2; }
+@keyframes hsnap { 30% { transform: scale(1.5) rotate(-12deg); } 60% { transform: scale(.8) rotate(8deg); } }
+.witsans .ans { animation: ansbob 1.8s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.witsans .ans:nth-child(2) { animation-delay: -.45s; } .witsans .ans:nth-child(3) { animation-delay: -.9s; } .witsans .ans:nth-child(4) { animation-delay: -1.35s; }
+@keyframes ansbob { from { transform: translateY(0) rotate(-.4deg); } to { transform: translateY(-.5cqw) rotate(.4deg); } }
+.answers.rev .ans { animation: none; }
+.answers.rev .ans.right { animation: win .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes win { 0% { transform: scale(.9, 1.1); } 60% { transform: scale(1.08, .94); } 100% { transform: scale(1.03); } }
+.lockchip { background: var(--tile-3); }
+.q-n { font-family: var(--disp); color: var(--amber); }
+.howcard { background: rgba(9,17,22,.9); border-radius: 8px; padding: 1.2cqw 1.6cqw; font-size: clamp(12px, 2cqw, 28px); max-width: 70%; }
+
+/* Phone page */
+body.phonebody { min-height: 100%; }
+.pwrap { max-width: 520px; margin: 0 auto; padding: 14px max(14px, env(safe-area-inset-left)) 40px; display: flex; flex-direction: column; gap: 12px; min-height: 100vh; }
+.pwrap input { font: inherit; width: 100%; padding: 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--cream); font-size: 20px; }
+.pwrap input.code { text-transform: uppercase; letter-spacing: .3em; font-family: var(--disp); text-align: center; font-size: 30px; }
+.pwrap .pbtn { padding: 15px 14px; font-size: 16px; }
+.pwrap .pbtn[disabled] { opacity: .4; cursor: not-allowed; }
+.pwrap .pbtn.struck { opacity: .3; text-decoration: line-through; }
+.pwrap .pans .pbtn { font-size: 18px; min-height: 64px; }
+.me { display: flex; gap: 12px; align-items: center; }
+.me .agh { width: 64px; height: 64px; }
+.err { color: var(--bad); font-weight: 600; min-height: 1.2em; }
+.look-cost { float: right; color: var(--muted); font-size: 13px; }
+.subj { display: flex; justify-content: space-between; gap: 8px; }
+.tabs { display: flex; gap: 6px; }
+.tabs .pbtn { text-align: center; }
+.rosterrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.card .sharebtn { margin-top: 8px; width: auto; display: inline-block; font-size: 13px; padding: 7px 12px; }
+.soundbar { font-size: 12px; color: var(--muted); text-align: center; }
+
+/* Search and Find, skinned: items wriggle on the floor, names stamp down, Peggy's broom darkens the floor as it sweeps. */
+.f-ok { fill: var(--ok); } .s-ok { stroke: var(--ok); }
+.sweepzone { fill: var(--ink); opacity: .38; transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: sweepdown linear forwards; }
+@keyframes sweepdown { to { transform: scaleY(1); } }
+.sf .it { transform-box: fill-box; transform-origin: 50% 90%; animation: itwig 1.3s ease-in-out infinite alternate; }
+.sf g:nth-of-type(3n) .it { animation-delay: -.4s; } .sf g:nth-of-type(3n+1) .it { animation-delay: -.8s; }
+@keyframes itwig { from { transform: rotate(-4deg) scale(1, 1); } to { transform: rotate(4deg) scale(1.07, .94); } }
+.sf .taken .it { animation: none; opacity: .5; }
+.sf .hit { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sfstamp { transform-box: fill-box; transform-origin: center; animation: stampin .35s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes stampin { from { transform: scale(2.4) rotate(-10deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.pwrap .sf { max-width: 340px; margin: 0 auto; }
+
+/* Alibi Hour, skinned: the Group's rehearsal room, a rubber stamp, a card in a manila folder. */
+.spot .teller { font-size: clamp(18px, 3.6cqw, 48px); display: flex; gap: 1cqw; align-items: center; }
+.plus { color: var(--ok); font-family: var(--disp); font-weight: 400; }
+.alibi { position: relative; }
+.alibi small { font-family: var(--disp); color: var(--brown); }
+.alibi .aNote { font-size: .6em; margin-top: .5cqw; color: var(--brown); font-style: normal; font-family: var(--ui); }
+.alibi.isLie { box-shadow: 0 0 0 .4cqw var(--red); }
+.alibi .slam { position: absolute; right: -1cqw; top: -3cqw; width: 12cqw; animation: slam .5s cubic-bezier(.2,1.8,.4,1) both; transform-origin: 50% 50%; }
+@keyframes slam { from { transform: scale(2.6) rotate(10deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.dealtwrap { width: 62%; margin: 0 auto; animation: slam .5s cubic-bezier(.2,1.6,.4,1) both; }
+.dealt { width: 100%; display: block; }
+
+/* Lock Picking, skinned: a big brass padlock face, pins that pop up, the marker drawn from the server's clock. */
+.lockface { width: 72%; max-width: 280px; margin: 0 auto; display: block; }
+.pwrap .pbtn.big[data-g="lock"] { padding: 30px 14px; font-size: 38px; }
+.pwrap .pbtn[data-g] { touch-action: manipulation; }
+.lk .pins i.set { box-shadow: 0 0 .8cqw var(--amber); }
+.lk.open { animation: pulse 1s ease-in-out infinite alternate; }
