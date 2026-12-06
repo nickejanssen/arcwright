@@ -34,7 +34,7 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
-- **2026-12-06 Top priority: the friend playtest found the game unclear (AW-405, #627; bug AW-406, #628).** Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word, and D-189 to D-193:
+- **2026-12-06 Top priority: the friend playtest found the game unclear (AW-405, #627, the parent of AW-406 to AW-412, #628 and #630 to #635).** Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word, and D-189 to D-193:
   - teach the game first, then a briefing room;
   - narration never waits for taps;
   - an unsolved case stays secret;
@@ -162,6 +162,15 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-06** Friend playtest fixes organised (documents only). AW-405 is now a parent task split into one task per pull request:
+  - AW-407: narration;
+  - AW-408: instructions and briefing room;
+  - AW-409: the ending;
+  - AW-410: phone, map and sharing;
+  - AW-411: mini-game transitions and questions;
+  - AW-412: the writing pass and the audio docs.
+
+  AW-406 is the notebook bug, and AW-399 M5 covers the remaining mini-games. The playtest record now has a table mapping every bullet and player question to its task. The players-write-their-own-mystery idea is in the open-questions log. All issues are on the M7 milestone. This line is in the same pull request as its change.
 - **2026-12-06** Friend playtest of the real build recorded (documents only). The founder's words are verbatim in `docs/design/fun-redesign/playtest-2026-12-06.md`. Decisions D-189 to D-193. Fix pass AW-405 (#627); notebook bug AW-406 (#628). The orchestrator handoff now has a "Friend playtest held" section and Codex-first starter prompts. This line is in the same pull request as its change.
 - **2026-12-05** AW-399 M4 (issue #609) uses a four-card Last Call and gives the host separate accusation, Truth, Verdict and winner screens. If the closest detectives tie at two or more cards and nobody solved the case, only those detectives play the server-timed one-pin duel. One tied heat replays and a second tie shares the win. Keep the local case, backup and screenshots private. The three ending paths were rehearsed in local Chrome with stubbed sign-in. The founder's playtest and the separate pre-merge review remain open. See the [M4 plan and evidence](docs/superpowers/plans/2026-12-05-aw-399-m4-four-card-report.md).
 - **2026-12-05** AW-399 M3 (issue #609), interrogation as a conversation: talking to a suspect costs one sleuth and opens a chat on the phone (portrait, three starter questions at no cost, each reply shown right there); order matters through hidden tokens (`hidden` concepts, `excludes` on an opportunity); Show a finding is a lookup in the case (`confrontation` on a subject: openers, shrug, catches), once per conversation, a catch unlocks a further question and plays a squirm on the TV (who and which suspect only), a shrug plays on the phone only. All optional, so older cases load; rule A8 `conversation_unfair` refuses a catch nothing uses, a question that can never be asked and a token both required and excluded. Sharing a find outside the choices phase is now refused. Choices phase only; later rounds keep the old interview style until M5. Portraits are drawn from the subject id, not per case.

@@ -4073,7 +4073,15 @@
       "milestone": "M7",
       "epic": "M7-B",
       "size": "L",
-      "depends_on": [],
+      "depends_on": [
+        "AW-406",
+        "AW-407",
+        "AW-408",
+        "AW-409",
+        "AW-410",
+        "AW-411",
+        "AW-412"
+      ],
       "path": "docs/roadmap/tasks/AW-405-fix-what-the-6-december-friend-playtest-found.md",
       "epic_id": "M7-B",
       "github": {
@@ -4093,6 +4101,99 @@
       "github": {
         "issue_number": 628,
         "url": "https://github.com/nickejanssen/arcwright/issues/628"
+      }
+    },
+    {
+      "id": "AW-407",
+      "title": "Vesper Narration Plays On Without I'm Ready Taps",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-407-vesper-narration-plays-on-without-i-m-ready-taps.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 630,
+        "url": "https://github.com/nickejanssen/arcwright/issues/630"
+      }
+    },
+    {
+      "id": "AW-408",
+      "title": "Teach The Game First, Then The Briefing Room",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-407"
+      ],
+      "path": "docs/roadmap/tasks/AW-408-teach-the-game-first-then-the-briefing-room.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 631,
+        "url": "https://github.com/nickejanssen/arcwright/issues/631"
+      }
+    },
+    {
+      "id": "AW-409",
+      "title": "A Clear Ending: Last Call Explained, A Clear Winner, An Unsolved Case Stays Secret",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-407"
+      ],
+      "path": "docs/roadmap/tasks/AW-409-a-clear-ending-last-call-explained-a-clear-winner-an-unsolved-case-stays-secret.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 632,
+        "url": "https://github.com/nickejanssen/arcwright/issues/632"
+      }
+    },
+    {
+      "id": "AW-410",
+      "title": "Phone Help, The Map And Sharing Taught",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-408"
+      ],
+      "path": "docs/roadmap/tasks/AW-410-phone-help-the-map-and-sharing-taught.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 633,
+        "url": "https://github.com/nickejanssen/arcwright/issues/633"
+      }
+    },
+    {
+      "id": "AW-411",
+      "title": "Mini-Game Transitions And The Battle Of Wits Question Bank",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-411-mini-game-transitions-and-the-battle-of-wits-question-bank.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 634,
+        "url": "https://github.com/nickejanssen/arcwright/issues/634"
+      }
+    },
+    {
+      "id": "AW-412",
+      "title": "Writing Pass: Player Text And Vesper's Lines That Do Not Read As AI",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-408",
+        "AW-409"
+      ],
+      "path": "docs/roadmap/tasks/AW-412-writing-pass-player-text-and-vesper-s-lines-that-do-not-read-as-ai.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 635,
+        "url": "https://github.com/nickejanssen/arcwright/issues/635"
       }
     }
   ],

@@ -183,15 +183,16 @@ Read the section of that name at the top of `HANDOVER.md` (founder-confirmed 4 D
 - **D-192:** if nobody catches the culprit, the solution stays secret and Vesper says they got away (this replaces M4's always-play-The-Truth).
 - **D-193:** he writes the Battle of Wits question bank.
 
-**Next, in this order unless the founder says otherwise:**
-1. **AW-406 (#628),** the notebook full at round start. It may be a privacy leak between games, so heavy proof applies.
-2. **D-191.** Narration flows. Small, and it unblocks judging everything else.
-3. **AW-405 (#627),** in this order:
-   - onboarding (D-189, D-190) and the ending (Last Call explainer, a clear winner and why, D-192);
-   - then the phone UI, the map and teaching sharing;
-   - then AW-399 M5;
-   - then the writing pass;
-   - then M6.
+**Next, in this order unless the founder says otherwise.** AW-405 (#627) is the parent; each step is its own task and pull request. The playtest record's table "Where each piece of feedback is handled" maps every bullet and player question to one of them. Check it before closing AW-405.
+1. **AW-406 (#628):** the notebook already full at round start. Possibly a privacy leak between games, so heavy proof.
+2. **AW-407 (#630):** narration plays on without taps (D-191). Small, and it unblocks judging everything else.
+3. **AW-408 (#631):** teach the game first, then the briefing room (D-189, D-190).
+4. **AW-409 (#632):** Last Call explained, a clear winner and why, and an unsolved case stays secret (D-192). Runs alongside step 3.
+5. **AW-410 (#633):** phone help, the map, and sharing taught as a tactic.
+6. **AW-411 (#634):** mini-game transitions. The Battle of Wits questions wait on the founder's bank (D-193).
+7. **AW-399 M5 (#609):** rounds 2 and 3 run their own mini-games.
+8. **AW-412 (#635):** the writing pass, plus the owed voice script and audio checklist updates.
+9. **AW-399 M6 (#609):** the look.
 
 **Plan before building.** Write a plan for the founder's approval first. Show him samples of the instructions script, the briefing-room script and Vesper's rewritten lines before any full pass (creative collaboration).
 
@@ -201,7 +202,7 @@ Read the section of that name at the top of `HANDOVER.md` (founder-confirmed 4 D
 - **Heavy:** AW-406, the D-192 ending logic and who wins.
 - **Light:** screens and copy get one live run.
 
-**Not approved scope.** Players writing their own mysteries that run automatically (the friend's idea). Log it as an idea; ask before any work.
+**Not approved scope.** Players writing their own mysteries that run automatically (the friend's idea). It is logged in `docs/product/open-questions-log.csv`; ask the founder before any work.
 
 **Still open for the founder.** Ask one at a time, with a recommendation, and only when it blocks work.
 - **From M4:**
@@ -217,9 +218,10 @@ Read the section of that name at the top of `HANDOVER.md` (founder-confirmed 4 D
   - AW-398 (#602), public spoiler files;
   - D-173, whether butler Vesper is the host in every case;
   - AW-393, the spec 0098 decision;
-  - AW-400 (#613), recordings, plus the voice-variant question.
+  - AW-400 (#613), recordings, plus the voice-variant question;
+  - whether players may write their own mysteries (open-questions log; low priority).
 
-**Deferred and still owed.** Update `docs/design/audio/vesper-voice-script.md` and `docs/design/audio/sound-and-music-checklist.md`. The founder confirmed the current inspirations as "Good enough for right now" (tone list D-171 and D-188). Fold these into the writing pass: the onboarding, briefing-room and Last Call explainer lines need recording lines too.
+**Deferred and still owed.** Update `docs/design/audio/vesper-voice-script.md` and `docs/design/audio/sound-and-music-checklist.md`. This is part of AW-412. The founder confirmed the current inspirations as "Good enough for right now" (tone list D-171 and D-188).
 
 **How to start the game for a playtest.** `python scripts/arcwright.py start --game nightcap --case agency-race-1a` in the main checkout, with Docker Desktop running. The full founder steps are in the #609 comments. The case file is local and git-ignored (`nightcap/cases/local/`). D-153 applies to everything you write.
 
