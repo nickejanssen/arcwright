@@ -14,6 +14,8 @@ supersedes: []
 
 # GameGene Research for the Case 1a Fun Redesign
 
+> **Research input (3 Dec 2026).** Its proposals are partly overtaken by the AW-399 rebuild and D-177 to D-188.
+
 > Current version: v0
 > Last updated: 2026-12-02
 > Status: Draft. Research only. Every "what this means" item is a proposal for the founder, not a decision. Nothing here is approved or built.
