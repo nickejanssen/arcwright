@@ -175,6 +175,16 @@ class PhaseKind(str, Enum):
 
 PHASE_ORDER: tuple[PhaseKind, ...] = tuple(PhaseKind)
 _LINE_PHASES = frozenset({PhaseKind.scene, PhaseKind.bridge})
+_HOST_PACEABLE_PHASES = frozenset(
+    {
+        PhaseKind.scene,
+        PhaseKind.bridge,
+        PhaseKind.reveal,
+        PhaseKind.result,
+        PhaseKind.recap,
+    }
+)
+_BRIEFED_PHASES = frozenset({PhaseKind.mini_game, PhaseKind.commit})
 _LINE_AUDIENCES = frozenset(
     {AudienceTarget.all, AudienceTarget.shared_display, AudienceTarget.host_only}
 )
@@ -277,6 +287,23 @@ class PhaseDefinition(BaseModel):
     """Required on a ``recap`` phase and allowed nowhere else."""
     result_hold_seconds: Optional[int] = Field(default=None, gt=0)
     result_public: bool = False
+    advance: Optional[Literal["host"]] = None
+    """``host`` means players marking ready never ends this phase: the host
+    moves it on, or the time limit passes."""
+    briefing_seconds: Optional[int] = Field(default=None, gt=0)
+    """On a ``mini_game`` or ``commit`` phase: how long the rules are shown
+    before the phase's own timer starts. Every player marking ready, or the host
+    moving on, ends it sooner."""
+
+    @model_validator(mode="after")
+    def validate_pacing(self) -> "PhaseDefinition":
+        if self.advance is not None and self.kind not in _HOST_PACEABLE_PHASES:
+            msg = f"a {self.kind.value} phase cannot be paced by the host"
+            raise ValueError(msg)
+        if self.briefing_seconds is not None and self.kind not in _BRIEFED_PHASES:
+            msg = "briefing_seconds is only for mini_game and commit phases"
+            raise ValueError(msg)
+        return self
 
     @model_validator(mode="after")
     def validate_lines_and_audience(self) -> "PhaseDefinition":

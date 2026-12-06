@@ -97,7 +97,7 @@ test("no internal ID on any round screen", async () => {
     );
     await invest.clickContaining("Ask about the evening");
     assertClean(invest, "screen 7, confirm");
-    await invest.click("Spend it");
+    await invest.click("Sleuth it");
     assertClean(invest, "screen 8, finding");
     await invest.click("Notebook");
     assertClean(invest, "screen 9, notebook after a find");

@@ -181,7 +181,7 @@ class TestValidCase:
     def test_valid_case_passes_every_rule_at_two_three_and_four_players(self) -> None:
         check = run_check(valid_raw())
         assert check.passed
-        assert [o.status for o in check.outcomes] == ["pass"] * 6
+        assert [o.status for o in check.outcomes] == ["pass"] * 8
         assert check.participant_counts == (2, 3, 4)
 
     def test_fewest_paid_choices_is_found_by_search(self) -> None:
@@ -194,8 +194,18 @@ class TestValidCase:
         assert first is not second
 
     def test_every_rule_has_a_name(self) -> None:
-        assert sorted(RULE_NAMES) == ["A0", "A1", "A2", "A3", "A4", "A5", "A6"]
-        assert len(set(RULE_NAMES.values())) == 7
+        assert sorted(RULE_NAMES) == [
+            "A0",
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6",
+            "A7",
+            "A8",
+        ]
+        assert len(set(RULE_NAMES.values())) == 9
 
 
 class TestRefusals:

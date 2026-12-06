@@ -89,7 +89,9 @@ class Quiz:
                 # "d" is never one of the two options catch-up help strikes out.
                 option = "a" if mark == RIGHT else "d"
                 await self.answer(seat, {"action": "choice", "option_id": option})
-        await self.next()
+        if self.stage()["phase"] == "question":
+            # Somebody has not answered, so only the clock closes it.
+            await self.next()
         assert self.stage()["phase"] == "reveal"
 
 

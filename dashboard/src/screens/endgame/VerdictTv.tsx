@@ -2,10 +2,13 @@
 // all the engine's; this screen only stages them: everyone else one at a time in
 // seat order, then the winner last and largest (spec 0095).
 
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import type { RoundResult } from "../../api/round";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import TvLayout from "../../tv/TvLayout";
+import { playCue } from "../../tv/sfx";
 import { TvTitle } from "../round/TvParts";
 import { useStagedLines } from "../round/staging";
 
@@ -16,13 +19,21 @@ export default function VerdictTv({ round }: SlotProps) {
     steps.map(() => ({ text: "", speaker: null, pauseBeforeMs: 0 })),
     `${round.phaseEntry}:${steps.length}`,
   ).length;
+  const done = steps.length > 0 && shown >= steps.length;
+  useEffect(() => {
+    if (done) playCue("stamp");
+  }, [done]);
   return (
-    <div className="tv-thinking">
-      <TvTitle title={copy.endgame.verdict} />
-      <div className="tv-verdict" aria-live="polite">
+    <TvLayout
+      round={round}
+      title={<TvTitle title={copy.endgame.verdict} />}
+      vesper={copy.vesper.verdict}
+      tune="truth"
+    >
+      <div className="tv-verdict tv-panel" aria-live="polite">
         {steps.slice(0, shown)}
       </div>
-    </div>
+    </TvLayout>
   );
 }
 

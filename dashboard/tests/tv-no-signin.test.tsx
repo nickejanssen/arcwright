@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createElement } from "react";
-import { mount, setUrl } from "./helpers/dom.js";
+import { gameButtons, mount, setUrl } from "./helpers/dom.js";
 import DisplayScreen from "../src/screens/DisplayScreen.js";
 
 const lobbyBody = {
@@ -91,7 +91,7 @@ test("the TV page reads no storage, sends no Authorization, and scrubs a host to
       "the token is never drawn",
     );
     assert.equal(
-      page.buttons().length,
+      gameButtons(page).length,
       0,
       "the TV has no controls, not even for a host",
     );

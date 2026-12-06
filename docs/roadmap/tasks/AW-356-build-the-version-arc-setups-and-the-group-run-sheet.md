@@ -50,7 +50,7 @@ Turn each version sheet into a real arc setup (which mini-games run in which rou
 ## Acceptance Criteria
 
 - [ ] Each version has an arc setup that loads and runs a headless game at 2 and at 4 players, with no model call deciding anything.
-- [ ] 1a repeats Battle of Wits; 1b to 1e never repeat a mechanic.
+- [ ] No version repeats a mechanic, 1a included (D-167).
 - [ ] 1a's final race runs immediately before Last Call, and its standing feeds the existing tie-break.
 - [ ] The run sheet names the group, case and version for each playthrough, and the screener is approved.
 

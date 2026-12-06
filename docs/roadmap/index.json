@@ -3909,12 +3909,148 @@
       "milestone": "M7",
       "epic": "M7-B",
       "size": "M",
-      "depends_on": ["AW-381"],
+      "depends_on": [
+        "AW-381"
+      ],
       "path": "docs/roadmap/tasks/AW-391-design-a-visual-game-and-mini-game-testing-tool.md",
       "epic_id": "M7-B",
       "github": {
         "issue_number": 569,
         "url": "https://github.com/nickejanssen/arcwright/issues/569"
+      }
+    },
+    {
+      "id": "AW-394",
+      "title": "Resolve The Case 1a Build Gaps Found In The As-Built Map",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-390"
+      ],
+      "path": "docs/roadmap/tasks/AW-394-resolve-the-case-1a-build-gaps-found-in-the-as-built-map.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 584,
+        "url": "https://github.com/nickejanssen/arcwright/issues/584"
+      }
+    },
+    {
+      "id": "AW-395",
+      "title": "Remove Couch Race Hint Names From The Engine",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "S",
+      "depends_on": [
+        "AW-393"
+      ],
+      "path": "docs/roadmap/tasks/AW-395-remove-couch-race-hint-names-from-the-engine.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 585,
+        "url": "https://github.com/nickejanssen/arcwright/issues/585"
+      }
+    },
+    {
+      "id": "AW-397",
+      "title": "Build A Playable Case 1a Prototype",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-390"
+      ],
+      "path": "docs/roadmap/tasks/AW-397-build-a-playable-case-1a-prototype.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 600,
+        "url": "https://github.com/nickejanssen/arcwright/issues/600"
+      }
+    },
+    {
+      "id": "AW-398",
+      "title": "Decide How To Handle Public Case 1 Spoiler Files",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-398-decide-how-to-handle-public-case-1-spoiler-files.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 602,
+        "url": "https://github.com/nickejanssen/arcwright/issues/602"
+      }
+    },
+    {
+      "id": "AW-399",
+      "title": "Build The Playtest Fixes Into The Real Case 1a Game",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-397"
+      ],
+      "path": "docs/roadmap/tasks/AW-399-build-the-playtest-fixes-into-the-real-case-1a-game.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 609,
+        "url": "https://github.com/nickejanssen/arcwright/issues/609"
+      }
+    },
+    {
+      "id": "AW-400",
+      "title": "Record Vesper's Voice And Choose Music And Sound",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-400-record-vespers-voice-and-choose-music-and-sound.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 613,
+        "url": "https://github.com/nickejanssen/arcwright/issues/613"
+      }
+    },
+    {
+      "id": "AW-401",
+      "title": "Lobby Can Briefly Say Session Not Found After A Game Is Created",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-401-lobby-can-briefly-say-session-not-found-after-a-game-is-created.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 617,
+        "url": "https://github.com/nickejanssen/arcwright/issues/617"
+      }
+    },
+    {
+      "id": "AW-402",
+      "title": "Bring The Host Guide In Line With Vesper's Current Decisions",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-402-bring-the-host-guide-in-line-with-vespers-current-decisions.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 618,
+        "url": "https://github.com/nickejanssen/arcwright/issues/618"
+      }
+    },
+    {
+      "id": "AW-403",
+      "title": "Stop The Name Check Refusing Innocent Names Like Scunthorpe",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "XS",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-403-stop-the-name-check-refusing-innocent-names-like-scunthorpe.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 619,
+        "url": "https://github.com/nickejanssen/arcwright/issues/619"
       }
     }
   ],

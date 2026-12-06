@@ -2,13 +2,21 @@
 // public routes and shows what the engine says. It has no controls; the host
 // acts from a phone.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import Art from "../art/Art";
+import { OFFICE_SVG } from "../art/office";
+import type { LobbyState } from "../api/lobby";
+import type { RoundState } from "../api/round";
 import type { FeedState } from "../shell/feed";
 import { formatClock } from "../shell/clock";
 import { copy } from "../shell/copy";
 import { resolveScreen } from "../shell/phaseScreens";
 import type { SlotTable } from "../shell/phaseScreens";
+import QrCode from "../shell/QrCode";
 import { useFeed } from "../shell/useFeed";
+import { playCue } from "../tv/sfx";
+import TvLayout, { TvNotices } from "../tv/TvLayout";
 
 export { formatClock };
 
@@ -65,104 +73,160 @@ interface TvViewProps {
 
 export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
   const { lobby, round } = feed;
+  useTvCues(round);
 
   if (feed.gone) {
-    return <TvMessage text={copy.tv.gameGone} />;
+    return (
+      <TvPage>
+        <TvMessage text={copy.tv.gameGone} vesper={copy.vesper.gameGone} />
+      </TvPage>
+    );
   }
   if (!lobby) {
     return (
-      <TvMessage
-        text={feed.unreachable ? copy.tv.cannotReach : copy.tv.connecting}
-      />
+      <TvPage>
+        <TvMessage
+          text={feed.unreachable ? copy.tv.cannotReach : copy.tv.connecting}
+          vesper={
+            feed.unreachable ? copy.vesper.cannotReach : copy.vesper.connecting
+          }
+        />
+      </TvPage>
     );
   }
 
   const resolved = resolveScreen("tv", lobby, round, slots);
   let body;
   if (resolved.kind === "room") {
-    const joinUrl = lobby.join_code
-      ? `${joinBaseUrl}/join?code=${encodeURIComponent(lobby.join_code)}`
-      : null;
-    const names = lobby.players.map(
-      (p) => p.display_name ?? copy.unnamedPlayer,
-    );
-    body = (
-      <div className="tv-room">
-        <p className="tv-label">{copy.tv.joinOnPhone}</p>
-        {joinUrl && (
-          <img
-            className="tv-qr"
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=300x300&bgcolor=0a0a0f&color=c8a96e&data=${encodeURIComponent(joinUrl)}`}
-            alt={copy.tv.qrAlt}
-          />
-        )}
-        {lobby.join_code && (
-          <>
-            <p className="tv-label">{copy.tv.roomCode}</p>
-            <p className="tv-code">{lobby.join_code}</p>
-          </>
-        )}
-        <p className="tv-text">
-          {lobby.player_count >= lobby.min_players
-            ? copy.tv.readyToStart(lobby.player_count)
-            : copy.tv.needsPlayers(lobby.min_players)}
-        </p>
-        {names.length > 0 && (
-          <>
-            <p className="tv-label">{copy.tv.atTheTable}</p>
-            <ul className="tv-names">
-              {lobby.players.map((p, i) => (
-                <li key={p.participant_id}>{names[i]}</li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-    );
+    body = <Lobby lobby={lobby} joinBaseUrl={joinBaseUrl} />;
   } else if (resolved.kind === "paused") {
     body = (
-      <div className="tv-center">
-        <p className="tv-title">{copy.tv.paused}</p>
-        {round?.secondsLeft != null && (
-          <p className="tv-text">
-            {copy.tv.timeLeft(formatClock(round.secondsLeft))}
-          </p>
-        )}
-      </div>
+      <TvLayout vesper={copy.vesper.paused}>
+        <div className="tv-center tv-panel">
+          <p className="tv-title">{copy.tv.paused}</p>
+          {round?.secondsLeft != null && (
+            <p className="tv-text">
+              {copy.tv.timeLeft(formatClock(round.secondsLeft))}
+            </p>
+          )}
+        </div>
+      </TvLayout>
     );
   } else if (resolved.kind === "ended") {
-    body = <TvMessage text={copy.tv.gameOver} />;
+    body = <TvMessage text={copy.tv.gameOver} vesper={copy.vesper.ended} />;
   } else if (resolved.kind === "phase" && round) {
     const Slot = resolved.Slot;
     body = <Slot sessionId={sessionId} lobby={lobby} round={round} />;
   } else {
-    body = <TvMessage text={copy.tv.playContinues} />;
+    body = (
+      <TvMessage
+        text={copy.tv.playContinues}
+        vesper={copy.vesper.playContinues}
+      />
+    );
   }
 
+  // The corner holds one notice. Losing the engine matters more than anything
+  // it last said.
+  const notices = feed.unreachable
+    ? [copy.tv.cannotReach]
+    : round?.notice === "mini_game_stalled"
+      ? [copy.round.miniGameStalled]
+      : [];
+  return <TvPage notices={notices}>{body}</TvPage>;
+}
+
+const NO_NOTICES: readonly string[] = [];
+
+function TvPage({
+  notices = NO_NOTICES,
+  children,
+}: {
+  notices?: readonly string[];
+  children: ReactNode;
+}) {
   return (
-    <div className="tv-root">
-      <header className="tv-header">
-        <span className="tv-brand">{copy.brand}</span>
-      </header>
-      <main className="tv-main">{body}</main>
-      {round?.notice === "mini_game_stalled" && (
-        <p role="status" className="tv-notice">
-          {copy.round.miniGameStalled}
-        </p>
-      )}
-      {feed.unreachable && (
-        <p role="status" className="tv-notice">
-          {copy.tv.cannotReach}
-        </p>
-      )}
-    </div>
+    <TvNotices.Provider value={notices}>
+      <main className="tv-root">{children}</main>
+    </TvNotices.Provider>
   );
 }
 
-function TvMessage({ text }: { text: string }) {
+// A chime when the game moves on, and a click when somebody locks in.
+function useTvCues(round: RoundState | null) {
+  const entry = round?.phaseEntry ?? null;
+  const settled = round?.players.filter((p) => p.ready || p.locked).length ?? 0;
+  const before = useRef({ entry, settled });
+  useEffect(() => {
+    const last = before.current;
+    before.current = { entry, settled };
+    if (entry === null || last.entry === null) return;
+    if (entry !== last.entry) playCue("chime");
+    else if (settled > last.settled) playCue("lock");
+  }, [entry, settled]);
+}
+
+// The lobby is the agency's office (D-181), with the way in beside it.
+function Lobby({
+  lobby,
+  joinBaseUrl,
+}: {
+  lobby: LobbyState;
+  joinBaseUrl: string;
+}) {
+  const joinUrl = lobby.join_code
+    ? `${joinBaseUrl}/join?code=${encodeURIComponent(lobby.join_code)}`
+    : null;
+  const enough = lobby.player_count >= lobby.min_players;
   return (
-    <div className="tv-center">
-      <p className="tv-text">{text}</p>
-    </div>
+    <TvLayout
+      title={<span className="tv-brand">{copy.brand}</span>}
+      aside={<span className="tv-agency">{copy.agency}</span>}
+      vesper={enough ? copy.vesper.lobbyReady : copy.vesper.lobby}
+      tune="lobby"
+    >
+      <div className="tv-lobby">
+        <Art svg={OFFICE_SVG} className="tv-office" />
+        <div className="tv-join tv-panel">
+          <p className="tv-label">{copy.tv.joinOnPhone}</p>
+          {joinUrl && <QrCode text={joinUrl} label={copy.tv.qrAlt} />}
+          {lobby.join_code && (
+            <>
+              <p className="tv-label">{copy.tv.roomCode}</p>
+              <p className="tv-code">{lobby.join_code}</p>
+            </>
+          )}
+        </div>
+        <div className="tv-table tv-panel">
+          <p className="tv-text">
+            {enough
+              ? copy.tv.readyToStart(lobby.player_count)
+              : copy.tv.needsPlayers(lobby.min_players)}
+          </p>
+          {lobby.players.length > 0 && (
+            <>
+              <p className="tv-label">{copy.tv.atTheTable}</p>
+              <ul className="tv-names">
+                {lobby.players.map((p) => (
+                  <li key={p.participant_id}>
+                    {p.display_name ?? copy.unnamedPlayer}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+    </TvLayout>
+  );
+}
+
+function TvMessage({ text, vesper }: { text: string; vesper: string }) {
+  return (
+    <TvLayout vesper={vesper}>
+      <div className="tv-center tv-panel">
+        <p className="tv-text">{text}</p>
+      </div>
+    </TvLayout>
   );
 }

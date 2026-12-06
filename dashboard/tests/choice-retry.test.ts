@@ -82,14 +82,14 @@ test("on the screen, a dropped send keeps the confirm and the retry reuses the I
     );
     await page.clickContaining("Search the desk");
     engine.dropAnswerOnce = true;
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.ok(page.text().includes("That did not work. Try again."));
     assert.ok(
-      page.buttons().some((b) => b.textContent?.trim() === "Spend it"),
+      page.buttons().some((b) => b.textContent?.trim() === "Sleuth it"),
       "the choice is kept so it can be sent again",
     );
 
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     const sends = engine.calls.filter((c) => c.path.endsWith("/me/choices"));
     assert.equal(sends.length, 2);
     assert.equal(
@@ -100,7 +100,7 @@ test("on the screen, a dropped send keeps the confirm and the retry reuses the I
     assert.equal(engine.effects.length, 1, "one effect");
     assert.equal(engine.budget, 3);
     assert.ok(page.text().includes("A torn page is wedged behind the drawer."));
-    assert.ok(page.text().includes("3 left"));
+    assert.ok(page.text().includes("3 sleuths left"));
     await page.unmount();
   });
 });

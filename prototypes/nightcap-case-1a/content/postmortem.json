@@ -1,0 +1,101 @@
+{
+  "signals": {
+    "solved": [
+      "{n} got the whole account right. Nobody has asked how, and {n} has not said.",
+      "{n} filled every blank correctly. The report was sound, and that is all the game will say about it."
+    ],
+    "wrong_person": [
+      "{n} named the wrong person and locked the report anyway.",
+      "{n} locked a report with the wrong name in it. It was a confident wrong."
+    ],
+    "wits_perfect": [
+      "{n} won Battle of Wits without losing a heart. A clean sheet.",
+      "{n} came through Battle of Wits with both hearts. Somebody did, and it was {n}."
+    ],
+    "wits_winner": [
+      "{n} won Battle of Wits outright. Nobody has been asked to be gracious about it.",
+      "{n} was the last agent standing in Battle of Wits. It was the only quiz of the night, so the record stands."
+    ],
+    "wits_first_out": [
+      "{n} went out first in Battle of Wits, and then had the longest view of everyone else's.",
+      "{n} was the first agent out of Battle of Wits. The earliest, which is a kind of record."
+    ],
+    "search_most": [
+      "{n} claimed more things than anyone before time ran out. Quick work, and a clear conscience.",
+      "{n} claimed the most things in Search and Find. The names on them are {n}'s, and they are staying there."
+    ],
+    "search_none": [
+      "{n} claimed nothing in Search and Find. Not one thing carries {n}'s name.",
+      "{n} left Search and Find with no claims. It was a search, not a trap."
+    ],
+    "alibi_fooled": [
+      "{n} fooled more people in Alibi Hour than anyone. Make of that what you will.",
+      "{n} talked more agents round in Alibi Hour than anyone else did."
+    ],
+    "alibi_caught": [
+      "{n} caught more lies in Alibi Hour than anyone. A suspicious mind is a detective's best friend.",
+      "{n} spotted more lies in Alibi Hour than the rest of the table. Trust no one, starting with the table."
+    ],
+    "alibi_unfooled": [
+      "{n} did not fool a single agent in Alibi Hour. An honest face, or an honest failure.",
+      "{n} fooled nobody in Alibi Hour. The table could read {n} like a menu."
+    ],
+    "lock_opened": [
+      "{n} got the lock open first, and the extra look that came with it.",
+      "{n} opened the lock in the final race. The pins did as they were told."
+    ],
+    "lock_none": [
+      "{n} finished the lock race with no pins set. The lock was unbothered.",
+      "{n} left the final race with nothing set. The lock thanks {n} for the visit."
+    ],
+    "never_shared": [
+      "{n} never shared a finding with the table. Every note stayed with {n} all evening.",
+      "{n} kept every finding private. The board never heard from {n}."
+    ],
+    "changed_most": [
+      "{n} changed an answer more times than anyone in Last Call. The last version was the one that counted.",
+      "{n} rewrote the report more than anyone before it was locked."
+    ],
+    "lock_buzzer": [
+      "{n}'s report was locked by the clock, and not by {n}.",
+      "{n} was still working when the clock locked the report."
+    ],
+    "lock_early": [
+      "{n} locked the report first, with time on the clock. Confidence, or a wish to be elsewhere.",
+      "{n} was first to lock a report. The rest of the table took that personally."
+    ],
+    "unused_looks": [
+      "{n} ended a round with a look unspent. Looks do not keep.",
+      "{n} left a look unused. It was there, and it was free."
+    ],
+    "shared_all": [
+      "{n} shared every finding that came their way. Nothing held back.",
+      "{n} put every finding on the board. The others read it, and said nothing."
+    ]
+  },
+  "priority": [
+    "solved",
+    "wrong_person",
+    "wits_perfect",
+    "wits_winner",
+    "lock_opened",
+    "search_most",
+    "alibi_fooled",
+    "alibi_caught",
+    "wits_first_out",
+    "search_none",
+    "lock_none",
+    "never_shared",
+    "changed_most",
+    "lock_buzzer",
+    "lock_early",
+    "unused_looks",
+    "shared_all",
+    "alibi_unfooled"
+  ],
+  "fallback": [
+    "{n} played the whole case and left the game with nothing specific to report. That is neither a compliment nor an insult.",
+    "{n} was present throughout. The game took notes. Dull ones.",
+    "{n} took part, and the record says only that. Mysterious."
+  ]
+}

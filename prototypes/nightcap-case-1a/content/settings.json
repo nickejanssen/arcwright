@@ -1,0 +1,78 @@
+{
+  "port": 8790,
+  "min_players": 2,
+  "max_players": 4,
+  "looks_per_round": 2,
+  "choice_budget": 6,
+  "opening_beat_seconds": [
+    14,
+    16,
+    16,
+    12,
+    18,
+    22
+  ],
+  "howto_backstop_seconds": 90,
+  "round_beat_seconds": 10,
+  "round_backstop_seconds": 240,
+  "round_sergeant_seconds": 60,
+  "scene_seconds": 7,
+  "prize_look_seconds": 60,
+  "handback_seconds": 8,
+  "final_read_seconds": 30,
+  "endgame": {
+    "intro_seconds": 14,
+    "last_call_seconds": 150,
+    "ten_left_seconds": 10,
+    "accused_intro_seconds": 8,
+    "accused_each_seconds": 9,
+    "truth_open_seconds": 7,
+    "truth_account_seconds": 16,
+    "truth_close_seconds": 10,
+    "truth_outro_seconds": 8,
+    "verdict_seconds": 24,
+    "post_intro_seconds": 6,
+    "post_each_seconds": 8,
+    "post_outro_seconds": 8,
+    "survey_backstop_seconds": 300,
+    "snapshot_every_seconds": 1.0,
+    "snapshot_heartbeat_seconds": 5.0
+  },
+  "search_find": {
+    "intro_seconds": 12,
+    "broom_seconds": 30,
+    "freeze_seconds": 1.5,
+    "reveal_seconds": 18
+  },
+  "alibi_hour": {
+    "intro_seconds": 12,
+    "pick_seconds": 30,
+    "vote_seconds": 15,
+    "reveal_seconds": 9,
+    "result_seconds": 14,
+    "offer_truths": 3,
+    "offer_lies": 3
+  },
+  "lock_picking": {
+    "intro_seconds": 12,
+    "countdown_seconds": 3,
+    "cap_seconds": 45,
+    "reveal_seconds": 12,
+    "pins": 4,
+    "period_seconds": 2.4,
+    "band": [0.32, 0.27, 0.22, 0.17],
+    "stripe": 0.1,
+    "tap_gap_seconds": 0.35
+  },
+  "battle_of_wits": {
+    "lives": 2,
+    "answer_seconds": 15,
+    "grace_seconds": 1.0,
+    "max_questions": 15,
+    "intro_seconds": 12,
+    "reveal_seconds": 9,
+    "standings_seconds": 14,
+    "strike_count": 2,
+    "sort_answer_seconds": 20
+  }
+}
