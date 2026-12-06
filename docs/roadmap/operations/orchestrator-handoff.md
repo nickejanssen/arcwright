@@ -176,7 +176,7 @@ Read the section of that name at the top of `HANDOVER.md` (founder-confirmed 4 D
 
 **Prototype (AW-397, #600).** Plan approved in his words on #600 ("Approved, go with your recommendations. Make sure the minigames will be varied and run correctly and have been skinned."); plan file `docs/superpowers/plans/2026-12-03-aw-397-playable-case-1a-prototype.md`. Code lives in `prototypes/nightcap-case-1a/`, outside the engine, reads the case only from the git-ignored `nightcap/cases/local/agency-race-1a.json`. All three milestones are merged (M1 #604, M2 #606, M3 #607; main f225766a): the full evening from lobby to survey, four distinct skinned mini-games, resume after restart, 242 tests; each milestone had an independent review plus Codex review. Next: the founder plays it on a TV and real phones (start with `python prototypes/nightcap-case-1a/play.py`, README has the steps); record his words on #600 and #570. Not yet built: the optional git-ignored extras file for per-suspect reactions.
 
-**Open with him:** butler Vesper's scope (above); the storyboard's open questions; AW-398 (#602): the repo is public and case 1's two SPOILERS files are tracked; he said "Not yet" to making it private, so raise it again before any friend plays case 1. Research PRs still open for his review: #577, #578, #579, #580, #582, #583, #587, #593, #595, #597, #598.
+**Open with him:** butler Vesper's scope (above); the storyboard's open questions; AW-398 (#602): the repo is public and case 1's two SPOILERS files are tracked; he said "Not yet" to making it private, so raise it again before any friend plays case 1. Research PRs, outcome on 5 December: merged #577, #578, #579, #580, #583, #598; closed #582, #587, #593, #597 (each branch kept); #595 still open, blocked by an unresolved review comment (see the table below).
 
 **Lessons.** Check recorded decisions before any design question (he asked "Did you look before asking?" twice). Background agents, not sessions, are the only way to run work while he is on his phone. Two Opus agents at once can exhaust the 5-hour window; resume stopped agents with a message rather than restarting them.
 
@@ -192,17 +192,21 @@ He called the Battle of Wits mock "very encouraging" and asked for "more detail,
 
 The founder approved the plan in the orchestrator session ("I like your plan") and asked for research, vetted options and prep while he was on his phone, using usage until the weekly reset. Nothing below is decided. All of it is input for the fun gap session. Toolkit M3 merged as #574 (by the previous orchestrator); M4 onward continue as before.
 
-**Open pull requests, all documents only, all checks green on 2 December.** Founder review first; merge after he has read and commented. Each is a draft, not a decision.
+**Research pull requests, all documents only. Outcome on 5 December 2026.** Merged ones carry a banner or draft status where the research is dated; closed ones keep their branch. Each is a draft or research input, not a decision.
 
 | PR | What | Key point |
 | --- | --- | --- |
-| #579 | `docs/design/fun-redesign/case-1a-as-built.md` | Moment-by-moment map. About 21 minutes; 38 percent investigate with only a clock on the TV; 30 percent five quizzes on the same 3 invented questions; no Vesper on screen; no art or sound files; line libraries unused |
-| #578 | `party-game-benchmarks.md` | Candidate fun-bar criteria F1 to F14 with evidence, the founder's inspirations mapped, and three GDD conflicts |
-| #582 | `docs/conventions/fun-bar.md` (draft) | Must-pass core of 7, a test script, 5 conflicts with options and recommendations, 9 open questions |
-| #580 | `market-and-trends.md`, `dead-mans-party-teardown.md` | Verdict "narrow, do not drop"; closest rival Netflix's Dead Man's Party (Knives Out, TV and phones, December 2025), thin but free |
-| #577 | `production-stack-and-assets.md`, `vetted-asset-and-tool-options.md` | Three budget tiers; vetted shortlist per category with licence links checked 1 December and 30-minute try-outs; licence traps (Artlist, XTTS, Midjourney, itch.io); Vesper's no-text-to-speech rule blocks any voice choice |
-| #583 | `docs/specs/0098-staged-story-moments.md` (draft), AW-393 (#581) | The missing D-070 capability. First slice: stage the case 1a opening scene with plain CSS motion, phase start time added to the room view; 8 founder questions |
-| #587 | `docs/design/fun-redesign/mocks/` | Tap-through Battle of Wits round mock in three styles, published privately for the founder at https://claude.ai/artifact/4tGi8SEWbNXGuxbFeKs1js |
+| #579 | `docs/design/fun-redesign/case-1a-as-built.md` | Moment-by-moment map. About 21 minutes; 38 percent investigate with only a clock on the TV; 30 percent five quizzes on the same 3 invented questions; no Vesper on screen; no art or sound files; line libraries unused **Outcome (5 Dec):** merged (fd871c25) with a Historical banner; kept as evidence for AW-394 and AW-395. |
+| #578 | `party-game-benchmarks.md` | Candidate fun-bar criteria F1 to F14 with evidence, the founder's inspirations mapped, and three GDD conflicts **Outcome (5 Dec):** merged (094a5441). |
+| #582 | `docs/conventions/fun-bar.md` (draft) | Must-pass core of 7, a test script, 5 conflicts with options and recommendations, 9 open questions **Outcome (5 Dec):** closed, not merged; branch claude/fun-bar-draft keeps it. The founder confirmed a bar on 4 Dec, and a draft convention file on main would read as binding. |
+| #580 | `market-and-trends.md`, `dead-mans-party-teardown.md` | Verdict "narrow, do not drop"; closest rival Netflix's Dead Man's Party (Knives Out, TV and phones, December 2025), thin but free **Outcome (5 Dec):** merged (71366e95) as status draft with a time-sensitivity banner. |
+| #577 | `production-stack-and-assets.md`, `vetted-asset-and-tool-options.md` | Three budget tiers; vetted shortlist per category with licence links checked 1 December and 30-minute try-outs; licence traps (Artlist, XTTS, Midjourney, itch.io); Vesper's no-text-to-speech rule blocks any voice choice **Outcome (5 Dec):** merged (0746bb44) with a Research input banner; the art path is a trial per D-176 and spending is deferred per D-174. |
+| #583 | `docs/specs/0098-staged-story-moments.md` (draft), AW-393 (#581) | The missing D-070 capability. First slice: stage the case 1a opening scene with plain CSS motion, phase start time added to the room view; 8 founder questions **Outcome (5 Dec):** merged (f4a6789e). The AW-393 founder decision on the spec is still open. |
+| #587 | `docs/design/fun-redesign/mocks/` | Tap-through Battle of Wits round mock in three styles, published privately for the founder at https://claude.ai/artifact/4tGi8SEWbNXGuxbFeKs1js **Outcome (5 Dec):** closed, not merged; branch claude/battle-of-wits-mock keeps it. Superseded by the storyboard, the playable prototype and the AW-399 rebuild. |
+| #593 | Case 1a storyboard mock | **Outcome (5 Dec):** closed, not merged; branch claude/case-1a-storyboard keeps it. Superseded by the 4 Dec playtest (D-177 to D-188) and the AW-399 rebuild; it uses case 1 cast in a public repo. |
+| #595 | `docs/design/moodboards/the-lido-1976.md` | **Outcome (5 Dec):** still open. Banner added, checks green, but a Codex review comment is unresolved and blocks the merge: the moodboard puts the dance on the sun terrace, while the authored opening places it on the drained pool floor. Needs the moodboard corrected, then merge. |
+| #597 | Mini-game library inventory and case 1a plan | **Outcome (5 Dec):** closed, not merged; branch claude/minigame-plan keeps this 3 Dec inventory. Superseded by the AW-399 rebuild, the 4 Dec playtest record and D-167, D-178, D-179 and D-185. |
+| #598 | `docs/design/fun-redesign/gamegene-research.md` | **Outcome (5 Dec):** merged (2cc58458) with a Research input banner; its proposals are partly overtaken by the AW-399 rebuild and D-177 to D-188. |
 
 **Merged:** #576 (19 M7 milestones fixed on GitHub, task-file milestone lines, HANDOVER priority) and #586 (AW-394, #584: case 1a build gaps from the map; AW-395, #585: Couch Race hint names in `engine/scoring/events.py`).
 
@@ -299,10 +303,10 @@ Before asking, check the issue and the child session: he often approves there di
 
 1. His playtest of the finished prototype (#600); his verdict on fun is the gate. Also butler Vesper's scope and the storyboard's open questions.
 2. How loud the score is (the art direction says "not a game show"; the 1a plan wants a loud scoreboard).
-3. The fun-bar conflicts in #582: confirming facts before the accusation, a visible "I got you" moment against opportunity-only prizes, and a mini-game every round (D-113) against story-triggered windows.
-4. The art path and budget (#577): zero spend now, a paid style test with one illustrator (about $50 to $300) once the flow is approved, serious spend only after fun is proven. Recommend that order.
+3. The fun-bar conflicts first drafted in #582 (closed; branch claude/fun-bar-draft keeps it; the founder confirmed a bar on 4 Dec): confirming facts before the accusation, a visible "I got you" moment against opportunity-only prizes, and a mini-game every round (D-113) against story-triggered windows.
+4. The art path and budget (#577, merged as research input): zero spend now, a paid style test with one illustrator (about $50 to $300) once the flow is approved, serious spend only after fun is proven. Recommend that order.
 5. Vesper's voice: `docs/design/the-host.md` rules out text-to-speech in v1; any voice needs him to change that rule.
-6. The staged story moments spec questions (#583, AW-393).
+6. The staged story moments spec questions (#583, merged as `docs/specs/0098-staged-story-moments.md`; the AW-393 founder decision is still open).
 7. The draft re-plan of the 5 and 15 December targets (above).
 8. Codex's toolkit milestone questions as they come (outline check, gates, try-outs).
 9. Whether to dismiss code-scanning alerts 14, 15 and 17 as intended; and the #389 recap and #503 copy lines (low priority).
