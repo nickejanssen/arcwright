@@ -1,0 +1,52 @@
+---
+id: productroadmap.roadmap.tasks.aw-406-notebook-already-full-at-the-start-of-round-1
+namespace: product-roadmap
+title: "AW-406: Notebook Already Full At The Start Of Round 1"
+owner: Nico Janssen
+status: draft
+review_by: "2027-03-06"
+sensitivity: internal
+source: authored
+x-scope-evidence: "D-119, AW-405"
+tags: []
+supersedes: []
+---
+
+# AW-406: Notebook Already Full At The Start Of Round 1
+
+**Milestone / Epic:** M7 / M7-B
+**Size:** S (inferred)
+**Product:** Nightcap
+**Owner:** Orchestrator
+**GitHub issue:** [#628](https://github.com/nickejanssen/arcwright/issues/628)
+**Target date:** First, before other AW-405 work
+
+## Plain-English Summary
+
+In the 6 December 2026 playtest, the founder's notebook was full at the start of round 1, apparently with finds from an earlier run on the same PC (`docs/design/fun-redesign/playtest-2026-12-06.md`).
+
+## Why This Matters
+
+If knowledge leaks between games or players, that is a privacy bug and breaks the mystery.
+
+## Technical Scope
+
+Find the cause before fixing. The candidates are:
+- browser storage on the phone or the TV;
+- a seat or player reused across sessions;
+- `host_game.py --continue` resuming an old session;
+- the server returning another session's knowledge.
+
+Heavy proof applies (privacy).
+
+## Human Collaboration Contract
+
+**Interaction profile:** Independent execution.
+
+**Approval evidence:** Part of the founder's 6 December 2026 playtest feedback.
+
+## Acceptance Criteria
+
+- The cause is named, with evidence.
+- A new game always starts with an empty notebook.
+- A test fails on the old behaviour and passes on the fix.

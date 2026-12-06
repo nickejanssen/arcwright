@@ -16,13 +16,13 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-02, by the orchestrator session of 1 to 2 December 2026. Read "First playtest held (4 December 2026)", then "Playable prototype in progress (3 December 2026)", then "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
+Last updated: 2026-12-06, by the orchestrator session of 4 to 6 December 2026. Read "Friend playtest held (6 December 2026)" first; it is the newest state and the top priority. Then read "First playtest held (4 December 2026)", then "Playable prototype in progress (3 December 2026)", then "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
 
 ## Starting a new Claude orchestrator
 
 **The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, using Opus. Paste this:
 
-> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md`, then `docs/roadmap/operations/orchestrator-handoff.md` in full; its "The prompt" section is your brief, and "In flight at handoff" and "Lessons from 27 November to 2 December" are the newest state and rules, with "Overnight prep for AW-390" the newest of all. Your main job is making case 1a fun (AW-390, #570): the founder's first playtest on 1 December found it "didnt feel like a game at all". You also review and merge Codex's toolkit milestone pull requests (spec 0097, M3 onward). Then run `git fetch origin`, `gh pr list --state open`, `gh workflow list --all` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
+> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md` (above all "North star, bar and expectations"), then `docs/roadmap/operations/orchestrator-handoff.md` in full. Its "The prompt" section is your brief, and "Friend playtest held (6 December 2026)" is the newest state and your top priority. Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word: the founder's own words there are the requirements, and decisions D-189 to D-193 record his choices. Your main job is AW-405 (#627) and its bug AW-406 (#628), then AW-399 M5 and M6. Then run `git fetch origin`, `gh pr list --state open`, `gh workflow list --all` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
 
 ## If Claude is out of usage: Codex takes over
 
@@ -30,7 +30,7 @@ Everything needed to carry on is in this repository and on GitHub. Nothing depen
 
 **The founder's step.** Open the Codex app, choose the `arcwright` project, start a task in worktree mode, and paste:
 
-> You are taking over as orchestrator for Arcwright and Nightcap while Claude Code is out of usage. Read `AGENTS.md`, `HANDOVER.md`, then `docs/roadmap/operations/orchestrator-handoff.md`, starting at "If Claude is out of usage". Run `git fetch origin`, `gh auth status`, `gh pr list --state open` and `python scripts/roadmap_status.py --milestone M7`. Do not build, approve, decide or merge yet. Tell me in plain words what is open, what is blocked, what you recommend next, and the one decision you need from me.
+> You are taking over as orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md` (above all "North star, bar and expectations"), then `docs/roadmap/operations/orchestrator-handoff.md`: first "If Claude is out of usage" for the Codex names, then "Friend playtest held (6 December 2026)", which is the newest state and your top priority, then "The prompt" as your brief. Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word: the founder's own words there are the requirements, and D-189 to D-193 record his choices. Your main job is AW-405 (#627) and its bug AW-406 (#628), then AW-399 M5 and M6. Run `git fetch origin`, `gh auth status`, `gh pr list --state open` and `python scripts/roadmap_status.py --milestone M7`. Do not build, approve, decide or merge yet. Tell me in plain words what is open, what is blocked, what you recommend next, and the one decision you need from me.
 
 **Claude names and their Codex equivalents**
 
@@ -164,7 +164,66 @@ Progress: 7 of about 23 critical-path tasks are merged, roughly 30 percent (infe
 
 Read the section of that name at the top of `HANDOVER.md` (founder-confirmed 4 December 2026). Put it, or a link to it, in every build and review brief, and judge every pull request against it.
 
-## First playtest held (4 December 2026), read this first
+## Friend playtest held (6 December 2026), read this first
+
+**State on main (3a6a7def).**
+- AW-399 (#609) M1 to M4 are merged: #616, #621, #622 and #624. Each has a log line in `HANDOVER.md`.
+- M5 and M6 are not built. M5 is rounds 2 and 3 with their own mini-games: Search and Find, Alibi Hour (D-179) and a harder lock race (D-185). M6 is the look.
+- The plan for all six is `docs/superpowers/plans/2026-12-04-aw-399-case-1a-playtest-fixes-real-build.md`.
+- No pull requests are open. Old research branches are kept, listed in the HANDOVER log for 5 December.
+
+**What happened.** The founder played the real build with a friend: the first playtest with another person. His words are verbatim in `docs/design/fun-redesign/playtest-2026-12-06.md`. That file is the requirement; do not paraphrase it into something else.
+
+**Verdict.** Nobody knew what was happening after the lobby. The game was never explained, and Vesper's lines waited on "I'm ready" taps. The phone had too much on it with no help. Players asked basic questions all game. The writing often reads as "AI slop". The ending did not say who won or why. Only Battle of Wits ran. What landed: the mini-game look and instructions, and the friend loved that mini-games could differ every time and fit the story's setting. The friend also enjoyed discovering that Show everyone can throw people off the track.
+
+**His decisions (recorded 6 December):**
+- **D-189:** teach the game first: what it is, how it is played, common issues, how you win; clear, concise, fun, animated.
+- **D-190:** a briefing room follows, where Vesper gives the case and the objective.
+- **D-191:** narration never waits for taps; only player actions wait for everyone. M1 misread his 4 December pace feedback here.
+- **D-192:** if nobody catches the culprit, the solution stays secret and Vesper says they got away (this replaces M4's always-play-The-Truth).
+- **D-193:** he writes the Battle of Wits question bank.
+
+**Next, in this order unless the founder says otherwise:**
+1. **AW-406 (#628),** the notebook full at round start. It may be a privacy leak between games, so heavy proof applies.
+2. **D-191.** Narration flows. Small, and it unblocks judging everything else.
+3. **AW-405 (#627),** in this order:
+   - onboarding (D-189, D-190) and the ending (Last Call explainer, a clear winner and why, D-192);
+   - then the phone UI, the map and teaching sharing;
+   - then AW-399 M5;
+   - then the writing pass;
+   - then M6.
+
+**Plan before building.** Write a plan for the founder's approval first. Show him samples of the instructions script, the briefing-room script and Vesper's rewritten lines before any full pass (creative collaboration).
+
+**Use the right model for each job.** Opus or Codex high reasoning for the plan; Sonnet or normal-reasoning Codex for builds and reviews.
+
+**Proof sized to the risk (guardrail 8).**
+- **Heavy:** AW-406, the D-192 ending logic and who wins.
+- **Light:** screens and copy get one live run.
+
+**Not approved scope.** Players writing their own mysteries that run automatically (the friend's idea). Log it as an idea; ask before any work.
+
+**Still open for the founder.** Ask one at a time, with a recommendation, and only when it blocks work.
+- **From M4:**
+  - keep the one-pin duel for a tie;
+  - keep the phone's one-card-open report layout.
+- **From M2** (questions in the #609 comments):
+  - show locked places before they unlock;
+  - tile name size on a narrow phone;
+  - 14 choices in round 1;
+  - the plain plan look for now;
+  - a Vesper nudge when stuck in an interrogation.
+- **Elsewhere:**
+  - AW-398 (#602), public spoiler files;
+  - D-173, whether butler Vesper is the host in every case;
+  - AW-393, the spec 0098 decision;
+  - AW-400 (#613), recordings, plus the voice-variant question.
+
+**Deferred and still owed.** Update `docs/design/audio/vesper-voice-script.md` and `docs/design/audio/sound-and-music-checklist.md`. The founder confirmed the current inspirations as "Good enough for right now" (tone list D-171 and D-188). Fold these into the writing pass: the onboarding, briefing-room and Last Call explainer lines need recording lines too.
+
+**How to start the game for a playtest.** `python scripts/arcwright.py start --game nightcap --case agency-race-1a` in the main checkout, with Docker Desktop running. The full founder steps are in the #609 comments. The case file is local and git-ignored (`nightcap/cases/local/`). D-153 applies to everything you write.
+
+## First playtest held (4 December 2026)
 
 **What happened.** The founder played the whole prototype on his phone and the TV, with Claude as the second detective from the in-app browser (no second person was there). His words, screen by screen, and a ranked fix list are in `docs/design/fun-redesign/playtest-2026-12-04.md`. Verdict: right direction, font, finding cards, music and sound landed; but "Everything keeps moving so quickly" and text is "hard to read or illegible" on most screens. Interrogation is "cool, but didn't work" (the reply lands silently at the bottom of the notes).
 

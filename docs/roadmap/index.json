@@ -4066,6 +4066,34 @@
         "issue_number": 619,
         "url": "https://github.com/nickejanssen/arcwright/issues/619"
       }
+    },
+    {
+      "id": "AW-405",
+      "title": "Fix What The 6 December Friend Playtest Found",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-405-fix-what-the-6-december-friend-playtest-found.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 627,
+        "url": "https://github.com/nickejanssen/arcwright/issues/627"
+      }
+    },
+    {
+      "id": "AW-406",
+      "title": "Notebook Already Full At The Start Of Round 1",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-406-notebook-already-full-at-the-start-of-round-1.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 628,
+        "url": "https://github.com/nickejanssen/arcwright/issues/628"
+      }
     }
   ],
   "superseded_sources": [
