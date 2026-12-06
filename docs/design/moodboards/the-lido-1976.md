@@ -13,6 +13,8 @@ supersedes: []
 
 # Moodboard  -  The Lido 1976
 
+> Draft moodboard. The art style is a trial per D-176.
+
 > Wrapper: **Dysfunctional Detective Agency** (case 1a) · Mood: **Sun-bleached, sticky, one bad night**
 > Story-bible instance: Case 1, The Lido, closing night, August 1976.
 > Parent brief: `docs/design/nightcap-art-direction.md`.
