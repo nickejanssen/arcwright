@@ -3920,6 +3920,20 @@
       }
     },
     {
+      "id": "AW-393",
+      "title": "Review And Approve The Staged Story Moments Spec",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-393-review-and-approve-the-staged-story-moments-spec.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 581,
+        "url": "https://github.com/nickejanssen/arcwright/issues/581"
+      }
+    },
+    {
       "id": "AW-394",
       "title": "Resolve The Case 1a Build Gaps Found In The As-Built Map",
       "milestone": "M7",
