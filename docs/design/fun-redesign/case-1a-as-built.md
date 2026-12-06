@@ -14,6 +14,8 @@ supersedes: []
 
 # Case 1a As Built: A Moment-By-Moment Map For The Fun Gap Session
 
+> **Historical (1 Dec 2026).** This maps the case 1a flow before the rebuild. The AW-399 rebuild and docs/design/fun-redesign/playtest-2026-12-04.md supersede it. It is kept as evidence for AW-394 and AW-395.
+
 Task AW-390 (issue #570). Written 1 December 2026 from the code on main `bcd04e2`. This page records what a case 1a game does today, so the founder can mark the moments that should excite. It recommends nothing.
 
 ## What this page is, and how to read it
