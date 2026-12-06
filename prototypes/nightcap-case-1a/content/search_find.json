@@ -1,0 +1,14 @@
+{
+  "items": [
+    {"id": "gnome", "n": "Garden gnome", "x": 66, "y": 112, "two": true},
+    {"id": "teeth", "n": "False teeth", "x": 286, "y": 84, "two": true},
+    {"id": "sun", "n": "Sunglasses", "x": 168, "y": 196, "two": true},
+    {"id": "duck", "n": "Toy duck", "x": 300, "y": 214, "two": true},
+    {"id": "flip", "n": "One flip-flop", "x": 116, "y": 300, "two": true},
+    {"id": "sweets", "n": "Bag of sweets", "x": 224, "y": 330, "two": true},
+    {"id": "cap", "n": "Flowery swimming cap", "x": 312, "y": 410, "two": false},
+    {"id": "goggles", "n": "Swimming goggles", "x": 76, "y": 432, "two": true},
+    {"id": "harmonica", "n": "Mouth organ", "x": 250, "y": 486, "two": true},
+    {"id": "bowtie", "n": "Bow tie", "x": 150, "y": 520, "two": false}
+  ]
+}

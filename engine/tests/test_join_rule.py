@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from engine.arc.models import ArcDefinition
 from engine.db.orm import Session as OrmSession
 from engine.db.testing import make_sqlite_session_factory
+from engine.safety.player_text import PlayerTextRefused
 from engine.session.service import (
     SeatClosedError,
     SessionService,
@@ -226,3 +227,25 @@ async def test_two_new_joins_competing_for_the_last_slot(
         assert await seat_count(check, svc, created.session_id) == 4
         row = await check.get(OrmSession, created.session_id)
         assert row is not None and row.player_count == 4
+
+
+class TestTypedNames:
+    """Every named seat goes through the join service, so the check lives there."""
+
+    @pytest.mark.asyncio
+    async def test_a_refused_name_adds_no_seat(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        svc, session_id, code = await lobby(db, registered)
+        with pytest.raises(PlayerTextRefused) as refused:
+            await svc.lobby_join(db, join_code=code, display_name="evil.fr")
+        assert refused.value.code == "link"
+        assert await seat_count(db, svc, session_id) == 0
+
+    @pytest.mark.asyncio
+    async def test_a_name_is_saved_tidied(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        svc, _, code = await lobby(db, registered)
+        seat = await svc.lobby_join(db, join_code=code, display_name="  Ada   B  ")
+        assert seat.display_name == "Ada B"

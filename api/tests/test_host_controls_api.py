@@ -208,7 +208,7 @@ COMMANDS: list[tuple[str, dict[str, object], str]] = [
 SCORE = "engine.mini_games.plugins._match_3_clue_race.Match3ClueRacePlugin.score"
 
 
-HOST_ONLY = ["/start", "/end", "/round/move-on"]
+HOST_ONLY = ["/start", "/end", "/round/move-on", "/round/next-page"]
 
 
 class TestAPlayerSignIn:
@@ -376,6 +376,55 @@ class TestAPlayerSignIn:
         for path in ["/pause", "/resume", *HOST_ONLY]:
             refused = client.post(f"/v1/sessions/{real}{path}")
             assert refused.status_code == 403, path
+
+
+class TestTurningPages:
+    @pytest.mark.asyncio
+    async def test_the_host_seat_turns_a_page_that_the_room_then_reads(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        signed: Signed,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr("engine.session.phases._host_paced", lambda *_: True)
+        ids = await seed(db_factory, signed)
+        room = client.get(url(signed, "/room")).json()
+        assert room["host_page"] == 0
+        body = {"phase_entry": room["phase_entry"], "from_page": 0}
+
+        signed.participant_id = ids[2]
+        assert (
+            client.post(url(signed, "/round/next-page"), json=body).status_code == 403
+        )
+
+        signed.participant_id = ids[0]
+        turned = client.post(url(signed, "/round/next-page"), json=body)
+        assert turned.status_code == 200, turned.text
+        assert turned.json() == {"phase_entry": room["phase_entry"], "page": 1}
+        again = client.post(url(signed, "/round/next-page"), json=body)
+        assert again.json()["page"] == 1
+        assert client.get(url(signed, "/room")).json()["host_page"] == 1
+        bad = client.post(
+            url(signed, "/round/next-page"), json={**body, "from_page": -1}
+        )
+        assert bad.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_a_timed_step_refuses_to_turn(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        signed: Signed,
+    ) -> None:
+        await seed(db_factory, signed)
+        room = client.get(url(signed, "/room")).json()
+        refused = client.post(
+            url(signed, "/round/next-page"),
+            json={"phase_entry": room["phase_entry"], "from_page": 0},
+        )
+        assert refused.status_code == 409
+        assert refused.json()["detail"]["code"] == "phase_not_host_paced"
 
 
 class TestTheHostSeat:

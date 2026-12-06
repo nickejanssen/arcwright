@@ -158,6 +158,8 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                 "options": question["options"],
                 # Lives are public. The fixture gives 9; one was silent so far.
                 "lives": {leader: 9, catch_up: 8},
+                # Who has locked is public; what they answered is not.
+                "locked": [catch_up],
             }
             reveal_view = {
                 **question_view,

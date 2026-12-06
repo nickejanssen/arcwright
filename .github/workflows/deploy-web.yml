@@ -2,12 +2,13 @@
 name: Deploy Web
 
 "on":
-  push:
-    branches:
-      - main
-    paths:
-      - "nightcap-web/**"
   workflow_dispatch:
+    inputs:
+      approve_deploy:
+        description: "I approve deploying the web app from main"
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -15,6 +16,7 @@ permissions:
 jobs:
   preflight:
     name: Check deploy configuration
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor_id == '13890257' && github.triggering_actor == github.actor && inputs.approve_deploy }}
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}

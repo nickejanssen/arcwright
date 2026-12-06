@@ -10,9 +10,10 @@ import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
+from hmac import compare_digest
 from html import escape
 from pathlib import Path
-from secrets import token_urlsafe
+from secrets import choice, token_urlsafe
 from tempfile import TemporaryDirectory
 from typing import Any
 from unicodedata import category
@@ -71,6 +72,7 @@ class NotPlayable(ValueError):
 
 class Join(BaseModel):
     name: str = Field(max_length=40)
+    code: str = Field(default="", max_length=16)
 
 
 class Start(BaseModel):
@@ -235,6 +237,8 @@ def create_app(
     clock: Callable[[], datetime] = _utc_now,
     reload: bool = False,
     validated: tuple[LoadedMiniGame, ResolvedMiniGameSnapshot] | None = None,
+    host_token: str | None = None,
+    join_code: str | None = None,
 ) -> FastAPI:
     # The standalone lab uses the existing test database adapter. Its rows and
     # mini-game events live only for this process.
@@ -248,6 +252,11 @@ def create_app(
     active_run: UUID | None = None
     public_definition: dict[str, Any] | None = None
     revision = 0
+
+    def can_start(offered: str | None) -> bool:
+        return host_token is None or compare_digest(
+            (offered or "").encode(), host_token.encode()
+        )
 
     def runtime(db: AsyncSession) -> MiniGameRuntime:
         return MiniGameRuntime(db, SessionEventBus(), registry, clock=clock)
@@ -421,7 +430,8 @@ def create_app(
                 "<title>Mini-game room</title>", f"<title>{safe_title}</title>"
             )
             .replace("<h1>Mini-game room</h1>", f"<h1>{safe_title}</h1>")
-            .replace("__ROOM_REVISION__", str(revision)),
+            .replace("__ROOM_REVISION__", str(revision))
+            .replace("__ROOM_ACCESS__", "code" if join_code else "open"),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -429,7 +439,16 @@ def create_app(
     app.mount("/assets", StaticFiles(directory=assets / "assets", check_dir=False))
 
     @app.post("/api/join", status_code=201)
-    async def join(request: Join) -> dict[str, str]:
+    async def join(
+        request: Join, room_host: str | None = Header(default=None, alias="X-Room-Host")
+    ) -> dict[str, str]:
+        if join_code is not None and not (
+            (host_token is not None and can_start(room_host))
+            or compare_digest(request.code.strip().upper().encode(), join_code.encode())
+        ):
+            raise HTTPException(
+                403, "Enter the join code shown in the host's PowerShell."
+            )
         if any(category(char) == "Cc" for char in request.name):
             raise HTTPException(422, "Names cannot contain control characters.")
         name = request.name.strip()
@@ -450,10 +469,14 @@ def create_app(
     @app.get("/api/room")
     async def read_room(
         authorization: str | None = Header(default=None),
+        room_host: str | None = Header(default=None, alias="X-Room-Host"),
     ) -> dict[str, Any]:
         async with lock, app.state.factory.begin() as db:
             player = await seat(db, authorization)
-            return await room(db, player, await advance(db))
+            return {
+                **await room(db, player, await advance(db)),
+                "canStart": can_start(room_host),
+            }
 
     def load_failed(error: BaseException) -> HTTPException:
         # The reason can quote package files, so it stays on the PC.
@@ -466,9 +489,15 @@ def create_app(
 
     @app.post("/api/start")
     async def start(
-        request: Start, authorization: str | None = Header(default=None)
+        request: Start,
+        authorization: str | None = Header(default=None),
+        room_host: str | None = Header(default=None, alias="X-Room-Host"),
     ) -> dict[str, Any]:
         nonlocal active_run, public_definition, max_players
+        if not can_start(room_host):
+            raise HTTPException(
+                403, "Only the host can start. Use the host link in PowerShell."
+            )
         async with lock:
             async with app.state.factory.begin() as db:
                 player = await seat(db, authorization)
@@ -617,26 +646,58 @@ def select_room_port(port: int | None, *, diagnostics_to_stderr: bool = False) -
     raise NotPlayable("ports 8765 to 8774 are all busy. Choose a free --port.")
 
 
-def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
+def serve(
+    package: Path,
+    port: int | None,
+    *,
+    reload: bool = False,
+    require_code: bool = False,
+    local: bool = False,
+) -> None:
     """Check the package, build its screen and run the room until Ctrl+C."""
     from scripts.toolkit_readiness import remember_use
 
     validated = asyncio.run(_trial_package(package))
     loaded, _ = validated
     port = select_room_port(port)
+    host_token = token_urlsafe(32)
+    code = (
+        "".join(choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(7))
+        if require_code
+        else None
+    )
     with TemporaryDirectory(prefix="mini-game-room-") as build:
         build_screens(loaded, Path(build))
         app = create_app(
-            Path(build), package=loaded.package_path, reload=reload, validated=validated
+            Path(build),
+            package=loaded.package_path,
+            reload=reload,
+            validated=validated,
+            host_token=host_token,
+            join_code=code,
         )
         try:
             remember_use(loaded.package_path)
         except (ValueError, OSError) as exc:
             raise NotPlayable(str(exc)) from exc
         print(f"{loaded.manifest.title} is ready.", flush=True)
-        print(f"Open on this PC: http://localhost:{port}", flush=True)
-        print(f"Open on phones on the same Wi-Fi: http://{lan_ip()}:{port}", flush=True)
-        print("Use a trusted network: the room has no join code.", flush=True)
+        print(
+            f"Host only, open on this PC: http://127.0.0.1:{port}/#host={host_token}",
+            flush=True,
+        )
+        if local:
+            print("This room is available on this PC only.", flush=True)
+        else:
+            print(
+                f"Players, open on the same trusted Wi-Fi: http://{lan_ip()}:{port}",
+                flush=True,
+            )
+            if code:
+                print(f"Join code for players: {code}", flush=True)
+            else:
+                print(
+                    "Anyone on this Wi-Fi with the player address can join.", flush=True
+                )
         print(
             "Keep this PowerShell window open while you play. To stop, press Ctrl+C here.",
             flush=True,
@@ -647,6 +708,11 @@ def serve(package: Path, port: int | None, *, reload: bool = False) -> None:
                 flush=True,
             )
         try:
-            uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
+            uvicorn.run(
+                app,
+                host="127.0.0.1" if local else "0.0.0.0",
+                port=port,
+                log_level="warning",
+            )
         except KeyboardInterrupt:
             pass  # Uvicorn may replay Ctrl+C after shutting down the room.

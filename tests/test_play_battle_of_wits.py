@@ -129,12 +129,10 @@ async def test_two_seats_reconnect_score_and_replay(tmp_path):
                 "/api/answer", headers=headers(second), json=first_answer
             )
             assert stolen_id.status_code == 409
-            received = await two.post(
-                "/api/answer",
-                headers=headers(second),
-                json=answer(game, "second-answer", wrong),
-            )
-            assert received.json()["isAccepted"] is True
+            # One player still to answer: the question waits, and says who locked.
+            waiting = (await status(two, second))["game"]["runtimeState"]
+            assert waiting["stage"]["phase"] == "question"
+            assert waiting["stage"]["locked"] == [first["character_id"]]
             first_view = (await status(one, first))["game"]["runtimeState"]["player"]
             second_view = (await status(two, second))["game"]["runtimeState"]["player"]
             assert set(first_view) == {first["character_id"]}
@@ -145,7 +143,13 @@ async def test_two_seats_reconnect_score_and_replay(tmp_path):
                 assert (await status(refreshed, first))["game"]["runtimeState"][
                     "player"
                 ] == first_view
-            clock.now += timedelta(seconds=13)
+            received = await two.post(
+                "/api/answer",
+                headers=headers(second),
+                json=answer(game, "second-answer", wrong),
+            )
+            assert received.json()["isAccepted"] is True
+            # Both have locked, so the answer shows without waiting for the clock.
             assert (
                 await one.post(
                     "/api/answer",

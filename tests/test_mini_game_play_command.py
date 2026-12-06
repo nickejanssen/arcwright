@@ -56,12 +56,29 @@ def test_play_prints_the_addresses_and_how_to_stop(capsys, monkeypatch):
     code, out = run(capsys, "play", FIXTURE, "--port", "9001")
     assert code == 0
     assert served == {"host": "0.0.0.0", "port": 9001, "log_level": "warning"}
-    assert "Open on this PC: http://localhost:9001" in out.out
-    assert "Open on phones on the same Wi-Fi: http://" in out.out
+    assert "Host only, open on this PC: http://127.0.0.1:9001/#host=" in out.out
+    assert "Players, open on the same trusted Wi-Fi: http://" in out.out
     assert "0.0.0.0" not in out.out
     assert "Keep this PowerShell window open" in out.out
-    assert "no join code" in out.out
+    assert "Anyone on this Wi-Fi with the player address can join" in out.out
     assert "press Ctrl+C" in out.out
+
+
+def test_local_mode_never_offers_a_phone_address(capsys, monkeypatch):
+    served = {}
+    access = {}
+    monkeypatch.setattr(room, "build_screens", lambda loaded, out: None)
+    monkeypatch.setattr(
+        room, "create_app", lambda assets, **kwargs: access.update(kwargs)
+    )
+    monkeypatch.setattr(room, "port_busy", lambda port: False)
+    monkeypatch.setattr(room.uvicorn, "run", lambda app, **kw: served.update(kw))
+    code, out = run(capsys, "play", FIXTURE, "--local", "--join-code")
+    assert code == 0
+    assert served["host"] == "127.0.0.1"
+    assert access["host_token"] and access["join_code"]
+    assert "This room is available on this PC only" in out.out
+    assert "Players, open" not in out.out
 
 
 def test_missing_python_packages_get_a_plain_message(capsys, monkeypatch):

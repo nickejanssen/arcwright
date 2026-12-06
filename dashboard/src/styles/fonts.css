@@ -1,0 +1,33 @@
+/* Local copies, so nothing is fetched while a game runs. Sources and licences:
+   dashboard/third_party/README.md. */
+@font-face {
+  font-family: "Shrikhand";
+  src: url("../../third_party/fonts/Shrikhand-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("../../third_party/fonts/Fraunces.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("../../third_party/fonts/Fraunces-Italic.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Work Sans";
+  src: url("../../third_party/fonts/WorkSans.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Special Elite";
+  src: url("../../third_party/fonts/SpecialElite-Regular.ttf")
+    format("truetype");
+  font-display: swap;
+}

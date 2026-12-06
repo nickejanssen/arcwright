@@ -1,0 +1,34 @@
+{
+  "questions": [
+    {"id": "fun", "kind": "scale", "text": "How fun was the whole evening?", "low": "Not fun", "high": "Great fun"},
+    {"id": "detective", "kind": "scale", "text": "How much did you feel like a detective?", "low": "Not at all", "high": "Completely"},
+    {"id": "again", "kind": "yesno", "text": "Would you play another case like this?"},
+    {"id": "beat", "kind": "scale", "text": "How much did you want to beat the others?", "low": "Not at all", "high": "Very much"},
+    {"id": "host", "kind": "yesno", "text": "Did you need to ask the host how something worked?"},
+    {"id": "case", "kind": "scale", "text": "How much did you enjoy this case?", "low": "Not at all", "high": "A lot"}
+  ],
+  "games": [
+    {"id": "wits", "name": "Battle of Wits"},
+    {"id": "search", "name": "Search and Find"},
+    {"id": "alibi", "name": "Alibi Hour"},
+    {"id": "lock", "name": "Lock Picking"}
+  ],
+  "game_questions": [
+    {"suffix": "rating", "kind": "scale", "text": "How good was {game}?", "low": "Poor", "high": "Excellent"},
+    {"suffix": "again", "kind": "yesno", "text": "Would you play {game} again?"}
+  ],
+  "change": {
+    "id": "change",
+    "text": "If you could change one thing, which would it be? (optional)",
+    "options": [
+      "Shorter evening",
+      "Longer evening",
+      "Clearer rules",
+      "Harder mystery",
+      "Easier mystery",
+      "Different mini-games",
+      "More story on the TV",
+      "Something else"
+    ]
+  }
+}

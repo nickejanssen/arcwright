@@ -99,6 +99,63 @@ test("a source page gives room directions and waits for the client before enabli
   }
 });
 
+test("players enter a code and only the host sees Start", async () => {
+  const html = await readFile(
+    resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
+    "utf8",
+  );
+  for (const host of [false, true]) {
+    const window = new Window({
+      url: "http://localhost:8766/" + (host ? "#host=room-host-proof" : ""),
+    });
+    window.document.write(html.replace("__ROOM_ACCESS__", "code"));
+    const root = window.document.querySelector("main")!;
+    const form = root.querySelector<HTMLFormElement>("form")!;
+    const code = root.querySelector<HTMLInputElement>("#room-code")!;
+    const button = root.querySelector<HTMLButtonElement>("#start")!;
+    const requests: string[] = [];
+    const stop = mountRoom(
+      root as unknown as HTMLElement,
+      renderer,
+      async (path, init) => {
+        requests.push(String(path));
+        assert.equal(
+          (init?.headers as Headers).get("X-Room-Host"),
+          host ? "room-host-proof" : null,
+        );
+        if (path === "/api/join") {
+          assert.equal(
+            JSON.parse(String(init?.body)).code,
+            host ? "" : "ABCD234",
+          );
+          return Response.json({
+            token: "seat",
+            participant_id: "p",
+            character_id: "c",
+          });
+        }
+        return Response.json({
+          players: ["Morgan"],
+          game: null,
+          definition: null,
+          canStart: host,
+        });
+      },
+    );
+    try {
+      assert.equal(window.location.hash, "");
+      assert.equal(code.required, !host);
+      if (!host) code.value = "ABCD234";
+      form.dispatchEvent(new window.Event("submit", { cancelable: true }));
+      await new Promise<void>((done) => setImmediate(done));
+      assert.deepEqual(requests, ["/api/join", "/api/room"]);
+      assert.equal(button.hidden, !host);
+    } finally {
+      stop();
+    }
+  }
+});
+
 test("a new room revision refreshes the screen without clearing the seat", async () => {
   const html = await readFile(
     resolve(process.env.DASHBOARD_DIR ?? "dashboard", "standalone/index.html"),
