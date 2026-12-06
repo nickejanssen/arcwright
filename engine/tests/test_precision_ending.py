@@ -205,3 +205,46 @@ async def test_cancelled_heat_reaches_winner_without_claiming_a_played_tie(
     assert {p["participant_id"] for p in view.result["winners"]} == {
         str(player) for player in seated.participants[:2]
     }
+
+
+@pytest.mark.asyncio
+async def test_tied_player_who_never_taps_loses_the_duel_without_stalling(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seated = await tied_report(db, registered, tmp_path, monkeypatch)
+    session = seated.session_id
+    state = await phases.host_move_on(db, session, at(122))
+    assert state.briefing
+    await phases.mark_ready(db, session, seated.participants[0], at(123))
+    active = await phases.mark_ready(db, session, seated.participants[1], at(123))
+    run = await mini_game_phase.bound_run(db, session, active.beat_id, active.entry)
+    assert run is not None and run.status == "active"
+    runtime = mini_game_phase._runtime(db, at(123) + timedelta(milliseconds=800), None)
+    reply = await runtime.submit_action(
+        run.run_id,
+        "press-0",
+        seated.characters[0],
+        {"tap": True},
+        participant_id=seated.participants[0],
+    )
+    assert reply.is_accepted
+    await phases.tick(db, session, at(140))
+    held = await phases.current_phase(db, session)
+    assert held is not None and held.result_run_id == str(run.run_id)
+    result = await phases.public_mini_game_result(db, session)
+    assert result is not None
+    assert result["standing"] == [
+        [str(seated.participants[0])],
+        [str(seated.participants[1])],
+    ]
+    assert result["landing_marks"] == {str(seated.participants[0]): 800}
+    winner = await phases.host_move_on(db, session, at(145))
+    assert winner.phase == "winner"
+    view = await closing.closing_view(db, session)
+    assert view.result is not None and view.result["decided_by"] == "duel"
+    assert [p["participant_id"] for p in view.result["winners"]] == [
+        str(seated.participants[0])
+    ]
