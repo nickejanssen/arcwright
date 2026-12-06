@@ -121,6 +121,13 @@ Founder's words: "Sounds like we want opus for planning and orchestration , but 
    - 70 percent or more with over two days until reset: Codex does new builds; Claude keeps merges and reviews of risky changes.
    - 90 percent or more: finish or safely park open work, update this file, and hand over with "If Claude is out of usage" above.
 7. **Warn the founder** before anything that will use a lot of usage, and name the cheaper path.
+8. **Size the proof to the risk (founder, 5 December 2026: "Remember to size the proof to the risk moving forward for all orchestrators").**
+   - **Why.** The AW-399 M4 brief asked for every gate at once: mutation proofs, three full live runs with every screen at four sizes, two quality passes, a self-review and high reasoning. Codex ran out of usage twice before opening the PR.
+   - **Heavy proof only where a bug is costly or invisible:** privacy, who wins, state transitions, sign-in, data loss. That proof means tests shown to fail when the code they guard is broken, plus an independent review.
+   - **Light proof for screens, copy and layout:** one live run, with screenshots only at the sizes that matter.
+   - **No repeats.** Run each check once; the reviewer is the second look.
+   - **Reasoning effort.** Keep it normal; use high only for hard design or debugging.
+   - **Briefs.** Every build and review brief says which parts are heavy and which are light.
 
 ## Goal and timeline
 
