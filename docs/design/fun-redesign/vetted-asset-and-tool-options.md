@@ -14,6 +14,8 @@ supersedes: []
 
 # Vetted Asset and Tool Options for Case 1a (AW-390 Research, Part 2)
 
+> **Research input (1 Dec 2026).** Art path is a trial per D-176; spending is deferred per D-174. Licences were checked on 1 Dec 2026; re-verify before buying anything.
+
 > Version: v0.1 (research input for a discussion, not a decision)
 > Written: 2026-12-01
 > Canonical path: `docs/design/fun-redesign/vetted-asset-and-tool-options.md`

@@ -14,6 +14,8 @@ supersedes: []
 
 # Production Stack and Assets for Case 1a (AW-390 Research)
 
+> **Research input (1 Dec 2026).** Art path is a trial per D-176; spending is deferred per D-174. Licences were checked on 1 Dec 2026; re-verify before buying anything.
+
 > Version: v0.1 (research input, not a decision)
 > Written: 2026-12-01
 > Canonical path: `docs/design/fun-redesign/production-stack-and-assets.md`
