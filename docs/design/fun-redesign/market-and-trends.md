@@ -3,7 +3,7 @@ id: productroadmap.design.fun-redesign-market-and-trends
 namespace: product-roadmap
 title: Nightcap Market and Trends Evaluation (fun redesign input)
 owner: Nico Janssen
-status: active
+status: draft
 review_by: "2027-01-22"
 sensitivity: internal
 source: authored
@@ -12,6 +12,8 @@ supersedes: []
 ---
 
 # Nightcap Market and Trends Evaluation
+
+> **Research as of 1 Dec 2026.** Market claims are time-sensitive.
 
 > Current version: v1.0
 > Last updated: 2026-12-01
