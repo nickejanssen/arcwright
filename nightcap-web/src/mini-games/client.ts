@@ -206,6 +206,9 @@ export async function bootMiniGameStage(
         rejection_reason?: string | null;
       }>;
     };
+    const localMs = performanceNow(view);
+    const serverTime = res.headers.get("X-Arcwright-Server-Time");
+    const sample = serverTime ? Date.parse(serverTime) : NaN;
     return {
       runId: data.run_id,
       gameId: data.game_id,
@@ -214,6 +217,9 @@ export async function bootMiniGameStage(
         : {}),
       status: data.status,
       deadlineAt: data.deadline_at,
+      ...(Number.isFinite(sample)
+        ? { clock: { serverMs: sample, localMs } }
+        : {}),
       ...(data.runtime_state ? { runtimeState: data.runtime_state } : {}),
       ...(data.presentation ? { presentation: data.presentation } : {}),
       mySubmissions: data.my_submissions.map((s) =>

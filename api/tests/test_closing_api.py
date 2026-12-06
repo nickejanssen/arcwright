@@ -10,6 +10,7 @@ arc and lines only.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
@@ -37,7 +38,11 @@ from engine.session.phases import (
     tick,
 )
 from engine.session.service import SessionService
-from engine.tests.rounds_support import closing_arc, timer_race_registry
+from engine.tests.rounds_support import (
+    closing_arc,
+    timer_race_registry,
+    write_four_card_case,
+)
 
 RIGHT = {"slot_who": "marlowe", "slot_how": "c_how_true"}
 WRONG = {"slot_who": "pinecone", "slot_how": "c_how_true"}
@@ -164,6 +169,78 @@ async def move_on(factory: async_sessionmaker[AsyncSession], who: Who) -> str:
 
 
 class TestBeforeTheResult:
+    @pytest.mark.asyncio
+    async def test_room_and_closing_hide_card_correctness_before_truth(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        arc = closing_arc(write_four_card_case(tmp_path))
+        for target in ("service", "phases", "choices", "closing"):
+            monkeypatch.setattr(
+                f"engine.session.{target}.load_arc_definition", lambda _: arc
+            )
+        ids, characters = await seed(db_factory, who)
+        reports = (
+            {**RIGHT, "slot_context": "c_note", "slot_proof": "c_ledger"},
+            {
+                "slot_who": "pinecone",
+                "slot_how": "c_how_false1",
+                "slot_context": "c_note",
+                "slot_proof": "c_tool_marks",
+            },
+        )
+        async with db_factory() as db:
+            for pid, character, answers in zip(ids, characters, reports, strict=True):
+                for concept in set(answers.values()) - {answers["slot_who"]}:
+                    await grant_concept(
+                        db,
+                        session_id=who.session_id,
+                        character_id=character,
+                        concept_id=concept,
+                        text="invented",
+                    )
+                await save_theory_draft(db, who.session_id, pid, answers, None, _now())
+                await lock_theory(db, who.session_id, pid, _now())
+            await db.commit()
+
+        for route in ("/room", "/closing"):
+            response = client.get(url(who, route))
+            assert response.status_code == 200
+            closing = (
+                response.json()["closing"] if route == "/room" else response.json()
+            )
+            assert closing["result"] is None
+            assert {r["answer"]["value"] for r in closing["reveal"]["players"]} == {
+                "marlowe",
+                "pinecone",
+            }
+            for word in (
+                "correct_count",
+                "slot_proof",
+                "c_how_false1",
+                "c_ledger",
+                "c_tool_marks",
+                "solved",
+                "winners",
+            ):
+                assert word not in response.text
+        for who.player_id in ids:
+            assert client.get(url(who, "/me/result")).status_code == 409
+
+        assert await move_on(db_factory, who) == "scene"
+        assert await move_on(db_factory, who) == "result"
+        result = client.get(url(who, "/room")).json()["closing"]["result"]
+        assert {p["participant_id"]: p["correct_count"] for p in result["players"]} == {
+            str(ids[0]): 3,
+            str(ids[1]): 2,
+        }
+        assert [p["participant_id"] for p in result["winners"]] == [str(ids[0])]
+        assert result["decided_by"] == "closest"
+
     @pytest.mark.asyncio
     async def test_nothing_is_reached_while_players_are_still_building_theories(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who

@@ -7,6 +7,7 @@ file is read, and no model is ever called.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -266,6 +267,32 @@ def closing_arc(case_path: Path | None = VALID_CASE) -> ArcDefinition:
     return phased_arc(
         case_path=case_path, phases=closing_phases(), extra_beats=CLOSING_BEATS
     )
+
+
+def write_four_card_case(directory: Path) -> Path:
+    raw = json.loads(VALID_CASE.read_text(encoding="utf-8"))
+    raw["solution"][1]["options"] = ["c_how_false2", "c_how_true", "c_how_false1"]
+    raw["solution"][1]["accepted"][0]["needs"] = ["c_how_true"]
+    raw["solution"].extend(
+        [
+            {
+                "slot_id": "slot_context",
+                "label": "Context",
+                "kind": "concept",
+                "accepted": [{"value": "c_note", "needs": ["c_note"]}],
+                "options": ["c_how_false1", "c_how_false2", "c_note"],
+            },
+            {
+                "slot_id": "slot_proof",
+                "label": "Proof",
+                "kind": "concept",
+                "accepted": [{"value": "c_tool_marks"}],
+            },
+        ]
+    )
+    path = directory / "four-cards.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    return path
 
 
 @dataclass

@@ -208,6 +208,84 @@ class TestValidCase:
         assert len(set(RULE_NAMES.values())) == 9
 
 
+@pytest.fixture
+def fixed_options_case() -> Raw:
+    raw = valid_raw()
+    slot = raw["solution"][1]
+    slot["options"] = ["c_how_false1", "c_how_true", "c_how_false2"]
+    slot["accepted"][0]["needs"] = ["c_how_true"]
+    distractor = next(c for c in raw["concepts"] if c["concept_id"] == "c_how_false1")
+    for number in range(4):
+        concept_id = f"c_distraction_{number}"
+        raw["concepts"].append(
+            {
+                **distractor,
+                "concept_id": concept_id,
+                "label": f"Distraction {number}",
+                "text": f"This is invented distractor {number}.",
+            }
+        )
+        raw["deceptions"].append(
+            {"concept_id": concept_id, "exposed_by": ["c_how_true"]}
+        )
+    return raw
+
+
+def test_authored_slot_options_accept_valid_choices(fixed_options_case: Raw) -> None:
+    assert run_check(fixed_options_case).passed
+
+
+def test_authored_slot_options_refuse_less_than_three(fixed_options_case: Raw) -> None:
+    fixed_options_case["solution"][1]["options"].pop()
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
+def test_authored_slot_options_refuse_more_than_six(fixed_options_case: Raw) -> None:
+    fixed_options_case["solution"][1]["options"].extend(
+        f"c_distraction_{number}" for number in range(4)
+    )
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
+def test_authored_slot_options_refuse_no_accepted_choice(
+    fixed_options_case: Raw,
+) -> None:
+    fixed_options_case["solution"][1]["options"][1] = "c_distraction_0"
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
+def test_authored_slot_options_refuse_two_accepted_choices(
+    fixed_options_case: Raw,
+) -> None:
+    fixed_options_case["solution"][1]["accepted"].append(
+        {"value": "c_how_false1", "needs": ["c_how_true"]}
+    )
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
+def test_authored_slot_options_refuse_duplicate(fixed_options_case: Raw) -> None:
+    fixed_options_case["solution"][1]["options"].append("c_how_false2")
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
+def test_authored_slot_options_refuse_hidden_choice(fixed_options_case: Raw) -> None:
+    hidden = next(
+        c
+        for c in fixed_options_case["concepts"]
+        if c["concept_id"] == "c_distraction_0"
+    )
+    hidden["hidden"] = True
+    fixed_options_case["solution"][1]["options"].append(hidden["concept_id"])
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
+def test_authored_slot_options_refuse_proven_distractor(
+    fixed_options_case: Raw,
+) -> None:
+    fixed_options_case["solution"][1]["options"].append("c_tool_marks")
+    assert failed_rules(run_check(fixed_options_case)) == ["A6"]
+
+
 class TestRefusals:
     @pytest.mark.parametrize(("rule", "name", "mutate"), BREAKS, ids=BREAK_IDS)
     def test_each_broken_case_is_refused_with_that_rules_name(

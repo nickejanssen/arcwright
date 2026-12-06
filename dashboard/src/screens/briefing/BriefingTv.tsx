@@ -21,6 +21,20 @@ export default function BriefingTv({
 }) {
   const card = useBriefingCard(round.briefing, load);
   const whole = typeof card === "object" ? card : null;
+  const eligible = round.eligibleToPlay ?? [];
+  const playing =
+    eligible.length > 0
+      ? round.players.filter((player) =>
+          eligible.includes(player.participantId),
+        )
+      : round.players;
+  const original = whole?.hostLine ?? copy.vesper.briefing;
+  const hostLine =
+    round.briefing?.tieBreakAttempt === 2
+      ? "Again. One shot each."
+      : eligible.length > 2
+        ? original.replace("both of you", "all of you")
+        : original;
   return (
     <TvLayout
       round={round}
@@ -30,12 +44,12 @@ export default function BriefingTv({
       aside={
         <p className="tv-count">
           {copy.briefing.count(
-            round.players.filter((player) => player.ready).length,
-            round.players.length,
+            playing.filter((player) => player.ready).length,
+            playing.length,
           )}
         </p>
       }
-      vesper={whole?.hostLine ?? copy.vesper.briefing}
+      vesper={hostLine}
       tune="band"
     >
       <div className="tv-briefing">

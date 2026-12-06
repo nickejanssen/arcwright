@@ -21,7 +21,7 @@ from engine.case.authored import AuthoredCase, TheoryCheck, check_theories
 from engine.db.orm import MiniGameRun
 from engine.session import commit_phase, phases
 from engine.session.commit_phase import CommitRefusal, TheoryState
-from engine.session.winner import DecidedBy, Standing, decide_winners
+from engine.session.winner import DecidedBy, Standing, decide_closest, decide_winners
 
 _FINISHED = frozenset({"completed", "timed_out"})
 
@@ -43,6 +43,7 @@ class EndgameResult:
     solvers: tuple[str, ...]
     winners: tuple[str, ...]
     decided_by: DecidedBy
+    contenders: tuple[str, ...] = ()
 
 
 async def finished_standings(db: AsyncSession, session_id: UUID) -> list[Standing]:
@@ -53,6 +54,9 @@ async def finished_standings(db: AsyncSession, session_id: UUID) -> list[Standin
     )
     standings: list[Standing] = []
     for run in result.scalars().all():
+        binding = (run.definition_snapshot or {}).get("binding")
+        if isinstance(binding, dict) and binding.get("tie_break_attempt") is not None:
+            continue
         standing: Any = (run.outcome or {}).get("standing")
         if run.status in _FINISHED and isinstance(standing, list):
             standings.append([[str(p) for p in tier] for tier in standing])
@@ -85,7 +89,12 @@ async def resolve_endgame(
         },
     )
     solvers = tuple(sorted(p for p, check in checks.items() if check.solved))
-    verdict = decide_winners(solvers, await finished_standings(db, session_id))
+    if not solvers and case.four_card_report:
+        verdict = decide_closest(
+            {p: check.correct_count for p, check in checks.items()}
+        )
+    else:
+        verdict = decide_winners(solvers, await finished_standings(db, session_id))
     return EndgameResult(
         players=tuple(
             PlayerResult(
@@ -100,4 +109,5 @@ async def resolve_endgame(
         solvers=solvers,
         winners=verdict.winners,
         decided_by=verdict.decided_by,
+        contenders=verdict.contenders,
     )

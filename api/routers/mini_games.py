@@ -19,10 +19,11 @@ Endpoints:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Optional, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -416,6 +417,7 @@ def _ensure_tmst_phase_accepts_action(
 @router.get("/{session_id}/mini-games/active", response_model=MiniGameRunResponse)
 async def get_active_mini_game(
     session_id: UUID,
+    response: Response,
     claims: JwtClaims = Depends(require_player_or_host_jwt),
     db: AsyncSession = Depends(get_async_session),
 ) -> MiniGameRunResponse:
@@ -447,6 +449,7 @@ async def get_active_mini_game(
 
     view = _run_view_for(run, claims=claims, character_id=character_id)
 
+    _stamp_clock(response)
     return MiniGameRunResponse(
         run_id=run.run_id,
         game_id=run.game_id,
@@ -480,6 +483,7 @@ async def get_active_mini_game(
 )
 async def get_active_mini_game_display(
     session_id: UUID,
+    response: Response,
     character_id: Optional[UUID] = Query(
         default=None,
         description=(
@@ -549,6 +553,7 @@ async def get_active_mini_game_display(
     # no sign-in, so it must never carry a player's private entries.
     view = build_run_view(default_registry(), run, Viewer(Audience.shared_display))
 
+    _stamp_clock(response)
     return MiniGameRunResponse(
         run_id=run.run_id,
         game_id=run.game_id,
@@ -568,6 +573,12 @@ async def get_active_mini_game_display(
         presentation=view.presentation,
         my_submissions=[],
     )
+
+
+def _stamp_clock(response: Response) -> None:
+    header = "X-Arcwright-Server-Time"
+    response.headers[header] = datetime.now(timezone.utc).isoformat()
+    response.headers["Access-Control-Expose-Headers"] = header
 
 
 @router.get("/{session_id}/mini-games/result/display")

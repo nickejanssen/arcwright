@@ -21,7 +21,9 @@ from engine.case.authored import (
     parse_authored_case,
     split_account,
 )
+from engine.case.authored.models import AuthoredAnswer, AuthoredSlot
 from engine.case.authored.rules import AuthoredCaseRefused
+from engine.session import winner
 from engine.session.winner import decide_winners, placing, run_winners
 
 VALID = Path(__file__).parent / "fixtures/authored_case/valid_case.json"
@@ -41,6 +43,25 @@ def standing(*tiers: list[str]) -> list[list[str]]:
 
 
 class TestTheoryCheck:
+    @pytest.mark.parametrize("count", range(5))
+    def test_four_card_result_counts_each_correct_card(self, count: int) -> None:
+        slots = [
+            AuthoredSlot(
+                slot_id=str(index),
+                label=f"Card {index}",
+                kind="concept",
+                accepted=[AuthoredAnswer(value=f"right-{index}")],
+            )
+            for index in range(4)
+        ]
+        answers = {
+            str(index): f"{'right' if index < count else 'wrong'}-{index}"
+            for index in range(4)
+        }
+        check = check_theories(slots, {"p1": answers})["p1"]
+        assert check.correct_count == count
+        assert check.solved is (count == 4)
+
     def test_every_slot_right_solves_the_case(self) -> None:
         result = check_theories(case().solution, {"p1": RIGHT})["p1"]
         assert result.solved
@@ -135,6 +156,38 @@ class TestAccountText:
 
 
 class TestWinnerRule:
+    def test_unsolved_unique_closest_wins(self) -> None:
+        result = winner.decide_closest({"a": 1, "b": 2, "c": 0})
+        assert (result.winners, result.contenders, result.decided_by) == (
+            ("b",),
+            (),
+            "closest",
+        )
+
+    def test_unsolved_two_way_closest_tie_goes_to_duel(self) -> None:
+        result = winner.decide_closest({"b": 3, "c": 2, "a": 3})
+        assert (result.winners, result.contenders, result.decided_by) == (
+            (),
+            ("a", "b"),
+            "closest_tie",
+        )
+
+    def test_unsolved_three_way_closest_tie_goes_to_duel(self) -> None:
+        result = winner.decide_closest({"b": 2, "d": 1, "a": 2, "c": 2})
+        assert (result.winners, result.contenders, result.decided_by) == (
+            (),
+            ("a", "b", "c"),
+            "closest_tie",
+        )
+
+    def test_unsolved_below_two_correct_awards_the_case(self) -> None:
+        result = winner.decide_closest({"a": 1, "b": 1, "c": 0})
+        assert (result.winners, result.contenders, result.decided_by) == (
+            (),
+            (),
+            "no_solver",
+        )
+
     def test_nobody_solved_it_means_no_winner(self) -> None:
         result = decide_winners([], [standing(["a"], ["b"])])
         assert result.winners == ()

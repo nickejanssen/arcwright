@@ -5,31 +5,19 @@ import TvLayout from "../../tv/TvLayout";
 import { playCue } from "../../tv/sfx";
 import { TvTitle } from "../round/TvParts";
 import { prefersReducedMotion } from "../round/staging";
+import { accusationRows } from "./accusations";
 
 // Nightcap presentation setting. The seat order never uses correctness.
 const HOLD_MS = 2000;
 
 export default function AccusedTv({ round }: SlotProps) {
-  const reveal = round.closing?.reveal;
-  const rows = round.players.flatMap((player) => {
-    const answer = reveal?.players.find(
-      (item) => item.participant_id === player.participantId,
-    );
-    return answer?.answer
-      ? [
-          {
-            id: player.participantId,
-            name: player.name ?? copy.unnamedPlayer,
-            answer: answer.answer.label,
-          },
-        ]
-      : [];
-  });
+  const rows = accusationRows(round);
   const [step, setStep] = useState(() =>
     prefersReducedMotion() ? rows.length : 0,
   );
   const key = `${round.phaseEntry}:${rows.map((row) => `${row.name}:${row.answer}`).join("|")}`;
   useEffect(() => {
+    if (round.hostPaced) return undefined;
     if (prefersReducedMotion()) {
       setStep(rows.length);
       return undefined;
@@ -39,9 +27,15 @@ export default function AccusedTv({ round }: SlotProps) {
       setTimeout(() => setStep(index + 1), (index + 1) * HOLD_MS),
     );
     return () => timers.forEach(clearTimeout);
-  }, [key]);
-  useEffect(() => playCue("drum"), [step]);
-  const shown = step >= rows.length ? rows : rows.slice(step, step + 1);
+  }, [key, round.hostPaced]);
+  const page = round.hostPage ?? 0;
+  const focused = round.hostPaced ? Math.min(page, rows.length - 1) : step;
+  useEffect(() => playCue("drum"), [focused]);
+  const shown = round.hostPaced
+    ? rows.slice(Math.max(0, focused), Math.max(0, focused) + 1)
+    : step >= rows.length
+      ? rows
+      : rows.slice(step, step + 1);
   return (
     <TvLayout
       round={round}
@@ -52,7 +46,10 @@ export default function AccusedTv({ round }: SlotProps) {
       <div className="tv-thinking tv-panel">
         <div className="tv-lines" aria-live="polite">
           {shown.map((row) => (
-            <p className="tv-line" key={row.id}>
+            <p
+              className={`tv-line${round.hostPaced ? " tv-accusation" : ""}`}
+              key={row.id}
+            >
               {copy.endgame.accuses(row.name, row.answer)}
             </p>
           ))}

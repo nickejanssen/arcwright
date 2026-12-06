@@ -70,13 +70,14 @@ class RoomView:
     closing: dict[str, Any] | None
     notice: str | None = None
     """A stable code for something the room should be told, or None."""
-    briefing: dict[str, str | None] | None = None
+    briefing: dict[str, str | int | None] | None = None
     """Set while a phase's rules are showing, before its timer starts: the
     mini-game's ID and version, or both None for a commit phase."""
     host_paced: bool = False
     host_page: int = 0
     """In a host-paced phase, the page of its words the host has turned to."""
     waiting_for: tuple[str, ...] = ()
+    eligible_to_play: tuple[str, ...] = ()
     """Participant IDs the room is waiting for, in seat order: players not yet
     ready or locked, or the host in a phase the host paces."""
     plan: site_plan.PlanView | None = None
@@ -201,6 +202,11 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
             {
                 "game_id": round_.briefing.game_id,
                 "definition_version": round_.briefing.definition_version,
+                **(
+                    {"tie_break_attempt": round_.briefing.tie_break_attempt}
+                    if round_.briefing.tie_break_attempt is not None
+                    else {}
+                ),
             }
             if round_.briefing is not None
             else None
@@ -210,6 +216,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         waiting_for=tuple(
             p.participant_id for p in players if p.participant_id in waiting
         ),
+        eligible_to_play=round_.eligible_to_play,
         plan=await site_plan.public_plan(db, session_id),
     )
 

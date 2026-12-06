@@ -838,6 +838,82 @@ html:has(.tv-root) {
   color: var(--text-muted);
 }
 
+.report {
+  display: grid;
+  gap: 0.75rem;
+}
+.report-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.report-card-tab {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  justify-content: stretch;
+  gap: 0.2rem;
+  min-width: 0;
+  text-align: left;
+  margin-bottom: 0;
+}
+.report-card-tab small {
+  font-size: 0.82rem;
+  font-weight: normal;
+}
+.report-card-tab[aria-expanded="true"],
+.report-option[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.report-card-tab,
+.report-option,
+.report-card p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.report-card {
+  display: grid;
+  gap: 0.45rem;
+  min-inline-size: 0;
+  padding: 0.65rem;
+  border: 2px solid var(--border);
+  border-radius: 0.55rem;
+}
+.report-card[hidden] {
+  display: none;
+}
+.report-card legend {
+  color: var(--accent);
+  padding-inline: 0.4rem;
+  font-weight: 700;
+}
+.report-option {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  align-items: start;
+  gap: 0.4rem;
+  text-align: left;
+  margin-bottom: 0;
+}
+.report-option span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.report-filed {
+  width: fit-content;
+  margin-block: 0.25rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 1.15rem;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 0.25rem;
+  font-weight: 700;
+}
+.report-actions {
+  display: grid;
+  gap: 0.45rem;
+}
+
 /* The Verdict, a player's result and the survey (AW-333). */
 .tv-verdict {
   flex: 1;
@@ -858,6 +934,96 @@ html:has(.tv-root) {
   color: var(--accent);
   font-size: 5rem;
   line-height: 1.2;
+}
+.tv-accusation {
+  font-size: clamp(1.75rem, 3.4vw, 3.4rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tv-m4-verdict,
+.tv-m4-winner {
+  gap: clamp(0.35rem, 0.85vw, 1rem);
+  text-align: center;
+}
+.tv-report-counts {
+  width: min(100%, 32ch);
+  display: grid;
+  gap: 0.2em;
+  list-style: none;
+  font-size: clamp(1.3rem, 2.2vw, 2.5rem);
+}
+.tv-report-counts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tv-report-counts strong,
+.tv-m4-winner-name {
+  color: var(--accent);
+}
+.tv-m4-status {
+  font-size: clamp(1.2rem, 1.65vw, 2rem);
+}
+.tv-m4-winner-name {
+  font-size: clamp(1.9rem, 3.6vw, 4.3rem);
+  font-weight: 700;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.precision-panel {
+  display: grid;
+  gap: 0.7rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.75rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+.precision-panel [hidden] {
+  display: none;
+}
+.precision-clock {
+  font-variant-numeric: tabular-nums;
+}
+.precision-gauge {
+  position: relative;
+  align-items: center;
+  justify-items: center;
+  display: grid;
+  inline-size: calc(100% - 0.9rem);
+  block-size: 2rem;
+  margin-inline: auto;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+.precision-centre {
+  block-size: 100%;
+  border-inline: 2px solid var(--gold);
+  background: var(--surface-2);
+}
+.precision-marker {
+  position: absolute;
+  transform: translateX(-50%);
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border: 0.4rem solid var(--text);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.precision-landing {
+  border-color: var(--gold);
+}
+.precision-panel .precision-tap {
+  min-inline-size: 44px;
+  min-block-size: 64px;
+}
+.precision-roster {
+  list-style: none;
+}
+.tv-mini-game:has(.precision-panel) .mini-game-stage .precision-panel * {
+  font-size: clamp(1.35rem, 1.6vw, 2.25rem) !important;
 }
 .endgame-slots {
   list-style: none;

@@ -5,6 +5,110 @@ import { TvView } from "../src/screens/DisplayScreen.js";
 import { fetchRound } from "../src/api/round.js";
 import { mount } from "./helpers/dom.js";
 import { lobby, round } from "./helpers/round-fixtures.js";
+import { hostPages } from "../src/screens/round/pageSplit.js";
+
+test("M4 reveals one accusation per host page even in reduced motion", async () => {
+  document.documentElement.setAttribute("data-reduce-motion", "always");
+  const state = round({
+    phase: "reveal",
+    hostPaced: true,
+    hostPage: 0,
+    players: [
+      { participantId: "a", name: "Alex", ready: false },
+      { participantId: "b", name: "Blair", ready: false },
+    ],
+    closing: {
+      reveal: {
+        players: [
+          { participant_id: "a", answer: { label: "Answer A" } },
+          { participant_id: "b", answer: { label: "Answer B" } },
+        ],
+      },
+    },
+  });
+  const screen = (hostPage: number) =>
+    createElement(TvView, {
+      sessionId: "game",
+      feed: {
+        lobby: lobby(),
+        round: { ...state, hostPage },
+        unreachable: false,
+        gone: false,
+      },
+      joinBaseUrl: "https://app.test",
+    });
+  const page = await mount(screen(0));
+  try {
+    assert.equal(hostPages(state).length, 2);
+    assert.match(page.text(), /Alex accuses Answer A/);
+    assert.doesNotMatch(page.text(), /Blair accuses/);
+    await page.rerender(screen(1));
+    assert.match(page.text(), /Blair accuses Answer B/);
+    assert.doesNotMatch(page.text(), /Alex accuses/);
+  } finally {
+    await page.unmount();
+    document.documentElement.removeAttribute("data-reduce-motion");
+  }
+});
+
+test("M4 separates the counts from a shared evening win", async () => {
+  const state = round({
+    phase: "result",
+    hostPaced: true,
+    players: [
+      { participantId: "a", name: "Alex", ready: false },
+      { participantId: "b", name: "Blair", ready: false },
+    ],
+    closing: {
+      result: {
+        decided_by: "closest_tie",
+        winner_deferred: true,
+        winners: [],
+        players: [
+          { participant_id: "a", solved: false, correct_count: 3 },
+          { participant_id: "b", solved: false, correct_count: 3 },
+        ],
+      },
+    },
+  });
+  const screen = (value: typeof state) =>
+    createElement(TvView, {
+      sessionId: "game",
+      feed: { lobby: lobby(), round: value, unreachable: false, gone: false },
+      joinBaseUrl: "https://app.test",
+    });
+  const page = await mount(screen(state));
+  try {
+    assert.match(page.text(), /Alex\s*3 of 4/);
+    assert.match(page.text(), /Blair\s*3 of 4/);
+    assert.doesNotMatch(page.text(), /The case wins/);
+    const result = state.closing?.result;
+    assert.ok(result);
+    await page.rerender(
+      screen({
+        ...state,
+        phase: "winner",
+        closing: {
+          result: {
+            ...result,
+            decided_by: "duel_shared",
+            winner_deferred: false,
+            winners: ["a", "b"].map((participant_id) => ({
+              participant_id,
+              proof: null,
+            })),
+          },
+        },
+      }),
+    );
+    assert.match(page.text(), /Shared win/);
+    assert.match(page.text(), /Case unsolved/);
+    assert.match(page.text(), /Alex/);
+    assert.match(page.text(), /Blair/);
+  } finally {
+    await page.unmount();
+  }
+});
 
 test("reduced motion shows public accusations together and omits seats with no answer", async () => {
   document.documentElement.setAttribute("data-reduce-motion", "always");

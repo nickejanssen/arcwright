@@ -183,6 +183,8 @@ class MiniGameBinding(BaseModel):
     release_content: bool = True
     """False stops the run handing out the game's authored content, whether it
     ends by score or by its time limit (AW-328)."""
+    tie_break_attempt: Literal[1, 2] | None = None
+    """A conditional placement for the first or second attempt by tied contenders."""
 
 
 def _validate_relative_package_path(value: str) -> str:

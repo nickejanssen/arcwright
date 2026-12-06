@@ -13,6 +13,66 @@ import { TvTitle } from "../round/TvParts";
 import { useStagedLines } from "../round/staging";
 
 export default function VerdictTv({ round }: SlotProps) {
+  const result = round.closing?.result;
+  if (result?.winner_deferred) return <Counts round={round} result={result} />;
+  return <LegacyVerdict round={round} />;
+}
+
+function Counts({
+  round,
+  result,
+}: {
+  round: SlotProps["round"];
+  result: RoundResult;
+}) {
+  const solvers = result.players.filter((player) => player.solved).length;
+  const counts = new Map(
+    result.players.map((player) => [
+      player.participant_id,
+      player.correct_count,
+    ]),
+  );
+  const line =
+    solvers === 1
+      ? "Solved. One detective saw it all."
+      : solvers > 1
+        ? "Solved by more than one of you. Annoying."
+        : result.decided_by === "closest_tie"
+          ? "Nobody solved it. We have a tie."
+          : "Let's see how close you came.";
+  return (
+    <TvLayout
+      round={round}
+      title={<TvTitle title={copy.endgame.verdict} />}
+      vesper={line}
+      tune="truth"
+    >
+      <section className="tv-panel tv-verdict tv-m4-verdict">
+        <p className="tv-m4-status">
+          {solvers ? copy.endgame.caseSolved : copy.endgame.caseUnsolved}
+        </p>
+        <ul className="tv-report-counts">
+          {round.players.flatMap((player) => {
+            const count = counts.get(player.participantId);
+            return count == null
+              ? []
+              : [
+                  <li key={player.participantId}>
+                    <span>{player.name ?? copy.unnamedPlayer}</span>
+                    <strong>{copy.endgame.cardCount(count)}</strong>
+                  </li>,
+                ];
+          })}
+        </ul>
+        {result.decided_by === "closest_tie" && (
+          <p className="tv-m4-status">{copy.endgame.duelNext}</p>
+        )}
+      </section>
+    </TvLayout>
+  );
+}
+
+function LegacyVerdict({ round }: Pick<SlotProps, "round">) {
   const result = round.closing?.result ?? null;
   const steps = result ? stepsOf(result, round.players) : [];
   const shown = useStagedLines(

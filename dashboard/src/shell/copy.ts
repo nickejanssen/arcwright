@@ -47,10 +47,11 @@ export const copy = {
     miniGame: "Eyes up, thumbs ready. Hesitation is so unattractive.",
     miniGameOver: "Gloat quickly. I have other disappointments to attend to.",
     lastCall:
-      "Last Call. Fill in your report in private, then lock it. No take-backs. I mean it; I've tried.",
-    lastCallNudge: "One minute. Lock your report or go home with nothing.",
+      "Last Call. Four cards. File your report in private. No take-backs. I mean it. I've tried.",
+    lastCallNudge:
+      "One minute. The police are wiping their feet. They never wipe their feet.",
     accused:
-      "Let's hear whom you've named. Detectives, try to look as though you can back it up. Host, tap Next when the gasping stops.",
+      "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
@@ -83,7 +84,7 @@ export const copy = {
     lastCall: {
       title: "Last Call",
       hostLine:
-        "The report. Read the card on your phone, then tap Got it. Then we see who was listening.",
+        "Last Call. The police are at the door. Four cards: who, why, how, and your proof.",
       rules: [
         "Fill in every blank of your report on your phone.",
         "Pick the finding that proves it.",
@@ -303,6 +304,14 @@ export const copy = {
     choose: "Choose...",
     proof: "Proof",
     saved: "Saved as you go.",
+    reportCards: "Report cards",
+    cardEmpty: "Choose",
+    noEvidence: "There is no finding to file for this card.",
+    fileReport: "File my report",
+    confirmFile: "Seal this report? The room will see who you named.",
+    sealReport: "Seal report",
+    filed: "Report filed",
+    filedEyesUp: "Eyes on the TV.",
     lock: "Lock my report",
     confirmLock: "Lock it? You can't change it after this.",
     noTheory: "No report was locked.",
@@ -310,6 +319,17 @@ export const copy = {
     accused: "The accused",
     accuses: (name: string, answer: string) => `${name} accuses ${answer}`,
     verdict: "The Verdict",
+    caseUnsolved: "Case unsolved",
+    caseSolved: "Case solved",
+    cardCount: (right: number) => `${right} of 4`,
+    duelNext: "Sudden death next",
+    duelWatching: "Eyes on the TV. The tied detectives are playing.",
+    nobodyWins: "The case wins",
+    eveningWinner: "Winner of the evening",
+    eveningShared: "Shared win",
+    duelWinner: "Settled. The loser may now lie down.",
+    duelShared: "Settled. The agency has to print more certificates.",
+    duelUnavailable: "The duel ended early. You'll have to share the evening.",
     solved: (name: string) => `${name} solved it.`,
     notSolved: (name: string) => `${name} did not solve it.`,
     theirProof: (proof: string) => `Their proof: ${proof}`,

@@ -82,10 +82,13 @@ _READY_PHASES = frozenset(
         PhaseKind.bridge,
         PhaseKind.reveal,
         PhaseKind.result,
+        PhaseKind.winner,
         PhaseKind.recap,
     }
 )
-_CLOSING_PHASES = frozenset({PhaseKind.reveal, PhaseKind.result, PhaseKind.recap})
+_CLOSING_PHASES = frozenset(
+    {PhaseKind.reveal, PhaseKind.result, PhaseKind.winner, PhaseKind.recap}
+)
 _PUBLIC_AUDIENCES = frozenset({AudienceTarget.all, AudienceTarget.shared_display})
 _MAX_STEPS = 8
 
@@ -218,6 +221,7 @@ class Briefing:
 
     game_id: str | None = None
     definition_version: str | None = None
+    tie_break_attempt: int | None = None
 
 
 @dataclass(frozen=True)
@@ -245,6 +249,7 @@ class RoundView:
     """The players this phase is still waiting for, by participant ID: not yet
     ready, or not yet locked in a commit phase. Empty when the phase waits for
     no named player (a running mini-game, or one the host paces)."""
+    eligible_to_play: tuple[str, ...] = ()
 
 
 # --- locking --------------------------------------------------------------------
@@ -424,7 +429,7 @@ async def _everyone_ready(
 ) -> bool:
     humans = (
         set(state.result_eligible)
-        if state.result_run_id
+        if state.result_eligible
         else {str(pid) for pid in await human_player_ids(db, session_id)}
     )
     if not humans:
@@ -512,12 +517,30 @@ async def _enter(
     """Start a visit to a phase. A phase with ``briefing_seconds`` is visited
     twice: first the briefing, then (``brief`` False) the phase itself."""
     session_id = orm.session_id
-    definition = _phases(_beat(arc, beat_id))[index]
+    beat = _beat(arc, beat_id)
+    definition = _phases(beat)[index]
     briefing = brief and await _needs_briefing(db, session_id, arc, beat_id, index)
+    eligible: tuple[str, ...] = ()
+    if definition.kind is PhaseKind.mini_game and any(
+        game.tie_break_attempt is not None for game in beat.mini_games or ()
+    ):
+        from engine.session.closing import tie_break_players
+
+        binding = await _briefed_binding(db, session_id, arc, beat, index)
+        if binding is not None and binding.tie_break_attempt is not None:
+            eligible = await tie_break_players(
+                db, session_id, binding.tie_break_attempt
+            )
     seconds = definition.seconds
     if briefing:
         assert definition.briefing_seconds is not None
         seconds = definition.briefing_seconds
+    deadline = (
+        None
+        if definition.advance == "host_only"
+        and definition.kind is not PhaseKind.mini_game
+        else now + timedelta(seconds=seconds)
+    )
     state = await _save(
         db,
         session_id,
@@ -527,9 +550,10 @@ async def _enter(
         beat_id=beat_id,
         phase_index=index,
         phase=definition.kind.value,
-        deadline_at=now + timedelta(seconds=seconds),
+        deadline_at=deadline,
         new_entry=True,
         briefing=briefing,
+        result_eligible=eligible,
     )
     await emit(
         publish,
@@ -592,8 +616,11 @@ async def _enter(
             state.entry,
             now,
             publish,
-            slot=_mini_game_slot(_beat(arc, beat_id), index),
+            slot=_mini_game_slot(beat, index),
             player_count=len(await human_player_ids(db, session_id)),
+            eligible_players=frozenset(UUID(player) for player in eligible)
+            if eligible
+            else None,
         )
         if ending is not None:
             return await _end(db, orm, arc, state, ending, now, publish)
@@ -790,7 +817,10 @@ async def _end(
 
 
 def _host_paced(arc: ArcDefinition, state: PhaseState) -> bool:
-    return _phases(_beat(arc, state.beat_id))[state.phase_index].advance == "host"
+    definition = _phases(_beat(arc, state.beat_id))[state.phase_index]
+    return definition.advance is not None and (
+        definition.kind is not PhaseKind.mini_game or state.result_run_id is not None
+    )
 
 
 async def _due_reason(
@@ -803,6 +833,8 @@ async def _due_reason(
 ) -> str | None:
     if state.phase == PhaseKind.mini_game.value and not state.briefing:
         if state.result_run_id:
+            if _host_paced(arc, state):
+                return None
             if state.deadline_at is not None and now >= state.deadline_at:
                 return "time"
             if await _everyone_ready(db, session_id, state):
@@ -849,7 +881,9 @@ async def _start_result_hold(
     run = await _unique_bound_run(db, orm.session_id, state)
     if run is None or run.status not in ("completed", "timed_out"):
         return False
-    eligible = tuple(sorted(str(p) for p in await human_player_ids(db, orm.session_id)))
+    eligible = state.result_eligible or tuple(
+        sorted(str(p) for p in await human_player_ids(db, orm.session_id))
+    )
     outcome = run.outcome if isinstance(run.outcome, dict) else {}
     if not valid_result_standing(outcome.get("standing"), set(eligible)):
         await mini_game_phase._tell_host_unavailable(
@@ -859,7 +893,11 @@ async def _start_result_hold(
     await mini_game_phase.stop_open_run(
         db, orm.session_id, state.beat_id, state.entry, now, publish
     )
-    deadline = now + timedelta(seconds=definition.result_hold_seconds)
+    deadline = (
+        None
+        if definition.advance == "host_only"
+        else now + timedelta(seconds=definition.result_hold_seconds)
+    )
     await _save(
         db,
         orm.session_id,
@@ -881,7 +919,10 @@ async def _start_result_hold(
             category=EventCategory.state_transition,
             event_type="mini_game_result_hold",
             audience=AudienceTarget.all,
-            payload={"phase_entry": state.entry, "deadline_at": deadline.isoformat()},
+            payload={
+                "phase_entry": state.entry,
+                "deadline_at": deadline.isoformat() if deadline else None,
+            },
         ),
     )
     return True
@@ -954,6 +995,20 @@ async def public_mini_game_result(
             or not valid_result_standing(standing, eligible)
         ):
             return None
+        public_details: dict[str, Any] = {}
+        marks = outcome.get("landing_marks")
+        if isinstance(marks, dict):
+            seats = await db.execute(
+                select(
+                    SessionParticipant.character_id, SessionParticipant.participant_id
+                ).where(SessionParticipant.session_id == session_id)
+            )
+            public_details["landing_marks"] = {
+                str(participant): marks[str(character)]
+                for character, participant in seats
+                if str(participant) in eligible
+                and type(marks.get(str(character))) is int
+            }
         return {
             "run_id": str(run.run_id),
             "game_id": run.game_id,
@@ -961,6 +1016,7 @@ async def public_mini_game_result(
             "phase_entry": state.entry,
             "deadline_at": state.deadline_at,
             "standing": standing,
+            **public_details,
         }
 
 
@@ -1063,7 +1119,7 @@ async def mark_ready(
             raise RoundError("phase_not_running")
         if phase_entry is not None and phase_entry != state.entry:
             return state
-        if state.result_run_id and str(participant_id) not in state.result_eligible:
+        if state.result_eligible and str(participant_id) not in state.result_eligible:
             raise RoundError("not_a_participant")
         if (
             PhaseKind(state.phase) not in _READY_PHASES
@@ -1352,13 +1408,25 @@ async def lock_theory(
     participant_id: UUID,
     now: datetime,
     publish: Publish = None,
+    *,
+    phase_entry: int | None = None,
 ) -> commit_phase.Theory:
     """Lock this player's saved draft. When that makes everyone locked, the
     phase ends in the same call. Publishes inside the caller's transaction, so
     run it under ``delivery_lock`` with an ``Outbox``, as the round routes do."""
     async with session_lock(db, session_id) as locked:
+        if phase_entry is not None:
+            if participant_id not in await human_player_ids(db, session_id):
+                raise RoundError("not_a_participant")
+            saved = await commit_phase.player_lock_of(
+                db, session_id, participant_id, phase_entry
+            )
+            if saved is not None:
+                return saved
         orm, arc = _require_active_phased(locked)
         state = await _commit_visit(db, session_id, participant_id, now, editing=True)
+        if phase_entry is not None and phase_entry != state.entry:
+            raise RoundError("stale_phase")
         try:
             theory = await commit_phase.lock(
                 db,
@@ -1480,9 +1548,7 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
         ready = await commit_phase.locked_ids(db, session_id, state.entry)
     else:
         ready = await _ready_ids(db, session_id, state.entry)
-    eligible = (
-        set(state.result_eligible) if state.result_run_id else {str(p) for p in humans}
-    )
+    eligible = set(state.result_eligible) or {str(p) for p in humans}
     briefing: Briefing | None = None
     host_paced = False
     waiting: set[str] = set()
@@ -1496,7 +1562,9 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
                 else None
             )
             briefing = (
-                Briefing(binding.game_id, binding.version) if binding else Briefing()
+                Briefing(binding.game_id, binding.version, binding.tie_break_attempt)
+                if binding
+                else Briefing()
             )
         host_paced = _host_paced(arc, state)
         running_game = (
@@ -1523,6 +1591,7 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
         host_paced=host_paced,
         host_page=(await _host_page(db, session_id, state.entry) if host_paced else 0),
         waiting_ids=tuple(sorted(waiting)),
+        eligible_to_play=state.result_eligible,
     )
 
 
