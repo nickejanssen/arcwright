@@ -202,7 +202,11 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
             {
                 "game_id": round_.briefing.game_id,
                 "definition_version": round_.briefing.definition_version,
-                "tie_break_attempt": round_.briefing.tie_break_attempt,
+                **(
+                    {"tie_break_attempt": round_.briefing.tie_break_attempt}
+                    if round_.briefing.tie_break_attempt is not None
+                    else {}
+                ),
             }
             if round_.briefing is not None
             else None
