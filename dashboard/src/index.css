@@ -1,13 +1,9 @@
+@import "./styles/tokens.css";
+@import "./styles/fonts.css";
+@import "./styles/art.css";
+
 :root {
-  --bg: #0a0a0f;
-  --surface: #13131a;
-  --border: #2a2a3a;
-  --accent: #c8a96e;
-  --accent-dim: #7a6540;
-  --text: #e8e4dc;
-  --text-muted: #8a8070;
-  --red: #c84a4a;
-  --code-size: clamp(3rem, 8vw, 7rem);
+  --code-size: 5.5rem;
 }
 
 * {
@@ -23,7 +19,7 @@ body,
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: "Georgia", serif;
+  font-family: var(--font-ui);
 }
 
 button {
@@ -84,6 +80,7 @@ html[data-reduce-motion="always"] *::after {
 }
 .sh-brand {
   color: var(--accent);
+  font-family: var(--font-disp);
   letter-spacing: 0.3em;
   font-size: 1.1rem;
 }
@@ -93,10 +90,14 @@ html[data-reduce-motion="always"] *::after {
   gap: 1rem;
 }
 .sh-title {
+  font-family: var(--font-voice);
   font-size: 1.6rem;
   line-height: 1.3;
 }
 .sh-heading {
+  font-family: var(--font-disp);
+  font-weight: normal;
+  color: var(--accent);
   font-size: 1.4rem;
   margin-bottom: 0.5rem;
 }
@@ -127,13 +128,13 @@ html[data-reduce-motion="always"] *::after {
 }
 .sh-input {
   width: 100%;
+  font-size: 1.1rem;
   min-height: 44px;
   padding: 0.75rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
-  font-size: 1.1rem;
 }
 .sh-input-code {
   letter-spacing: 0.3em;
@@ -159,20 +160,33 @@ html[data-reduce-motion="always"] *::after {
   padding: 0.75rem 1.25rem;
   margin-bottom: 0.75rem;
   background: var(--accent);
-  color: #0a0a0f;
-  border: none;
+  color: var(--on-accent);
+  border: 2px solid transparent;
   border-radius: 6px;
   font-size: 1.05rem;
   font-weight: bold;
   text-decoration: none;
 }
+/* A control that cannot be used yet stays readable: it changes colour, it is
+   never faded out. */
 .sh-button:disabled {
-  opacity: 0.5;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 2px dashed var(--border);
+  cursor: default;
 }
 .sh-button-quiet {
   background: transparent;
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
+}
+.sh-button-big {
+  width: 100%;
+  min-height: 5rem;
+  margin-bottom: 0;
+  font-family: var(--font-disp);
+  font-weight: normal;
+  font-size: 2rem;
 }
 .sh-button-small {
   margin-bottom: 0;
@@ -186,25 +200,141 @@ html[data-reduce-motion="always"] *::after {
   margin-bottom: 1rem;
 }
 
+/* The TV (AW-399): four fixed zones that never overlap (src/tv/zones.ts), a
+   solid panel behind all text, and sizes that follow the screen's height, so
+   1280 by 720 is laid out as 1920 by 1080 is. */
+html:has(.tv-root) {
+  font-size: calc(100vh / 67.5);
+}
 .tv-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
+.tv-frame {
+  position: absolute;
+  inset: 0;
+}
+.tv-zone {
+  position: absolute;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.tv-title-band {
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 0 1.5rem;
+  background: var(--bg-2);
+  color: var(--text);
+}
+.tv-heading {
+  min-width: 0;
+}
+.tv-stage {
+  flex-direction: column;
+}
+.tv-stage > * {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+.tv-panel {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem 2rem;
+}
+.tv-host {
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.5rem 1.5rem;
+  background: var(--venom-deep);
+  color: var(--text);
+  border-left: 0.5rem solid var(--venom);
+}
+.tv-host-badge {
+  flex: none;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  padding: 2rem 3rem;
+  align-items: center;
+  width: 10rem;
 }
-.tv-header {
-  text-align: center;
+.tv-host-face {
+  width: 9rem;
+  height: 9rem;
+  border: 0.2rem solid var(--venom);
+  border-radius: 50%;
+  overflow: hidden;
 }
-.tv-brand {
-  color: var(--accent);
-  letter-spacing: 0.3em;
+.tv-host-name {
+  color: var(--venom);
+  font-family: var(--font-disp);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.tv-host-line {
+  font-family: var(--font-voice);
+  font-style: italic;
   font-size: 2.5rem;
+  line-height: 1.25;
 }
-.tv-main {
+.tv-controls {
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--bg-2);
+  color: var(--text);
+}
+.tv-waiting {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--gold);
+  font-size: 2.5rem;
+  font-weight: bold;
+  line-height: 1.15;
+  text-align: center;
+}
+.tv-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.tv-button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.35rem;
+}
+.tv-button[aria-pressed="true"] {
+  background: var(--teal-deep);
+  color: var(--text);
+}
+.tv-brand {
+  color: var(--accent);
+  font-family: var(--font-disp);
+  letter-spacing: 0.2em;
+  font-size: 3.5rem;
+}
+.tv-agency {
+  color: var(--text-dim);
+  font-family: var(--font-type);
+  font-size: 2.5rem;
 }
 .tv-room,
 .tv-center {
@@ -214,21 +344,45 @@ html[data-reduce-motion="always"] *::after {
   justify-content: center;
   gap: 1rem;
   text-align: center;
-  height: 100%;
+}
+.tv-lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.tv-office {
+  min-height: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.tv-join,
+.tv-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.5rem 1rem;
+  text-align: center;
 }
 .tv-label {
   color: var(--text-muted);
   font-size: 2.5rem;
-  letter-spacing: 0.1em;
+  line-height: 1.2;
 }
 .tv-code {
   color: var(--accent);
   font-size: var(--code-size);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.15em;
   font-weight: bold;
+  line-height: 1.05;
 }
 .tv-title {
   color: var(--accent);
+  font-family: var(--font-disp);
+  font-weight: normal;
   font-size: 5rem;
 }
 .tv-text {
@@ -236,23 +390,31 @@ html[data-reduce-motion="always"] *::after {
   line-height: 1.3;
 }
 .tv-qr {
-  width: 300px;
-  height: 300px;
-  border-radius: 8px;
-  border: 2px solid var(--border);
+  flex: none;
+  width: 20rem;
+  height: 20rem;
+  border-radius: 0.5rem;
+}
+.tv-qr-paper {
+  fill: var(--cream);
+}
+.tv-qr-ink {
+  fill: var(--bg);
 }
 .tv-names {
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem 2rem;
+  flex-direction: column;
+  gap: 0.25rem;
   font-size: 2.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .tv-notice {
   text-align: center;
-  color: var(--text-muted);
+  color: var(--red);
   font-size: 2.5rem;
+  line-height: 1.15;
 }
 
 /* Round screens (AW-332). TV text is at least 40px (2.5rem at the default
@@ -266,29 +428,24 @@ html[data-reduce-motion="always"] *::after {
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  width: 100%;
-  height: 100%;
   text-align: center;
-}
-.tv-story-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2rem;
-  width: 100%;
 }
 .tv-round-title {
   color: var(--accent);
+  font-family: var(--font-disp);
   font-size: 3.5rem;
   font-weight: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tv-mini-game {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  width: 100%;
-  height: 100%;
+  gap: 0.5rem;
+  overflow-y: auto;
+  padding: 0.5rem 1.5rem;
   text-align: center;
 }
 .tv-mini-game-loading {
@@ -303,13 +460,16 @@ html[data-reduce-motion="always"] *::after {
 }
 .tv-mini-game .mini-game-stage * {
   font-size: max(2.5rem, 1em) !important;
+  line-height: 1.2;
 }
 .tv-mini-game .mini-game-stage button {
   min-height: 44px;
   min-width: 44px;
 }
 .tv-clock {
+  color: var(--text);
   font-size: 6rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .tv-prompt {
@@ -323,18 +483,24 @@ html[data-reduce-motion="always"] *::after {
   justify-content: flex-start;
   gap: 1.5rem;
   width: 100%;
-  max-width: 1500px;
-  /* A long story scrolls instead of being cut off; the newest line is kept in
-     view by StoryTv. No scrollbar on the TV. */
+  /* In rem, so lines break alike on every screen size. */
+  max-width: 108rem;
+  /* Lines that do not all fit are paged by PagedLines, never cut off. */
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: hidden;
   text-align: left;
 }
-.tv-lines::-webkit-scrollbar {
-  display: none;
+.tv-lines > .tv-line {
+  flex: none;
+}
+.tv-page {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 2.5rem;
+  line-height: 1.15;
 }
 .tv-line {
+  font-family: var(--font-voice);
   font-size: 2.75rem;
   line-height: 1.3;
 }
@@ -343,6 +509,7 @@ html[data-reduce-motion="always"] *::after {
   font-size: 2.5rem;
 }
 .tv-ready {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -369,6 +536,87 @@ html[data-reduce-motion="always"] *::after {
 }
 .tv-ready-word {
   color: var(--text-muted);
+}
+/* In: gold, with the tick and the word. */
+.tv-ready-in,
+.tv-ready-in .tv-mark,
+.tv-ready-in .tv-ready-word {
+  color: var(--gold);
+  font-weight: bold;
+}
+
+/* The rules card on the TV, with its short demonstration. */
+.tv-count {
+  flex: none;
+  color: var(--gold);
+  font-size: 2.5rem;
+  font-weight: bold;
+}
+.tv-briefing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.tv-rules,
+.tv-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden;
+}
+.tv-rules {
+  padding: 0.5rem 1.5rem;
+}
+.tv-subhead {
+  color: var(--accent);
+  font-family: var(--font-disp);
+  font-weight: normal;
+  font-size: 2.75rem;
+}
+.tv-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-left: 3rem;
+}
+.tv-rule {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.tv-demo-prompt {
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 0.5rem;
+  font-family: var(--font-type);
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.tv-demo-options {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.tv-demo-option {
+  padding: 0.25rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 2.5rem;
+  line-height: 1.15;
+}
+.tv-demo-chosen {
+  background: var(--gold);
+  color: var(--on-accent);
+  font-weight: bold;
+}
+.tv-demo-step {
+  color: var(--gold);
+  font-size: 2.5rem;
+  line-height: 1.2;
 }
 
 .rd-frame {
@@ -432,6 +680,7 @@ html[data-reduce-motion="always"] *::after {
 }
 .rd-name {
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 .rd-title {
   color: var(--accent);
@@ -461,9 +710,10 @@ html[data-reduce-motion="always"] *::after {
   color: var(--text);
   border: 1px solid var(--border);
 }
-.rd-tab-on {
+.rd-tab-on,
+.rd-tab-on:disabled {
   background: var(--accent);
-  color: #0a0a0f;
+  color: var(--on-accent);
 }
 .rd-group {
   display: flex;
@@ -502,7 +752,8 @@ html[data-reduce-motion="always"] *::after {
   text-align: left;
 }
 .rd-item:disabled {
-  opacity: 0.6;
+  background: var(--surface-2);
+  color: var(--text-muted);
 }
 .rd-finding,
 .rd-confirm {
@@ -523,8 +774,9 @@ html[data-reduce-motion="always"] *::after {
   flex-shrink: 0;
 }
 .rd-item-cost {
-  min-width: 1ch;
+  color: var(--gold);
   font-weight: bold;
+  white-space: nowrap;
   text-align: right;
 }
 .rd-content,
@@ -559,11 +811,31 @@ html[data-reduce-motion="always"] *::after {
   align-items: baseline;
   justify-content: space-between;
 }
-/* Last Call choices remain usable on a phone. */
+/* Last Call: one blank to a line, and choices usable on a phone. */
+.endgame-theory,
+.endgame-theory > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.endgame-theory label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: bold;
+}
 .endgame-theory select {
   min-height: 44px;
   max-width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 6px;
   font: inherit;
+}
+.endgame-theory select:disabled {
+  background: var(--surface-2);
+  color: var(--text-muted);
 }
 
 /* The Verdict, a player's result and the survey (AW-333). */
@@ -620,3 +892,655 @@ html[data-reduce-motion="always"] *::after {
   gap: 0.5rem;
 }
 
+/* The site plan (AW-399 M2), on a phone and on the TV. The plan is 4 wide by 3
+   tall; each place is a shape 30 by 20 percent of it, centred on the place's
+   percent position, holding its number and short name. A place with a find is
+   a gold shape with a cream border and the picture of what was found; a place
+   not yet opened is orange; a place that needs a find first is dashed with a
+   lock, so state is never colour alone. Every size is in the plan's own units
+   (cqw), so a phone and a TV lay out the same. */
+.rd-plan {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  container-type: inline-size;
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.rd-plan-art {
+  position: absolute;
+  inset: 0;
+}
+.rd-pin-spot {
+  position: absolute;
+  display: flex;
+  width: 30%;
+  height: 20%;
+  transform: translate(-50%, -50%);
+}
+.rd-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2cqw;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2cqw 0.6cqw;
+  margin: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--bg);
+  border-radius: 1.2cqw;
+  font-family: var(--font-ui);
+  line-height: 1;
+  overflow: hidden;
+}
+.rd-pin-found {
+  background: var(--gold);
+  color: var(--on-accent);
+  border: 2px solid var(--cream);
+}
+.rd-pin-locked {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
+}
+.rd-pin-selected {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+}
+.rd-pin-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  max-width: 100%;
+}
+.rd-pin-num {
+  font-size: 4.4cqw;
+  font-weight: bold;
+  line-height: 1;
+}
+.rd-pin-extras {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+}
+.rd-pin-name {
+  max-width: 100%;
+  font-size: 3.5cqw;
+  font-weight: bold;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rd-pin-lock {
+  width: 4.2cqw;
+  height: 4.2cqw;
+  color: var(--text);
+}
+.rd-object.rd-pin-badge {
+  width: 4.2cqw;
+  height: 4.2cqw;
+}
+.rd-object {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+}
+.rd-pin-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.2cqw;
+  height: 4.2cqw;
+  padding: 0 0.6cqw;
+  box-sizing: border-box;
+  background: var(--teal-deep);
+  color: var(--text);
+  border-radius: 2.1cqw;
+  font-size: 3cqw;
+  font-weight: bold;
+  line-height: 1;
+}
+.rd-legend {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.05rem;
+  text-align: left;
+}
+.rd-legend-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font-weight: bold;
+}
+.rd-legend-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rd-legend-found {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.rd-object.rd-legend-art {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.rd-place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-found {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-found-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.rd-found-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: bold;
+}
+.rd-share {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--manila);
+  color: var(--paper-ink);
+  border: 2px solid var(--brown);
+  border-radius: 6px;
+  font-size: 1.05rem;
+}
+
+/* The TV's site plan: the plan on the left, what players showed on the right,
+   all inside the one stage zone. */
+.tv-plan-stage {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2rem;
+  text-align: left;
+  min-height: 0;
+}
+.tv-plan-wrap {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
+}
+.tv-plan-wrap .rd-plan {
+  height: 100%;
+  width: 100%;
+}
+.tv-plan-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow: hidden;
+}
+.tv-plan-heading {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.tv-found-line {
+  font-size: 2.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tv-shared {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+.tv-shared-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+}
+.tv-shared-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font-size: 2.25rem;
+  font-weight: bold;
+}
+.tv-shared-art {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+.rd-object.tv-shared-object {
+  width: 4rem;
+  height: 4rem;
+}
+.tv-shared-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 2.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Findings read as pages from a file. */
+.rd-finding,
+.rd-card {
+  padding: 0.9rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 6px;
+}
+.rd-card {
+  background: var(--manila);
+  color: var(--paper-ink);
+  font-family: var(--font-type);
+}
+.rd-finding .sh-heading,
+.rd-finding .sh-line {
+  color: var(--brown);
+}
+.rd-card .sh-title {
+  color: var(--paper-ink);
+  font-family: var(--font-disp);
+}
+.rd-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0 1.25rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+/* "Your answer is in": gold, a tick and the words. */
+.locked-in {
+  padding: 0.75rem 1rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 6px;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.locked-tick {
+  font-weight: bold;
+}
+
+/* The host's button, the wait for others and the last-minute nudge. */
+.rd-host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.rd-waiting {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  color: var(--gold);
+  border-radius: 6px;
+  font-size: 1.15rem;
+  font-weight: bold;
+  text-align: center;
+}
+.rd-nudge {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-voice);
+  font-style: italic;
+}
+.rd-nudge-on {
+  padding: 0.25rem 0.75rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 6px;
+}
+
+/* Mini-game packages draw their own screens; their controls take the same
+   colours as the rest. */
+.mini-game-stage button {
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+.mini-game-stage button:disabled {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
+/* Battle of Wits: the question on paper, four answers in four colours. */
+.bow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+.bow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.bow-head h2 {
+  color: var(--accent);
+  font-family: var(--font-disp);
+  font-weight: normal;
+}
+.bow-timer {
+  color: var(--gold);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.bow-prompt {
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 6px;
+  font-family: var(--font-type);
+  font-weight: normal;
+}
+.bow-answers {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.bow-tv .bow-answers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bow-answer {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: bold;
+}
+.bow-answer.bow-c0,
+.mini-game-stage button.bow-c0 {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.bow-answer.bow-c1,
+.mini-game-stage button.bow-c1 {
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.bow-answer.bow-c2,
+.mini-game-stage button.bow-c2 {
+  background: var(--cream);
+  color: var(--on-accent);
+}
+.bow-answer.bow-c3,
+.mini-game-stage button.bow-c3 {
+  background: var(--danger);
+  color: var(--text);
+}
+.mini-game-stage button.bow-answer {
+  min-height: 3.5rem;
+  font-weight: bold;
+}
+.mini-game-stage button.bow-answer:disabled {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.bow-sort {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.bow-sort li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+}
+.bow-sort li > span:first-child {
+  flex: 1;
+}
+.bow-locks {
+  color: var(--gold);
+  font-weight: bold;
+}
+.bow-waiting {
+  color: var(--gold);
+}
+.bow-ranking {
+  list-style: none;
+}
+.bow-tv .bow-ranking {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 2rem;
+}
+/* The final standing counts down to the winner, so it is one list, top down. */
+.bow-tv .bow-ranking.bow-countdown {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tv-shared-who {
+  flex: none;
+  max-width: 16rem;
+  padding: 0.25rem 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 1rem;
+  font-size: 2rem;
+  font-weight: bold;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.rd-fold {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rd-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.rd-legend-tag {
+  flex: none;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.rd-legend-locked .rd-legend-num {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
+}
+
+/* A conversation with a person on the phone (AW-399 M3). Their words sit in
+   paper-coloured bubbles with dark ink, yours in amber, and the newest reply
+   has a gold edge, so the answer is always the first thing seen. Nothing is
+   laid over a picture. */
+.rd-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.rd-talk-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.rd-talk-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rd-portrait {
+  flex: none;
+  width: 4.5rem;
+  height: 5.25rem;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.rd-chat {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.rd-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 92%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.9rem;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rd-bubble-them {
+  align-self: flex-start;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper);
+  border-bottom-left-radius: 0.2rem;
+}
+.rd-bubble-you {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--accent);
+  border-bottom-right-radius: 0.2rem;
+}
+.rd-bubble-new {
+  border-color: var(--gold);
+  border-width: 3px;
+}
+.rd-bubble-catch {
+  background: var(--danger);
+  color: var(--text);
+  border: 3px solid var(--gold);
+  font-weight: bold;
+}
+.rd-bubble-who {
+  font-size: 0.85rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rd-bubble-note {
+  font-size: 0.95rem;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.rd-bubble-text {
+  white-space: pre-wrap;
+}
+.rd-bubble-art,
+.rd-object.rd-bubble-art {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.rd-ask,
+.rd-show {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.rd-item-show {
+  justify-content: flex-start;
+}
+.rd-object.rd-found-art {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* The TV when someone makes a person squirm: who and whom, over the plan's
+   side, in the same zone as the cards it replaces. */
+.tv-squirm {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--danger);
+  color: var(--text);
+  border: 4px solid var(--gold);
+  border-radius: 1rem;
+}
+.tv-squirm .rd-portrait {
+  width: 8rem;
+  height: 9.25rem;
+}
+.tv-squirm-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 2.75rem;
+  font-weight: bold;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}

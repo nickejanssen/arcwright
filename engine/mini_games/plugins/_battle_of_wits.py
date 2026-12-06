@@ -1,8 +1,10 @@
 """Authoritative rules for the timed choice and sorting quiz.
 
 Players start with a set number of lives. A wrong or missing answer costs one,
-and a player with none left watches. The quiz ends when one player is left, or
-after its question limit, when most lives and then most points win.
+and a player with none left watches. A question closes when its time is up, or
+as soon as every player still in has locked an answer. The quiz ends when one
+player is left, or after its question limit, when most lives and then most
+points win.
 """
 
 from __future__ import annotations
@@ -318,11 +320,38 @@ class BattleOfWitsPlugin:
                 raise ValueError(
                     "sort order must preserve all options and the pre-placed card"
                 )
+        players = {**state["player"], character: {**private, "locked": True}}
+        locked = sorted(
+            c
+            for c, entry in players.items()
+            if entry["locked"] and not entry.get("out")
+        )
+        updated = {**state, "stage": {**stage, "locked": locked}, "player": players}
+        if all(entry["locked"] for entry in players.values()):
+            # Nobody is left to wait for: close the question now.
+            return self.on_deadline_expired(
+                snapshot,
+                state=updated,
+                participants=participants,
+                accepted_submissions=accepted_submissions,
+                now=now,
+            )
+        payload = {
+            "run_id": snapshot.resolved_content["run_id"],
+            "index": stage["index"],
+            "locked": locked,
+        }
         return MechanicProgress(
-            state={
-                **state,
-                "player": {**state["player"], character: {**private, "locked": True}},
-            },
+            state=updated,
+            events=tuple(
+                MechanicEventDirective(
+                    EventCategory.state_transition,
+                    "battle_of_wits_locked",
+                    audience,
+                    payload,
+                )
+                for audience in (AudienceTarget.all, AudienceTarget.host_only)
+            ),
         )
 
     def on_deadline_expired(
@@ -397,6 +426,8 @@ class BattleOfWitsPlugin:
             "prompt": question["prompt"],
             "options": question["options"],
             "lives": lives,
+            # Who has locked an answer: the fact only, never the answer.
+            "locked": [],
         }
         players: dict[str, dict[str, Any]] = {
             character: {"locked": False}

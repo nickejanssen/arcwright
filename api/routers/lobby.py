@@ -25,6 +25,7 @@ from engine.arc.registry import load_arc_definition
 from engine.db import get_async_session
 from engine.db.orm import Session as OrmSession
 from engine.db.orm import SessionParticipant as OrmParticipant
+from engine.safety.player_text import PlayerTextRefused
 from engine.session.service import (
     SeatClosedError,
     SessionNotFoundError,
@@ -90,6 +91,14 @@ async def lobby_join(
             display_name=body.name,
             join_attempt_key=body.join_attempt_key,
         )
+    except PlayerTextRefused as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": f"name_{exc.code}",
+                "message": "That name can't go on the screen. Try another.",
+            },
+        )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Invalid join code")
     except SeatClosedError as exc:
@@ -112,7 +121,7 @@ async def lobby_join(
     return LobbyJoinResponse(
         participant_id=participant.participant_id,
         session_id=participant.session_id,
-        display_name=participant.display_name or body.name,
+        display_name=participant.display_name or "",
         character_id=participant.character_id,
         player_token=player_token,
     )

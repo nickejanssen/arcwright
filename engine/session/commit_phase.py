@@ -222,7 +222,7 @@ def _concept_options(
     case: AuthoredCase, held: frozenset[str]
 ) -> tuple[FormOption, ...]:
     chosen = sorted(
-        (c for c in case.concepts if c.concept_id in held),
+        (c for c in case.concepts if c.concept_id in held and not c.hidden),
         key=lambda c: (c.label.casefold(), c.concept_id),
     )
     return tuple(

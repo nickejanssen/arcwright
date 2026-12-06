@@ -24,7 +24,7 @@ import {
 } from "./helpers/round-fixtures.js";
 
 const noop = async () => undefined;
-const earned = "You earned one more investigation.";
+const earned = "You earned an extra sleuth. Don't waste it.";
 const grant = {
   grant_id: "grant_internal_1",
   run_id: "run_internal_1",
@@ -58,6 +58,7 @@ const screen = (
       pause: noop,
       resume: noop,
       moveOn: noop,
+      nextPage: noop,
       end: noop,
       resolveMiniGame: noop,
       cancelMiniGame: noop,
@@ -152,13 +153,13 @@ test("an unread reward leaves investigation, mini-game and Last Call controls us
 
       engine.rewards.push({ ...grant, grant_id: "grant_internal_2" });
       await page.rerender(screen(15, "commit"));
-      await page.click("Lock my theory");
-      const confirm = page.button("Lock my theory");
+      await page.click("Lock my report");
+      const confirm = page.button("Lock my report");
       assert.ok(page.text().includes(earned));
       await page.click("OK");
-      assert.equal(page.button("Lock my theory"), confirm);
+      assert.equal(page.button("Lock my report"), confirm);
       assert.ok(page.text().includes(earned));
-      await page.click("Lock my theory");
+      await page.click("Lock my report");
       assert.equal(locks, 1);
       await page.click("OK");
       assert.ok(!page.text().includes(earned));
@@ -180,11 +181,11 @@ test("an unread reward shows the new balance after an investigation is spent", a
     const rewardBalance = () =>
       page.container.querySelector(".rd-reward-card .sh-line")?.textContent;
     try {
-      assert.equal(headerBalance(), "1 left");
+      assert.equal(headerBalance(), "1 sleuth left");
       assert.equal(rewardBalance(), headerBalance());
       await page.clickContaining("Search the desk");
-      await page.click("Spend it");
-      assert.equal(headerBalance(), "0 left");
+      await page.click("Sleuth it");
+      assert.equal(headerBalance(), "0 sleuths left");
       assert.equal(rewardBalance(), headerBalance());
     } finally {
       await page.unmount();
@@ -241,8 +242,10 @@ test("rewards arrive from menu reads, acknowledge once, persist across remounts,
   await withFetch(engine, async () => {
     const first = await mount(screen(12));
     await settle();
-    assert.ok(first.text().includes("You earned one more investigation."));
-    assert.ok(first.text().includes("5 left"));
+    assert.ok(
+      first.text().includes("You earned an extra sleuth. Don't waste it."),
+    );
+    assert.ok(first.text().includes("5 sleuths left"));
     assert.ok(engine.calls.some((call) => call.path.endsWith("/me/menu")));
     assert.ok(!engine.calls.some((call) => call.path.includes("events")));
     await first.unmount();
@@ -277,9 +280,11 @@ test("rewards arrive from menu reads, acknowledge once, persist across remounts,
     const secondGrant = await mount(screen(13));
     await settle();
     assert.ok(
-      secondGrant.text().includes("You earned one more investigation."),
+      secondGrant
+        .text()
+        .includes("You earned an extra sleuth. Don't waste it."),
     );
-    assert.ok(secondGrant.text().includes("6 left"));
+    assert.ok(secondGrant.text().includes("6 sleuths left"));
     assert.equal(
       secondGrant.buttons().filter((button) => button.textContent === "OK")
         .length,
@@ -307,7 +312,9 @@ test("a failed reward menu read retries during the same phase", async () => {
     assert.ok(
       engine.calls.filter((call) => call.path.endsWith("/me/menu")).length >= 2,
     );
-    assert.ok(page.text().includes("You earned one more investigation."));
+    assert.ok(
+      page.text().includes("You earned an extra sleuth. Don't waste it."),
+    );
     await page.unmount();
   });
 });

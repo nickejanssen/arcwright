@@ -6,6 +6,7 @@
     <title>Mini-game room</title>
     <meta name="room-revision" content="__ROOM_REVISION__" />
     <meta name="room-mode" content="__ROOM_MODE__" />
+    <meta name="room-access" content="__ROOM_ACCESS__" />
     <link rel="stylesheet" href="./room.css" />
   </head>
   <body>
@@ -14,9 +15,8 @@
         <h1>Mini-game room</h1>
       </header>
       <p id="room-setup">
-        Use the address labeled <strong>Open on this PC</strong> in PowerShell.
-        On a phone, use the address labeled
-        <strong>Open on phones on the same Wi-Fi</strong>. Keep the PowerShell
+        Use <strong>Open on this PC</strong> for the host link in PowerShell
+        and the player address on phones connected to the same Wi-Fi. Keep the PowerShell
         window open while you play.
       </p>
       <form hidden>
@@ -31,12 +31,16 @@
           maxlength="40"
           autocomplete="nickname"
         />
+        <div id="room-code-field" hidden>
+          <label for="room-code">Join code</label>
+          <input id="room-code" name="code" maxlength="16" autocomplete="off" />
+        </div>
         <button type="submit">Join</button>
       </form>
       <section id="lobby" hidden>
         <h2>Players</h2>
         <ul id="players"></ul>
-        <p>When everyone is seated, press Start on one screen.</p>
+        <p id="lobby-action">Waiting for the host to start.</p>
       </section>
       <section id="game" aria-label="Round" hidden></section>
       <button id="start" type="button" hidden>Start</button>

@@ -26,8 +26,14 @@ from api.auth.seat import require_host_control
 from api.routers.events import _get_or_create_session_state
 from api.routers.mini_games import ParticipantContext, require_valid_participant
 from api.schemas.room import (
+    BriefingResponse,
     HandOverRequest,
     HandOverResponse,
+    PlanCardResponse,
+    PlanObjectResponse,
+    PlanPlaceResponse,
+    PlanResponse,
+    PlanSquirmResponse,
     RoomPlayerResponse,
     RoomResponse,
     SeatResponse,
@@ -108,6 +114,60 @@ async def get_room(
         over=view.over,
         closing=view.closing,
         notice=view.notice,
+        briefing=(
+            BriefingResponse.model_validate(view.briefing)
+            if view.briefing is not None
+            else None
+        ),
+        host_paced=view.host_paced,
+        host_page=view.host_page,
+        waiting_for=list(view.waiting_for),
+        plan=(
+            PlanResponse(
+                places=[
+                    PlanPlaceResponse(
+                        subject_id=p.subject_id,
+                        number=p.number,
+                        kind=p.kind,
+                        label=p.label,
+                        name=p.name,
+                        x=p.x,
+                        y=p.y,
+                        visitors=list(p.visitors),
+                    )
+                    for p in view.plan.places
+                ],
+                cards=[
+                    PlanCardResponse(
+                        seq=c.seq,
+                        participant_id=c.participant_id,
+                        subject_id=c.subject_id,
+                        subject_label=c.subject_label,
+                        subject_name=c.subject_name,
+                        number=c.number,
+                        found=[
+                            PlanObjectResponse(
+                                label=f.label, name=f.name, drawing=f.drawing
+                            )
+                            for f in c.found
+                        ],
+                    )
+                    for c in view.plan.cards
+                ],
+                squirms=[
+                    PlanSquirmResponse(
+                        seq=q.seq,
+                        participant_id=q.participant_id,
+                        subject_id=q.subject_id,
+                        subject_label=q.subject_label,
+                        subject_name=q.subject_name,
+                    )
+                    for q in view.plan.squirms
+                ],
+            )
+            if view.plan is not None
+            else None
+        ),
     )
 
 

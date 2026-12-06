@@ -7,11 +7,11 @@
   "content_mode": "authored",
   "min_players": 1,
   "max_players": 8,
-  "duration_seconds": 400,
+  "duration_seconds": 480,
   "rules": {
     "choice_seconds": 15,
     "sort_seconds": 20,
-    "reveal_seconds": 5,
+    "reveal_seconds": 9,
     "lives": 2,
     "max_questions": 15
   },

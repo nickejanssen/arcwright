@@ -512,10 +512,11 @@ class MiniGameRuntime:
 
         - Expired prepared runs wait for the tick to publish their transition.
           Other runs retain the existing timeout-on-submit behavior.
-        - Concurrent submissions are serialized via revision increment.
+        - Concurrent submissions take turns on the run row; the revision
+          increment still refuses a write from a stale read.
         - Duplicate submission_id returns the existing record unchanged.
         """
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
 
         if run.status != "active":
             raise RunStateError(
@@ -1041,14 +1042,23 @@ class MiniGameRuntime:
     # Internal: helpers
     # ------------------------------------------------------------------
 
-    async def _load_run(self, run_id: UUID) -> MiniGameRun:
-        result = await self._db.execute(
-            select(MiniGameRun).where(MiniGameRun.run_id == run_id)
-        )
+    async def _load_run(self, run_id: UUID, *, to_change: bool = False) -> MiniGameRun:
+        """The saved run. ``to_change`` holds the row until the caller commits and
+        reads it again even if this session has already seen it, so that two
+        requests arriving together take turns instead of one being refused."""
+        query = select(MiniGameRun).where(MiniGameRun.run_id == run_id)
+        if to_change:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self._db.execute(query)
         run = result.scalar_one_or_none()
         if run is None:
             raise MiniGameRuntimeError(f"run {run_id} not found")
         self._normalize_prepared_deadline(run)
+        if to_change and run.deadline is not None and run.deadline.tzinfo is None:
+            # Reading the row again drops the zone on SQLite, whatever it held.
+            set_committed_value(
+                run, "deadline", run.deadline.replace(tzinfo=timezone.utc)
+            )
         return run
 
     def _normalize_prepared_deadline(self, run: MiniGameRun) -> None:

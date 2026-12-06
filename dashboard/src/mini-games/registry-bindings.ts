@@ -24,6 +24,23 @@ const definitionLoaders = import.meta.glob<MiniGameDefinition>(
   { import: "default" },
 );
 
+const briefingLoaders = import.meta.glob<unknown>(
+  "../../../nightcap/mini_games/*/client/briefing.json",
+  { import: "default" },
+);
+
+// A package's rules card: one card serves every version of the package.
+export function loadPackageBriefing(gameId: string): Promise<unknown> {
+  const load =
+    briefingLoaders[
+      `../../../nightcap/mini_games/${gameId}/client/briefing.json`
+    ];
+  if (!load) {
+    return Promise.reject(new Error(`no rules card for mini-game ${gameId}`));
+  }
+  return load();
+}
+
 export function registerPackageRenderers(
   registry: RendererRegistry = defaultRegistry,
 ): RendererRegistry {

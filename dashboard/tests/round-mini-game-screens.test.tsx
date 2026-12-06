@@ -40,7 +40,7 @@ async function leaveDeskFinding(remainingMs?: number) {
     }),
   );
   await investigate.clickContaining("Search the desk");
-  await investigate.click("Spend it");
+  await investigate.click("Sleuth it");
 
   const realNow = Date.now;
   if (remainingMs !== undefined) {
@@ -277,7 +277,7 @@ test("a finding left open at time-up is shown once on the mini-game phone", asyn
       }),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Spend it");
+    await investigate.click("Sleuth it");
     assert.ok(
       investigate.text().includes("A torn page is wedged behind the drawer."),
     );

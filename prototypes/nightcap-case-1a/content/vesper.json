@@ -1,0 +1,172 @@
+{
+  "opening": [
+    {"mood": "", "head": ["Tilverton, Saturday 21 August 1976", "22:31"], "scene": "office_ring",
+     "line": "Good evening, agents of The Redacted Group. The telephone is ringing. That is the noise it makes. It is the Lido, across the rec. Somebody over there is having the worst night of their life, and the night is not finished with them."},
+    {"mood": "", "head": ["Earlier tonight", "Tilverton Lido"], "scene": "lido_dance",
+     "line": "Earlier tonight. Tilverton Lido, her last Saturday before the council has her. No rain since June, so at noon they let the water out, booked a band, and put two hundred people on the floor of a swimming pool to dance. It is the most English thing I have ever seen, and I have buttled for a duke."},
+    {"mood": "dry", "head": ["Who is here", "The committee, and the man from the council"], "scene": "cast",
+     "line": "Miss Gaunt has had words with the chairman and torn her programme in two. Mr Rudge of the council is pacing out the sun terrace, heel to toe, and writing the answer down. Bernard Tolley keeps looking over his shoulder. And Mr Wragg has the microphone. Nobody gave it to him. Nobody will be getting it back."},
+    {"mood": "grave", "head": ["22:00", "Last waltz"], "scene": "lido_dark",
+     "line": "At ten the band plays the last waltz, Bernard Tolley throws the switch on the festoons, and Tilverton goes home happy. Most of Tilverton."},
+    {"mood": "grave", "head": ["22:17", "The diving pit"], "scene": "lido_torch",
+     "line": "Seventeen minutes past ten. Bernard's torch finds the chairman, Len Purkiss, at the bottom of the diving pit. In a pool emptied for a dance. In a drought. Soaked to the skin. He ran this Lido for nineteen years. Tonight was meant to be his last closing night. Not like this."},
+    {"mood": "scheme", "head": ["22:31", "Back at the office"], "scene": "frame",
+     "line": "I have telephoned the station. A sergeant is on his way from the far side of town: twenty minutes, or forty if the level crossing is down. Now, the delicate part. This week each of you was hired, privately, by somebody at that dance. I have filled in the forms for you. The Group is paid once, agents, by whoever names the killer. The commission is open."}
+  ],
+  "lobby": {
+    "wait": "Welcome to The Redacted Group. Please take a deckchair. Type the code on your telephone and tell me your first name. I will give you a better one.",
+    "ready": "A full table, or near enough. The host has the button. Whoever it is, they have always wanted a button."
+  },
+  "howto": {
+    "places": [
+      {"label": "Sun terrace", "text": "Nice. In the game, that would cost one look. This one is free. A deckchair, a hat, and a very strong smell of coconut."},
+      {"label": "Cafe hatch", "text": "The hatch is shut. A sign says: NO CUPS LEAVE THIS HATCH. P. ALLSOP. Somebody has added, in a different pen, PLEASE."},
+      {"label": "Bandstand", "text": "Eleven music stands and one tambourine. The tambourine is the most suspicious thing here. Practice only."}
+    ],
+    "practice": "The rules are down there in a sensible font. I do not do rules. I do evenings, and on alternate Tuesdays the books. Badly.",
+    "ready": "Still waiting on somebody. Agents, that is a fire notice. We do not follow that either.",
+    "all_ready": "Everybody ready. How rare. Mark the date."
+  },
+  "round_1": {
+    "beat": "The Lido has one gate and Bernard Tolley has shut it. He is standing in front of it with his arms folded. That is Bernard for no, Mr Rudge of the council, who has now asked twice whether he may go home.",
+    "invest": "Two looks each. Places and people. Spend them or tap Done. If you dawdle, the sergeant's car appears at the end of the road, and then it is a clock.",
+    "looked_nudge": "Somebody has found something and gone very still. Nobody look at them. Everybody is looking at them. Marvellous. Carry on.",
+    "sergeant": "The sergeant's car has turned into the road. One minute, agents, and then he walks in and you are all just people in wet shoes.",
+    "trigger": "The sergeant is stuck at the level crossing behind the 22:40 goods train. All of it. Meanwhile the Association's closing-night quiz was due at half past ten and the cards are still in the biscuit tin. I have liberated the biscuit tin.",
+    "handback": "The prize look is taken in public, where everybody can watch you not say what you found. Meanwhile the goods train has moved one carriage."
+  },
+  "show": {
+    "catch": "That landed. Something shifted behind the eyes. Make a note.",
+    "deflect": "A very smooth nothing. This witness has been handed the wrong thing and is delighted."
+  },
+  "wits": {
+    "howto": "Two hearts each. A wrong answer, or none, costs one. Last agent standing wins an extra look. Fifteen seconds a question and no points for being quick, only for being right.",
+    "all_locked": "Everyone is locked in. Nobody may change their mind. That is the rule and also life.",
+    "right_all": "Everyone right. The biscuit tin is disappointed.",
+    "none_right": "Nobody right, and nobody pays. The Group calls that mercy. It is actually the rules.",
+    "lost": "{names} lost a heart.",
+    "out": "{names} {is_are} out. They may stay and heckle, quietly, from the deep end.",
+    "help": "A kindness: the last-placed agent has two wrong answers crossed out. The Group calls it charity.",
+    "sudden": "Sudden death. Two agents left.",
+    "winner": "{names} is the last agent standing, and takes the prize look.",
+    "winners": "{names} are still standing at the bottom of the tin, and share the prize look.",
+    "stalled": "A question has hung open for twice its time. Something has gone wrong, or you have all gone for chips. I will call it there.",
+    "standings": "Last to first, the way the Group does its appraisals. And its wages."
+  },
+  "round_2": {
+    "beat": "Somebody has put the lights back on, and Mrs Peggy Allsop has come out of the cafe hatch with a broom. Peggy has policed the hosepipe ban in her street single-handed since July. A murder will not stop her sweeping. A murder is, frankly, more mess.",
+    "invest": "Since round one: whatever was shared is on the board. Two looks each. Places and people. Spend them or tap Done.",
+    "looked_nudge": "Somebody has found something and gone very still. Nobody look at them. Everybody is looking at them. Carry on.",
+    "sergeant": "Peggy has reached the near end of the poolside. One minute, agents, and then she sweeps you out with the rest.",
+    "trigger": "Peggy sweeps the way other people hold grudges: thoroughly, and from one end to the other. Whatever is on that floor, agents, get to it before her broom does.",
+    "handback": "The prize look is taken in public, where everybody can watch you not say what you found. The floor is clean, and Peggy has found something new to disapprove of: us."
+  },
+  "round_3": {
+    "beat": "The sergeant has rung again from the box at the level crossing. When he arrives he will ask everyone one question: where were you at ten o'clock? He means the committee. He also, agents, means you. I was polishing my cane. Nobody can confirm it.",
+    "invest": "Last round. Whatever was shared is on the board. Two looks each, and the sergeant is nearer than you think.",
+    "looked_nudge": "Somebody has found something and gone very still. You know the rest.",
+    "sergeant": "The sergeant's car has turned into the road. One minute, agents, and then he asks where you were at ten.",
+    "trigger": "Before the sergeant arrives, the Group will rehearse. Each of you tells the room where you were at ten. Some of you, chosen by me, will be lying. Wonderful practice. Terrible for morale. I have scheduled a morale meeting for never.",
+    "handback": "The prize look is taken in public, and the sergeant has reached the car park. Headlights on the Tilverton road."
+  },
+  "final": {
+    "trigger": "Headlights on the Tilverton road. And the first-aid hut, which holds the Association's only telephone directory, its emergency brandy, and possibly something useful, is locked. The St John Ambulance man took the key home at nine. Agents, your hairpins.",
+    "read": "The panda car is at the gate. Whoever has the hut open has one look to spend. Everyone else: you have what you have. Read your notes. The sergeant is getting out of the car.",
+    "read_none": "The panda car is at the gate and the hut is still shut, which tells us something about all of you. Read your notes. The sergeant is getting out of the car."
+  },
+  "search": {
+    "howto": "Ten things. One broom. No elbows, Detective Rook. I saw that.",
+    "play": "Peggy is working her way along the poolside. Somebody has dropped their teeth. I am trying to look surprised.",
+    "half": "Halfway, and a hint for everyone, from the goodness of my heart, which is small but well kept.",
+    "bare": "Halfway, and the floor is bare. Peggy looks almost cheated.",
+    "ten": "Ten seconds. Peggy has reached the shallow end and is enjoying herself far too much.",
+    "swept": "The broom has arrived. Whatever is left on the floor is Peggy's now.",
+    "all_claimed": "The floor is bare. Peggy has been beaten to every last item, and she is not taking it well.",
+    "reveal": "Last to first. The broom has spoken.",
+    "winner": "{names} claimed {n}, and takes the prize look. Somebody also brought a garden gnome to a dance. I have questions. None of them are about the murder.",
+    "winners": "{names} are level on {n} claimed, and share the prize look. Somebody also brought a garden gnome to a dance. I have questions.",
+    "nobody": "Nobody claimed a thing. Peggy swept the lot and did not even look up."
+  },
+  "alibi": {
+    "howto": "Lie well, agents. It is in your contract. Paragraph four of your contract is itself a lie.",
+    "pick": "Four alibis, written at once, read one at a time. Eyes on your own phone.",
+    "pick_two": "Two of you, so two alibis each: one true, one a lie. The other picks the lie.",
+    "vote": "Where was {teller} at ten? Say TRUE or LIE.",
+    "vote_two": "{teller} says both of these. One of them is a lie. Which?",
+    "lie_fooled": "A lie! {teller} fooled {names}, who will now never know where {teller} really was at ten.",
+    "lie_caught": "A lie, and {names} saw straight through it. {teller} would like that struck from the record.",
+    "truth_believed": "{teller} told the plain truth and everyone believed it. Not a single point. There is a lesson in that, and this Group will not be learning it.",
+    "truth_doubted": "The plain truth, and {names} did not believe it. Honest, and punished.",
+    "two_fooled": "{teller} fooled {names}. A lie in a clean collar.",
+    "two_caught": "{names} picked the lie. {teller} was caught out, and in good company.",
+    "winner": "{names} wins Alibi Hour, and an extra look. I have never been prouder of a liar, and I have employed several.",
+    "winners": "{names} share Alibi Hour, and an extra look each. Honesty has never been so evenly shared.",
+    "nobody": "Nobody scored. A table of honest people is the saddest thing I have ever presided over.",
+    "no_votes": "Nobody voted. {teller} has been completely ignored, which is worse than being caught."
+  },
+  "lock": {
+    "howto": "Gently, agents. It is a lock, not a suspect. In this Group I understand the confusion.",
+    "ready": "Hairpins at the ready. The marker starts in three seconds.",
+    "play": "Everyone has the same marker at the same speed. It is a padlock, agents. Breathe.",
+    "opened": "Click. {name} is in, and looking far too pleased about it.",
+    "cap": "Time. Nobody has the lock open, so the most pins wins.",
+    "cap_none": "Time, and not a single pin set. The hut stays shut. The St John Ambulance man will be so pleased.",
+    "result": "{names} has the most pins, and one look in the hut.",
+    "results": "{names} are level on pins, and share one look in the hut each."
+  },
+  "practice": {
+    "over": "That is the game. Again? The host has the button, as ever."
+  },
+  "lastcall": {
+    "intro": "Last Call, agents. The sergeant is on his way up, and when he arrives the report is in. Fill the blanks from what you hold, name your Exhibit A, and lock it. Nobody sees anybody else's until all of them are locked.",
+    "build": "Fill your blanks, name your Exhibit A, then lock it. A finished report locks itself when the sergeant arrives. An unfinished one will have to explain itself.",
+    "ten": "Ten seconds. Finished reports will lock themselves. Unfinished ones will be read out as they stand.",
+    "waiting": "Locked reports are sealed. The rest of you: the sergeant is still walking.",
+    "all": "Every report is locked. Nobody may change their mind now, which will be a comfort to some of you."
+  },
+  "accused": {
+    "intro": "Here is who each of you named, one at a time. I make no comment on whether you were right. The suspects, however, may.",
+    "line": "{name} names {accused}.",
+    "exhibit": "Exhibit A: {subject}, {label}.",
+    "no_exhibit": "No Exhibit A. Bold.",
+    "unsure": "{name} did not finish the report, and so named {accused}."
+  },
+  "suspect_lines": [
+    "Me? I was nowhere near it. Ask anyone who was somewhere else.",
+    "A thing like that, and you come to me. I am wounded. Mildly.",
+    "I have a perfectly good explanation. It is long, and you are not getting it.",
+    "Do put it in writing. I do enjoy a misunderstanding.",
+    "Flattered, naturally. Wrong, probably. But flattered.",
+    "I shall be speaking to my solicitor, or someone who sounds like one.",
+    "You have chosen a person. I have chosen not to comment.",
+    "How very forward of you, and how very much not my problem."
+  ],
+  "truth": {
+    "open": "Very well. Chairs, please. Here is what happened.",
+    "account": "That is the account. It is the one that fits all of the facts.",
+    "outro": "And that is the end of the matter. Now, who has earned the fee?"
+  },
+  "verdict": {
+    "intro": "The Verdict. The report is checked by the rules, not by me. I merely announce it, with feeling.",
+    "only_solver": "{names} is the only one who solved it. The fee is theirs, and so is the credit.",
+    "mini_game_wins": "{solvers} solved it, so the tie falls to the mini-games. {names} won the most of them. Speed never counted.",
+    "mini_game_placings": "{solvers} solved it and won the same number of mini-games, so placings decide. {names} placed best across the evening. Speed never counted.",
+    "shared": "{solvers} solved it, won the same number of mini-games and placed the same. The fee is shared, and so is the awkwardness.",
+    "no_solver": "Nobody solved it. The case wins, and the case would like it known that it is not gloating.",
+    "solved": "Solved",
+    "not_solved": "Not solved",
+    "slot_right": "Right",
+    "slot_wrong": "Wrong",
+    "slot_empty": "Left blank"
+  },
+  "post": {
+    "intro": "The postmortem. One line each. The game was watching, and the game does not exaggerate.",
+    "outro": "That is the evening, agents. One more thing: a short survey on your phones. Be honest. It is the only part of the night that improves by it."
+  },
+  "survey": {
+    "intro": "A short survey. Tap an answer to each question, then send it. Only the host reads these.",
+    "sent": "Sent. Thank you. Waiting for the others.",
+    "need": "Answer every question first. The optional one can wait."
+  },
+  "thanks": "That is the case closed. Thank you for playing. The host has your answers, and the evening is saved on the PC."
+}

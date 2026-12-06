@@ -13,11 +13,17 @@ import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
+import {
+  LINE_MAX_CHARS,
+  dwellMs,
+  paginate,
+  splitLong,
+} from "../src/screens/round/pages.js";
 import { scheduleLines } from "../src/screens/round/staging.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
-import { mount, settle } from "./helpers/dom.js";
+import { gameButtons, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -209,7 +215,7 @@ test("screen 4, the TV story: title, speaker and line, clock, and who is ready b
     "reduced motion shows every line at once",
   );
   assert.ok(text.includes("1:42"), "the clock is the route's seconds");
-  assert.ok(text.includes("Ready:"));
+  assert.ok(text.includes("Tap I'm ready:"));
   assert.ok(
     /Avery\s*ready/.test(text.replace(/[^\w\s]/g, "")),
     "a ready player has the word ready",
@@ -219,7 +225,7 @@ test("screen 4, the TV story: title, speaker and line, clock, and who is ready b
     "a player not ready has the words not yet",
   );
   assert.ok(text.includes("Guest"), "an unnamed player is not shown as an ID");
-  assert.equal(page.buttons().length, 0, "the TV has no controls");
+  assert.equal(gameButtons(page).length, 0, "the TV has no game controls");
   await page.unmount();
   reduceMotion(false);
 });
@@ -286,7 +292,7 @@ test("screen 5, phone eyes up: name, round, clock, ready button, and the opening
       "ready names the phase entry the room view gave",
     );
     assert.equal(ready?.authorization, "Bearer player-sign-in");
-    assert.ok(page.text().includes("Ready. Waiting for the others."));
+    assert.ok(page.text().includes("You're ready."));
     assert.ok(
       !page.buttons().some((b) => b.textContent?.trim() === "I'm ready"),
       "the button is replaced",
@@ -304,14 +310,14 @@ test("screen 5: a player the room view shows as ready keeps that after a reload,
     const page = await mount(
       createElement(EyesUpPhone, slotProps({ round: already })),
     );
-    assert.ok(page.text().includes("Ready. Waiting for the others."));
+    assert.ok(page.text().includes("You're ready."));
     await page.unmount();
 
     engine.entryNow = 8; // the round moved on since this phone looked
     const stale = await mount(createElement(EyesUpPhone, slotProps()));
     await stale.click("I'm ready");
     assert.ok(
-      !stale.text().includes("Ready. Waiting for the others."),
+      !stale.text().includes("You're ready."),
       "the engine changed nothing, so the phone does not claim ready",
     );
     await stale.unmount();
@@ -344,9 +350,9 @@ test("screen 6, the TV thinking time: title, line, clock and ready list", async 
   );
   const text = page.text();
   assert.ok(text.includes("A Quiet Evening"));
-  assert.ok(text.includes("Investigate on your phones."));
+  assert.ok(text.includes("Sleuth on your phones."));
   assert.ok(text.includes("1:42"));
-  assert.ok(text.includes("Ready:"));
+  assert.ok(text.includes("Tap I'm ready:"));
   assert.ok(text.includes("Avery") && text.includes("Jordan"));
   await page.unmount();
 });
@@ -361,8 +367,8 @@ test("screens 7 and 8, the investigate menu and a finding", async () => {
       ),
     );
     const text = page.text();
-    assert.ok(text.includes("Look into:"));
-    assert.ok(text.includes("4 left"));
+    assert.ok(text.includes("Sleuth where?"));
+    assert.ok(text.includes("4 sleuths left"));
     for (const word of [
       "The Butler",
       "Ask about the evening",
@@ -377,21 +383,25 @@ test("screens 7 and 8, the investigate menu and a finding", async () => {
         text.includes("Place") &&
         text.includes("Record"),
     );
-    assert.ok(text.includes("new") && text.includes("seen"));
+    assert.ok(text.includes("costs 1 sleuth"), "the price is on the option");
+    assert.ok(text.includes("done, free to reread"), "a taken option says so");
+    assert.ok(text.includes("Opening a place is free."));
     assert.ok(
       page.buttons().some((b) => b.textContent?.trim() === "I'm ready"),
     );
 
     // A new item confirms with the route's numbers, then shows the finding.
     await page.clickContaining("Search the desk");
-    assert.ok(page.text().includes("Spend 1 of your 4?"));
+    assert.ok(
+      page.text().includes("This costs 1 sleuth. You have 4. Sleuth it?"),
+    );
     await page.click("Not now");
     assert.ok(
-      page.text().includes("Look into:"),
+      page.text().includes("Sleuth where?"),
       "Not now goes back to the list",
     );
     await page.clickContaining("Search the desk");
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.ok(page.text().includes("A torn page is wedged behind the drawer."));
     assert.ok(page.text().includes("Saved to your notebook."));
     assert.ok(
@@ -399,7 +409,7 @@ test("screens 7 and 8, the investigate menu and a finding", async () => {
       "the subject label heads the finding",
     );
     await page.click("Back to the list");
-    assert.ok(page.text().includes("Look into:"));
+    assert.ok(page.text().includes("Sleuth where?"));
     await page.unmount();
   });
 });
@@ -415,7 +425,7 @@ test("screen 7: a closed menu and a refused choice use the approved sentences", 
       ),
     );
     assert.ok(closed.text().includes("Time's up. It's in your notebook."));
-    assert.ok(!closed.text().includes("Look into:"));
+    assert.ok(!closed.text().includes("Sleuth where?"));
     await closed.unmount();
 
     engine.open = true;
@@ -427,7 +437,7 @@ test("screen 7: a closed menu and a refused choice use the approved sentences", 
       ),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.ok(page.text().includes("That did not work. Try again."));
     await page.unmount();
   });
@@ -457,6 +467,7 @@ test("the phone page hands the slot its seat and sign-in, and the TV page hands 
           pause: noop,
           resume: noop,
           moveOn: noop,
+          nextPage: noop,
           end: noop,
           resolveMiniGame: noop,
           cancelMiniGame: noop,
@@ -484,7 +495,7 @@ test("the phone page hands the slot its seat and sign-in, and the TV page hands 
         joinBaseUrl: "https://app.test",
       }),
     );
-    assert.ok(tv.text().includes("Investigate on your phones."));
+    assert.ok(tv.text().includes("Sleuth on your phones."));
     assert.equal(engine.calls.length, calls, "the TV called no route");
     await tv.unmount();
   });
@@ -500,7 +511,7 @@ test("a finding on screen when thinking time ends stays, with the time's-up word
       ),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Spend it");
+    await investigate.click("Sleuth it");
     assert.ok(
       investigate.text().includes("A torn page is wedged behind the drawer."),
     );
@@ -522,48 +533,84 @@ test("a finding on screen when thinking time ends stays, with the time's-up word
   });
 });
 
-test("screen 4 scrolls each newly shown line into view; lines there from the start stay at the top", async () => {
-  const scrolled: string[] = [];
-  const proto = Element.prototype as unknown as {
-    scrollIntoView?: (arg?: unknown) => void;
+test("a long story is paged in whole lines", () => {
+  const rows = (...heights: number[]) => {
+    let top = 0;
+    return heights.map((height) => {
+      const row = { top, bottom: top + height };
+      top += height + 10;
+      return row;
+    });
   };
-  const original = proto.scrollIntoView;
-  proto.scrollIntoView = function (this: Element) {
-    scrolled.push(this.textContent ?? "");
-  };
-  try {
-    const lines = [
-      { text: "First line.", speaker: null, hints: { pause_before_ms: 0 } },
-      { text: "Second line.", speaker: null, hints: { pause_before_ms: 0 } },
-    ];
-    reduceMotion(true);
-    const still = await mount(
-      createElement(StoryTv, {
-        sessionId: "g",
-        lobby: lobby(),
-        round: round({ lines }),
-      }),
-    );
-    assert.ok(still.text().includes("Second line."));
-    assert.deepEqual(scrolled, [], "all shown at once: no scrolling");
-    await still.unmount();
+  assert.deepEqual(paginate(rows(100, 100, 100), 400), [0], "all of it fits");
+  assert.deepEqual(paginate(rows(100, 100, 100), 210), [0, 2]);
+  assert.deepEqual(paginate(rows(300, 100, 100), 210), [0, 1]);
+  assert.deepEqual(paginate(rows(100, 100), 0), [0], "nothing to measure");
+  assert.ok(dwellMs(10) >= 8000 && dwellMs(800) > dwellMs(400));
 
-    reduceMotion(false);
-    const staged = await mount(
+  const sentence = "A harbour sentence of a fair length goes here. ";
+  const long = sentence.repeat(20).trim();
+  const parts = splitLong(long);
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every((p) => p.length <= LINE_MAX_CHARS && p.endsWith(".")));
+  assert.equal(parts.join(" "), long, "not a word is lost");
+  assert.deepEqual(splitLong("Short."), ["Short."]);
+  assert.equal(splitLong("a".repeat(800)).join(""), "a".repeat(800));
+});
+
+test("a page turns once it has been read, and the pages come round again", async () => {
+  reduceMotion(true);
+  // A box that holds two lines, in a browser that cannot lay out, and page
+  // turns that wait to be called.
+  const proto = (globalThis as unknown as { HTMLElement: typeof HTMLElement })
+    .HTMLElement.prototype;
+  const rect = proto.getBoundingClientRect;
+  const height = Object.getOwnPropertyDescriptor(proto, "clientHeight");
+  proto.getBoundingClientRect = function (this: HTMLElement) {
+    const at = Array.from(this.parentElement?.children ?? []).indexOf(this);
+    return { top: at * 100, bottom: at * 100 + 90 } as DOMRect;
+  };
+  Object.defineProperty(proto, "clientHeight", {
+    configurable: true,
+    get: () => 200,
+  });
+  const real = globalThis.setTimeout;
+  const turns: Array<() => void> = [];
+  globalThis.setTimeout = ((run: () => void, ms?: number) => {
+    if ((ms ?? 0) < 8000) return real(run, ms);
+    turns.push(run);
+    return 0;
+  }) as typeof setTimeout;
+  try {
+    const lines = ["First.", "Second.", "Third."].map((text) => ({
+      text,
+      speaker: null,
+      hints: {},
+    }));
+    const page = await mount(
       createElement(StoryTv, {
         sessionId: "g",
         lobby: lobby(),
-        round: round({ lines }),
+        round: round({ lines, phase: "bridge" }),
       }),
     );
-    assert.deepEqual(scrolled, [], "the first line is already in view");
-    await new Promise((resolve) => setTimeout(resolve, 2300));
-    await settle();
-    assert.ok(staged.text().includes("Second line."));
-    assert.deepEqual(scrolled, ["Second line."], "the new line is scrolled to");
-    await staged.unmount();
+    const turn = async () => {
+      turns.pop()!();
+      await settle();
+    };
+    assert.match(page.text(), /First\.Second\.Page 1 of 2/);
+    assert.doesNotMatch(page.text(), /Third/);
+    await turn();
+    assert.match(page.text(), /Third\.Page 2 of 2/);
+    assert.doesNotMatch(page.text(), /First/);
+    await turn();
+    assert.match(page.text(), /First\.Second\.Page 1 of 2/);
+    await page.unmount();
   } finally {
-    proto.scrollIntoView = original;
+    globalThis.setTimeout = real;
+    proto.getBoundingClientRect = rect;
+    if (height) Object.defineProperty(proto, "clientHeight", height);
+    else delete (proto as unknown as Record<string, unknown>).clientHeight;
     reduceMotion(false);
   }
 });
