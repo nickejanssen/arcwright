@@ -31,27 +31,21 @@ This was the first playtest with another person. The game cannot be judged for f
 
 ## Technical Scope
 
-The record's "Fix list" holds the full list:
-1. Teach the game first (D-189).
-2. Add the briefing room (D-190).
-3. Let narration flow without "I'm ready" taps (D-191).
-4. Organise the phone UI, with first-use help.
-5. Explain the map: its changes and its symbols.
-6. Teach sharing as a tactic.
-7. Improve mini-game transitions.
-8. Run every mini-game (AW-399 M5).
-9. Use the founder's Battle of Wits questions (D-193).
-10. Make the ending clear, and keep an unsolved case secret (D-192).
-11. Rewrite copy that reads as AI writing.
+This is the parent task. The work is split into one task per pull request:
 
-The bug is tracked separately as AW-406.
+| Task | What | Order |
+| --- | --- | --- |
+| AW-406 (#628) | Notebook full at round start: find the cause; possible privacy bug | 1 |
+| AW-407 (#630) | Vesper's narration plays on without taps (D-191) | 2 |
+| AW-408 (#631) | Teach the game first, then the briefing room (D-189, D-190) | 3 |
+| AW-409 (#632) | Last Call explained, a clear winner, an unsolved case stays secret (D-192) | 3, alongside AW-408 |
+| AW-410 (#633) | Phone help, the map and sharing taught | 4 |
+| AW-411 (#634) | Mini-game transitions; the founder's Battle of Wits questions (D-193) | 4; the questions wait on his bank |
+| AW-399 M5 (#609) | Rounds 2 and 3 run their own mini-games | 5 |
+| AW-412 (#635) | Writing pass, plus the owed voice script and audio checklist updates | 6 |
+| AW-399 M6 (#609) | The look | 7 |
 
-Plan the order with the founder first. The likely order is:
-- AW-406 and D-191, which are cheap and unblock everything;
-- then onboarding and the ending;
-- then the phone UI and map;
-- then M5;
-- then the writing pass.
+The order is a recommendation; the founder may change it. The playtest record's table "Where each piece of feedback is handled" maps every bullet and player question to a task. Close this parent only when every row is done.
 
 ## Human Collaboration Contract
 
@@ -67,4 +61,5 @@ Plan the order with the founder first. The likely order is:
 - At the end, everyone can say who won and why.
 - An unsolved case shows no solution.
 - The founder approves writing samples before the full pass.
+- Every row of the record's table is done.
 - The founder plays it again and says it is clear.
