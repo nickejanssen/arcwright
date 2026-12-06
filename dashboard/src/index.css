@@ -850,9 +850,12 @@ html:has(.tv-root) {
 .report-card-tab {
   display: grid;
   align-content: start;
+  align-items: start;
+  justify-content: stretch;
   gap: 0.2rem;
   min-width: 0;
   text-align: left;
+  margin-bottom: 0;
 }
 .report-card-tab small {
   font-size: 0.82rem;
@@ -885,11 +888,25 @@ html:has(.tv-root) {
   font-weight: 700;
 }
 .report-option {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  align-items: start;
+  gap: 0.4rem;
   text-align: left;
+  margin-bottom: 0;
+}
+.report-option span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .report-filed {
+  width: fit-content;
+  margin-block: 0.25rem;
+  padding: 0.3rem 0.55rem;
   font-size: 1.15rem;
   color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 0.25rem;
   font-weight: 700;
 }
 .report-actions {
@@ -991,12 +1008,12 @@ html:has(.tv-root) {
   transform: translateX(-50%);
   inline-size: 0.8rem;
   block-size: 0.8rem;
-  border: 2px solid var(--bg);
+  border: 0.4rem solid var(--text);
   border-radius: 50%;
-  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .precision-landing {
-  background: var(--gold);
+  border-color: var(--gold);
 }
 .precision-panel .precision-tap {
   min-inline-size: 44px;

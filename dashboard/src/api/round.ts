@@ -237,7 +237,9 @@ export async function fetchRound(
       ? {
           gameId: wire.briefing.game_id ?? null,
           definitionVersion: wire.briefing.definition_version ?? null,
-          tieBreakAttempt: wire.briefing.tie_break_attempt,
+          ...(wire.briefing.tie_break_attempt == null
+            ? {}
+            : { tieBreakAttempt: wire.briefing.tie_break_attempt }),
         }
       : null,
     hostPaced: Boolean(wire.host_paced),

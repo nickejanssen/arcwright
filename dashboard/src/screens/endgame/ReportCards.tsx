@@ -88,8 +88,8 @@ export default function ReportCards({
               >
                 <span aria-hidden="true">
                   {option.value === picked?.value ? "✓" : "○"}
-                </span>{" "}
-                {option.label}
+                </span>
+                <span>{option.label}</span>
               </button>
             ))}
             {picked?.text && <p>{picked.text}</p>}

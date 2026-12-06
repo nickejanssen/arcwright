@@ -27,6 +27,10 @@ The captured report shows a sentence with dropdowns and a separate proof control
 
 Local baseline captures in `C:/Users/nicke/aw399-shots/` have prefix `m4-before-`, including `report-360`, `report-390`, `last-call-tv`, `reveal-tv`, `truth-tv`, `result-tv` and `recap-tv`.
 
+## Phone layout
+
+In Chrome at 360 by 844, the invented all-expanded report measured 1,845px tall, with the file button beginning at 1,769px. With one open card and four visible summaries, the button began at 664px. The two local screenshots are `m4-layout-expanded-360.png` and `m4-layout-focused-360.png`. Keep the four summaries and let players open one card at a time so they can check progress and reach the filing action without scrolling past every other answer.
+
 ## Acceptance checklist
 
 - [ ] An options list accepts three through six distinct visible choices with exactly one accepted value, demonstrated by `test_authored_slot_options_accept_valid_choices` and five independent option-refusal tests.
