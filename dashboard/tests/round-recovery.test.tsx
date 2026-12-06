@@ -45,6 +45,7 @@ function phone(phase: "scene" | "choices") {
       pause: noop,
       resume: noop,
       moveOn: noop,
+      nextPage: noop,
       end: noop,
       resolveMiniGame: noop,
       cancelMiniGame: noop,
@@ -60,7 +61,7 @@ test("a finding on screen survives a direct phase change on the same page", asyn
   await withFetch(engine, async () => {
     const page = await mount(phone("choices"));
     await page.clickContaining("Search the desk");
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.ok(page.text().includes("A torn page is wedged behind the drawer."));
 
     // The phase ends with no unmount in between: one rerender swaps the screen.
@@ -87,9 +88,9 @@ test("a 503 from a proxy keeps the choice ID, so the retry is one effect", async
     );
     await page.clickContaining("Search the desk");
     engine.unavailableNextChoice = true;
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.ok(page.text().includes("That did not work. Try again."));
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     const sends = engine.calls.filter((c) => c.path.endsWith("/me/choices"));
     assert.equal(sends.length, 2);
     assert.equal(sends[0].body?.choice_id, sends[1].body?.choice_id);
@@ -114,7 +115,7 @@ test("a failed first menu read loads by itself without a remount", async () => {
     assert.ok(page.text().includes("That did not work. Try again."));
     await new Promise((resolve) => setTimeout(resolve, MENU_RETRY_MS + 300));
     await mount(createElement("div")); // lets pending updates flush
-    assert.ok(page.text().includes("Look into:"));
+    assert.ok(page.text().includes("Sleuth where?"));
     assert.ok(!page.text().includes("That did not work."));
     await page.unmount();
   });
@@ -138,7 +139,10 @@ test("the menu retry keeps going through several failures, stacks no timers, the
       setTimeout(resolve, MENU_RETRY_MS * 2 + 400),
     );
     await settle();
-    assert.ok(page.text().includes("Look into:"), "loaded after two failures");
+    assert.ok(
+      page.text().includes("Sleuth where?"),
+      "loaded after two failures",
+    );
     const reads = engine.calls.filter((c) => c.path.endsWith("/me/menu"));
     assert.equal(reads.length, 3, "one read at open, one per retry, no more");
     await page.unmount();
@@ -166,7 +170,7 @@ test("a reply that lands after the screen is gone holds nothing", async () => {
     engine.holdNextChoice = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     await page.unmount(); // thinking time ends before the reply arrives
     release();
     await settle();
@@ -203,7 +207,7 @@ test("a held finding does not carry into another game in the same tab", async ()
       }),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     await page.unmount();
 
     const other = await mount(

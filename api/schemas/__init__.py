@@ -393,6 +393,26 @@ class ReadyRequest(BaseModel):
     phase_entry: int = Field(ge=1)
 
 
+class MoveOnRequest(BaseModel):
+    """Optionally names the visit to a phase the host saw. If the round has
+    moved on, the request changes nothing."""
+
+    phase_entry: Optional[int] = Field(default=None, ge=1)
+
+
+class NextPageRequest(BaseModel):
+    """The visit to a phase and the page the host saw. If either has moved on,
+    the request changes nothing."""
+
+    phase_entry: int = Field(ge=1)
+    from_page: int = Field(ge=0, le=500)
+
+
+class NextPageResponse(BaseModel):
+    phase_entry: int
+    page: int
+
+
 class PhaseStateResponse(BaseModel):
     beat_id: str
     phase_entry: int
@@ -401,14 +421,29 @@ class PhaseStateResponse(BaseModel):
     deadline_at: Optional[datetime] = None
 
 
+class FoundObjectResponse(BaseModel):
+    concept_id: str
+    label: str
+    name: Optional[str] = None
+    drawing: Optional[str] = None
+
+
 class MenuItemResponse(BaseModel):
     opportunity_id: str
     subject_id: str
     subject_kind: str
     subject_label: str
+    subject_name: Optional[str] = None
     label: str
     cost: int
     taken: bool
+    plan_x: Optional[float] = None
+    plan_y: Optional[float] = None
+    plan_number: Optional[int] = None
+    found: list["FoundObjectResponse"] = Field(default_factory=list)
+    shared: bool = False
+    talks: bool = False
+    """True when this item opens a conversation with its subject."""
 
 
 class RewardGrantResponse(BaseModel):
@@ -423,10 +458,24 @@ class RewardGrantResponse(BaseModel):
     kind: str
 
 
+class LockedPlaceResponse(BaseModel):
+    """A place on this round's plan the player cannot open yet."""
+
+    subject_id: str
+    subject_kind: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    plan_x: float
+    plan_y: float
+    plan_number: int
+
+
 class MenuResponse(BaseModel):
     open: bool
     remaining_budget: int
     items: list[MenuItemResponse]
+    locked_places: list[LockedPlaceResponse] = Field(default_factory=list)
+    plan_order: list[str] = Field(default_factory=list)
     rewards: list[RewardGrantResponse] = Field(default_factory=list)
 
 
@@ -444,6 +493,62 @@ class ChoiceResponse(BaseModel):
     first_time: bool
     replayed: bool
     remaining_budget: int
+    found: list[FoundObjectResponse] = Field(default_factory=list)
+
+
+class ShareRequest(BaseModel):
+    opportunity_id: str = Field(min_length=1, max_length=128)
+
+
+class ShareResponse(BaseModel):
+    opportunity_id: str
+    found: list[FoundObjectResponse]
+
+
+class ExchangeResponse(BaseModel):
+    kind: Literal["question", "show"]
+    prompt: str
+    reply: str
+    caught: Optional[bool] = None
+    drawing: Optional[str] = None
+    opportunity_id: Optional[str] = None
+    found: list[FoundObjectResponse] = Field(default_factory=list)
+
+
+class QuestionResponse(BaseModel):
+    opportunity_id: str
+    label: str
+
+
+class ConversationResponse(BaseModel):
+    """One player's conversation with one subject. Private to that player."""
+
+    open: bool
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    opener_id: str
+    opener_label: str
+    opener_cost: int
+    started: bool
+    greeting: Optional[str] = None
+    exchanges: list[ExchangeResponse]
+    questions: list[QuestionResponse]
+    can_show: bool
+    show_options: list[FoundObjectResponse]
+    remaining_budget: int
+
+
+class ShowFindingRequest(BaseModel):
+    subject_id: str = Field(min_length=1, max_length=128)
+    concept_id: str = Field(min_length=1, max_length=128)
+
+
+class ShowFindingResponse(BaseModel):
+    concept_id: str
+    caught: bool
+    line: str
+    found: list[FoundObjectResponse]
 
 
 class HeldConceptResponse(BaseModel):
@@ -454,6 +559,7 @@ class HeldConceptResponse(BaseModel):
     found_in_beat: Optional[str] = None
     found_in_round_title: Optional[str] = None
     found_in_round_number: Optional[int] = None
+    drawing: Optional[str] = None
 
 
 class HoldingsResponse(BaseModel):

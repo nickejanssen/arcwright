@@ -45,6 +45,7 @@ from engine.db.orm import (
 from engine.db.orm import (
     SessionParticipant as OrmParticipant,
 )
+from engine.safety.player_text import check_display_name
 from engine.session.models import (
     QualityTier,
     Session,
@@ -626,6 +627,8 @@ class SessionService:
     ) -> SessionParticipant:
         """Find a session by join_code and add a named player.
 
+        The typed name is checked and tidied here, so no join path can put an
+        unchecked name on a screen. Raises PlayerTextRefused if it is refused.
         Raises SessionNotFoundError if no session matches the code.
         An attempt may recover its existing seat in a live session. New seats
         require a lobby with capacity. Replay, status, capacity, and seating
@@ -634,6 +637,7 @@ class SessionService:
         from engine.session import host_seat
         from engine.session.phases import session_lock
 
+        display_name = check_display_name(display_name)
         result = await db.execute(
             select(OrmSession.session_id).where(OrmSession.join_code == join_code)
         )

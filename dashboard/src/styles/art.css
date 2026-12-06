@@ -1,0 +1,133 @@
+/* Colours for the drawings only, ported with the art from the case 1a
+   prototype. Nothing here colours text a player has to read. */
+.art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.art .chr {
+  overflow: visible;
+}
+.art .f-ink {
+  fill: #0d1920;
+}
+.art .f-ink2 {
+  fill: #13242d;
+}
+.art .f-wall {
+  fill: #34402f;
+}
+.art .f-brown {
+  fill: #5e3d22;
+}
+.art .f-cork {
+  fill: #8a6440;
+}
+.art .f-cream {
+  fill: #f3e6c4;
+}
+.art .f-amber {
+  fill: #f3a53a;
+}
+.art .f-red {
+  fill: #df5640;
+}
+.art .f-mus {
+  fill: #d6a622;
+}
+.art .f-grey {
+  fill: #59666b;
+}
+.art .f-manila {
+  fill: #e6cd8b;
+}
+.art .f-paper {
+  fill: #f5eedb;
+}
+.art .f-tile2 {
+  fill: #8fd3c7;
+}
+.art .f-skin {
+  fill: #e2b48f;
+}
+.art .f-skin2 {
+  fill: #c98f67;
+}
+.art .f-skin3 {
+  fill: #8f5d3d;
+}
+.art .f-blush {
+  fill: #e9877a;
+}
+.art .f-silver {
+  fill: #dcd8ce;
+}
+.art .f-black {
+  fill: #0a0c0b;
+}
+.art .f-vgreen {
+  fill: #1f6b45;
+}
+.art .f-vdark {
+  fill: #0c2a1c;
+}
+.art .f-venom {
+  fill: #d9e84a;
+}
+.art .f-none {
+  fill: none;
+}
+.art .s-ink {
+  stroke: #0d1920;
+}
+.art .s-black {
+  stroke: #0a0c0b;
+}
+.art .s-cream {
+  stroke: #f3e6c4;
+}
+.art .s-grey {
+  stroke: #59666b;
+}
+.art .s-red {
+  stroke: #df5640;
+}
+.art .s-vgreen {
+  stroke: #1f6b45;
+}
+.art .s-vdark {
+  stroke: #0c2a1c;
+}
+.art .s-venom {
+  stroke: #d9e84a;
+}
+.art .s-brown {
+  stroke: #5e3d22;
+}
+.art .s-cork {
+  stroke: #8a6440;
+}
+.art .t-disp {
+  font-family: var(--font-disp);
+}
+.art .t-type {
+  font-family: var(--font-type);
+}
+
+/* The phone portrait shakes when a finding lands. The TV screens stay still. */
+.rd-portrait-squirm {
+  animation: rd-squirm 0.45s ease-in-out 4;
+}
+@keyframes rd-squirm {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(4deg);
+  }
+}

@@ -11,7 +11,7 @@ import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { TvView, formatClock } from "../src/screens/DisplayScreen.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
 import SettingsPanel from "../src/shell/SettingsPanel.js";
-import { mount } from "./helpers/dom.js";
+import { gameButtons, mount } from "./helpers/dom.js";
 
 // Values that must never be drawn: internal IDs and tokens.
 const SECRETS = [
@@ -62,6 +62,7 @@ const controls = {
   pause: noop,
   resume: noop,
   moveOn: noop,
+  nextPage: noop,
   end: noop,
   resolveMiniGame: noop,
   cancelMiniGame: noop,
@@ -130,7 +131,7 @@ test("screen 1, the TV room: code, count, names, and no maximum player count", a
     enough.text().includes("Guest"),
     "an unnamed player is not shown as an ID",
   );
-  assert.equal(enough.buttons().length, 0, "the TV has no controls");
+  assert.equal(gameButtons(enough).length, 0, "the TV has no controls");
   await enough.unmount();
 });
 
@@ -175,9 +176,13 @@ test("the TV in play shows no beat, phase or concept name", async () => {
 
 test("screen 3, the phone seated: greeting, waiting words, who is at the table, Menu", async () => {
   const page = await mount(phone(lobby(), null));
-  assert.ok(page.text().includes("You are in, Jordan."));
+  assert.ok(page.text().includes("You're hired, Jordan."));
   assert.ok(
-    page.text().includes("Waiting for the host to start. Look at the TV."),
+    page
+      .text()
+      .includes(
+        "Look at the TV while the others arrive. The host starts the game.",
+      ),
   );
   assert.ok(page.text().includes("At the table: Jordan"));
   assert.ok(page.button("Menu"));
