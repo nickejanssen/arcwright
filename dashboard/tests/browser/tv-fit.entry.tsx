@@ -1,0 +1,861 @@
+// Runs in a real browser (tv-zones.test.tsx starts one): draws each TV screen
+// at one screen size with long, invented content, and reports any words that
+// are cut off, spill out of their zone or sit on top of each other. A screen
+// that pages its text is watched until every line has been on screen whole: a
+// timed one turns its own pages, and one the host paces is drawn page by page.
+
+import "../../src/index.css";
+
+import { createElement } from "react";
+import type { ReactElement } from "react";
+import { createRoot } from "react-dom/client";
+
+import type { LobbyState } from "../../src/api/lobby.js";
+import type { RoundState } from "../../src/api/round.js";
+import { TvView } from "../../src/screens/DisplayScreen.js";
+import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
+import { hostPages } from "../../src/screens/round/pageSplit.js";
+import { copy } from "../../src/shell/copy.js";
+import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
+import {
+  ME,
+  fakeEngine,
+  lobby,
+  round,
+  withFetch,
+} from "../helpers/round-fixtures.js";
+import type { FixtureItem } from "../helpers/round-fixtures.js";
+
+declare const FIT_CARD: unknown;
+
+const NAMES = [
+  "Maximiliana Quil",
+  "Bartholomew Wynn",
+  "Wilhelmina Brown",
+  "Montgomery Wells",
+];
+const PLAYERS = NAMES.map((name, i) => ({
+  participantId: `p${i}`,
+  name,
+  ready: false,
+  locked: false,
+  isHost: i === 0,
+}));
+const EVERYONE = PLAYERS.map((p) => p.participantId);
+
+// Invented sentences about nothing in any case, each about as long as the
+// longest line an arc or case is likely to write.
+const LONG = [
+  "The lighthouse keeper polished every one of the brass rails on Monday, counted them twice over, and then wrote a stern letter to the harbour board about the price of polish and the manners of the gulls.",
+  "By Tuesday the gulls had formed a committee, elected a chair with a very loud voice, and tabled a motion that all herring left unattended on the jetty should be considered a public donation to the arts.",
+  "On Wednesday the baker delivered nine loaves to a house that had ordered none, refused to take any of them back, and insisted that bread, once it has seen a hallway, can never really be happy elsewhere.",
+  "Nobody has yet explained the accordion in the coal shed, the single yellow glove on the weathervane, or why the parish clock now strikes thirteen whenever somebody mentions the vicar's allotment aloud.",
+  "The harbour board replied on Friday, in triplicate, that polish was a matter for another committee, gulls were a matter for nobody at all, and the accordion would be discussed after the summer recess.",
+  "And so the keeper hung up his cloth, locked the lamp room behind him, and walked down all two hundred and nine steps to tell the whole village exactly what he thought of every single one of them.",
+];
+
+// Six places on the site plan, each with every player found something, and
+// three long findings shown to the room: the busiest the plan screen gets.
+const SHOWN_LONG = [
+  "A brass key with a green ribbon, found wedged behind the boiler house door",
+  "A torn page from the ledger, with the last three entries crossed through",
+  "A tide table pinned beside the pit, circled twice in thick red pencil",
+];
+// Where a case-shaped plan puts them: a place has a shape 30 by 20 percent of
+// the plan, and the engine's plan rule keeps two shapes at least 32 apart
+// across or 22 apart down.
+const CASE_SPOTS = [
+  [17, 12],
+  [50, 35],
+  [83, 12],
+  [17, 58],
+  [50, 81],
+  [83, 58],
+];
+const PLAN_PLACES: NonNullable<RoundState["plan"]>["places"] = CASE_SPOTS.map(
+  ([x, y], i) => ({
+    subjectId: `place-${i}`,
+    number: i + 1,
+    kind: "place",
+    label: `Place number ${i + 1}`,
+    // Half have a short name; the rest print the whole label, wrapped.
+    name: i % 2 === 0 ? `Place ${i + 1}` : null,
+    x,
+    y,
+    visitors: EVERYONE,
+  }),
+);
+// Four finds shown over the game: three at places on this round's plan and one
+// at a person, which is named instead of numbered. The TV shows the newest two.
+const PLAN_CARDS: NonNullable<RoundState["plan"]>["cards"] = [
+  ...SHOWN_LONG.map((label, i) => ({
+    seq: i + 1,
+    participantId: EVERYONE[i],
+    subjectId: `place-${i}`,
+    subjectLabel: PLAN_PLACES[i].label,
+    subjectName: PLAN_PLACES[i].name,
+    number: i + 1,
+    found: [{ label, name: null, drawing: i === 0 ? "key" : null }],
+  })),
+  {
+    seq: 4,
+    participantId: EVERYONE[0],
+    subjectId: "person-1",
+    subjectLabel: "A person whose name is as long as the longest one",
+    subjectName: null,
+    number: null,
+    found: [{ label: SHOWN_LONG[0], name: null, drawing: "letter" }],
+  },
+];
+
+// A reaction on the plan: who made which person squirm, and nothing else.
+const SQUIRM = {
+  seq: 1,
+  participantId: EVERYONE[1],
+  subjectId: "person-1",
+  subjectLabel: "A person whose name is as long as the longest one",
+  subjectName: null,
+};
+const SQUIRM_PLAN = {
+  places: PLAN_PLACES,
+  cards: PLAN_CARDS,
+  squirms: [SQUIRM],
+};
+
+const lines = (texts: string[]) =>
+  texts.map((text) => ({ text, speaker: "Harbourmaster", hints: {} }));
+
+function seated(status: string): LobbyState {
+  return lobby({
+    status,
+    min_players: 2,
+    player_count: PLAYERS.length,
+    players: PLAYERS.map((p) => ({
+      participant_id: p.participantId,
+      display_name: p.name,
+    })) as LobbyState["players"],
+  });
+}
+
+function playing(over: Partial<RoundState>): RoundState {
+  return round({
+    beatName: "The Longest Round Title Anyone Wrote",
+    players: PLAYERS,
+    playerCount: PLAYERS.length,
+    waitingFor: EVERYONE,
+    lines: lines(LONG.slice(0, 2)),
+    ...over,
+  });
+}
+
+function view(status: string, r: RoundState | null, unreachable = false) {
+  return createElement(TvView, {
+    sessionId: "game-uuid-1111",
+    feed: { lobby: seated(status), round: r, unreachable, gone: false },
+    joinBaseUrl: "https://a-rather-long-address.example.test",
+  });
+}
+
+const active = (over: Partial<RoundState>, unreachable = false) =>
+  view("active", playing(over), unreachable);
+const paced = (over: Partial<RoundState>): Partial<RoundState> => ({
+  hostPaced: true,
+  waitingFor: ["p0"],
+  ...over,
+});
+const hostPaced = (over: Partial<RoundState>) => active(paced(over));
+
+// A host-paced step's pages, each drawn as the host would turn to it.
+function turned(over: Partial<RoundState>) {
+  const count = Math.max(1, hostPages(playing(paced(over))).length);
+  const pages = Array.from({ length: count }, (_, hostPage) =>
+    hostPaced({ ...over, hostPage }),
+  );
+  return { element: pages[0], turns: pages };
+}
+
+interface Screen {
+  name: string;
+  element: ReactElement;
+  // The pages of a screen the host turns, in order.
+  turns?: ReactElement[];
+  // Words that must each be on screen, whole, at some moment.
+  expect?: string[];
+  // Left to stage itself, one line after another.
+  moving?: boolean;
+}
+
+const SCREENS: Screen[] = [
+  { name: "lobby", element: view("created", null) },
+  {
+    name: "lobby, waiting for more",
+    element: createElement(TvView, {
+      sessionId: "game-uuid-1111",
+      feed: {
+        lobby: lobby({ status: "created", min_players: 2, player_count: 0 }),
+        round: null,
+        unreachable: false,
+        gone: false,
+      },
+      joinBaseUrl: "https://a-rather-long-address.example.test",
+    }),
+  },
+  { name: "paused", element: view("paused", playing({ status: "paused" })) },
+  { name: "ended", element: view("completed", null) },
+  {
+    name: "scene",
+    element: active({ phase: "scene", lines: lines(LONG.slice(0, 4)) }),
+    expect: LONG.slice(0, 4),
+  },
+  { name: "choices", element: active({ phase: "choices" }) },
+  {
+    name: "choices, on the site plan",
+    element: active({
+      phase: "choices",
+      plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+    }),
+    // The newest two: the third place's find and the find shown at a person.
+    expect: [
+      `${NAMES[2]} shows: ${SHOWN_LONG[2]}`,
+      `${NAMES[0]} shows: ${SHOWN_LONG[0]}`,
+    ],
+  },
+  {
+    // The plan is up first; then a reaction arrives and fills the side.
+    name: "choices, a person squirms",
+    element: active({
+      phase: "choices",
+      plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+    }),
+    turns: [
+      active({
+        phase: "choices",
+        plan: { places: PLAN_PLACES, cards: PLAN_CARDS },
+      }),
+      active({ phase: "choices", plan: SQUIRM_PLAN }),
+    ],
+    expect: [copy.round.tvSquirm(NAMES[1], SQUIRM.subjectLabel)],
+  },
+  {
+    name: "bridge",
+    element: active({ phase: "bridge" }),
+    expect: LONG.slice(0, 2),
+  },
+  { name: "last call", element: active({ phase: "commit" }) },
+  {
+    name: "stalled",
+    element: active({ phase: "bridge", notice: "mini_game_stalled" }),
+  },
+  {
+    name: "unreachable and stalled",
+    element: active({ phase: "bridge", notice: "mini_game_stalled" }, true),
+  },
+  {
+    name: "accused",
+    element: hostPaced({
+      phase: "reveal",
+      closing: {
+        reveal: {
+          players: EVERYONE.map((participant_id) => ({
+            participant_id,
+            answer: {
+              label:
+                "the second understudy from the Tuesday amateur dramatics society",
+            },
+          })),
+        },
+      },
+    }),
+    expect: NAMES,
+  },
+  {
+    name: "truth",
+    ...turned({ phase: "bridge", lines: lines(LONG) }),
+    expect: LONG,
+  },
+  {
+    name: "truth, arriving line by line",
+    ...turned({ phase: "bridge", lines: lines(LONG) }),
+    expect: LONG,
+    moving: true,
+  },
+  {
+    name: "truth, one enormous line",
+    ...turned({ phase: "bridge", lines: lines([LONG.join(" ")]) }),
+    expect: LONG,
+  },
+  {
+    name: "verdict",
+    element: hostPaced({
+      phase: "result",
+      closing: {
+        result: {
+          players: EVERYONE.map((participant_id, i) => ({
+            participant_id,
+            solved: i < 2,
+          })),
+          winners: ["p0", "p1"].map((participant_id) => ({
+            participant_id,
+            proof: {
+              label:
+                "A receipt for nine loaves, signed twice and dated the wrong Wednesday",
+            },
+          })),
+          decided_by: "shared",
+        },
+      },
+    }),
+    expect: NAMES,
+  },
+  {
+    name: "postmortem",
+    ...turned({
+      phase: "recap",
+      closing: {
+        recap: {
+          lines: EVERYONE.map((participant_id, i) => ({
+            participant_id,
+            text: LONG[i],
+            hints: {},
+          })),
+        },
+      },
+    }),
+    expect: LONG.slice(0, 4),
+  },
+  {
+    name: "rules before the quiz",
+    element: createElement(
+      "main",
+      { className: "tv-root" },
+      createElement(BriefingTv, {
+        round: playing({
+          phase: "mini_game",
+          briefing: { gameId: "battle-of-wits", definitionVersion: "0.1.0" },
+        }),
+        load: async () => FIT_CARD,
+      }),
+    ),
+  },
+  {
+    name: "rules before Last Call",
+    element: createElement(
+      "main",
+      { className: "tv-root" },
+      createElement(BriefingTv, {
+        round: playing({
+          phase: "commit",
+          briefing: { gameId: null, definitionVersion: null },
+        }),
+        load: async () => ({
+          ...copy.briefing.lastCall,
+          rules: copy.briefing.lastCall.rules,
+        }),
+      }),
+    ),
+  },
+];
+
+// What the plan's shapes must satisfy wherever it is drawn (phone or TV): every
+// shape whole on the plan, each number and name inside its own shape and
+// touching no other, no two shapes touching, nothing cut off inside a shape,
+// and a phone's shape big enough to tap.
+function planProblems(tag: string): string[] {
+  const out: string[] = [];
+  const plan = document.querySelector<HTMLElement>(".rd-plan");
+  if (!plan) return [`${tag}: no plan is drawn`];
+  const planBox = plan.getBoundingClientRect();
+  const pins = [...plan.querySelectorAll<HTMLElement>(".rd-pin")];
+  if (pins.length === 0) out.push(`${tag}: the plan has no shapes`);
+  const boxes = pins.map((pin) => pin.getBoundingClientRect());
+  const text = (pin: HTMLElement) =>
+    pin.querySelector(".rd-pin-name")?.textContent ??
+    pin.querySelector(".rd-pin-num")?.textContent ??
+    "?";
+  const parts = (pin: HTMLElement) => [
+    ...pin.querySelectorAll<HTMLElement>(
+      ".rd-pin-num, .rd-pin-name, .rd-pin-badge, .rd-pin-mark, .rd-pin-lock",
+    ),
+  ];
+  const meets = (a: DOMRect, b: DOMRect, gap: number) =>
+    !(
+      a.right + gap <= b.left ||
+      b.right + gap <= a.left ||
+      a.bottom + gap <= b.top ||
+      b.bottom + gap <= a.top
+    );
+  for (const [i, pin] of pins.entries()) {
+    const who = clip(text(pin));
+    if (outside(boxes[i], planBox, 1, 1)) {
+      out.push(`${tag}: the shape of "${who}" runs off the plan`);
+    }
+    if (
+      pin.scrollWidth > pin.clientWidth + 1 ||
+      pin.scrollHeight > pin.clientHeight + 1
+    ) {
+      out.push(`${tag}: "${who}" does not fit inside its shape`);
+    }
+    if (
+      pin.tagName === "BUTTON" &&
+      (boxes[i].width < 44 || boxes[i].height < 44)
+    ) {
+      out.push(`${tag}: the shape of "${who}" is too small to tap`);
+    }
+    const name = pin.querySelector<HTMLElement>(".rd-pin-name");
+    if (name && parseFloat(getComputedStyle(name).fontSize) < 11) {
+      out.push(`${tag}: "${who}" is printed too small`);
+    }
+    for (const part of parts(pin)) {
+      const box = part.getBoundingClientRect();
+      if (outside(box, boxes[i], 0.5, 0.5)) {
+        out.push(
+          `${tag}: ${part.className} of "${who}" sticks out of its shape`,
+        );
+      }
+      for (const [j, other] of boxes.entries()) {
+        if (j !== i && meets(box, other, 1)) {
+          out.push(
+            `${tag}: ${part.className} of "${who}" touches another shape`,
+          );
+        }
+      }
+    }
+    const inside = parts(pin).map((part) => part.getBoundingClientRect());
+    for (const [a, first] of inside.entries()) {
+      for (const second of inside.slice(a + 1)) {
+        const w =
+          Math.min(first.right, second.right) -
+          Math.max(first.left, second.left);
+        const h =
+          Math.min(first.bottom, second.bottom) -
+          Math.max(first.top, second.top);
+        if (w > 1 && h > 1)
+          out.push(`${tag}: parts of "${who}" sit on each other`);
+      }
+    }
+    for (const [j, other] of boxes.entries()) {
+      if (j > i && meets(boxes[i], other, 1)) {
+        out.push(`${tag}: "${who}" and "${clip(text(pins[j]))}" touch`);
+      }
+    }
+  }
+  return out;
+}
+
+// A phone's investigate screen, as the real screen draws it, with a plan of
+// six places shaped like a case's: one with nothing yet, three found with
+// pictures, one the player cannot open until they find something, and one
+// whose name is as long as a name may be.
+const PHONE_PLACES: Array<[string, string, string, number, number, number]> = [
+  ["boat", "Boat shed", "Boat shed", 17, 12, 1],
+  ["lamp", "The lamp room", "Lamp room", 83, 12, 2],
+  ["pump", "Pressure pumps", "Pressure pumps", 50, 35, 3],
+  ["ticket", "The ticket office", "Ticket office", 17, 58, 4],
+  ["net", "Old net store", "Old net store", 83, 58, 5],
+];
+function phoneItems(): FixtureItem[] {
+  return PHONE_PLACES.map(([id, label, name, x, y, number], i) => ({
+    opportunity_id: `opp-${id}`,
+    subject_id: id,
+    subject_kind: "place",
+    subject_label: label,
+    subject_name: name,
+    label: `Look around the ${label}`,
+    cost: 1,
+    taken: i === 1 || i === 2 || i === 4,
+    content: "Words nobody reads in this test.",
+    gives: [],
+    plan: { x, y, number },
+    found:
+      i === 1 || i === 2 || i === 4
+        ? [
+            {
+              concept_id: `c-${id}`,
+              label: "A found thing",
+              name: "Found thing",
+              drawing: ["key", "ledger", "letter"][i % 3],
+            },
+          ]
+        : [],
+  }));
+}
+
+async function runPhone(width: number) {
+  const engine = fakeEngine({ budget: 3, items: phoneItems() });
+  engine.lockedPlaces = [
+    {
+      subject_id: "vault",
+      subject_kind: "place",
+      subject_label: "The strong room",
+      subject_name: "Strong room",
+      plan_x: 50,
+      plan_y: 81,
+      plan_number: 6,
+    },
+  ];
+  const problems: string[] = [];
+  document.documentElement.setAttribute("data-reduce-motion", "always");
+  await withFetch(engine, async () => {
+    const host = document.createElement("div");
+    host.className = "sh-phone";
+    host.style.width = `${width}px`;
+    host.style.boxSizing = "border-box";
+    document.body.style.margin = "0";
+    document.body.append(host);
+    const root = createRoot(host);
+    root.render(
+      createElement(InvestigatePhone, {
+        sessionId: "game-uuid-1111",
+        lobby: lobby(),
+        round: round({ phase: "choices" }),
+        seat: { participantId: ME, displayName: "Jordan" },
+        getToken: async () => "player-sign-in",
+      }),
+    );
+    for (let i = 0; i < 50 && !document.querySelector(".rd-pin"); i += 1) {
+      await sleep(100);
+    }
+    await sleep(500);
+    await document.fonts.ready;
+    problems.push(...planProblems(`phone ${width}`));
+    const numbers = [...document.querySelectorAll(".rd-legend-num")].map(
+      (n) => n.textContent,
+    );
+    if (numbers.join() !== "1,2,3,4,5,6") {
+      problems.push(`phone ${width}: the list runs ${numbers.join(",")}`);
+    }
+    if (host.scrollWidth > width + 1) {
+      problems.push(`phone ${width}: the page scrolls sideways`);
+    }
+    const found = document.querySelectorAll(".rd-pin-found").length;
+    const lockedPins = document.querySelectorAll(".rd-pin-locked").length;
+    if (found !== 3 || lockedPins !== 1) {
+      problems.push(`phone ${width}: expected 3 found and 1 locked shapes`);
+    }
+    root.unmount();
+    host.remove();
+  });
+  return problems;
+}
+
+// A phone's conversation screen with long, invented words: a reply, a catch,
+// a long question and a long finding to show, at one phone width.
+const TALK_LONG =
+  "The lighthouse keeper polished every one of the brass rails on Monday and then wrote a stern letter about the price of polish and the manners of the gulls";
+async function runConversation(width: number) {
+  const opener: FixtureItem = {
+    opportunity_id: "opp-talk",
+    subject_id: "person-1",
+    subject_kind: "person",
+    subject_label: "The harbourmaster with the very long title",
+    subject_name: null,
+    label: "Talk to the harbourmaster",
+    cost: 1,
+    taken: true,
+    content: "Hello.",
+    gives: [],
+    talks: true,
+    found: [],
+  };
+  const engine = fakeEngine({ budget: 3, items: [opener] });
+  engine.conversations["person-1"] = {
+    subject_id: "person-1",
+    subject_label: opener.subject_label,
+    opener_id: "opp-talk",
+    greeting: TALK_LONG,
+    questions: [
+      { id: "q1", label: `Where were you? ${TALK_LONG}`, reply: TALK_LONG },
+      { id: "q2", label: "Who saw you there at the time?", reply: TALK_LONG },
+      { id: "q3", label: "What did you hear afterwards?", reply: TALK_LONG },
+    ],
+    options: [
+      {
+        concept_id: "c1",
+        label: TALK_LONG,
+        name: "A brass key",
+        drawing: "key",
+      },
+      {
+        concept_id: "c2",
+        label: "A torn page",
+        name: undefined,
+        drawing: "ledger",
+      },
+    ],
+    catch_concept: "c1",
+    catch_line: TALK_LONG,
+    shrug_line: "Hm.",
+    asked: [],
+    shown: null,
+    unlocked_by_catch: [],
+  };
+  const problems: string[] = [];
+  document.documentElement.setAttribute("data-reduce-motion", "always");
+  await withFetch(engine, async () => {
+    const host = document.createElement("div");
+    host.className = "sh-phone";
+    host.style.width = `${width}px`;
+    host.style.boxSizing = "border-box";
+    document.body.style.margin = "0";
+    document.body.append(host);
+    const root = createRoot(host);
+    root.render(
+      createElement(InvestigatePhone, {
+        sessionId: "game-uuid-1111",
+        lobby: lobby(),
+        round: round({ phase: "choices" }),
+        seat: { participantId: ME, displayName: "Jordan" },
+        getToken: async () => "player-sign-in",
+      }),
+    );
+    const click = async (find: () => Element | null | undefined) => {
+      for (let i = 0; i < 50 && !find(); i += 1) await sleep(100);
+      (find() as HTMLElement | null)?.click();
+      await sleep(400);
+    };
+    const buttonWith = (text: string) => () =>
+      [...document.querySelectorAll("button")].find((b) =>
+        (b.textContent ?? "").includes(text),
+      );
+    const check = (stage: string) => {
+      const tag = `conversation ${width} ${stage}`;
+      if (host.scrollWidth > width + 1) {
+        problems.push(`${tag}: the page scrolls sideways`);
+      }
+      const hostBox = host.getBoundingClientRect();
+      const boxes: Array<{ box: DOMRect; text: string }> = [];
+      for (const el of host.querySelectorAll<HTMLElement>(
+        ".rd-bubble, .rd-item, .sh-button, .rd-portrait, .rd-talk-name",
+      )) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0) continue;
+        const label = clip(el.textContent || el.className);
+        boxes.push({ box, text: label });
+        if (box.left < hostBox.left - 1 || box.right > hostBox.right + 1) {
+          problems.push(`${tag}: "${label}" leaves the screen`);
+        }
+        if (
+          el.scrollWidth > el.clientWidth + 1 &&
+          el.matches(".rd-bubble, .rd-item, .sh-button")
+        ) {
+          problems.push(`${tag}: "${label}" is cut off`);
+        }
+      }
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const w =
+            Math.min(a.box.right, b.box.right) -
+            Math.max(a.box.left, b.box.left);
+          const h =
+            Math.min(a.box.bottom, b.box.bottom) -
+            Math.max(a.box.top, b.box.top);
+          if (w > 4 && h > 4) {
+            problems.push(`${tag}: "${a.text}" sits on "${b.text}"`);
+          }
+        }
+      }
+      if (!document.querySelector(".rd-portrait svg")) {
+        problems.push(`${tag}: no portrait is drawn`);
+      }
+    };
+    await click(buttonWith("Talk to the harbourmaster"));
+    await sleep(400);
+    await document.fonts.ready;
+    if (!document.querySelector(".rd-chat")) {
+      problems.push(`conversation ${width}: the conversation did not open`);
+    }
+    check("opened");
+    await click(buttonWith("Where were you?"));
+    if (document.querySelectorAll(".rd-bubble-them").length < 2) {
+      problems.push(`conversation ${width}: the reply is not on screen`);
+    }
+    check("after a question");
+    await click(buttonWith("Show a finding"));
+    check("choosing a finding");
+    await click(buttonWith("A brass key"));
+    if (!document.querySelector(".rd-bubble-catch")) {
+      problems.push(`conversation ${width}: the catch is not on screen`);
+    }
+    check("after a catch");
+    root.unmount();
+    host.remove();
+  });
+  return problems;
+}
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const outside = (r: DOMRect, b: DOMRect, x: number, y: number) =>
+  r.left < b.left - x ||
+  r.right > b.right + x ||
+  r.top < b.top - y ||
+  r.bottom > b.bottom + y;
+
+const clip = (text: string) => text.trim().slice(0, 40);
+
+function look(): { problems: string[]; whole: string[] } {
+  const problems: string[] = [];
+  if (document.querySelector(".rd-plan")) {
+    problems.push(...planProblems("plan"));
+  }
+  // Each block of words, and whether every part of it is on screen whole.
+  const blocks = new Map<Element, boolean>();
+  for (const zone of document.querySelectorAll<HTMLElement>("[data-zone]")) {
+    const name = zone.dataset.zone!;
+    const zoneBox = zone.getBoundingClientRect();
+    for (const box of zone.querySelectorAll(".tv-panel, button, [role=img]")) {
+      if (outside(box.getBoundingClientRect(), zoneBox, 2, 2)) {
+        problems.push(`${name}: ${box.className} spills out of the zone`);
+      }
+    }
+    const drawn: Array<{ box: DOMRect; node: Node; text: string }> = [];
+    const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      const parent = node.parentElement!;
+      if (!text.trim() || parent.closest("svg")) continue;
+      if (getComputedStyle(parent).visibility === "hidden") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+      if (rects.length === 0) continue;
+      const slack = parseFloat(getComputedStyle(parent).fontSize) * 0.2;
+      const bounds = [zoneBox];
+      for (let a: HTMLElement | null = parent; a && a !== zone; ) {
+        const style = getComputedStyle(a);
+        if (style.overflow !== "visible")
+          bounds.push(a.getBoundingClientRect());
+        if (
+          style.textOverflow === "ellipsis" &&
+          a.scrollWidth > a.clientWidth + 1
+        ) {
+          problems.push(`${name}: "${clip(text)}" is shortened with dots`);
+        }
+        a = a.parentElement;
+      }
+      const cut = rects.some((r) =>
+        bounds.some((b) => outside(r, b, 2, slack)),
+      );
+      if (cut) problems.push(`${name}: "${clip(text)}" is cut off`);
+      const block = parent.closest("p, li, h1, h2") ?? parent;
+      blocks.set(block, !cut && (blocks.get(block) ?? true));
+      for (const box of rects) drawn.push({ box, node, text });
+    }
+    for (const [i, a] of drawn.entries()) {
+      for (const b of drawn.slice(i + 1)) {
+        if (a.node === b.node) continue;
+        const w =
+          Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const h =
+          Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (w > 4 && h > Math.min(a.box.height, b.box.height) * 0.35) {
+          problems.push(`${name}: "${clip(a.text)}" sits on "${clip(b.text)}"`);
+        }
+      }
+    }
+    if (name !== "controls" && drawn.length === 0) {
+      problems.push(`${name}: nothing is drawn`);
+    }
+  }
+  const whole = [...blocks]
+    .filter(([, ok]) => ok)
+    .map(([block]) => block.textContent ?? "");
+  return { problems, whole };
+}
+
+async function run() {
+  const mode = window.location.hash.slice(1);
+  if (mode.startsWith("c")) {
+    await document.fonts.ready;
+    const width = Number(mode.slice(1));
+    const problems = await runConversation(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([
+        { screen: `conversation ${width}`, problems, pages: "" },
+      ]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
+  if (mode.startsWith("p")) {
+    await document.fonts.ready;
+    const width = Number(mode.slice(1));
+    const problems = await runPhone(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([{ screen: `phone ${width}`, problems, pages: "" }]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
+  const [width, height] = mode.split("x").map(Number);
+  const sized = document.createElement("style");
+  sized.textContent =
+    `html:has(.tv-root){font-size:calc(${height}px / 67.5)!important}` +
+    `.tv-root{width:${width}px!important;height:${height}px!important}`;
+  document.head.append(sized);
+  await document.fonts.ready;
+
+  const report: Array<{ screen: string; problems: string[]; pages: string }> =
+    [];
+  for (const screen of SCREENS) {
+    if (screen.moving) {
+      document.documentElement.removeAttribute("data-reduce-motion");
+    } else {
+      document.documentElement.setAttribute("data-reduce-motion", "always");
+    }
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const turns = screen.turns ?? [screen.element];
+    let turn = 0;
+    let since = 0;
+    root.render(turns[turn]);
+    const problems = new Set<string>();
+    const unseen = new Set(screen.expect ?? []);
+    let pages = "";
+    // The first looks come after the screen has settled; paged text is then
+    // watched for up to two minutes of the page's own clock.
+    for (let second = 1; second <= 120; second += 1) {
+      await sleep(1000);
+      await document.fonts.ready;
+      const seen = look();
+      seen.problems.forEach((p) => problems.add(p));
+      const counter = document.querySelector(".tv-page")?.textContent;
+      pages = counter?.split(" of ")[1] ?? pages;
+      for (const words of unseen) {
+        if (seen.whole.some((text) => text.includes(words)))
+          unseen.delete(words);
+      }
+      if (!screen.turns) {
+        if (second >= 12 && unseen.size === 0) break;
+        continue;
+      }
+      if (document.querySelector<HTMLElement>(".tv-line[style*='zoom']")) {
+        problems.add(`page ${turn + 1} had to be set smaller to fit`);
+      }
+      // The host turns on once the page has been up long enough to arrive.
+      since += 1;
+      if (since < 14) continue;
+      if (turn === turns.length - 1) break;
+      turn += 1;
+      since = 0;
+      root.render(turns[turn]);
+    }
+    for (const words of unseen) {
+      problems.add(`never on screen whole: "${clip(words)}"`);
+    }
+    report.push({ screen: screen.name, problems: [...problems], pages });
+    root.unmount();
+    host.remove();
+  }
+  const out = document.createElement("pre");
+  out.id = "fit-report";
+  out.textContent = encodeURIComponent(JSON.stringify(report));
+  document.body.replaceChildren(out);
+}
+
+void run();

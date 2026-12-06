@@ -14,6 +14,7 @@ import type { StoredSeat } from "../api/seatStore";
 import type { FeedState } from "../shell/feed";
 import { copy } from "../shell/copy";
 import PhoneFrame from "../shell/PhoneFrame";
+import { HostAction, WaitingLine } from "../shell/PhoneWaiting";
 import { resolveScreen } from "../shell/phaseScreens";
 import type { SlotTable } from "../shell/phaseScreens";
 import RewardCard from "./round/RewardCard";
@@ -134,7 +135,17 @@ export function PhoneView(props: PhoneViewProps) {
     );
   }
 
+  // The host, as the seat's own sign-in or the room itself says.
+  const isHost =
+    props.role === "host" ||
+    Boolean(
+      round?.players.find((p) => p.participantId === props.participantId)
+        ?.isHost,
+    );
+
   let body;
+  // The round, when one of its phase screens is up.
+  let playing = null;
   if (!lobby) {
     body = <p className="sh-line">{copy.tv.connecting}</p>;
   } else {
@@ -156,6 +167,12 @@ export function PhoneView(props: PhoneViewProps) {
       body = <p className="sh-title">{copy.seated.gameOver}</p>;
     } else if (resolved.kind === "phase" && round) {
       const Slot = resolved.Slot;
+      playing = {
+        round,
+        participantId: props.participantId ?? "",
+        isHost,
+        controls: props.controls,
+      };
       body = (
         <Slot
           sessionId={props.sessionId}
@@ -174,6 +191,15 @@ export function PhoneView(props: PhoneViewProps) {
       );
     } else {
       body = <p className="sh-title">{copy.seated.eyesOnTv}</p>;
+      // Even a step this phone has no screen for can be moved on.
+      if (round) {
+        playing = {
+          round,
+          participantId: props.participantId ?? "",
+          isHost,
+          controls: props.controls,
+        };
+      }
     }
   }
 
@@ -185,6 +211,7 @@ export function PhoneView(props: PhoneViewProps) {
               role: props.role,
               sessionStatus: lobby.status,
               phase: round?.phase ?? null,
+              briefing: Boolean(round?.briefing),
               playerCount: lobby.player_count,
               minPlayers: lobby.min_players,
               controls: props.controls,
@@ -204,7 +231,12 @@ export function PhoneView(props: PhoneViewProps) {
               {copy.round.miniGameStalled}
             </p>
           )}
+          {/* Next is the step's one action, so it leads. Start now only skips
+              a wait, so it follows the rules the host is reading too. */}
+          {playing?.round.hostPaced && <HostAction {...playing} />}
           {body}
+          {playing && !playing.round.hostPaced && <HostAction {...playing} />}
+          {playing && <WaitingLine {...playing} />}
         </div>
         {props.getToken &&
           round?.status === "running" &&

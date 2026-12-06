@@ -17,6 +17,7 @@ interface Seat {
 interface Room {
   players: string[];
   revision?: number;
+  canStart?: boolean;
   game: (MiniGameState & { stalled?: boolean }) | null;
   definition: MiniGameDefinition | null;
 }
@@ -38,16 +39,42 @@ export function mountRoom(
   const seatKey = `${renderer.gameId}-seat`;
   const doc = root.ownerDocument;
   const view = doc.defaultView!;
+  const hostKey = seatKey + "-host";
+  const fragment = new URLSearchParams(view.location.hash.slice(1));
+  const hostFromLink = fragment.get("host");
+  if (hostFromLink) {
+    view.sessionStorage.setItem(hostKey, hostFromLink);
+    fragment.delete("host");
+    const remaining = fragment.toString();
+    view.history.replaceState(
+      null,
+      "",
+      view.location.pathname +
+        view.location.search +
+        (remaining ? "#" + remaining : ""),
+    );
+  }
+  const hostToken = view.sessionStorage.getItem(hostKey);
   const revision = Number(
     doc.querySelector<HTMLMetaElement>('meta[name="room-revision"]')?.content,
   );
   const form = root.querySelector<HTMLFormElement>("form")!;
   const input = root.querySelector<HTMLInputElement>("#name")!;
+  const code = root.querySelector<HTMLInputElement>("#room-code");
+  const codeField = root.querySelector<HTMLElement>("#room-code-field");
+  const enforceCode =
+    doc.querySelector<HTMLMetaElement>('meta[name="room-access"]')?.content ===
+    "code";
+  if (codeField && code) {
+    codeField.hidden = !enforceCode || Boolean(hostFromLink);
+    code.required = enforceCode && !hostToken;
+  }
   const joinButton = form.querySelector<HTMLButtonElement>(
     'button[type="submit"]',
   )!;
   const setup = root.querySelector<HTMLElement>("#room-setup")!;
   const lobby = root.querySelector<HTMLElement>("#lobby")!;
+  const lobbyAction = root.querySelector<HTMLElement>("#lobby-action");
   const players = root.querySelector<HTMLUListElement>("#players")!;
   const stage = root.querySelector<HTMLElement>("#game")!;
   const start = root.querySelector<HTMLButtonElement>("#start")!;
@@ -65,6 +92,7 @@ export function mountRoom(
   async function request<T>(path: string, body?: object): Promise<T> {
     const headers = new Headers();
     if (seat) headers.set("Authorization", `Bearer ${seat.token}`);
+    if (hostToken) headers.set("X-Room-Host", hostToken);
     if (body) headers.set("Content-Type", "application/json");
     const response = await fetcher(path, {
       method: body ? "POST" : "GET",
@@ -109,7 +137,14 @@ export function mountRoom(
     lobby.hidden = room.game !== null;
     stage.hidden = room.game === null;
     start.hidden =
-      room.game !== null && !room.game.resultHold && !room.game.stalled;
+      room.canStart === false ||
+      (room.game !== null && !room.game.resultHold && !room.game.stalled);
+    if (lobbyAction) {
+      lobbyAction.textContent =
+        room.canStart === false
+          ? "Waiting for the host to start."
+          : "Press Start when everyone is seated.";
+    }
     start.textContent = room.game ? "Play again" : "Start";
     const names = JSON.stringify(room.players);
     if (names !== lastPlayers) {
@@ -182,6 +217,17 @@ export function mountRoom(
       message.textContent = "";
     } catch (error) {
       if (stopped) return;
+      if (
+        !seat &&
+        error instanceof RoomError &&
+        error.status === 403 &&
+        enforceCode &&
+        codeField &&
+        code
+      ) {
+        codeField.hidden = false;
+        code.required = true;
+      }
       if (error instanceof RoomError && error.status === 401) {
         seat = null;
         view.sessionStorage.removeItem(seatKey);
@@ -210,7 +256,10 @@ export function mountRoom(
     joinButton.disabled = true;
     joinButton.textContent = "Joining…";
     void refresh(async () => {
-      seat = await request<Seat>("/api/join", { name: input.value });
+      seat = await request<Seat>("/api/join", {
+        name: input.value,
+        ...(enforceCode ? { code: code?.value ?? "" } : {}),
+      });
       view.sessionStorage.setItem(seatKey, JSON.stringify(seat));
       form.hidden = true;
       return read();

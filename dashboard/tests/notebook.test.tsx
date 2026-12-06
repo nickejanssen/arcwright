@@ -111,7 +111,7 @@ test("an empty notebook says so in the approved words", async () => {
   const engine = fakeEngine({ holdings: [] });
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    assert.ok(page.text().includes("Nothing yet. Look into something."));
+    assert.ok(page.text().includes("Nothing yet. Go and sleuth."));
     assert.ok(!page.text().includes("found"), "no count when nothing is found");
     await page.unmount();
   });

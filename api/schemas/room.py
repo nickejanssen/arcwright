@@ -19,6 +19,61 @@ class RoomPlayerResponse(BaseModel):
     is_host: bool
 
 
+class BriefingResponse(BaseModel):
+    """The rules now showing. Both are None before a theory phase."""
+
+    game_id: Optional[str] = None
+    definition_version: Optional[str] = None
+
+
+class PlanObjectResponse(BaseModel):
+    """A found object a player chose to show: its name and drawing key only."""
+
+    label: str
+    name: Optional[str] = None
+    drawing: Optional[str] = None
+
+
+class PlanCardResponse(BaseModel):
+    """One find a player chose to show, newest last by ``seq``."""
+
+    seq: int
+    participant_id: str
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+    number: Optional[int] = None
+    found: list[PlanObjectResponse]
+
+
+class PlanPlaceResponse(BaseModel):
+    subject_id: str
+    number: int
+    kind: str
+    label: str
+    name: Optional[str] = None
+    x: float
+    y: float
+    visitors: list[str]
+
+
+class PlanSquirmResponse(BaseModel):
+    """A subject reacted to a finding a player showed: who, and which subject.
+    Nothing about what was said or shown."""
+
+    seq: int
+    participant_id: str
+    subject_id: str
+    subject_label: str
+    subject_name: Optional[str] = None
+
+
+class PlanResponse(BaseModel):
+    places: list[PlanPlaceResponse]
+    cards: list[PlanCardResponse]
+    squirms: list[PlanSquirmResponse] = Field(default_factory=list)
+
+
 class RoomResponse(BaseModel):
     """What the shared screen rebuilds itself from. Public only: nothing here is
     private to a player, and it needs no sign-in."""
@@ -38,6 +93,11 @@ class RoomResponse(BaseModel):
     over: bool
     closing: Optional[dict[str, Any]] = None
     notice: Optional[str] = None
+    briefing: Optional[BriefingResponse] = None
+    host_paced: bool = False
+    host_page: int = 0
+    waiting_for: list[str] = Field(default_factory=list)
+    plan: Optional[PlanResponse] = None
 
 
 class SeatResponse(BaseModel):

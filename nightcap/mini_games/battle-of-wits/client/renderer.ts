@@ -24,6 +24,8 @@ type Stage = {
   lives?: Record<string, number>;
   // Who went out on the question just revealed.
   out?: string[];
+  // Who has locked an answer to this question. Never what they answered.
+  locked?: string[];
 };
 type PlayerView = {
   locked: boolean;
@@ -53,6 +55,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let live = true;
   let dragId: string | undefined;
   let resultStart: { phaseEntry: number; time: number } | undefined;
+  let chosenLabel = "";
+  let drawn = "";
   const revealTimers: ReturnType<typeof setTimeout>[] = [];
   let readyRequested = false;
   let countdown: ReturnType<typeof useCountdown> | undefined;
@@ -76,7 +80,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const element = append(parent, "button", label);
     element.type = "button";
     element.style.minHeight = "44px";
-    element.style.paddingInline = "0.75em";
     element.addEventListener("click", handle);
     return element;
   }
@@ -85,9 +88,40 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     return ids.map((id) => state.playerNames?.[id] ?? "Player").join(", ");
   }
 
+  // The first name and a count when more than two, so a line always fits.
+  function fewNames(ids: string[]): string {
+    if (ids.length <= 2) return names(ids).replace(", ", " and ");
+    return `${names(ids.slice(0, 1))} and ${ids.length - 1} more`;
+  }
+
+  // Players still in who have not locked an answer to this question.
+  function stillThinking(current: Stage): string[] {
+    const locked = new Set(current.locked ?? []);
+    return Object.entries(current.lives ?? {})
+      .filter(([id, count]) => count > 0 && !locked.has(id))
+      .map(([id]) => id);
+  }
+
+  // The gold tick and the words: an answer that is in never looks greyed out.
+  function lockedIn(parent: HTMLElement, detail: string): void {
+    const box = append(parent, "p");
+    box.className = "locked-in";
+    const tick = append(box, "span", "✓ ");
+    tick.className = "locked-tick";
+    tick.setAttribute("aria-hidden", "true");
+    append(box, "strong", "Locked in");
+    if (detail) append(box, "span", ` ${detail}`);
+  }
+
+  function addLocks(locked: string[] | undefined): void {
+    if (!stage || !locked) return;
+    const all = [...new Set([...(stage.locked ?? []), ...locked])];
+    stage = { ...stage, locked: all };
+  }
+
   function livesText(count: number): string {
     if (count <= 0) return "out";
-    return count === 1 ? "1 life" : `${count} lives`;
+    return count === 1 ? "1 heart" : `${count} hearts`;
   }
 
   function receiveStage(next: Stage): void {
@@ -99,6 +133,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     pending = false;
     dragId = undefined;
     feedback = "";
+    chosenLabel = "";
   }
 
   function receivePlayer(next: PlayerView): void {
@@ -141,11 +176,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       if (result.isAccepted) {
         receivePlayer({ ...player, locked: true });
       } else {
-        feedback = "Answer was declined. Check your choice and try again.";
+        feedback = "I refused that. Check your choice and try again.";
       }
     } catch {
       if (live && stage?.index === index && stage.phase === "question") {
-        feedback = "Answer could not be confirmed. Try again.";
+        feedback = "That did not reach me. Try again.";
       }
     } finally {
       if (live && stage?.index === index && stage.phase === "question") {
@@ -182,7 +217,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   function renderSort(parent: HTMLElement, current: Stage): void {
+    append(parent, "p", "Put them in order, then lock it.");
     const list = append(parent, "ol");
+    list.className = "bow-sort";
     for (const [index, id] of order.entries()) {
       const label =
         current.options.find((option) => option.id === id)?.label ?? id;
@@ -255,49 +292,87 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
           dest === player?.pinned?.position;
       }
     }
-    const lock = button(parent, "Lock order", () => {
+    const lock = button(parent, "Lock this order", () => {
+      chosenLabel = "Your order is in.";
       lockAnswer({ order: [...order] });
     });
     lock.disabled = pending || state.status !== "active";
   }
 
+  function renderRoom(parent: HTMLElement, current: Stage): void {
+    const options = append(parent, "ul");
+    options.className = "bow-answers";
+    for (const [index, option] of current.options.entries()) {
+      const item = append(options, "li", option.label);
+      item.className = `bow-answer bow-c${index}`;
+    }
+    const lives = Object.entries(current.lives ?? {});
+    const stillIn = lives.filter(([, count]) => count > 0);
+    const out = lives.filter(([, count]) => count <= 0);
+    if (stillIn.length) {
+      append(
+        parent,
+        "p",
+        `Still in: ${stillIn
+          .map(([id, count]) => `${names([id])} (${livesText(count)})`)
+          .join(", ")}`,
+      );
+    }
+    if (out.length) {
+      append(parent, "p", `Out: ${names(out.map(([id]) => id))}`);
+    }
+    const locked = current.locked ?? [];
+    if (locked.length) {
+      append(
+        parent,
+        "p",
+        `Locked in: ${locked.map((id) => `✓ ${names([id])}`).join("  ")}`,
+      ).className = "bow-locks";
+    }
+    const waiting = stillThinking(current);
+    if (waiting.length) {
+      append(parent, "p", `Waiting for ${fewNames(waiting)}`).className =
+        "bow-waiting";
+    }
+  }
+
+  function renderLocked(parent: HTMLElement, current: Stage): void {
+    lockedIn(parent, chosenLabel);
+    const waiting = stillThinking(current).filter(
+      (id) => id !== ctx.characterId,
+    );
+    append(
+      parent,
+      "p",
+      waiting.length
+        ? `Waiting for ${fewNames(waiting)}`
+        : "Now sit still and look smug.",
+    ).setAttribute("role", "status");
+  }
+
   function renderQuestion(parent: HTMLElement, current: Stage): void {
     if (!phone) {
-      for (const option of current.options) append(parent, "p", option.label);
-      const lives = Object.entries(current.lives ?? {});
-      const stillIn = lives.filter(([, count]) => count > 0);
-      const out = lives.filter(([, count]) => count <= 0);
-      if (stillIn.length) {
-        append(
-          parent,
-          "p",
-          `Still in: ${stillIn
-            .map(([id, count]) => `${names([id])} (${livesText(count)})`)
-            .join(", ")}`,
-        );
-      }
-      if (out.length) {
-        append(parent, "p", `Out: ${names(out.map(([id]) => id))}`);
-      }
+      renderRoom(parent, current);
       return;
     }
     const mine = current.lives?.[ctx.characterId];
     if (player?.out || mine === 0) {
-      append(parent, "p", "You're out. Watch how it ends.");
+      append(parent, "p", "You're out. Watch the others suffer.");
       return;
     }
     if (mine !== undefined) append(parent, "p", `You have ${livesText(mine)}`);
     if (player?.locked) {
-      append(parent, "p", "Answer locked");
+      renderLocked(parent, current);
       return;
     }
     if (!player) {
-      append(parent, "p", "Waiting for your question");
+      append(parent, "p", "Hold still. Your question is coming.");
       return;
     }
     if (retryAnswer) {
-      if (pending) append(parent, "p", "Sending answer");
-      else {
+      if (pending) {
+        append(parent, "p", "Sending your answer. Touch nothing.");
+      } else {
         const retry = button(parent, "Retry answer", () => {
           void retryAnswer?.();
         });
@@ -309,12 +384,22 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       renderSort(parent, current);
       return;
     }
-    for (const option of current.options) {
-      const choice = button(parent, option.label, () => {
-        lockAnswer({ option_id: option.id });
-      });
+    append(parent, "p", "Tap one. It locks at once.");
+    const options = append(parent, "div");
+    options.className = "bow-answers";
+    for (const [index, option] of current.options.entries()) {
       const struck = player.disabled?.includes(option.id) === true;
-      if (struck) choice.style.textDecoration = "line-through";
+      // A ruled-out answer says so in words; it is not struck through.
+      const choice = button(
+        options,
+        struck ? `Ruled out: ${option.label}` : option.label,
+        () => {
+          chosenLabel = option.label;
+          lockAnswer({ option_id: option.id });
+        },
+      );
+      choice.setAttribute("aria-label", option.label);
+      choice.className = `bow-answer bow-c${index}`;
       choice.disabled = struck || pending || state.status !== "active";
     }
   }
@@ -348,10 +433,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "p",
       current.correct?.length
         ? `Got it right: ${names(current.correct)}`
-        : "No fully correct answers",
+        : "Nobody got all of it. Dreadful.",
     );
     append(parent, "h3", "Running ranking");
     const ranking = append(parent, "ul");
+    ranking.className = "bow-ranking";
     current.standing?.forEach((tier, index) => {
       // A tier shares its place; each player's own lives and points follow.
       const line = tier.map((id) => {
@@ -367,7 +453,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     parent: HTMLElement,
     hold: NonNullable<MiniGameContext["state"]["resultHold"]>,
   ): void {
-    append(parent, "h3", "Final standing");
+    append(parent, "h3", phone ? "Quiz over" : "Final standing");
+    if (phone) append(parent, "p", "Eyes on the TV for the standing.");
     if (!phone) {
       if (resultStart?.phaseEntry !== hold.phaseEntry) {
         resultStart = { phaseEntry: hold.phaseEntry, time: Date.now() };
@@ -384,6 +471,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         );
       }
       const ranking = append(parent, "ul");
+      ranking.className = "bow-ranking bow-countdown";
       const firstTier = hold.standing[0] ?? [];
       [...hold.standing].reverse().forEach((tier, index) => {
         const row = append(
@@ -402,36 +490,71 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         revealAfter(winner, hold.standing.length);
       }
     }
-    append(parent, "p", "Back to the story shortly.");
+    append(
+      parent,
+      "p",
+      phone
+        ? "Tap I'm ready when you have finished gloating."
+        : "Tap I'm ready on your phones, and I will carry on.",
+    );
     const markReady = ctx.markReady;
-    if (phone && markReady) {
-      const ready = button(parent, "Ready", () => {
+    if (phone && (readyRequested || hold.myReady === true)) {
+      lockedIn(parent, "You're ready.");
+    } else if (phone && markReady) {
+      const ready = button(parent, "I'm ready", () => {
         readyRequested = true;
         render();
         void markReady(hold.phaseEntry).catch(() => {
           readyRequested = false;
-          feedback = "Ready could not be saved. Try again.";
+          feedback = "That did not reach me. Try again.";
           render();
         });
       });
-      ready.disabled =
-        readyRequested || hold.myReady === true || hold.paused === true;
+      ready.disabled = hold.paused === true;
     }
+  }
+
+  // Everything this surface draws from. Rebuilding the page when none of it
+  // changed would pull a button from under a finger mid-tap.
+  function picture(): string {
+    const hold = state.resultHold;
+    const hidesLocks = phone && player?.locked !== true;
+    return JSON.stringify([
+      stage && { ...stage, locked: hidesLocks ? undefined : stage.locked },
+      player,
+      order,
+      state.status,
+      state.deadlineAt,
+      state.playerNames,
+      hold && [hold.phaseEntry, hold.standing, hold.myReady, hold.paused],
+      feedback,
+      pending,
+      Boolean(retryAnswer),
+      readyRequested,
+    ]);
   }
 
   function render(): void {
     if (!live) return;
+    const next = picture();
+    if (next === drawn) return;
+    drawn = next;
     revealTimers.splice(0).forEach(clearTimeout);
     countdown?.cancel();
     root.replaceChildren();
     const panel = append(root, "section");
-    if (!phone) panel.style.fontSize = "clamp(1.25rem, 3vw, 2.5rem)";
-    const title = append(panel, "h2", "Battle of Wits");
-    title.style.marginBlock = "0.25em";
+    panel.className = phone ? "bow bow-phone" : "bow bow-tv";
+    const head = append(panel, "header");
+    head.className = "bow-head";
+    append(head, "h2", "Battle of Wits");
+    if (stage && !state.resultHold) {
+      append(head, "p", `Question ${stage.index + 1} of ${stage.total}`);
+    }
     if (state.status === "paused" || state.resultHold?.paused) {
-      append(panel, "p", "Paused");
+      append(head, "p", "Paused");
     } else if (state.deadlineAt) {
-      const timer = append(panel, "p");
+      const timer = append(head, "p");
+      timer.className = "bow-timer";
       timer.setAttribute("aria-label", "Time remaining");
       countdown = useCountdown({
         deadlineAt: state.deadlineAt,
@@ -444,12 +567,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (state.resultHold) {
       renderResult(panel, state.resultHold);
     } else if (stage) {
-      append(panel, "p", `Question ${stage.index + 1} of ${stage.total}`);
-      append(panel, "h3", stage.prompt);
+      append(panel, "h3", stage.prompt).className = "bow-prompt";
       if (stage.phase === "reveal") renderReveal(panel, stage);
       else renderQuestion(panel, stage);
     } else {
-      append(panel, "p", "Waiting for Battle of Wits");
+      append(panel, "p", "Hold still. The quiz is coming.");
     }
     if (feedback) append(panel, "p", feedback).setAttribute("role", "status");
   }
@@ -461,6 +583,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     state = stale ? { ...next, deadlineAt: state.deadlineAt } : next;
     if (incoming && !stale) {
       receiveStage(incoming);
+      if (stage && stageNumber(incoming) === stageNumber(stage)) {
+        addLocks(incoming.locked);
+      }
       if (phone) {
         const own = (
           next.runtimeState?.player as Record<string, PlayerView> | undefined
@@ -486,6 +611,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         render();
       }
       if (
+        event.event_type === "battle_of_wits_locked" &&
+        stage?.phase === "question" &&
+        event.payload.index === stage.index
+      ) {
+        addLocks(event.payload.locked as string[] | undefined);
+        render();
+      }
+      if (
         event.event_type === "battle_of_wits_player" &&
         phone &&
         event.target_player_id === ctx.participantId &&
@@ -503,6 +636,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       live = false;
       revealTimers.splice(0).forEach(clearTimeout);
       countdown?.cancel();
+      drawn = "";
       root.replaceChildren();
     },
   };

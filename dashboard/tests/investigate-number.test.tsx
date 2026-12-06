@@ -31,7 +31,7 @@ function screen() {
 
 // The number in the header, read from the page.
 function shown(page: Mounted): number {
-  const found = /(\d+) left/.exec(page.text());
+  const found = /(\d+) sleuths? left/.exec(page.text());
   assert.ok(found, "the header shows an investigations-left number");
   return Number(found[1]);
 }
@@ -48,9 +48,11 @@ test("the header number equals the route's number at every step", async () => {
 
     await page.clickContaining("Ask about the evening");
     assertMatches(page, engine, "confirm open");
-    assert.ok(page.text().includes("Spend 1 of your 3?"));
+    assert.ok(
+      page.text().includes("This costs 1 sleuth. You have 3. Sleuth it?"),
+    );
 
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.equal(engine.budget, 2, "the route spent one");
     assertMatches(
       page,
@@ -63,7 +65,10 @@ test("the header number equals the route's number at every step", async () => {
 
     // Reading a seen item again: no confirm, nothing spent, number unchanged.
     await page.clickContaining("Ask about the keys");
-    assert.ok(!page.text().includes("Spend "), "a seen item has no confirm");
+    assert.ok(
+      !page.text().includes("This costs"),
+      "a seen item has no confirm",
+    );
     assertMatches(page, engine, "seen item reread");
     await page.click("Back to the list");
 
@@ -72,7 +77,7 @@ test("the header number equals the route's number at every step", async () => {
     await page.clickContaining("Search the desk");
     await page.click("Not now");
     await page.clickContaining("Search the desk");
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     assert.equal(engine.budget, 6);
     assertMatches(page, engine, "after a number the screen did not compute");
 
@@ -80,7 +85,7 @@ test("the header number equals the route's number at every step", async () => {
     engine.budget = 1;
     await page.click("Back to the list");
     await page.clickContaining("Read the last page"); // cost 2, one left
-    await page.click("Spend it");
+    await page.click("Sleuth it");
     // The route refused (it cannot be afforded); the number is still its own.
     assert.ok(page.text().includes("That did not work. Try again."));
     assertMatches(page, engine, "refused choice");
@@ -94,7 +99,9 @@ test("with none left the screen says so, still opens a seen item, and the engine
     const page = await mount(screen());
     assert.equal(shown(page), 0);
     assert.ok(
-      page.text().includes("No investigations left. You can still reread."),
+      page
+        .text()
+        .includes("No sleuths left. Reread what you like, then tap I'm ready."),
     );
 
     await page.clickContaining("Ask about the keys");
@@ -107,8 +114,10 @@ test("with none left the screen says so, still opens a seen item, and the engine
     // The screen does not decide a new item cannot be afforded: it asks, and
     // the engine says no.
     await page.clickContaining("Search the desk");
-    assert.ok(page.text().includes("Spend 1 of your 0?"));
-    await page.click("Spend it");
+    assert.ok(
+      page.text().includes("This costs 1 sleuth. You have 0. Sleuth it?"),
+    );
+    await page.click("Sleuth it");
     assert.ok(page.text().includes("That did not work. Try again."));
     assert.equal(
       engine.effects.length,
