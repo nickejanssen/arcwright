@@ -1,8 +1,6 @@
 // Screen 4, the TV story (scene and bridge): the round title, the written lines
-// one at a time, a clock, and who is ready. A long timed story turns its own
-// pages; the ending, which the host paces, turns only on the host's tap. The lines are written by a person
-// and shown as text. The TV holds no sign-in and reads only the room view the
-// feed already holds.
+// one at a time, a clock, and readiness when the room is waiting for players.
+// Automatic stories turn their own pages. Host-paced stories turn on a host tap.
 
 import { useMemo } from "react";
 import type { SlotProps } from "../../shell/phaseScreens";
@@ -40,30 +38,31 @@ export default function StoryTv({ round }: SlotProps) {
   );
   const arrived = parts.slice(0, shown).flat().length;
 
-  // A story the host moves on by hand is the ending being told.
-  const ending = Boolean(round.hostPaced);
+  const hostPaced = Boolean(round.hostPaced);
+  const waitingForReady =
+    round.waitingFor === undefined || round.waitingFor.length > 0;
   return (
     <TvLayout
       round={round}
       title={<TvTitle title={round.beatName} />}
       aside={
-        ending ? null : (
+        hostPaced ? null : (
           <TvClock
             seconds={round.secondsLeft}
             running={round.status === "running"}
           />
         )
       }
-      vesper={ending ? copy.vesper.truth : copy.vesper.story}
-      tune={ending ? "truth" : "lobby"}
+      vesper={hostPaced ? copy.vesper.truth : copy.vesper.story}
+      tune={hostPaced ? "truth" : "lobby"}
     >
       <div className="tv-story tv-panel">
-        {ending ? (
+        {hostPaced ? (
           <TurnedLines round={round} />
         ) : (
           <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
         )}
-        {!ending && <ReadyList players={round.players} />}
+        {!hostPaced && waitingForReady && <ReadyList players={round.players} />}
       </div>
     </TvLayout>
   );

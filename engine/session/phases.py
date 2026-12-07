@@ -818,9 +818,13 @@ async def _end(
 
 def _host_paced(arc: ArcDefinition, state: PhaseState) -> bool:
     definition = _phases(_beat(arc, state.beat_id))[state.phase_index]
-    return definition.advance is not None and (
+    return definition.advance in ("host", "host_only") and (
         definition.kind is not PhaseKind.mini_game or state.result_run_id is not None
     )
+
+
+def _timed_narration(arc: ArcDefinition, state: PhaseState) -> bool:
+    return _phases(_beat(arc, state.beat_id))[state.phase_index].advance == "timed"
 
 
 async def _due_reason(
@@ -858,7 +862,9 @@ async def _due_reason(
     ):
         return "locked"
     ready_ends_it = state.briefing or (
-        PhaseKind(state.phase) in _READY_PHASES and not _host_paced(arc, state)
+        PhaseKind(state.phase) in _READY_PHASES
+        and not _host_paced(arc, state)
+        and not _timed_narration(arc, state)
     )
     if ready_ends_it and await _everyone_ready(db, session_id, state):
         return "ready"
@@ -1121,7 +1127,7 @@ async def mark_ready(
             return state
         if state.result_eligible and str(participant_id) not in state.result_eligible:
             raise RoundError("not_a_participant")
-        if (
+        if _timed_narration(arc, state) or (
             PhaseKind(state.phase) not in _READY_PHASES
             and not state.result_run_id
             and not state.briefing
@@ -1572,7 +1578,7 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
             and not state.briefing
             and not state.result_run_id
         )
-        if not host_paced and not running_game:
+        if not host_paced and not running_game and not _timed_narration(arc, state):
             waiting = eligible - ready
     return RoundView(
         session_status=orm.status,

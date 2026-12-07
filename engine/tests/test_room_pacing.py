@@ -111,6 +111,12 @@ async def runs(db: AsyncSession, seated: Seated) -> list[MiniGameRun]:
     "phase",
     [
         {"kind": "choices", "seconds": 10, "advance": "host"},
+        {"kind": "choices", "seconds": 10, "advance": "timed"},
+        {"kind": "commit", "seconds": 10, "advance": "timed"},
+        {"kind": "mini_game", "seconds": 10, "advance": "timed"},
+        {"kind": "reveal", "seconds": 10, "advance": "timed"},
+        {"kind": "result", "seconds": 10, "advance": "timed"},
+        {"kind": "winner", "seconds": 10, "advance": "timed"},
         {"kind": "scene", "seconds": 10, "briefing_seconds": 5},
         {"kind": "mini_game", "seconds": 10, "briefing_seconds": 0},
     ],
@@ -120,6 +126,101 @@ def test_pacing_settings_are_refused_where_they_mean_nothing(
 ) -> None:
     with pytest.raises(ValidationError):
         PhaseDefinition.model_validate(phase)
+
+
+@pytest.mark.parametrize("kind", ["scene", "bridge", "recap"])
+def test_narration_can_opt_into_timed_advance(kind: str) -> None:
+    data: dict[str, Any] = {"kind": kind, "seconds": 10, "advance": "timed"}
+    if kind == "recap":
+        data["recap"] = {"fallbacks": [{"text": "Good night from the jetty."}]}
+    assert PhaseDefinition.model_validate(data).advance == "timed"
+
+
+async def timed_narration(
+    db: AsyncSession, registered: Callable[[ArcDefinition], None], beat: str, kind: str
+) -> Seated:
+    arc = phased_arc(phases=closing_phases(), extra_beats=CLOSING_BEATS)
+    for definition in arc.beats:
+        if definition.beat_id == beat:
+            assert definition.phases
+            for index, phase in enumerate(definition.phases):
+                if phase.kind.value == kind:
+                    definition.phases[index] = phase.model_copy(
+                        update={"advance": "timed", "seconds": 10}
+                    )
+    registered(arc)
+    seated = await seat_session(db, arc, players=2)
+    await tick(db, seated.session_id, at(1))
+    await reach_phase(db, seated, beat, kind, at(1))
+    return seated
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("beat", "kind"),
+    [("opening", "scene"), ("opening", "bridge"), ("verdict", "recap")],
+)
+async def test_timed_narration_does_not_wait_for_players(
+    db: AsyncSession, registered, no_model_calls, beat: str, kind: str
+) -> None:
+    seated = await timed_narration(db, registered, beat, kind)
+    state = await state_of(db, seated)
+    view = await room_view(db, seated.session_id, at(2))
+    assert not view.host_paced
+    assert view.deadline_at == at(11)
+    assert view.waiting_for == ()
+    assert not any(p.ready for p in view.players)
+
+    for participant in seated.participants:
+        with pytest.raises(RoundError) as refused:
+            await mark_ready(
+                db, seated.session_id, participant, at(2), phase_entry=state.entry
+            )
+        assert refused.value.code == "phase_not_ready_able"
+
+    await tick(db, seated.session_id, at(10))
+    assert (await state_of(db, seated)).entry == state.entry
+    await tick(db, seated.session_id, at(11))
+    after = await state_of(db, seated)
+    assert after.entry != state.entry or after.status == "ended"
+    visits = await story_unit_visits(db, seated.session_id)
+    assert next(v.left_reason for v in visits if v.entry == state.entry) == "time"
+
+
+@pytest.mark.asyncio
+async def test_timed_narration_keeps_its_remaining_time_through_pause(
+    db: AsyncSession, registered, no_model_calls
+) -> None:
+    seated = await timed_narration(db, registered, "opening", "scene")
+    state = await state_of(db, seated)
+    await freeze_phase(db, seated.session_id, at(4))
+    await tick(db, seated.session_id, at(30))
+    view = await room_view(db, seated.session_id, at(30))
+    assert view.phase_entry == state.entry
+    assert view.waiting_for == ()
+
+    await thaw_phase(db, seated.session_id, at(30))
+    assert (await state_of(db, seated)).deadline_at == at(37)
+    await tick(db, seated.session_id, at(36))
+    assert (await state_of(db, seated)).entry == state.entry
+    await tick(db, seated.session_id, at(37))
+    assert (await state_of(db, seated)).phase == "bridge"
+
+
+@pytest.mark.asyncio
+async def test_timed_narration_does_not_consume_a_stale_ready_or_block_host_skip(
+    db: AsyncSession, registered, no_model_calls
+) -> None:
+    seated = await timed_narration(db, registered, "opening", "scene")
+    state = await state_of(db, seated)
+    participant = seated.participants[0]
+    await host_move_on(db, seated.session_id, at(3), phase_entry=state.entry)
+    bridge = await mark_ready(
+        db, seated.session_id, participant, at(4), phase_entry=state.entry
+    )
+    assert bridge.phase == "bridge" and bridge.entry != state.entry
+    view = await room_view(db, seated.session_id, at(4))
+    assert set(view.waiting_for) == {str(p) for p in seated.participants}
 
 
 @pytest.mark.asyncio
