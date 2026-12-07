@@ -58,6 +58,7 @@ export const copy = {
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:
       "Your performance reviews. Take them like professionals. Host, tap Next.",
+    timedPostmortem: "Your performance reviews. Take them like professionals.",
     survey:
       "That's the evening. Fill in the survey on your phone. Honestly, please.",
   },

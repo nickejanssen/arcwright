@@ -171,6 +171,12 @@ for (const phase of ["scene", "bridge", "recap"] as const) {
       );
       try {
         assert.ok(tv.text().includes(text));
+        if (phase === "recap") {
+          assert.equal(
+            tv.container.querySelector(".tv-host-line")?.textContent,
+            "Your performance reviews. Take them like professionals.",
+          );
+        }
         assert.deepEqual(
           {
             readyList: Boolean(tv.container.querySelector(".tv-ready")),
@@ -212,6 +218,12 @@ for (const [name, Screen, step] of [
           round: step({ hostPage }),
         });
       const page = await mount(tv(0));
+      if (Screen === PostmortemTv) {
+        assert.equal(
+          page.container.querySelector(".tv-host-line")?.textContent,
+          "Your performance reviews. Take them like professionals. Host, tap Next.",
+        );
+      }
       assert.ok(page.text().includes(`${firsts[0]}. The gulls`));
       assert.ok(page.text().includes(`Page 1 of ${firsts.length}`));
       assert.ok(!page.text().includes(`${firsts[1]}. The gulls`));

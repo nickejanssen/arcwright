@@ -38,7 +38,9 @@ export default function PostmortemTv({ round }: SlotProps) {
     <TvLayout
       round={round}
       title={<TvTitle title={copy.endgame.postmortem} />}
-      vesper={copy.vesper.postmortem}
+      vesper={
+        round.hostPaced ? copy.vesper.postmortem : copy.vesper.timedPostmortem
+      }
       tune="lobby"
     >
       <div className="tv-thinking tv-panel">
