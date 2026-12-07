@@ -283,15 +283,16 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
     assert await where(db, seated.session_id) == ("closing", "recap", "ended")
 
 
-def test_every_written_timed_line_has_time_to_be_read() -> None:
-    # The TV's pace: 2 s at least between lines, 45 ms a character, 8 s a page.
+def test_inline_timed_narration_fits_the_reading_budget() -> None:
+    # Estimate for inline lines. The integrated run checks actual pagination.
     path = Path(__file__).parents[2] / "nightcap" / "agency-race-1a.arc.json"
     for beat in json.loads(path.read_text(encoding="utf-8"))["beats"]:
         for phase in beat.get("phases") or []:
             lines = phase.get("lines")
             if phase.get("advance") != "timed" or not lines:
                 continue
-            arriving = sum(
+            first_pause = (lines[0].get("hints") or {}).get("pause_before_ms", 0)
+            arriving = first_pause + sum(
                 max((line.get("hints") or {}).get("pause_before_ms", 0), 2000)
                 for line in lines[1:]
             )

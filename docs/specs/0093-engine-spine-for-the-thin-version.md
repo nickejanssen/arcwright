@@ -153,7 +153,7 @@ One JSON file per written case, in the game's own folder. The arc file names it.
 - An authored `scene`, `bridge`, or `recap` can set `"advance": "timed"` (AW-407, D-191). The engine advances it at its saved deadline, and the host can still pause, resume, or move on. Resuming gives timed narration its whole time again, because screens start its lines over and no text may be cut off (D-194). The room reports no players waiting for Ready during timed narration. Existing arcs keep their default or host-paced behavior. Choices, mini-game rules cards, and Last Call keep their existing waits and report locks.
 - One engine function, the **tick**, takes a session and the current time, and applies everything that is due: phase deadlines and the mini-game deadline. Calling it twice at the same moment makes each change once.
 - A loop in the API process calls the tick for each active session once a second. Tests do not use the loop; they call the tick with a controlled clock.
-- Pausing a session freezes the phase clock and pauses the active run. Resuming restores both with the time that was left.
+- Pausing a session freezes the phase clock and pauses the active run. Resuming restores the time that was left for player actions and active runs. Timed narration restarts with its full authored duration (D-194).
 - When a beat has more than one exit, the first is taken, as today. Choosing between exits by rule is not needed for a straight three-round game and is out of scope.
 - The current beat, phase and deadline are readable from a route, so a screen can rebuild itself after a reconnect.
 - Typed input from a player no longer moves a phased arc forward.
