@@ -192,6 +192,7 @@ class FakeServer:
         self.calls: list[tuple[str, str, dict]] = []
         self.fail_on = fail_on
         self.status = "created"
+        self.games = 0
 
     def __call__(self, method, url, *, headers=None, body=None, form=None, timeout=15):
         self.calls.append((method, url, {"headers": headers, "body": body or form}))
@@ -202,8 +203,18 @@ class FakeServer:
         if "securetoken" in url:
             return {"id_token": "invented-id-token"}
         if url.endswith("/v1/sessions"):
-            return {"session_id": "game-1", "host_token": "invented-custom-token"}
-        return {"session_id": "game-1", "status": self.status}
+            self.games += 1
+            return {
+                "session_id": f"game-{self.games}",
+                "host_token": "invented-custom-token",
+            }
+        if url.endswith("/lobby"):
+            game = url.split("/")[-2]
+            return {
+                "session_id": game,
+                "join_code": {"game-1": "ALFA", "game-2": "BRVO"}[game],
+            }
+        return {"status": self.status}
 
     def paths(self):
         return [url.split("8000", 1)[1] for _, url, _ in self.calls if ":8000" in url]
@@ -251,8 +262,45 @@ def test_new_game_creates_it_prints_the_addresses_and_opens_the_tv(tmp_path):
         "http://127.0.0.1:5173/display/game-1?join_base_url=http://192.168.1.20:5173"
     ]
     text = "\n".join(said)
-    assert "http://192.168.1.20:5173/join" in text
+    assert "http://192.168.1.20:5173/join?code=ALFA" in text
     assert opened[0] in text
+
+
+def test_a_fresh_game_prints_its_own_phone_link_after_continuing_the_first(tmp_path):
+    server = FakeServer()
+    first, first_said, first_tv = make_host(tmp_path, server)
+    first.new_game()
+
+    server.status = "active"
+    resumed, resumed_said, resumed_tv = make_host(tmp_path, server)
+    resumed.continue_game()
+
+    fresh, fresh_said, fresh_tv = make_host(tmp_path, server)
+    fresh.new_game()
+
+    def phone_line(messages):
+        return next(
+            line
+            for line in "\n".join(messages).splitlines()
+            if line.startswith("Phones:")
+        )
+
+    assert resumed_tv == first_tv
+    assert "/display/game-2?" in fresh_tv[0]
+    assert phone_line(fresh_said) != phone_line(first_said)
+    assert phone_line(resumed_said) == phone_line(first_said)
+    assert "http://192.168.1.20:5173/join?code=ALFA" in phone_line(first_said)
+    assert "http://192.168.1.20:5173/join?code=BRVO" in phone_line(fresh_said)
+
+
+def test_the_host_uses_the_tv_qr_when_the_lobby_link_is_unavailable(tmp_path):
+    host, said, opened = make_host(tmp_path, FakeServer(fail_on="/lobby"))
+
+    host.new_game()
+
+    assert opened and "/display/game-1?" in opened[0]
+    assert "scan the QR code on the TV" in "\n".join(said)
+    assert ":5173/join" not in "\n".join(said)
 
 
 @pytest.mark.parametrize(

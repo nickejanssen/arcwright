@@ -8,7 +8,8 @@ import { createElement } from "react";
 import { ApiError, JoinError, joinLobby } from "../src/api/lobby.js";
 import type { LobbyJoinResult, LobbyState } from "../src/api/lobby.js";
 import { createSeatStore } from "../src/api/seatStore.js";
-import { mount, memoryStorage, typeInto } from "./helpers/dom.js";
+import { mount, memoryStorage, setUrl, typeInto } from "./helpers/dom.js";
+import App from "../src/App.js";
 import JoinScreen from "../src/screens/JoinScreen.js";
 
 const auth = { idToken: "id", refreshToken: "refresh", expiresAt: 9e12 };
@@ -92,6 +93,106 @@ test("a different code shows the form and leaves the other seat alone", async ()
   await page.unmount();
 });
 
+test("a QR rejoin keeps its room when another tab updates the most recent seat", async () => {
+  const storage = memoryStorage();
+  let clock = Date.now() + 60_000;
+  const store = createSeatStore(
+    () => storage,
+    () => ++clock,
+  );
+  save(store);
+  const firstSeat = store.get("game-1")!;
+  const globals = globalThis as Record<string, unknown>;
+  const savedLocal = Object.getOwnPropertyDescriptor(globals, "localStorage");
+  const realFetch = globals.fetch;
+  const seen: string[] = [];
+  Object.defineProperty(globals, "localStorage", {
+    value: storage,
+    configurable: true,
+  });
+  setUrl("https://app.test/join?code=K7QP");
+  const realReplace = window.history.replaceState;
+  const realNavigate = window.location.replace;
+  function otherTabOpensItsRoom() {
+    // Simulate the other tab selecting its own room during the handoff.
+    store.save({
+      ...firstSeat,
+      gameId: "game-2",
+      joinCode: "NEXT",
+      displayName: "Other",
+    });
+  }
+  window.history.replaceState = (...args) => {
+    otherTabOpensItsRoom();
+    realReplace.apply(window.history, args);
+  };
+  window.location.replace = (url) => {
+    otherTabOpensItsRoom();
+    setUrl(new URL(url, window.location.href).href);
+  };
+  globals.fetch = async (input: RequestInfo | URL) => {
+    seen.push(String(input));
+    return Response.json(lobby("active"));
+  };
+  try {
+    const initial = await mount(createElement(App));
+    try {
+      assert.equal(window.location.pathname, "/play");
+      assert.equal(window.location.search + window.location.hash, "");
+      assert.equal(store.mostRecent()?.gameId, "game-2");
+      assert.ok(!seen.some((url) => url.includes("/sessions/game-2/")));
+    } finally {
+      await initial.unmount();
+    }
+
+    // A reload has the same entry in this tab but fresh component state.
+    store.touch("game-2");
+    seen.length = 0;
+    const reopened = await mount(createElement(App));
+    try {
+      assert.ok(seen.some((url) => url.includes("/sessions/game-1/")));
+      assert.ok(!seen.some((url) => url.includes("/sessions/game-2/")));
+    } finally {
+      await reopened.unmount();
+    }
+
+    store.clear("game-1");
+    seen.length = 0;
+    const missing = await mount(createElement(App));
+    try {
+      assert.match(missing.text(), /This tab could not open your seat/);
+      assert.deepEqual(seen, []);
+    } finally {
+      await missing.unmount();
+    }
+
+    realReplace.call(window.history, { gameId: 42 }, "", "/play");
+    const malformed = await mount(createElement(App));
+    try {
+      assert.match(malformed.text(), /This tab could not open your seat/);
+      assert.deepEqual(seen, []);
+    } finally {
+      await malformed.unmount();
+    }
+
+    realReplace.call(window.history, null, "", "/play");
+    const direct = await mount(createElement(App));
+    try {
+      assert.ok(seen.some((url) => url.includes("/sessions/game-2/")));
+      assert.ok(!seen.some((url) => url.includes("/sessions/game-1/")));
+    } finally {
+      await direct.unmount();
+    }
+  } finally {
+    window.history.replaceState = realReplace;
+    window.location.replace = realNavigate;
+    window.history.replaceState(null, "", "/join");
+    globals.fetch = realFetch;
+    if (savedLocal) Object.defineProperty(globals, "localStorage", savedLocal);
+    else delete globals.localStorage;
+  }
+});
+
 test("a game that no longer exists clears the seat and shows the form", async () => {
   const { store, deps, calls } = setup(async () => {
     throw new ApiError("gone", 404);
@@ -125,6 +226,42 @@ test("an engine that cannot be reached keeps the seat and goes to the phone page
   assert.deepEqual(calls.navigate, ["/play"]);
   assert.ok(store.get("game-1"));
   await page.unmount();
+});
+
+test("a blocked phone handoff retries the selected rejoin without joining again", async () => {
+  const { store, calls, deps } = setup(async () => {
+    throw new Error("network down");
+  });
+  save(store);
+  let blocked = true;
+  const selected: string[] = [];
+  const originalNavigate = deps.navigate;
+  const page = await mount(
+    createElement(JoinScreen, {
+      code: "K7QP",
+      deps: {
+        ...deps,
+        navigate(path, gameId) {
+          if (blocked) throw new Error("history unavailable");
+          selected.push(gameId);
+          originalNavigate(path);
+        },
+      },
+    }),
+  );
+  try {
+    assert.match(page.text(), /This phone would not save your seat/);
+    assert.deepEqual(calls.navigate, []);
+    assert.ok(store.get("game-1"));
+
+    blocked = false;
+    await page.click("Join");
+    assert.deepEqual(calls.navigate, ["/play"]);
+    assert.deepEqual(selected, ["game-1"]);
+    assert.equal(calls.join, 0);
+  } finally {
+    await page.unmount();
+  }
 });
 
 test("joining stores the seat and opens the phone page with no ID in the address", async () => {
@@ -264,11 +401,26 @@ test("the join API sends the attempt privately and recognizes room_full", async 
 test("a browser that will not keep the seat leaves the player on a message, and trying again never joins twice", async () => {
   const { store, calls, deps } = setup(async () => lobby("created"));
   let blocked = true;
+  let handoffBlocked = true;
+  const selected: string[] = [];
   deps.store = {
     ...store,
     save: (seat) => (blocked ? false : store.save(seat)),
   };
-  const page = await mount(createElement(JoinScreen, { code: "K7QP", deps }));
+  const originalNavigate = deps.navigate;
+  const page = await mount(
+    createElement(JoinScreen, {
+      code: "K7QP",
+      deps: {
+        ...deps,
+        navigate(path, gameId) {
+          if (handoffBlocked) throw new Error("history unavailable");
+          selected.push(gameId);
+          originalNavigate(path);
+        },
+      },
+    }),
+  );
   await typeInto(
     page.container.querySelector("#name") as HTMLInputElement,
     "Jordan",
@@ -283,11 +435,17 @@ test("a browser that will not keep the seat leaves the player on a message, and 
   );
   assert.ok(page.button("Join"), "the form is still there");
 
-  // Storage works again: the same seat is saved, no second join.
+  // Storage works again and the same seat is saved, but navigation fails.
   blocked = false;
   await page.click("Join");
   assert.equal(calls.join, 1, "no second seat is made");
-  assert.deepEqual(calls.navigate, ["/play"]);
+  assert.deepEqual(calls.navigate, []);
   assert.equal(store.get("game-1")?.characterId, "c-new");
+
+  handoffBlocked = false;
+  await page.click("Join");
+  assert.equal(calls.join, 1, "no second seat is made");
+  assert.deepEqual(calls.navigate, ["/play"]);
+  assert.deepEqual(selected, ["game-1"]);
   await page.unmount();
 });

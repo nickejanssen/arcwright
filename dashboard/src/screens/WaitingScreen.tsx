@@ -22,15 +22,28 @@ import { applySettings, loadSettings, saveSettings } from "../shell/settings";
 import type { Settings } from "../shell/settings";
 import { useFeed } from "../shell/useFeed";
 
-export default function WaitingScreen() {
-  const [seat] = useState<StoredSeat | null>(() => seatStore.mostRecent());
+export default function WaitingScreen({ gameId }: { gameId?: string | null }) {
+  const [seat] = useState<StoredSeat | null>(() => {
+    if (gameId === undefined) return seatStore.mostRecent();
+    return gameId === null ? null : seatStore.get(gameId);
+  });
 
   useEffect(() => {
     if (seat) seatStore.touch(seat.gameId);
-    else window.location.replace("/join");
-  }, [seat]);
+    else if (gameId === undefined) window.location.replace("/join");
+  }, [gameId, seat]);
 
-  if (!seat) return null;
+  if (!seat) {
+    return gameId === undefined ? null : (
+      <div className="sh-phone">
+        <main className="sh-phone-body">
+          <p className="sh-error" role="alert">
+            {copy.seated.cannotRestoreSeat}
+          </p>
+        </main>
+      </div>
+    );
+  }
   return <Seated seat={seat} />;
 }
 

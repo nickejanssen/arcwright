@@ -384,6 +384,14 @@ class Game:
             raise HostError("The last game is over.")
         self.session_id, self._refresh_token = session_id, refresh_token
 
+    def join_code(self) -> str | None:
+        try:
+            lobby = self._http("GET", f"{API}/v1/sessions/{self.session_id}/lobby")
+        except HostError:
+            return None
+        code = lobby.get("join_code")
+        return code if isinstance(code, str) and code else None
+
     def send(self, command: str) -> str:
         """Send a host command and return the game's status afterwards."""
         if self.session_id is None or self._refresh_token is None:
@@ -430,11 +438,14 @@ class Host:
     def _show_game(self) -> None:
         join = f"http://{self.address}:{WEB_PORT}"
         tv = f"{WEB}/display/{self.game.session_id}?join_base_url={join}"
+        code = self.game.join_code()
+        phone = "scan the QR code on the TV"
+        if code:
+            query = urllib.parse.urlencode({"code": code})
+            phone = f"{join}/join?{query}  (or {phone})"
         self._say(
             "\n" + "=" * 68 + f"\nTV page:  {tv}\n"
-            f"Phones:   {join}/join  (or scan the QR code on the TV)\n"
-            + "=" * 68
-            + f"\n{COMMAND_HELP}"
+            f"Phones:   {phone}\n" + "=" * 68 + f"\n{COMMAND_HELP}"
         )
         self._open_page(tv)
 

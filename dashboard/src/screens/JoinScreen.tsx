@@ -21,15 +21,14 @@ export interface JoinDeps {
     attemptKey: string,
   ) => Promise<LobbyJoinResult>;
   exchange: (customToken: string) => Promise<FirebaseAuthSession>;
-  navigate: (path: string) => void;
+  navigate: (path: "/play", gameId: string) => void;
 }
 
-const DEFAULT_DEPS: JoinDeps = {
+const DEFAULT_DEPS: Omit<JoinDeps, "navigate"> = {
   store: seatStore,
   fetchLobby: (id) => fetchLobbyState(id),
   join: (name, code, attemptKey) => joinLobby(name, code, fetch, attemptKey),
   exchange: exchangePlayerToken,
-  navigate: (path) => window.location.replace(path),
 };
 
 // The engine's cap on a typed name; it is the engine that refuses.
@@ -37,7 +36,7 @@ const NAME_MAX_LENGTH = 16;
 
 interface Props {
   code?: string;
-  deps?: Partial<JoinDeps>;
+  deps: Partial<JoinDeps> & Pick<JoinDeps, "navigate">;
 }
 
 function isFinished(status: string): boolean {
@@ -61,6 +60,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
   const [code, setCode] = useState(codeFromLink.toUpperCase());
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [retrySeat, setRetrySeat] = useState<StoredSeat | null>(null);
   // A seat the engine already made but this browser would not keep. Trying
   // again saves this one; it never joins a second time.
   const unsavedSeat = useRef<Omit<StoredSeat, "savedAt"> | null>(null);
@@ -71,6 +71,15 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
         ? d.store.findByCode(codeFromLink)
         : d.store.mostRecent()) !== null,
   );
+
+  function resumeSeat(seat: StoredSeat) {
+    d.store.touch(seat.gameId);
+    try {
+      d.navigate("/play", seat.gameId);
+    } catch {
+      setRetrySeat(seat);
+    }
+  }
 
   useEffect(() => {
     const seat = codeFromLink
@@ -86,8 +95,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
           setResuming(false);
           return;
         }
-        d.store.touch(seat.gameId);
-        d.navigate("/play");
+        resumeSeat(seat);
       })
       .catch((e) => {
         if (cancelled) return;
@@ -98,8 +106,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
           return;
         }
         // The engine could not be reached; the phone page keeps trying.
-        d.store.touch(seat.gameId);
-        d.navigate("/play");
+        resumeSeat(seat);
       });
     return () => {
       cancelled = true;
@@ -149,13 +156,13 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
         setLoading(false);
         return;
       }
+      d.navigate("/play", unsavedSeat.current.gameId);
       unsavedSeat.current = null;
       try {
         window.sessionStorage.removeItem(pendingKey);
       } catch {
         // The authenticated seat was already saved.
       }
-      d.navigate("/play");
     } catch (e) {
       setError(failureText(e));
       setLoading(false);
@@ -166,7 +173,22 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
     return (
       <div className="sh-phone">
         <main className="sh-phone-body">
-          <p className="sh-line">{copy.join.resuming}</p>
+          {retrySeat ? (
+            <>
+              <p className="sh-error" role="alert">
+                {copy.join.errors.cannotSave}
+              </p>
+              <button
+                className="sh-button"
+                type="button"
+                onClick={() => resumeSeat(retrySeat)}
+              >
+                {copy.join.submit}
+              </button>
+            </>
+          ) : (
+            <p className="sh-line">{copy.join.resuming}</p>
+          )}
         </main>
       </div>
     );

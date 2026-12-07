@@ -6,7 +6,9 @@ import { copy } from "./shell/copy";
 import { parseRoute } from "./shell/routes";
 
 export default function App() {
-  const [route] = useState(() => parseRoute(window.location));
+  const [route, setRoute] = useState(() =>
+    parseRoute(window.location, () => window.history.state),
+  );
 
   useEffect(() => {
     document.title = "Nightcap";
@@ -16,10 +18,20 @@ export default function App() {
     return <DisplayScreen sessionId={route.sessionId} />;
   }
   if (route.page === "join") {
-    return <JoinScreen code={route.code} />;
+    return (
+      <JoinScreen
+        code={route.code}
+        deps={{
+          navigate: (path, gameId) => {
+            window.history.replaceState({ gameId }, "", path);
+            setRoute({ page: "play", gameId });
+          },
+        }}
+      />
+    );
   }
   if (route.page === "play") {
-    return <WaitingScreen />;
+    return <WaitingScreen gameId={route.gameId} />;
   }
   return (
     <div className="tv-center">
