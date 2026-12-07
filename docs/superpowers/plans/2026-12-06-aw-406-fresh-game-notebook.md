@@ -1,3 +1,16 @@
+---
+id: engineeringpractice.superpowers.plans.2026-12-06-aw-406-fresh-game-notebook
+namespace: engineering-practice
+title: AW-406 Fresh Game Notebook Investigation and Fix Plan
+owner: Nico Janssen
+status: active
+review_by: "2027-03-06"
+sensitivity: internal
+source: authored
+tags: [aw-406, nightcap, playtest]
+supersedes: []
+---
+
 # AW-406 Fresh Game Notebook Investigation and Fix Plan
 
 **Status:** Founder-approved on 6 December 2026 in the Codex orchestration chat. The founder wrote "Approved" in response to the review request and then authorized implementation by a Codex child agent.
