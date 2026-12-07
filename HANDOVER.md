@@ -162,7 +162,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
-- **2026-12-06** AW-406 (#628): the host prints a phone link for the current room. The old generic link could restore a saved seat in another open game. If the host cannot read the room code, it directs players to the TV QR. The two-game rehearsal verified the old and new paths with invented findings. The entry path used in the friend playtest is unknown.
+- **2026-12-06** AW-406 (#628): the host prints a phone link for the current room and directs players to the TV QR if it cannot read the room code. After a QR or link join, each phone tab keeps its own selected game through the move to `/play` and on reload. Before these changes, the generic phone link and a later tab opening another game could both lead to another saved game. Synthetic checks reproduced both paths. The founder used the TV QR on 6 December. The exact cause of the notebook entries in that playtest is still unconfirmed.
 - **2026-12-06** Friend playtest fixes organised (documents only). AW-405 is now a parent task split into one task per pull request:
   - AW-407: narration;
   - AW-408: instructions and briefing room;
