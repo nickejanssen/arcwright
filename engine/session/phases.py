@@ -1494,7 +1494,7 @@ async def thaw_phase(db: AsyncSession, session_id: UUID, now: datetime) -> None:
         orm = await db.get(OrmSession, session_id)
         assert orm is not None
         arc = load_arc_definition(orm.arc_id)
-        if _timed_narration(arc, state):
+        if arc is not None and _timed_narration(arc, state):
             seconds = _phases(_beat(arc, state.beat_id))[state.phase_index].seconds
         await _save(
             db,
