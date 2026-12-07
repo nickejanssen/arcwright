@@ -246,6 +246,31 @@ for (const [name, Screen, step] of [
   });
 }
 
+test("the timed Truth keeps its caption without asking the host to tap Next", async () => {
+  const page = await mount(
+    createElement(StoryTv, {
+      sessionId: "game-uuid-1111",
+      lobby: lobby(),
+      round: round({
+        phase: "scene",
+        hostPaced: false,
+        waitingFor: [],
+        lines: [{ text: "The gulls held their meeting on the jetty." }],
+        closing: { reveal: { players: [] } },
+      }),
+    }),
+  );
+  try {
+    assert.equal(
+      page.container.querySelector(".tv-host-line")?.textContent,
+      "And now, the truth.",
+    );
+    assert.match(page.text(), /The gulls held their meeting/);
+  } finally {
+    await page.unmount();
+  }
+});
+
 test("the host's Next turns each page and then moves the step on", async () => {
   const sent: string[] = [];
   const total = hostPages(telling()).length;

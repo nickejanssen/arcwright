@@ -39,6 +39,8 @@ export default function StoryTv({ round }: SlotProps) {
   const arrived = parts.slice(0, shown).flat().length;
 
   const hostPaced = Boolean(round.hostPaced);
+  const truthScene =
+    round.phase === "scene" && round.closing?.reveal && !round.closing.result;
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
   return (
@@ -53,8 +55,14 @@ export default function StoryTv({ round }: SlotProps) {
           />
         )
       }
-      vesper={hostPaced ? copy.vesper.truth : copy.vesper.story}
-      tune={hostPaced ? "truth" : "lobby"}
+      vesper={
+        hostPaced
+          ? copy.vesper.truth
+          : truthScene
+            ? copy.vesper.timedTruth
+            : copy.vesper.story
+      }
+      tune={hostPaced || truthScene ? "truth" : "lobby"}
     >
       <div className="tv-story tv-panel">
         {hostPaced ? (

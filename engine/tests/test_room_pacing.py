@@ -198,6 +198,7 @@ async def test_timed_narration_keeps_its_remaining_time_through_pause(
     view = await room_view(db, seated.session_id, at(30))
     assert view.phase_entry == state.entry
     assert view.waiting_for == ()
+    assert not view.host_paced
 
     await thaw_phase(db, seated.session_id, at(30))
     assert (await state_of(db, seated)).deadline_at == at(37)
@@ -205,6 +206,42 @@ async def test_timed_narration_keeps_its_remaining_time_through_pause(
     assert (await state_of(db, seated)).entry == state.entry
     await tick(db, seated.session_id, at(37))
     assert (await state_of(db, seated)).phase == "bridge"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("beat", "kind"), [("truth", "scene"), ("verdict", "recap")])
+async def test_open_host_only_narration_keeps_host_paging_when_arc_changes(
+    db: AsyncSession, registered, no_model_calls, beat: str, kind: str
+) -> None:
+    phases = closing_phases()
+    beat_phases = phases[beat]
+    assert beat_phases is not None
+    narration = next(phase for phase in beat_phases if phase["kind"] == kind)
+    narration["advance"] = "host_only"
+    legacy = phased_arc(phases=phases, extra_beats=CLOSING_BEATS)
+    registered(legacy)
+    seated = await seat_session(db, legacy, players=2)
+    await tick(db, seated.session_id, at(1))
+    await reach_phase(db, seated, beat, kind, at(1))
+    state = await state_of(db, seated)
+    assert state.deadline_at is None and state.remaining_seconds is None
+    await host_next_page(
+        db, seated.session_id, at(2), phase_entry=state.entry, from_page=0
+    )
+
+    narration["advance"] = "timed"
+    registered(phased_arc(phases=phases, extra_beats=CLOSING_BEATS))
+    await tick(db, seated.session_id, at(1000))
+    view = await room_view(db, seated.session_id, at(1000))
+    assert view.phase_entry == state.entry and view.host_paced and view.host_page == 1
+
+    _, page = await host_next_page(
+        db, seated.session_id, at(1001), phase_entry=state.entry, from_page=1
+    )
+    assert page == 2
+    await host_move_on(db, seated.session_id, at(1002), phase_entry=state.entry)
+    visits = await story_unit_visits(db, seated.session_id)
+    assert next(v.left_reason for v in visits if v.entry == state.entry) == "host"
 
 
 @pytest.mark.asyncio

@@ -53,6 +53,7 @@ export const copy = {
     accused:
       "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
+    timedTruth: "And now, the truth.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:

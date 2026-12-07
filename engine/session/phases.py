@@ -818,6 +818,9 @@ async def _end(
 
 def _host_paced(arc: ArcDefinition, state: PhaseState) -> bool:
     definition = _phases(_beat(arc, state.beat_id))[state.phase_index]
+    if definition.advance == "timed":
+        # An open visit entered under the old host-only rule has no clock.
+        return state.deadline_at is None and state.remaining_seconds is None
     return definition.advance in ("host", "host_only") and (
         definition.kind is not PhaseKind.mini_game or state.result_run_id is not None
     )
