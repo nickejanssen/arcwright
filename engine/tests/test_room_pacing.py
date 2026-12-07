@@ -188,7 +188,7 @@ async def test_timed_narration_does_not_wait_for_players(
 
 
 @pytest.mark.asyncio
-async def test_timed_narration_keeps_its_remaining_time_through_pause(
+async def test_timed_narration_gets_its_whole_time_again_after_a_pause(
     db: AsyncSession, registered, no_model_calls
 ) -> None:
     seated = await timed_narration(db, registered, "opening", "scene")
@@ -201,10 +201,10 @@ async def test_timed_narration_keeps_its_remaining_time_through_pause(
     assert not view.host_paced
 
     await thaw_phase(db, seated.session_id, at(30))
-    assert (await state_of(db, seated)).deadline_at == at(37)
-    await tick(db, seated.session_id, at(36))
+    assert (await state_of(db, seated)).deadline_at == at(40)
+    await tick(db, seated.session_id, at(39))
     assert (await state_of(db, seated)).entry == state.entry
-    await tick(db, seated.session_id, at(37))
+    await tick(db, seated.session_id, at(40))
     assert (await state_of(db, seated)).phase == "bridge"
 
 

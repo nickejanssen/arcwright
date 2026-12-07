@@ -211,8 +211,8 @@ Checked by reading code on 2026-11-16. Nothing was run. Line numbers will drift.
 +--------------------------------------------------------------+
 ```
 
-- **Shows:** the round's title, the written lines of the scene or bridge, one at a time, with the speaker's name when the line has one, and who has marked ready. The host's lines are written by a person and shown as text (status page must-have). In the Truth, the lines are the case file's `closing` lines.
-- **Can do:** nothing; players mark ready on their phones.
+- **Shows:** the round's title, the written lines of the scene or bridge, one at a time, with the speaker's name when the line has one, and who has marked ready when the room is waiting for players. Timed narration shows no ready list and moves on by its clock (D-191, D-194). The host's lines are written by a person and shown as text (status page must-have). In the Truth, the lines are the case file's `closing` lines.
+- **Can do:** nothing; players mark ready on their phones only where the room is waiting for them.
 - **Feeds:** the scene and bridge line events with their presentation hints (spec 0093, Part C); the closing lines (spec 0094, Part J). For a reload or an API restart: the room view (gap, Part M), which carries the current phase's lines and who is ready. The round title is the beat's `beat_name` from the arc file (verified that the field exists, `engine/arc/models.py`), which the case author writes as player-facing text. It is never the beat's ID.
 - **Never on the TV:** anything from a player's menu, holdings or theory.
 

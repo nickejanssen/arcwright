@@ -1481,11 +1481,21 @@ async def freeze_phase(db: AsyncSession, session_id: UUID, now: datetime) -> Non
 
 
 async def thaw_phase(db: AsyncSession, session_id: UUID, now: datetime) -> None:
-    """Resume: the clock restarts with the time that was left."""
+    """Resume: the clock restarts with the time that was left.
+
+    Timed narration gets its whole time again: screens start its lines over, so
+    the leftover time would cut them off.
+    """
     async with session_lock(db, session_id):
         state = await current_phase(db, session_id)
         if state is None or state.status != "paused":
             return
+        seconds = state.remaining_seconds or 0.0
+        orm = await db.get(OrmSession, session_id)
+        assert orm is not None
+        arc = load_arc_definition(orm.arc_id)
+        if _timed_narration(arc, state):
+            seconds = _phases(_beat(arc, state.beat_id))[state.phase_index].seconds
         await _save(
             db,
             session_id,
@@ -1495,7 +1505,7 @@ async def thaw_phase(db: AsyncSession, session_id: UUID, now: datetime) -> None:
             beat_id=state.beat_id,
             phase_index=state.phase_index,
             phase=state.phase,
-            deadline_at=now + timedelta(seconds=state.remaining_seconds or 0.0),
+            deadline_at=now + timedelta(seconds=seconds),
             result_run_id=state.result_run_id,
             result_eligible=state.result_eligible,
             briefing=state.briefing,

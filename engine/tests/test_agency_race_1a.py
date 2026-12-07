@@ -116,7 +116,7 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
         elif kind == "bridge":
             assert (phase.advance, phase.seconds) == ("timed", 10)
         elif kind == "recap":
-            assert (phase.advance, phase.seconds) == ("timed", 20)
+            assert (phase.advance, phase.seconds) == ("timed", 30)
     quiz = phases["round_1", "mini_game"]
     assert (quiz.briefing_seconds, quiz.result_hold_seconds) == (BRIEFING, QUIZ_RESULT)
     commit = phases["finale", "commit"]
@@ -281,3 +281,19 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
         str(seated.participants[0])
     ]
     assert await where(db, seated.session_id) == ("closing", "recap", "ended")
+
+
+def test_every_written_timed_line_has_time_to_be_read() -> None:
+    # The TV's pace: 2 s at least between lines, 45 ms a character, 8 s a page.
+    path = Path(__file__).parents[2] / "nightcap" / "agency-race-1a.arc.json"
+    for beat in json.loads(path.read_text(encoding="utf-8"))["beats"]:
+        for phase in beat.get("phases") or []:
+            lines = phase.get("lines")
+            if phase.get("advance") != "timed" or not lines:
+                continue
+            arriving = sum(
+                max((line.get("hints") or {}).get("pause_before_ms", 0), 2000)
+                for line in lines[1:]
+            )
+            reading = max(8000, 45 * sum(len(line["text"]) for line in lines))
+            assert arriving + reading <= phase["seconds"] * 1000, beat["beat_id"]

@@ -278,7 +278,7 @@
         {"kind": "winner", "seconds": 300, "advance": "host_only"},
         {
           "kind": "recap",
-          "seconds": 20,
+          "seconds": 30,
           "advance": "timed",
           "recap": {
             "lines": [

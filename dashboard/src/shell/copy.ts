@@ -38,7 +38,8 @@ export const copy = {
     ended: "Dismissed. Take your coats and none of my spoons.",
     playContinues: "Carry on. Follow your phone.",
     paused: "A pause. Someone tap Resume on a phone before I age.",
-    story: "Read it properly. I will wait. Resentfully.",
+    story:
+      "Make sure to read carefully...and quickly, we aren't waiting for the slow readers!",
     choices: "Opening a place is free; the options cost. Spend like it hurts.",
     choicesNudge:
       'One minute. I say that kindly, the way a guillotine says "mind your head". Finish up and tap I\'m ready.',

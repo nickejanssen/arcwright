@@ -50,3 +50,7 @@ supersedes: []
 | One live run confirms both | Record the surfaces used and which story and action transitions were observed |
 
 One implementation PR for #630. Use one Codex Sol child with a narrow brief. Start at Low for inspection and favor Medium for the phase-transition change or any ambiguous regression. Use a separate reviewer for the transition tests. Leave AW-408 and AW-409 for their own plans. AW-406 remains open for the original playtest evidence, with the two reproduced wrong-room paths already fixed on main.
+
+## Founder changes, 7 December 2026 (D-194)
+
+These replace the values above: recap is 30 seconds, resuming restarts timed narration with its whole time, and the live run waits until AW-406 to AW-412 are all done.
