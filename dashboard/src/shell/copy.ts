@@ -153,6 +153,8 @@ export const copy = {
     eyesOnTv: "Eyes on the TV.",
     gameOver: "The game has ended.",
     gameGone: "This game is no longer running.",
+    cannotRestoreSeat:
+      "This tab could not open your seat. Reload this page to try again.",
     joinAgain: "Join another game",
   },
 

@@ -4,19 +4,28 @@
 export type Route =
   | { page: "display"; sessionId: string }
   | { page: "join"; code: string }
-  | { page: "play" }
+  | { page: "play"; gameId?: string | null }
   | { page: "home" };
 
-export function parseRoute(location: {
-  pathname: string;
-  search: string;
-}): Route {
+export function parseRoute(
+  location: { pathname: string; search: string },
+  readHistoryState: () => unknown,
+): Route {
   const { pathname, search } = location;
   const display = pathname.match(/^\/display\/([^/]+)/);
   if (display) return { page: "display", sessionId: display[1] };
   // "/waiting" is the old phone address; it goes to the phone page.
   if (pathname.startsWith("/play") || pathname.startsWith("/waiting")) {
-    return { page: "play" };
+    try {
+      const state = readHistoryState() as { gameId?: unknown } | null;
+      // Only a direct visit has no selected history entry.
+      if (state === null) return { page: "play" };
+      const gameId = state?.gameId;
+      if (typeof gameId === "string" && gameId) return { page: "play", gameId };
+    } catch {
+      // An unavailable history entry must not send the player to another game.
+    }
+    return { page: "play", gameId: null };
   }
   if (pathname.startsWith("/join") || pathname === "/") {
     const code = new URLSearchParams(search).get("code") ?? "";
