@@ -18,6 +18,7 @@ import { PhoneView } from "../src/screens/WaitingScreen.js";
 import PostmortemTv from "../src/screens/endgame/PostmortemTv.js";
 import BriefingPhone from "../src/screens/briefing/BriefingPhone.js";
 import { readCard } from "../src/screens/briefing/cards.js";
+import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import { hostPages } from "../src/screens/round/pageSplit.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import { HostAction, WaitingLine } from "../src/shell/PhoneWaiting.js";
@@ -128,6 +129,73 @@ const recapped = (over: Partial<RoundState> = {}) =>
 const starts = (r: RoundState) =>
   hostPages(r).map((page) => page[0].text.split(".")[0]);
 
+for (const phase of ["scene", "bridge", "recap"] as const) {
+  test(`timed ${phase} plays on the TV without asking the phone for Ready`, async () => {
+    const text = "The gulls held their meeting on the jetty.";
+    const watching = {
+      hostPaced: false,
+      waitingFor: [],
+      players: players.map((player) => ({ ...player, ready: false })),
+    };
+    const r = round({
+      ...watching,
+      phase,
+      lines: [{ text }],
+      ...(phase === "recap" && {
+        closing: { recap: { lines: [{ participant_id: ME, text }] } },
+      }),
+    });
+    const feed = { lobby: lobby(), round: r, unreachable: false, gone: false };
+    await withFetch(fakeEngine(), async () => {
+      const tv = await mount(
+        createElement(TvView, {
+          sessionId: "game-uuid-1111",
+          feed,
+          joinBaseUrl: "https://app.test",
+        }),
+      );
+      const phone = await mount(
+        createElement(PhoneView, {
+          sessionId: "game-uuid-1111",
+          displayName: "Jordan",
+          joinCode: "K7QP",
+          joinUrl: "https://app.test/join?code=K7QP",
+          feed,
+          role: "player",
+          participantId: ME,
+          getToken: async () => "player-sign-in",
+          controls: recorded().controls,
+          settings: DEFAULT_SETTINGS,
+          onSettingsChange: () => undefined,
+        }),
+      );
+      try {
+        assert.ok(tv.text().includes(text));
+        if (phase === "recap") {
+          assert.equal(
+            tv.container.querySelector(".tv-host-line")?.textContent,
+            "Your performance reviews. Take them like professionals.",
+          );
+        }
+        assert.deepEqual(
+          {
+            readyList: Boolean(tv.container.querySelector(".tv-ready")),
+            readyButton: phone
+              .buttons()
+              .some((b) => b.textContent === "I'm ready"),
+          },
+          { readyList: false, readyButton: false },
+        );
+        assert.doesNotMatch(tv.text(), /Waiting for/);
+        assert.doesNotMatch(phone.text(), /Waiting for/);
+      } finally {
+        await phone.unmount();
+        await tv.unmount();
+      }
+    });
+  });
+}
+
 for (const [name, Screen, step] of [
   ["the ending story", StoryTv, telling],
   ["the recap", PostmortemTv, recapped],
@@ -150,6 +218,12 @@ for (const [name, Screen, step] of [
           round: step({ hostPage }),
         });
       const page = await mount(tv(0));
+      if (Screen === PostmortemTv) {
+        assert.equal(
+          page.container.querySelector(".tv-host-line")?.textContent,
+          "Your performance reviews. Take them like professionals. Host, tap Next.",
+        );
+      }
       assert.ok(page.text().includes(`${firsts[0]}. The gulls`));
       assert.ok(page.text().includes(`Page 1 of ${firsts.length}`));
       assert.ok(!page.text().includes(`${firsts[1]}. The gulls`));
@@ -183,6 +257,31 @@ for (const [name, Screen, step] of [
     }
   });
 }
+
+test("the timed Truth keeps its caption without asking the host to tap Next", async () => {
+  const page = await mount(
+    createElement(StoryTv, {
+      sessionId: "game-uuid-1111",
+      lobby: lobby(),
+      round: round({
+        phase: "scene",
+        hostPaced: false,
+        waitingFor: [],
+        lines: [{ text: "The gulls held their meeting on the jetty." }],
+        closing: { reveal: { players: [] } },
+      }),
+    }),
+  );
+  try {
+    assert.equal(
+      page.container.querySelector(".tv-host-line")?.textContent,
+      "And now, the truth.",
+    );
+    assert.match(page.text(), /The gulls held their meeting/);
+  } finally {
+    await page.unmount();
+  }
+});
 
 test("the host's Next turns each page and then moves the step on", async () => {
   const sent: string[] = [];
@@ -411,6 +510,28 @@ const cardFile = () =>
       "utf8",
     ),
   );
+
+test("a player can still mark Ready during choices", async () => {
+  const engine = fakeEngine();
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(InvestigatePhone, {
+        sessionId: "game-uuid-1111",
+        lobby: lobby(),
+        round: round({ phase: "choices", players, waitingFor: [ME] }),
+        seat: { participantId: ME, displayName: "Jordan" },
+        getToken: async () => "player-sign-in",
+      }),
+    );
+    try {
+      await page.click("I'm ready");
+      assert.deepEqual(engine.readyEntries, [7]);
+      assert.ok(page.text().includes("You're ready."));
+    } finally {
+      await page.unmount();
+    }
+  });
+});
 
 test("the quiz's rules card is whole and quotes the game's own numbers", () => {
   const card = readCard(cardFile());

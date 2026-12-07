@@ -7,12 +7,14 @@ status: active
 review_by: "2027-02-16"
 sensitivity: internal
 source: authored
-x-scope-evidence: D-112, D-113, D-118, D-123
+x-scope-evidence: D-112, D-113, D-118, D-123, D-191
 tags: []
 supersedes: []
 ---
 
 # Spec 0093: Engine Spine For The Thin Version
+
+**Current version**: v1.1 | **Last updated**: 2026-12-06 (AW-407, D-191)
 
 **Status**: Approved by the founder on 2026-11-16 (D-124, issue #355). This permits its four build tasks to write their plans. Each plan needs the founder's approval before code. See "Founder Approval" at the end.
 
@@ -148,9 +150,10 @@ One JSON file per written case, in the game's own folder. The arc file names it.
 | `mini_game` | Creates and starts the run bound to the beat (Part E) | The run reaches an end state, followed by an optional result hold |
 | `bridge` | Sends the beat's written bridge lines | The authored time is up, or every player has marked ready, or the host moves on |
 
+- An authored `scene`, `bridge`, or `recap` can set `"advance": "timed"` (AW-407, D-191). The engine advances it at its saved deadline, and the host can still pause, resume, or move on. Resuming gives timed narration its whole time again, because screens start its lines over and no text may be cut off (D-194). The room reports no players waiting for Ready during timed narration. Existing arcs keep their default or host-paced behavior. Choices, mini-game rules cards, and Last Call keep their existing waits and report locks.
 - One engine function, the **tick**, takes a session and the current time, and applies everything that is due: phase deadlines and the mini-game deadline. Calling it twice at the same moment makes each change once.
 - A loop in the API process calls the tick for each active session once a second. Tests do not use the loop; they call the tick with a controlled clock.
-- Pausing a session freezes the phase clock and pauses the active run. Resuming restores both with the time that was left.
+- Pausing a session freezes the phase clock and pauses the active run. Resuming restores the time that was left for player actions and active runs. Timed narration restarts with its full authored duration (D-194).
 - When a beat has more than one exit, the first is taken, as today. Choosing between exits by rule is not needed for a straight three-round game and is out of scope.
 - The current beat, phase and deadline are readable from a route, so a screen can rebuild itself after a reconnect.
 - Typed input from a player no longer moves a phased arc forward.

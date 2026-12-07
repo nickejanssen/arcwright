@@ -32,7 +32,8 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 180,
+          "seconds": 30,
+          "advance": "timed",
           "lines": [
             {
               "text": "Good evening, darlings. I am Vesper, your employer. Do try to look employable.",
@@ -55,7 +56,8 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 180,
+          "seconds": 30,
+          "advance": "timed",
           "lines": [
             {
               "text": "I explain things beautifully, and only once. You sleuth on your phone. Opening a place is free. Every option inside shows its price.",
@@ -78,7 +80,8 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 180,
+          "seconds": 30,
+          "advance": "timed",
           "lines": [
             {
               "text": "Six sleuths in your pocket, pets, and no refunds. Go digging, once you've finished admiring them.",
@@ -96,7 +99,8 @@
         },
         {
           "kind": "bridge",
-          "seconds": 180,
+          "seconds": 10,
+          "advance": "timed",
           "lines": [
             {
               "text": "Back to your desks. And try not to look so pleased with yourselves.",
@@ -125,7 +129,8 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 180,
+          "seconds": 30,
+          "advance": "timed",
           "lines": [
             {
               "text": "Round two. The trail is cooling and so is my tea. Sleuth something worthwhile before either is ruined.",
@@ -136,7 +141,8 @@
         {"kind": "choices", "seconds": 300},
         {
           "kind": "bridge",
-          "seconds": 180,
+          "seconds": 10,
+          "advance": "timed",
           "lines": [
             {
               "text": "Close your notebooks before I start docking pay.",
@@ -155,7 +161,8 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 180,
+          "seconds": 30,
+          "advance": "timed",
           "lines": [
             {
               "text": "Round three. Your notebook already knows more than you do. Humiliating, but consult it before you spend.",
@@ -166,7 +173,8 @@
         {"kind": "choices", "seconds": 300},
         {
           "kind": "bridge",
-          "seconds": 180,
+          "seconds": 10,
+          "advance": "timed",
           "lines": [{"text": "One round left. Those of you still guessing may now start guessing expensively.", "speaker": "Vesper"}]
         }
       ]
@@ -180,7 +188,8 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 180,
+          "seconds": 30,
+          "advance": "timed",
           "lines": [
             {
               "text": "Last round of sleuthing. Unspent sleuths buy you nothing in this life. Empty your pockets.",
@@ -208,7 +217,7 @@
       "beat_type": "closing",
       "story_circle_step": 6,
       "structural_function": "reveal",
-      "phases": [{"kind": "scene", "seconds": 300, "advance": "host_only", "source": "case_closing"}]
+      "phases": [{"kind": "scene", "seconds": 60, "advance": "timed", "source": "case_closing"}]
     },
     {
       "beat_id": "verdict",
@@ -269,8 +278,8 @@
         {"kind": "winner", "seconds": 300, "advance": "host_only"},
         {
           "kind": "recap",
-          "seconds": 300,
-          "advance": "host_only",
+          "seconds": 30,
+          "advance": "timed",
           "recap": {
             "lines": [
               {

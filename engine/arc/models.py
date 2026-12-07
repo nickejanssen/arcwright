@@ -176,6 +176,7 @@ class PhaseKind(str, Enum):
 
 PHASE_ORDER: tuple[PhaseKind, ...] = tuple(PhaseKind)
 _LINE_PHASES = frozenset({PhaseKind.scene, PhaseKind.bridge})
+_TIMED_NARRATION_PHASES = _LINE_PHASES | {PhaseKind.recap}
 _HOST_PACEABLE_PHASES = frozenset(
     {
         PhaseKind.scene,
@@ -289,8 +290,9 @@ class PhaseDefinition(BaseModel):
     """Required on a ``recap`` phase and allowed nowhere else."""
     result_hold_seconds: Optional[int] = Field(default=None, gt=0)
     result_public: bool = False
-    advance: Optional[Literal["host", "host_only"]] = None
-    """``host`` keeps a backstop. ``host_only`` waits for an explicit advance."""
+    advance: Optional[Literal["host", "host_only", "timed"]] = None
+    """``host`` keeps a backstop. ``host_only`` waits for an explicit advance.
+    ``timed`` plays narration to its deadline without player readiness."""
     briefing_seconds: Optional[int] = Field(default=None, gt=0)
     """On a ``mini_game`` or ``commit`` phase: how long the rules are shown
     before the phase's own timer starts. Every player marking ready, or the host
@@ -303,7 +305,12 @@ class PhaseDefinition(BaseModel):
             and self.advance == "host_only"
             and self.result_hold_seconds is not None
         )
-        if (
+        if self.advance == "timed":
+            if self.kind not in _TIMED_NARRATION_PHASES:
+                raise ValueError(
+                    "timed advance is only for scene, bridge and recap phases"
+                )
+        elif (
             self.advance is not None
             and self.kind not in _HOST_PACEABLE_PHASES
             and not host_result

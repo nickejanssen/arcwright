@@ -38,7 +38,8 @@ export const copy = {
     ended: "Dismissed. Take your coats and none of my spoons.",
     playContinues: "Carry on. Follow your phone.",
     paused: "A pause. Someone tap Resume on a phone before I age.",
-    story: "Read it properly. I will wait. Resentfully.",
+    story:
+      "Make sure to read carefully...and quickly, we aren't waiting for the slow readers!",
     choices: "Opening a place is free; the options cost. Spend like it hurts.",
     choicesNudge:
       'One minute. I say that kindly, the way a guillotine says "mind your head". Finish up and tap I\'m ready.',
@@ -53,10 +54,12 @@ export const copy = {
     accused:
       "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
+    timedTruth: "And now, the truth.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:
       "Your performance reviews. Take them like professionals. Host, tap Next.",
+    timedPostmortem: "Your performance reviews. Take them like professionals.",
     survey:
       "That's the evening. Fill in the survey on your phone. Honestly, please.",
   },

@@ -1,5 +1,5 @@
 // Screen 5, the phone's Eyes up (scene and bridge): a prompt to look at the TV,
-// the clock, "I'm ready", and "Who you are" (what this player holds from the
+// the clock, any readiness prompt, and "Who you are" (what this player holds from the
 // start), collapsed so a player can read it at their own pace. A finding that
 // was on screen when thinking time ended is shown here first, with the time's-up
 // words, until the player taps OK.
@@ -89,27 +89,28 @@ export default function EyesUpPhone(props: SlotProps) {
   // Whatever happens, a held finding is shown here once.
   useEffect(() => () => clearHeldFinding(), []);
 
-  // Ready is always on screen: a finding beside it never blocks it.
-  const now = pending ? (
+  // A held finding never blocks a ready tap when the room is waiting.
+  const waitingForReady =
+    round.waitingFor === undefined || round.waitingFor.length > 0;
+  const now = (
     <>
-      <FindingView
-        finding={pending}
-        closed
-        action={{
-          label: copy.round.ok,
-          onClick: () => {
-            clearHeldFinding();
-            setDismissed(true);
-          },
-        }}
-      />
-      <ReadyControl api={api} round={round} seat={seat} />
-    </>
-  ) : (
-    <>
-      <p className="sh-title">{copy.round.eyesUp}</p>
-      <ReadyControl api={api} round={round} seat={seat} />
-      <WhoYouAre sessionId={sessionId} getToken={getToken} />
+      {pending ? (
+        <FindingView
+          finding={pending}
+          closed
+          action={{
+            label: copy.round.ok,
+            onClick: () => {
+              clearHeldFinding();
+              setDismissed(true);
+            },
+          }}
+        />
+      ) : (
+        <p className="sh-title">{copy.round.eyesUp}</p>
+      )}
+      {waitingForReady && <ReadyControl api={api} round={round} seat={seat} />}
+      {!pending && <WhoYouAre sessionId={sessionId} getToken={getToken} />}
     </>
   );
 

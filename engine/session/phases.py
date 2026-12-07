@@ -818,9 +818,16 @@ async def _end(
 
 def _host_paced(arc: ArcDefinition, state: PhaseState) -> bool:
     definition = _phases(_beat(arc, state.beat_id))[state.phase_index]
-    return definition.advance is not None and (
+    if definition.advance == "timed":
+        # An open visit entered under the old host-only rule has no clock.
+        return state.deadline_at is None and state.remaining_seconds is None
+    return definition.advance in ("host", "host_only") and (
         definition.kind is not PhaseKind.mini_game or state.result_run_id is not None
     )
+
+
+def _timed_narration(arc: ArcDefinition, state: PhaseState) -> bool:
+    return _phases(_beat(arc, state.beat_id))[state.phase_index].advance == "timed"
 
 
 async def _due_reason(
@@ -858,7 +865,9 @@ async def _due_reason(
     ):
         return "locked"
     ready_ends_it = state.briefing or (
-        PhaseKind(state.phase) in _READY_PHASES and not _host_paced(arc, state)
+        PhaseKind(state.phase) in _READY_PHASES
+        and not _host_paced(arc, state)
+        and not _timed_narration(arc, state)
     )
     if ready_ends_it and await _everyone_ready(db, session_id, state):
         return "ready"
@@ -1121,7 +1130,7 @@ async def mark_ready(
             return state
         if state.result_eligible and str(participant_id) not in state.result_eligible:
             raise RoundError("not_a_participant")
-        if (
+        if _timed_narration(arc, state) or (
             PhaseKind(state.phase) not in _READY_PHASES
             and not state.result_run_id
             and not state.briefing
@@ -1472,11 +1481,21 @@ async def freeze_phase(db: AsyncSession, session_id: UUID, now: datetime) -> Non
 
 
 async def thaw_phase(db: AsyncSession, session_id: UUID, now: datetime) -> None:
-    """Resume: the clock restarts with the time that was left."""
+    """Resume: the clock restarts with the time that was left.
+
+    Timed narration gets its whole time again: screens start its lines over, so
+    the leftover time would cut them off.
+    """
     async with session_lock(db, session_id):
         state = await current_phase(db, session_id)
         if state is None or state.status != "paused":
             return
+        seconds = state.remaining_seconds or 0.0
+        orm = await db.get(OrmSession, session_id)
+        assert orm is not None
+        arc = load_arc_definition(orm.arc_id)
+        if arc is not None and _timed_narration(arc, state):
+            seconds = _phases(_beat(arc, state.beat_id))[state.phase_index].seconds
         await _save(
             db,
             session_id,
@@ -1486,7 +1505,7 @@ async def thaw_phase(db: AsyncSession, session_id: UUID, now: datetime) -> None:
             beat_id=state.beat_id,
             phase_index=state.phase_index,
             phase=state.phase,
-            deadline_at=now + timedelta(seconds=state.remaining_seconds or 0.0),
+            deadline_at=now + timedelta(seconds=seconds),
             result_run_id=state.result_run_id,
             result_eligible=state.result_eligible,
             briefing=state.briefing,
@@ -1572,7 +1591,7 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
             and not state.briefing
             and not state.result_run_id
         )
-        if not host_paced and not running_game:
+        if not host_paced and not running_game and not _timed_narration(arc, state):
             waiting = eligible - ready
     return RoundView(
         session_status=orm.status,

@@ -33,8 +33,8 @@ from engine.tests.test_spine_headless import entered_once, phase_order
 ARC_ID = "nightcap-agency-race-1a"
 ROUNDS = [f"round_{number}" for number in range(1, 5)]
 OPENING = ["opening", "how_to_play"]
-# The backstops of AW-399: long, so that players acting is what moves the game.
-SCENE, INVESTIGATION, LAST_CALL, HOST_STEP, BRIEFING = 180, 300, 240, 300, 180
+# Player actions keep the long backstops from AW-399.
+INVESTIGATION, LAST_CALL, HOST_STEP, BRIEFING, QUIZ_RESULT = 300, 240, 300, 180, 180
 ENDING = [
     ("finale", "reveal"),
     ("resolution", "scene"),
@@ -42,6 +42,7 @@ ENDING = [
     ("closing", "winner"),
     ("closing", "recap"),
 ]
+HOSTED_ENDING = {("finale", "reveal"), ("verdict", "result"), ("closing", "winner")}
 
 
 @pytest_asyncio.fixture()
@@ -96,20 +97,28 @@ def test_registered_schedule():
         assert legacy is not None and not legacy.is_phased
 
 
-def test_the_game_waits_for_players_with_long_backstops():
+def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
     arc = agency_arc()
     phases = {
         (beat.beat_id, phase.kind.value): phase
         for beat in arc.beats
         for phase in beat.phases or []
     }
-    for (_, kind), phase in phases.items():
+    for (beat, kind), phase in phases.items():
         if kind == "choices":
+            assert phase.advance is None
             assert phase.seconds == INVESTIGATION
-        elif kind in ("scene", "bridge"):
-            assert phase.seconds >= SCENE
+        elif kind == "scene":
+            assert (phase.advance, phase.seconds) == (
+                "timed",
+                60 if beat == "resolution" else 30,
+            )
+        elif kind == "bridge":
+            assert (phase.advance, phase.seconds) == ("timed", 10)
+        elif kind == "recap":
+            assert (phase.advance, phase.seconds) == ("timed", 30)
     quiz = phases["round_1", "mini_game"]
-    assert (quiz.briefing_seconds, quiz.result_hold_seconds) == (BRIEFING, SCENE)
+    assert (quiz.briefing_seconds, quiz.result_hold_seconds) == (BRIEFING, QUIZ_RESULT)
     commit = phases["finale", "commit"]
     assert (commit.seconds, commit.briefing_seconds) == (LAST_CALL, BRIEFING)
     paced = {
@@ -117,8 +126,8 @@ def test_the_game_waits_for_players_with_long_backstops():
         for key, phase in phases.items()
         if phase.advance == "host_only" and key[1] != "mini_game"
     }
-    assert paced == set(ENDING)
-    assert all(phases[key].seconds == HOST_STEP for key in ENDING)
+    assert paced == HOSTED_ENDING
+    assert all(phases[key].seconds == HOST_STEP for key in HOSTED_ENDING)
 
 
 def test_every_written_line_is_the_employer_speaking():
@@ -181,10 +190,11 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
 
     async def run_out(state) -> None:
         nonlocal now
-        # Nothing moves before the backstop.
-        early = aware(state.deadline_at) - timedelta(seconds=1)
+        assert state.deadline_at is not None
+        deadline = aware(state.deadline_at)
+        early = deadline - timedelta(seconds=1)
         assert await tick(db, seated.session_id, early, rec) == []
-        now = aware(state.deadline_at) + timedelta(milliseconds=1)
+        now = deadline
         await tick(db, seated.session_id, now, rec)
 
     for beat in OPENING:
@@ -252,8 +262,13 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             rec,
         )
         await lock_theory(db, seated.session_id, player, now, rec)
+        if player != seated.participants[-1]:
+            await expect("finale", "commit")
     for beat, kind in ENDING:
         state = await expect(beat, kind)
+        if (beat, kind) not in HOSTED_ENDING:
+            await run_out(state)
+            continue
         for player in seated.participants:
             await mark_ready(db, seated.session_id, player, now, rec)
         await expect(beat, kind)  # only the host moves the ending
@@ -266,3 +281,20 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
         str(seated.participants[0])
     ]
     assert await where(db, seated.session_id) == ("closing", "recap", "ended")
+
+
+def test_inline_timed_narration_fits_the_reading_budget() -> None:
+    # Estimate for inline lines. The integrated run checks actual pagination.
+    path = Path(__file__).parents[2] / "nightcap" / "agency-race-1a.arc.json"
+    for beat in json.loads(path.read_text(encoding="utf-8"))["beats"]:
+        for phase in beat.get("phases") or []:
+            lines = phase.get("lines")
+            if phase.get("advance") != "timed" or not lines:
+                continue
+            first_pause = (lines[0].get("hints") or {}).get("pause_before_ms", 0)
+            arriving = first_pause + sum(
+                max((line.get("hints") or {}).get("pause_before_ms", 0), 2000)
+                for line in lines[1:]
+            )
+            reading = max(8000, 45 * sum(len(line["text"]) for line in lines))
+            assert arriving + reading <= phase["seconds"] * 1000, beat["beat_id"]
