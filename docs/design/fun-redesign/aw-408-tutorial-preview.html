@@ -1,0 +1,153 @@
+<section id="nightcap-aw408" aria-label="Nightcap tutorial animation preview">
+  <style>
+    #nightcap-aw408{--ink:#fff1d6;--quiet:#d6c29e;--gold:#ffd071;--paper:#f8e6bc;--dark:#151210;--line:#6b5540;color:var(--ink);font-family:system-ui,sans-serif;display:grid;gap:12px}
+    #nightcap-aw408 *{box-sizing:border-box}
+    #nightcap-aw408 [hidden]{display:none!important}
+    #nightcap-aw408 h2,#nightcap-aw408 h3,#nightcap-aw408 p{margin:0}
+    #nightcap-aw408 .screens{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,27%);gap:10px}
+    #nightcap-aw408 .tv,#nightcap-aw408 .phone{display:grid;align-content:start;gap:12px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--dark)}
+    #nightcap-aw408 .device{color:var(--quiet);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+    #nightcap-aw408 .stage{display:grid;place-items:center;min-height:152px;padding:12px;border:1px solid var(--line);background:radial-gradient(ellipse at center,#3e2d20,var(--dark) 70%);border-radius:6px;isolation:isolate}
+    #nightcap-aw408 .hall{display:grid;justify-items:center;gap:5px;color:var(--gold)}
+    #nightcap-aw408 .door{width:75px;height:99px;border:4px solid #a87950;border-bottom-width:2px;background:linear-gradient(90deg,#33241a,#563b2a);box-shadow:0 10px 40px #090604;position:relative}
+    #nightcap-aw408 .door::after{content:"";position:absolute;right:8px;top:50%;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+    #nightcap-aw408 .door.flush{animation:aw408-flush .3s 2}
+    @keyframes aw408-flush{50%{transform:translateX(3px);filter:brightness(1.42)}}
+    #nightcap-aw408 .paper{color:#2d2117;background:var(--paper);padding:12px;max-width:100%;border-radius:4px;box-shadow:0 5px 14px #090604;overflow-wrap:anywhere}
+    #nightcap-aw408 .paper small,#nightcap-aw408 .phone small{display:block;margin-bottom:5px}
+    #nightcap-aw408 .stage .arrive{animation:aw408-arrive .42s cubic-bezier(.18,.8,.29,1)}
+    @keyframes aw408-arrive{from{opacity:.25;transform:translateY(18px) rotate(-3deg)}to{opacity:1;transform:translateY(0)}}
+    #nightcap-aw408 .map{width:min(100%,380px);display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    #nightcap-aw408 .room,#nightcap-aw408 .slots span,#nightcap-aw408 .phone-screen{padding:9px;border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere}
+    #nightcap-aw408 .room.active,#nightcap-aw408 .phone-action{border-color:var(--gold);color:var(--gold)}
+    #nightcap-aw408 .phone-screen{background:#28201a;display:grid;gap:7px}
+    #nightcap-aw408 .caption{font-size:clamp(1rem,2.2vw,1.28rem);line-height:1.45;min-height:7em;border-left:3px solid var(--gold);padding-left:12px}
+    #nightcap-aw408 .speaker{color:var(--gold);font-size:.82rem;letter-spacing:.08em;margin-bottom:5px}
+    #nightcap-aw408 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(100%,350px)}
+    #nightcap-aw408 .review{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    #nightcap-aw408 .review button{min-height:44px;border:1px solid var(--line);background:var(--dark);color:var(--ink);padding:6px 13px;border-radius:5px;font:inherit}
+    #nightcap-aw408 .review button[data-action=play]{background:var(--gold);color:#271b11}
+    #nightcap-aw408 .review button:disabled{opacity:.55}
+    #nightcap-aw408 .count{color:var(--quiet);font-variant-numeric:tabular-nums}
+    @media(max-width:520px){#nightcap-aw408 .screens{grid-template-columns:minmax(0,1fr)}#nightcap-aw408 .caption{min-height:0}}
+    @media(prefers-reduced-motion:reduce){#nightcap-aw408 *{animation:none!important}}
+  </style>
+  <div class="screens">
+    <section class="tv" aria-label="Shared TV">
+      <p class="device">TV · Practice case</p><h2>Who Pooped the Toilet?</h2>
+      <div class="stage" data-part="stage" aria-label="Current practice scene"></div>
+      <div class="caption" aria-live="polite"><p class="speaker" data-part="speaker">Vesper</p><p data-part="line">You’re all detectives.</p></div>
+    </section>
+    <section class="phone" aria-label="Example player phone">
+      <p class="device">Detective’s phone</p>
+      <p class="count" data-part="sleuths" hidden></p>
+      <div class="phone-screen" data-part="phone"><strong>Eyes on the TV</strong></div>
+    </section>
+  </div>
+  <div class="review" aria-label="Preview controls">
+    <button type="button" class="cursor-interaction" data-action="back">Back</button>
+    <button type="button" class="cursor-interaction" data-action="play">Play preview</button>
+    <button type="button" class="cursor-interaction" data-action="next">Next shot</button>
+    <span class="text-small text-muted" data-part="progress"></span>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('nightcap-aw408');
+      const part = name => root.querySelector(`[data-part="${name}"]`);
+      const button = name => root.querySelector(`[data-action="${name}"]`);
+      const wrap = (label, body) => `<div class="paper arrive"><small>${label}</small><strong>${body}</strong></div>`;
+      const finding = 'They flushed five times after finding the stains.';
+      const map = '<div class="map arrive" aria-label="Practice house map"><div class="room">Downstairs<br>Nancy’s office</div><div class="room active">Upstairs<br>Bathroom</div></div>';
+      const door = '<div class="hall"><div class="door"></div><span>Upstairs</span></div>';
+      const phoneFinding = `<strong>Cleaning team’s account</strong><span>${finding}</span>`;
+      const watched = '<strong>Eyes on the TV</strong>';
+      const shots = [
+        {view:door, line:'You’re all detectives. Your job is to catch the culprit and build the strongest case. Before I send you out, let me show you the assignment that made me stop answering calls from upstairs.'},
+        {view:'<div class="hall"><div class="door flush"></div><span data-flush>Flush 1 of 5</span></div>', flush:true, line:'Go, go, go.', speaker:'Cleaning team · on the fifth flush', time:3.4},
+        {view:door, line:'The cleaning team found stains in the upstairs toilet bowl. Dark amber, according to the report. They exclaimed in horror, flushed five times, and hurried out as quietly as people can while coughing and choking.'},
+        {view:wrap('Cleaning team','Hold breath → Clean → Back out'), line:'They worked in shifts. One held their breath, ran in, cleaned whatever they could reach, then came back out for air. Then the next one went in. I still hold my breath when someone says, “I’ll be quick.”'},
+        {view:wrap('Downstairs','Nancy · Working from home'), line:'Nancy heard everything from downstairs. She was shocked, appalled, and embarrassed. And for the first time that morning, she wondered whether her husband was the perfect angel she’d always taken him for.'},
+        {view:wrap('Nancy → Nigel','Text sent'), speaker:'Nancy texts', line:'Hey… did you flush after you wrestled the porcelain into submission this morning?'},
+        {view:wrap('Nigel → Nancy','Text received'), speaker:'Nigel texts', line:'Of course! Im just a sweet angel man… btw honey its a natural function. You can just call it going to the potty.'},
+        {view:wrap('Nancy','Possible suspect'), line:'Nancy looked back at her own chair. It hadn’t been her butt. Surely she’d remember. Wouldn’t she?'},
+        {view:wrap('Lula','Boxer'), line:'Then she spotted Lula, their boxer. Her butt was much too skinny for the upstairs toilet. She was, however, exactly evil enough to find a way.'},
+        {view:wrap('Freddy','Doodle'), line:'Freddy, their doodle, had the necessary dimensions. But he was far too sweet to leave a mess behind, or so she believed.'},
+        {view:wrap('Nigel','Sweet angel man'), line:'Nigel was out of the question. Nancy felt blessed he’d come into her life with a six-pack and never put on weight.'},
+        {view:wrap('Nancy','Four or five times'), line:'And Nancy herself? She had done it and forgotten before. Never in the upstairs bathroom. Except four or five times in the last year.'},
+        {view:wrap('Incoming case','Who Pooped the Toilet?'), line:'So Nancy hired a detective agency to get to the bottom of it. Mine. I had just sat down to lunch.'},
+        {view:map, sleuths:'6 sleuths', phone:'<strong>Map</strong><span>Upstairs · Bathroom</span><span class="phone-action">Interview the cleaning team</span>', line:'This map shows where you can investigate. Investigating things costs “sleuths.” You can pick places, people, or objects, then pick what and how you want to investigate.'},
+        {view:map, sleuths:'5 sleuths', phone:`<small>Notebook · Finding saved</small>${phoneFinding}`, line:'For example, interviewing the cleaning team cost one sleuth.'},
+        {view:map, sleuths:'5 sleuths', phone:`<small>Notebook</small>${phoneFinding}<span class="phone-action">Show everyone</span>`, line:'Forgot what they said? Notebook. I had “five times” written down before I’d even taken my first bite.'},
+        {view:wrap('Cleaning team’s account · Shared',finding), sleuths:'5 sleuths', phone:`${phoneFinding}<span class="phone-action">Shown on the TV</span>`, speaker:'A detective', line:'Five flushes? Nigel’s obviously lying.'},
+        {view:wrap('Cleaning team’s account · Shared',finding), sleuths:'5 sleuths', phone:phoneFinding, line:'You can keep a finding to yourself or put it in front of the whole room. Sometimes sharing helps everyone catch up (if you’re a sweet angel like Nico). If at times you’re inclined to be a little naughty like Lula, you can share something you found with everyone to cause chaos, confusion, and awe at your brilliance.'},
+        {view:wrap('Cleaning team’s account · Shared','<mark>They</mark> flushed five times after finding the stains.'), phone:phoneFinding, line:'Who flushed five times?'},
+        {view:wrap('Cleaning team’s account · Shared','<mark>Cleaning team</mark>'), phone:phoneFinding, line:'Exactly. And you were all ready to take the six-pack into custody.'},
+        {view:wrap('Investigation','Findings stay in your Notebook'), sleuths:'0 sleuths', phone:`<small>Notebook</small>${phoneFinding}`, line:'Out of sleuths? Your findings are still in your Notebook.'},
+        {view:wrap('Mini-game result','Bonus sleuth'), sleuths:'1 sleuth', phone:'<strong>+1 sleuth</strong>', line:'A mini-game win can earn you another sleuth and keep your investigation moving.'},
+        {view:'<div class="slots arrive"><span>Suspect</span><span>Motive</span><span>Method</span><span>Evidence</span></div>', phone:'<strong>Last Call</strong><span>File your case</span>', line:'At Last Call, file your best case: who did it, why, how, and what backs you up. More about that later...'},
+        {view:wrap('Briefing room','Real case folder'), line:'Right. Briefing room. I’ve put us on the ground floor.'}
+      ];
+      let index = 0;
+      let playing = false;
+      let advanceTimer;
+      let flushTimers = [];
+      function cancelTimers() {
+        clearTimeout(advanceTimer);
+        flushTimers.forEach(clearTimeout);
+        flushTimers = [];
+      }
+      function render() {
+        cancelTimers();
+        const shot = shots[index];
+        part('stage').innerHTML = shot.view;
+        part('speaker').textContent = shot.speaker || 'Vesper';
+        part('line').textContent = shot.flush ? '' : shot.line;
+        part('phone').innerHTML = shot.phone || watched;
+        part('sleuths').hidden = !shot.sleuths;
+        part('sleuths').textContent = shot.sleuths || '';
+        part('progress').textContent = `Shot ${index + 1} of ${shots.length}`;
+        button('back').disabled = index === 0;
+        button('next').disabled = index === shots.length - 1;
+        button('play').textContent = playing ? 'Pause preview' : index === shots.length - 1 ? 'Replay' : 'Play preview';
+        if (shot.flush) {
+          const flush = root.querySelector('[data-flush]');
+          for (let n = 2; n <= 5; n++) {
+            flushTimers.push(setTimeout(() => {
+              flush.textContent = `Flush ${n} of 5`;
+              const door = part('stage').querySelector('.door');
+              door.classList.remove('flush');
+              void door.offsetWidth;
+              door.classList.add('flush');
+              if (n === 5) part('line').textContent = shot.line;
+            }, (n - 1) * 560));
+          }
+        }
+        if (playing) {
+          const duration = shot.time ?? Math.max(3.4, 1.2 + shot.line.split(/\s+/).length / 3.1);
+          advanceTimer = setTimeout(() => {
+            if (index < shots.length - 1) index++;
+            else playing = false;
+            render();
+          }, duration * 1000);
+        }
+      }
+      for (const [action, delta] of [['back', -1], ['next', 1]]) {
+        button(action).addEventListener('click', () => {
+          playing = false;
+          index = Math.min(shots.length - 1, Math.max(0, index + delta));
+          render();
+        });
+      }
+      button('play').addEventListener('click', () => {
+        if (!playing && index === shots.length - 1) index = 0;
+        playing = !playing;
+        if (playing) render();
+        else {
+          cancelTimers();
+          button('play').textContent = index === shots.length - 1 ? 'Replay' : 'Play preview';
+        }
+      });
+      render();
+    })();
+  </script>
+</section>
