@@ -163,6 +163,16 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-09** Claude orchestrator starting prompt refreshed for the hand-back from Codex (documents only), in `docs/roadmap/operations/orchestrator-handoff.md`, "Starting a new Claude orchestrator". It adds:
+  - parallel tracks while founder reviews are pending;
+  - an AW-406 empty-notebook test;
+  - AW-410 map mock-ups;
+  - an early ask for the Battle of Wits questions;
+  - the gap that the next playtest does not yet include AW-399 M5 (which needs his approval, including a safety change);
+  - the risk to the 15 December target;
+  - the rule that approvals be recorded on the issue.
+
+  This line is in the same pull request as its change.
 - **2026-12-09** Recorded the AW-408 Claude handoff, the founder-approved tutorial text in its animated review preview, and the combined Case 1a playtest checklist. AW-408 remains at the creative review checkpoint.
 - **2026-12-07** AW-407 (#630): Case 1a opts its scenes, bridges and recap into timed narration. The engine advances them on their saved deadlines, and the phone and TV show readiness only when the room is waiting for players. Choices, game and report briefings, and report lock-in keep their existing gates. The authored durations are rehearsal settings.
 - **2026-12-06** AW-406 (#628): the host prints a phone link for the current room and directs players to the TV QR if it cannot read the room code. After a QR or link join, each phone tab keeps its own selected game through the move to `/play` and on reload. Before these changes, the generic phone link and a later tab opening another game could both lead to another saved game. Synthetic checks reproduced both paths. The founder used the TV QR on 6 December. The exact cause of the notebook entries in that playtest is still unconfirmed.
