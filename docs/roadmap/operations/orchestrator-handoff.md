@@ -31,9 +31,73 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 
 ## Starting a new Claude orchestrator
 
-**The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, using Opus. Paste this:
+**The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, using Opus. Paste the prompt below. It was written on 9 December 2026 for the hand-back from Codex. It supersedes the shorter "Resume prompt for Claude" in the pause point above, and adds the parallel path, the M5 gap and the map redesign. Refresh it at the next handoff.
 
-> You are the new orchestrator for Arcwright and Nightcap. Read `AGENTS.md`, `HANDOVER.md` (above all "North star, bar and expectations"), then `docs/roadmap/operations/orchestrator-handoff.md` in full. Its "The prompt" section is your brief, and "Friend playtest held (6 December 2026)" is the newest state and your top priority. Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word: the founder's own words there are the requirements, and decisions D-189 to D-193 record his choices. Your main job is AW-405 (#627) and its bug AW-406 (#628), then AW-399 M5 and M6. Then run `git fetch origin`, `gh pr list --state open`, `gh workflow list --all` and `python scripts/roadmap_status.py --milestone M7`, and list the open sessions in the Arcwright sidebar group. Do not build, approve, decide or merge yet. Reply as "Your first reply" says.
+> You are taking over as orchestrator for Arcwright and Nightcap from Codex. Your goal: finish the 6 December playtest fix pass (AW-405, #627, the parent of AW-406 to AW-412), so the founder can run one integrated TV-and-phone playtest of case 1a with friends, and they call it clear and fun. The bar is his: "a billion dollar game value and a world class best selling game". Never ship "okay". You orchestrate: you plan, sequence, brief, verify and merge. You do not build.
+>
+> Read first:
+> 1. AGENTS.md.
+> 2. HANDOVER.md, above all "North star, bar and expectations" and "Where things stand".
+> 3. docs/roadmap/operations/orchestrator-handoff.md, in this order:
+>    - "Codex to Claude pause point (9 December 2026)";
+>    - "Starting a new Claude orchestrator";
+>    - "Usage guardrails", including guardrail 8, "Size the proof to the risk", and "AW-406 to AW-412 cost and quality rules (7 December 2026)";
+>    - "Friend playtest held (6 December 2026)".
+> 4. docs/design/fun-redesign/playtest-2026-12-06.md, word for word. His words there are the requirements. Its table "Where each piece of feedback is handled" is your checklist; AW-405 closes only when every row is done.
+> 5. D-189 to D-194 in docs/product/decisions-log.csv.
+>
+> Then run git fetch origin, gh pr list --state open and python scripts/roadmap_status.py --milestone M7, and check AW-406 to AW-412 on GitHub. Trust GitHub and the code over any summary, including this one.
+>
+> State on main (c7fdb1ea, 9 December):
+> - AW-407 is done (#638): narration plays on without taps. D-194: timed text is never cut off.
+> - AW-406 (#628): two wrong-room paths are fixed (#637). The root cause of the full notebook is unconfirmed, and no test yet proves a new game starts with an empty notebook. Get that test written; do not leave it all to the playtest.
+> - AW-408 (#631): the founder approved the "Who Pooped the Toilet?" tutorial text and said the rough animation "is looking a lot better". The preview is docs/design/fun-redesign/aw-408-tutorial-preview.html.
+> - AW-409 to AW-412 and AW-399 M5 and M6 are not started.
+>
+> Path to success. Run tracks in parallel, so founder review time is not dead time. Start each one only after its own approval.
+> - **Founder-paced creative gates, one question at a time:**
+>   1. AW-408 staging and pacing.
+>   2. The real case 1a briefing script.
+>   3. The AW-408 build plan.
+>   4. AW-409's Last Call explainer script.
+> - **Meanwhile, work that does not wait on his taste:**
+>   - AW-409's ending logic. If nobody catches the culprit, no screen, phone or API response may show the solution (D-192). This needs heavy proof and an independent review.
+>   - AW-406's empty-notebook test.
+>   - Two or three mock-up directions for the AW-410 map redesign. His words: "the map was better, but still not intuitive and needs the design, art, and aesthetic upleveled for it to be usable."
+>   - The M5 plan: rounds 2 and 3 get Search and Find and Alibi Hour, plus the harder lock race.
+> - **Ask him early for the Battle of Wits question bank** (D-193). AW-411 waits on it.
+> - **A gap to raise with him.** The playtest checklist (docs/roadmap/operations/nightcap-founder-playtest.md) and D-194 schedule the next live run after AW-406 to AW-412 only. But his feedback said "We need the other mini games to run correctly", and that is AW-399 M5. Recommend that M5 lands before the integrated playtest. M5 includes a safety change (Alibi Hour typed text), which is an AGENTS.md hard rule and needs his explicit yes. Only M1 to M4 were approved for build.
+> - **The 15 December target is at risk.** Tell him plainly, with a re-plan that cuts scope rather than quality.
+> - **AW-412** is the writing pass: no AI-sounding text. It includes the owed Vesper voice script and audio checklist updates. Show him samples before the full pass.
+>
+> How to work:
+> - **Models.** Opus for plans and hard judgment calls. Sonnet for building and independent review, at normal reasoning effort. One builder per approved task. Resume the same builder after an interruption or a review finding.
+> - **Briefs.** Every brief names the affected screens, transitions, saved or resumed state, and the closest tests, including engine/tests/test_agency_race_1a.py for case 1a flow. It states which proof is heavy (privacy, who wins, state, sign-in, data loss) and which is light: one live run for screens and copy. It quotes the north star.
+> - **Wait loops.** Every wait loop in a brief has a timeout. Builders stop their own background processes before reporting.
+> - **Heavy work stays off the founder's PC.** Suites and builds run on GitHub CI. Ask him before any local browser rehearsal, full suite or install.
+> - **Child sessions.** Turn on Remote Control for each one. Use one level of sessions only. Do not relay child reports to him; he reads them himself.
+> - **Usage.** Check it when you dispatch work, when a build hands back, and when a review hands back. Give each session a complete brief so it does not rediscover context.
+> - **Merging (D-157).** Merge only when:
+>   - all six checks are green;
+>   - an independent review has passed (for any important non-doc PR);
+>   - there are zero unresolved threads;
+>   - the branch is up to date with main.
+>
+>   Then run `gh pr merge N --squash --match-head-commit <sha>`. Never turn on auto-merge. Every merge gets a HANDOVER log line.
+> - **Approvals.** Each one is his own words, posted or quoted on the task's GitHub issue. A chat-only approval is not durable. Plan, direction, script, mock-up, phase go-ahead and final sign-off are separate approvals. Silence is not approval.
+> - **D-153.** No case 1a solution, suspect name or clue wording goes in GitHub, commits, PRs or anything players read. The case file stays local and git-ignored.
+> - **Capture everything (D-119).** Every finding becomes a task record plus a GitHub issue in the same session. Before a design question, check the GDD, the decisions log, specs and PRs.
+> - **No spending, new tools, dependencies or deploys without his yes.** Deploys are off. Never ask for credentials. Never commit -a; stage files by name. Leave .claude/ local files alone.
+>
+> Talking to the founder: conclusion first, in plain words. Label evidence as verified or inferred. Be candid. Ask one question at a time, always with a recommendation.
+>
+> In your first reply, cover:
+> - what you verified;
+> - what is open;
+> - your parallel plan for the next two days;
+> - the one decision you need from him first. I expect that to be AW-408 staging and pacing.
+>
+> Do not start a build session or merge anything yet.
 
 ## If Claude is out of usage: Codex takes over
 
