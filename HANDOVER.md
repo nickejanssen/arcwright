@@ -163,6 +163,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-09** Recorded the AW-408 Claude handoff, the founder-approved tutorial text in its animated review preview, and the combined Case 1a playtest checklist. AW-408 remains at the creative review checkpoint.
 - **2026-12-07** AW-407 (#630): Case 1a opts its scenes, bridges and recap into timed narration. The engine advances them on their saved deadlines, and the phone and TV show readiness only when the room is waiting for players. Choices, game and report briefings, and report lock-in keep their existing gates. The authored durations are rehearsal settings.
 - **2026-12-06** AW-406 (#628): the host prints a phone link for the current room and directs players to the TV QR if it cannot read the room code. After a QR or link join, each phone tab keeps its own selected game through the move to `/play` and on reload. Before these changes, the generic phone link and a later tab opening another game could both lead to another saved game. Synthetic checks reproduced both paths. The founder used the TV QR on 6 December. The exact cause of the notebook entries in that playtest is still unconfirmed.
 - **2026-12-06** Friend playtest fixes organised (documents only). AW-405 is now a parent task split into one task per pull request:
