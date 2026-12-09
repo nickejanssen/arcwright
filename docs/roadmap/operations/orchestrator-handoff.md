@@ -16,7 +16,18 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-06, by the orchestrator session of 4 to 6 December 2026. Read "Friend playtest held (6 December 2026)" first; it is the newest state and the top priority. Then read "First playtest held (4 December 2026)", then "Playable prototype in progress (3 December 2026)", then "Overnight prep for AW-390 (1 to 2 December 2026)", then "In flight at handoff (1 December 2026)" and "Lessons from 27 November to 2 December" first. Sections marked "older snapshot" have not been refreshed; `HANDOVER.md` and the live checks win over them.
+Last updated: 2026-12-09. Read the current Codex to Claude pause point first, then "Friend playtest held (6 December 2026)" for the founder's feedback and sequencing. `HANDOVER.md` and live checks take precedence over older snapshots.
+
+## Codex to Claude pause point (9 December 2026)
+
+- Main was `2fd61ca0` when checked. #637 fixed the two reproduced AW-406 wrong-room paths. #628 remains open for the original notebook report and live evidence. AW-407 and D-194 merged in #638 and #630 closed. AW-408 through AW-412 are open. No PR was open when checked. Codex had used 89% of its weekly window. Claude usage reset according to the founder.
+- **AW-408 (#631) is at creative review.** The founder responded "Approved" to the edited tutorial text for "Who Pooped the Toilet?" and asked that Last Call teach case-building separately (already AW-409, #632). He saw the rough animation and said "This is looking a lot better!" Obtain explicit approval of the staging and pacing. The tutorial shows the floor map, one sleuth spent on interviewing the cleaning team, a finding saved and reopened in Notebook, Show everyone and the false inference about Nigel, zero sleuths, a mini-game bonus, and the four report slots. The comic premise, characters, and dialogue are the founder's approved direction. The actual Case 1a briefing script has its own approval gate.
+- **Preview on the founder's PC.** `C:/Users/nicke/.codex/visualizations/2026/12/06/01a24d98-e5fa-7e12-bd43-41181f2ff7b9/who-pooped-the-toilet.html` is the 24-shot review artifact. Read its `shots` array for the approved captions and staging. The simulated playback and fifth-flush cue passed. Voice performance, real-screen timing, and sofa-distance legibility remain unverified. The preview is local to that PC. It contains invented practice-case material and no Case 1a solution.
+- **Next.** Confirm the rough animated pass, review the real briefing text with the founder, then write and get approval for a narrow AW-408 build plan. AW-409 can be planned alongside it, with a separate approval for the Last Call script and heavy proof that an unsolved case stays secret. Follow the task order below after those. Keep heavy tests on hosted CI due to the PC freeze. Use the December 7 cost rules in this file. D-194 defers the integrated TV and phone run until the AW-406 to AW-412 fixes. The founder's playtest card is `nightcap-founder-playtest.txt` beside the preview. The 15 December target is at risk.
+
+**Resume prompt for Claude**
+
+> Take over Arcwright and Nightcap orchestration at AW-408 (#631). Read AGENTS.md, HANDOVER.md, this pause point, and the December 6 feedback map. Fetch origin and verify current issues and PRs. The founder approved the tutorial text. Confirm the rough animation and real case briefing gates separately. Do not start an implementation session until its plan is approved. Keep case content private and heavy verification off the founder's PC. Carry the December 7 usage rules and D-194 live-test deferral forward.
 
 ## Starting a new Claude orchestrator
 

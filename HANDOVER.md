@@ -2,7 +2,7 @@
 
 > Read `AGENTS.md` first, then this file, before touching code. It is the short start-of-session brief for every agent (Claude, Codex, Copilot) and for the founder. If it disagrees with a current source, investigate before acting, then fix this file. Keep it short and link to the owner of each detail.
 
-Last updated: 2026-12-01, "Where things stand" first two bullets checked against main `bcd04e2`; other sections were last checked 2026-11-22 against `1ebc2aa`.
+Last updated: 2026-12-09. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
 
 ## System map
 
@@ -34,6 +34,7 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
+- **2026-12-09 Pause for Claude at AW-408's rough animation review.** The founder approved the "Who Pooped the Toilet?" tutorial text. A 24-shot TV and phone preview is ready, and the founder said it was looking much better. Confirm animation approval separately and prepare the real case briefing before planning a build. AW-407 is merged and closed (#638). Both reproduced AW-406 wrong-room paths are fixed (#637). #628 remains open for combined playtest evidence. AW-408 through AW-412 remain open. D-194 puts that live run after the fix pass. See [the current Claude handoff](docs/roadmap/operations/orchestrator-handoff.md#codex-to-claude-pause-point-9-december-2026) for files, gates, and the resume prompt.
 - **2026-12-06 Top priority: the friend playtest found the game unclear (AW-405, #627, the parent of AW-406 to AW-412, #628 and #630 to #635).** Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word, and D-189 to D-193:
   - teach the game first, then a briefing room;
   - narration never waits for taps;
