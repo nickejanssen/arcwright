@@ -119,11 +119,20 @@ function Flushes({ shot }: { shot: Shot }) {
   );
 }
 
+// Pictures already loaded once. The next shot that uses one starts with it, so
+// it does not blink or move the words between shots.
+const seen = new Set<string>();
+
 // The picture behind a shot, shown once it has loaded. A file that is not there
 // is tried under each ending and then dropped, leaving the shot as drawn.
 function Framed({ shot, art }: { shot: Shot; art: string[] }) {
-  const [at, setAt] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  const [at, setAt] = useState(() =>
+    Math.max(
+      0,
+      art.findIndex((url) => seen.has(url)),
+    ),
+  );
+  const [loaded, setLoaded] = useState(() => seen.has(art[at]));
   return (
     <div className={`tv-shot${loaded ? " tv-shot-art" : ""}`}>
       {at < art.length && (
@@ -132,8 +141,15 @@ function Framed({ shot, art }: { shot: Shot; art: string[] }) {
           alt=""
           src={art[at]}
           hidden={!loaded}
-          onLoad={() => setLoaded(true)}
-          onError={() => setAt(at + 1)}
+          onLoad={() => {
+            seen.add(art[at]);
+            setLoaded(true);
+          }}
+          onError={() => {
+            seen.delete(art[at]);
+            setLoaded(false);
+            setAt(at + 1);
+          }}
         />
       )}
       {shot.sceneId === "flush" ? (
@@ -155,7 +171,13 @@ export function TvShot({
   showing: Showing;
   art?: string[];
 }) {
-  return <Framed key={showing.index} shot={showing.shot} art={art} />;
+  return (
+    <Framed
+      key={`${showing.index}:${art[0] ?? ""}`}
+      shot={showing.shot}
+      art={art}
+    />
+  );
 }
 
 export function PhoneShot({ showing }: { showing: Showing }) {

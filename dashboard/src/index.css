@@ -480,10 +480,12 @@ html:has(.tv-root) {
   display: none;
 }
 .tv-shot-art > .tv-line,
-.tv-shot-art .tv-hall,
-.tv-shot-art .tv-room-tile {
+.tv-shot-art .tv-hall {
   padding: 0.5rem 1.5rem;
   border-radius: 0.5rem;
+  background: var(--bg-2);
+}
+.tv-shot-art .tv-room-tile {
   background: var(--bg-2);
 }
 @media (prefers-reduced-motion: reduce) {

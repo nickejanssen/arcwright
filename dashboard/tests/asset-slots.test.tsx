@@ -121,6 +121,14 @@ test("a picture that loads goes behind the shot", async () => {
     });
     assert.equal(image.hidden, false);
     assert.ok(tv.container.querySelector(".tv-shot-art"));
+    // The next shot with the same picture has it from the start.
+    await tv.rerender(
+      createElement(TvShot, {
+        showing: { ...showing, index: 1 },
+        art: ["/a.png"],
+      }),
+    );
+    assert.equal(tv.container.querySelector("img")!.hidden, false);
   } finally {
     await tv.unmount();
   }
