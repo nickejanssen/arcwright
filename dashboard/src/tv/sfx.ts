@@ -19,6 +19,7 @@ export type Cue =
 // "tutorial" is a file bed, with the lobby tune standing in.
 export type Tune = "lobby" | "band" | "quiz" | "tension" | "truth" | "tutorial";
 
+const VOLUME = 0.45;
 // Under the narration.
 const BED_VOLUME = 0.22;
 
@@ -260,13 +261,14 @@ export function setSound(wanted: boolean): boolean {
     try {
       context = new window.AudioContext();
       output = context.createGain();
-      output.gain.value = 0.45;
       output.connect(context.destination);
     } catch {
       context = null;
     }
   }
   on = wanted && context !== null;
+  // Muted here too, so a file cue already playing stops being heard.
+  if (output) output.gain.value = on ? VOLUME : 0;
   if (on) {
     void context?.resume();
     // Fetched ahead, so the first flush is not late.

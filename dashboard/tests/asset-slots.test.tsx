@@ -165,12 +165,18 @@ const node = () => ({
   },
   stop() {},
 });
+// The first gain made is the one everything goes out through.
+const gains: Array<ReturnType<typeof node>> = [];
 class FakeAudio {
   currentTime = 0;
   sampleRate = 100;
   destination = {};
   resume = async () => {};
-  createGain = node;
+  createGain = () => {
+    const made = node();
+    gains.push(made);
+    return made;
+  };
   createOscillator = node;
   createBiquadFilter = node;
   createBuffer = (_: number, count: number) => ({
@@ -213,6 +219,11 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
     await settle();
     assert.equal(started.files, 2);
     assert.equal(started.synth, 0);
+
+    // "Sound off" silences a cue that is still playing.
+    assert.ok(gains[0].gain.value > 0);
+    setSound(false);
+    assert.equal(gains[0].gain.value, 0);
   } finally {
     playTune(null);
     setSound(false);
