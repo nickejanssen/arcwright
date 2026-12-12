@@ -447,15 +447,18 @@ html:has(.tv-root) {
   color: var(--gold);
   font-size: 2.5rem;
 }
+.tv-shot-image,
+.tv-door {
+  transition:
+    transform 0.15s,
+    filter 0.15s;
+}
 .tv-door {
   width: 8rem;
   height: 11rem;
   border: 0.4rem solid var(--gold);
   border-radius: 0.5rem;
   background: var(--surface);
-  transition:
-    transform 0.15s,
-    filter 0.15s;
 }
 .tv-door-shaken {
   transform: translateX(0.5rem);
@@ -480,7 +483,7 @@ html:has(.tv-root) {
   display: none;
 }
 .tv-shot-art > .tv-line,
-.tv-shot-art .tv-hall {
+.tv-shot-art .tv-hall > span {
   padding: 0.5rem 1.5rem;
   border-radius: 0.5rem;
   background: var(--bg-2);
@@ -490,6 +493,7 @@ html:has(.tv-root) {
 }
 @media (prefers-reduced-motion: reduce) {
   .tv-shot,
+  .tv-shot-image,
   .tv-door {
     transition: none;
   }

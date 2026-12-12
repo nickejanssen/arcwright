@@ -11,6 +11,8 @@ import test from "node:test";
 
 import { act, createElement } from "react";
 import { TvShot } from "../src/screens/round/ShotStage.js";
+import StoryTv from "../src/screens/round/StoryTv.js";
+import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import { playCue, playTune, setSound } from "../src/tv/sfx.js";
 import {
   BRIEFING_ART,
@@ -20,6 +22,7 @@ import {
   shotArt,
   storyOf,
 } from "../src/tv/slots.js";
+import { ME, lobby, round } from "./helpers/round-fixtures.js";
 
 const dashboard = process.env.DASHBOARD_DIR ?? process.cwd();
 const root = join(dashboard, "..");
@@ -121,6 +124,11 @@ test("a picture that loads goes behind the shot", async () => {
     });
     assert.equal(image.hidden, false);
     assert.ok(tv.container.querySelector(".tv-shot-art"));
+    assert.equal(
+      tv.container.querySelector(".tv-door"),
+      null,
+      "the picture has its own door",
+    );
     // The next shot with the same picture has it from the start.
     await tv.rerender(
       createElement(TvShot, {
@@ -144,14 +152,16 @@ const param = () => ({
 });
 // A source holding a decoded file counts as a file; the synth's own noise and
 // oscillators do not.
-const FILE = { decoded: true };
+// The name of every file started, in order.
+const played: string[] = [];
 const node = () => ({
-  buffer: null as unknown,
+  buffer: null as { name: string } | null,
   gain: param(),
   frequency: param(),
   connect() {},
   start() {
-    started[this.buffer === FILE ? "files" : "synth"] += 1;
+    if (this.buffer?.name) played.push(this.buffer.name);
+    started[this.buffer?.name ? "files" : "synth"] += 1;
   },
   stop() {},
 });
@@ -167,18 +177,22 @@ class FakeAudio {
     getChannelData: () => new Float32Array(count),
   });
   createBufferSource = node;
-  decodeAudioData = async () => FILE;
+  // The fake files hold their own address.
+  decodeAudioData = async (bytes: ArrayBuffer) => ({
+    name: new TextDecoder().decode(bytes),
+  });
 }
 
 test("a missing sound is silent or synthesised, and a file plays when added", async () => {
   (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
   const real = globalThis.fetch;
   // The dev server's answer for a file that is not there.
-  let reply = () =>
+  let reply: (url: string) => Response = () =>
     new Response("<!doctype html>", {
       headers: { "content-type": "text/html" },
     });
-  globalThis.fetch = (async () => reply()) as typeof fetch;
+  globalThis.fetch = (async (url: unknown) =>
+    reply(String(url))) as typeof fetch;
   try {
     setSound(true);
     for (const cue of ["flush", "boss", "found"] as const) playCue(cue);
@@ -191,8 +205,8 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
     assert.ok(started.synth > 0, "the lobby tune stands in");
     playTune(null);
 
-    reply = () =>
-      new Response("sound", { headers: { "content-type": "audio/mpeg" } });
+    reply = (url) =>
+      new Response(url, { headers: { "content-type": "audio/mpeg" } });
     started.synth = 0;
     playCue("flush");
     playTune("tutorial");
@@ -204,6 +218,140 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
     setSound(false);
     globalThis.fetch = real;
   }
+});
+
+// How often a cue's file has been started since `played` was last emptied.
+const heard = (cue: keyof typeof SOUND_FILES) =>
+  played.filter((name) => name === SOUND_FILES[cue]).length;
+
+async function withSound(run: () => Promise<void>): Promise<void> {
+  (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: unknown) =>
+    new Response(String(url), {
+      headers: { "content-type": "audio/mpeg" },
+    })) as typeof fetch;
+  try {
+    setSound(true);
+    await settle();
+    played.length = 0;
+    await run();
+  } finally {
+    playTune(null);
+    setSound(false);
+    globalThis.fetch = real;
+  }
+}
+
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, ms));
+  });
+
+const staged = (scenes: string[]) =>
+  scenes.map((scene_id) => ({
+    text: "The pier is closed.",
+    speaker: "Vesper",
+    hints: { scene_id, scene_data: { flushes: 5 }, duration_ms: 60_000 },
+  }));
+
+test("shot 2 flushes five times", async () => {
+  await withSound(async () => {
+    const showing = {
+      index: 1,
+      shot: {
+        text: "Go.",
+        speaker: null,
+        sceneId: "flush",
+        data: { flushes: 5 },
+        ms: 4000,
+      },
+    };
+    const tv = await mount(createElement(TvShot, { showing }));
+    try {
+      // Five flushes, 560 ms apart.
+      for (let i = 0; i < 6; i += 1) await wait(600);
+      assert.equal(heard("flush"), 5);
+    } finally {
+      await tv.unmount();
+    }
+  });
+});
+
+test("the boss stings once for the tutorial and once for the briefing", async () => {
+  await withSound(async () => {
+    const story = (phaseEntry: number, scenes: string[]) =>
+      createElement(StoryTv, {
+        sessionId: "g",
+        lobby: lobby(),
+        round: round({
+          phaseEntry,
+          lines: staged(scenes),
+          secondsLeft: scenes.length * 60,
+        }),
+      });
+    const tutorialShots = ["door", "flush"];
+    const tv = await mount(story(3, tutorialShots));
+    try {
+      // The room is read again and again during one visit.
+      await tv.rerender(story(3, tutorialShots));
+      await tv.rerender(story(3, tutorialShots));
+      assert.equal(heard("boss"), 1);
+      await tv.rerender(story(4, ["briefing", "briefing"]));
+      await tv.rerender(story(4, ["briefing", "briefing"]));
+      assert.equal(heard("boss"), 2);
+    } finally {
+      await tv.unmount();
+    }
+  });
+});
+
+test("a finding is heard when newly shown, not when the TV reloads", async () => {
+  await withSound(async () => {
+    const card = (seq: number) => ({
+      seq,
+      participantId: ME,
+      subjectId: "jetty",
+      subjectLabel: "Jetty",
+      subjectName: null,
+      number: 1,
+      found: [{ label: "A gull", name: null, drawing: null }],
+    });
+    const thinking = (seqs: number[]) =>
+      createElement(ThinkingTv, {
+        sessionId: "g",
+        lobby: lobby(),
+        round: round({
+          phase: "choices",
+          plan: {
+            places: [
+              {
+                subjectId: "jetty",
+                number: 1,
+                kind: "place",
+                label: "Jetty",
+                name: null,
+                x: 50,
+                y: 50,
+                visitors: [ME],
+              },
+            ],
+            cards: seqs.map(card),
+            squirms: [],
+          },
+        }),
+      });
+    // A reload: a finding is already on the TV.
+    const tv = await mount(thinking([1]));
+    try {
+      assert.equal(heard("found"), 0);
+      await tv.rerender(thinking([1, 2]));
+      await tv.rerender(thinking([1, 2]));
+      assert.equal(heard("found"), 1);
+    } finally {
+      await tv.unmount();
+    }
+  });
 });
 
 test("nothing in the local case folder is tracked by git", () => {

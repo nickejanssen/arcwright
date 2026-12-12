@@ -24,20 +24,42 @@ function Marked({ body, mark }: { body: string; mark?: string }) {
   );
 }
 
-function Door({ label, flush }: { label?: string; flush?: number }) {
+// Every other flush knocks the door, or the picture that stands in for it.
+const shaken = (flush: number) =>
+  flush > 0 && flush % 2 === 0 ? " tv-door-shaken" : "";
+
+// A picture has its own door, so only the words are drawn over one.
+function Door({
+  label,
+  flush = 0,
+  painted,
+}: {
+  label?: string;
+  flush?: number;
+  painted: boolean;
+}) {
   return (
     <div className="tv-hall">
-      <div
-        className={`tv-door${flush && flush % 2 === 0 ? " tv-door-shaken" : ""}`}
-        aria-hidden="true"
-      />
+      {!painted && (
+        <div className={`tv-door${shaken(flush)}`} aria-hidden="true" />
+      )}
       {label && <span>{label}</span>}
     </div>
   );
 }
 
-function Scene({ sceneId, data }: { sceneId: string; data: SceneData }) {
-  if (sceneId === "door") return <Door label={data.label} />;
+function Scene({
+  sceneId,
+  data,
+  painted,
+}: {
+  sceneId: string;
+  data: SceneData;
+  painted: boolean;
+}) {
+  if (sceneId === "door") {
+    return <Door label={data.label} painted={painted} />;
+  }
   if (sceneId === "card") {
     return (
       <div className="tv-paper">
@@ -95,10 +117,10 @@ function Line({ shot }: { shot: Shot }) {
   );
 }
 
-// The door rattles once for each flush, and the line lands on the last.
-function Flushes({ shot }: { shot: Shot }) {
-  const of = shot.data.flushes ?? 1;
-  const [n, setN] = useState(1);
+// Which flush a shot has reached, or 0 for a shot with none. Each is heard.
+function useFlushes(shot: Shot): { n: number; of: number } {
+  const of = shot.sceneId === "flush" ? (shot.data.flushes ?? 1) : 0;
+  const [n, setN] = useState(of > 0 ? 1 : 0);
   // Once a flush, however often React runs the effect.
   const heard = useRef(0);
   useEffect(() => {
@@ -111,12 +133,7 @@ function Flushes({ shot }: { shot: Shot }) {
     const timer = setTimeout(() => setN(n + 1), FLUSH_MS);
     return () => clearTimeout(timer);
   }, [n, of]);
-  return (
-    <>
-      <Door label={copy.round.flush(n, of)} flush={n} />
-      {n >= of && <Line shot={shot} />}
-    </>
-  );
+  return { n, of };
 }
 
 // Pictures already loaded once. The next shot that uses one starts with it, so
@@ -133,11 +150,13 @@ function Framed({ shot, art }: { shot: Shot; art: string[] }) {
     ),
   );
   const [loaded, setLoaded] = useState(() => seen.has(art[at]));
+  // The door rattles once for each flush, and the line lands on the last.
+  const { n, of } = useFlushes(shot);
   return (
     <div className={`tv-shot${loaded ? " tv-shot-art" : ""}`}>
       {at < art.length && (
         <img
-          className="tv-shot-image"
+          className={`tv-shot-image${shaken(n)}`}
           alt=""
           src={art[at]}
           hidden={!loaded}
@@ -152,14 +171,12 @@ function Framed({ shot, art }: { shot: Shot; art: string[] }) {
           }}
         />
       )}
-      {shot.sceneId === "flush" ? (
-        <Flushes shot={shot} />
+      {of > 0 ? (
+        <Door label={copy.round.flush(n, of)} flush={n} painted={loaded} />
       ) : (
-        <>
-          <Scene sceneId={shot.sceneId} data={shot.data} />
-          <Line shot={shot} />
-        </>
+        <Scene sceneId={shot.sceneId} data={shot.data} painted={loaded} />
       )}
+      {n >= of && <Line shot={shot} />}
     </div>
   );
 }
