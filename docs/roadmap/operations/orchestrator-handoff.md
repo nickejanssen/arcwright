@@ -44,7 +44,7 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 >    - "Usage guardrails", including guardrail 8, "Size the proof to the risk", and "AW-406 to AW-412 cost and quality rules (7 December 2026)";
 >    - "Friend playtest held (6 December 2026)".
 > 4. docs/design/fun-redesign/playtest-2026-12-06.md, word for word. His words there are the requirements. Its table "Where each piece of feedback is handled" is your checklist; AW-405 closes only when every row is done.
-> 5. D-189 to D-194 in docs/product/decisions-log.csv.
+> 5. D-189 to D-195 in docs/product/decisions-log.csv.
 >
 > Then run git fetch origin, gh pr list --state open and python scripts/roadmap_status.py --milestone M7, and check AW-406 to AW-412 on GitHub. Trust GitHub and the code over any summary, including this one.
 >
@@ -69,6 +69,17 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 > - **A gap to raise with him.** The playtest checklist (docs/roadmap/operations/nightcap-founder-playtest.md) and D-194 schedule the next live run after AW-406 to AW-412 only. But his feedback said "We need the other mini games to run correctly", and that is AW-399 M5. Recommend that M5 lands before the integrated playtest. M5 includes a safety change (Alibi Hour typed text), which is an AGENTS.md hard rule and needs his explicit yes. Only M1 to M4 were approved for build.
 > - **The 15 December target is at risk.** Tell him plainly, with a re-plan that cuts scope rather than quality.
 > - **AW-412** is the writing pass: no AI-sounding text. It includes the owed Vesper voice script and audio checklist updates. Show him samples before the full pass.
+> - **Use his Gemini and ElevenLabs to raise the look and sound (D-195).** He said on 12 December: "I have gemini and elevenlabs that I can use to improve the graphics and audio and effects." Plan for them where they lift the bar:
+>   - Gemini images for the AW-410 map art, the AW-408 tutorial animation, and backgrounds and mood, all in the D-176 art direction.
+>   - ElevenLabs for Vesper's voice lines, narration and sound effects.
+>
+>   Rules:
+>   - Render every asset once, ahead of play, and commit the files. No Gemini or ElevenLabs call during a session; a live provider call would need the routing table and a design review.
+>   - Show him a few samples and get his yes on the art direction or voice before generating a full set.
+>   - Before any asset ships, check that his plan tier allows commercial use. ElevenLabs' free plan does not (docs/design/fun-redesign/production-stack-and-assets.md, sections 5.1 and 5.2).
+>   - Keep Vesper's signature character art human-owned. Pure AI output may not be protected by copyright.
+>   - Never clone a real person's voice.
+>   - Ask him one question first: does he generate assets himself from your prompts, or put API keys in his git-ignored .env with a spending cap? Never ask him for the keys, and never print them.
 >
 > How to work:
 > - **Models.** Opus for plans and hard judgment calls. Sonnet for building and independent review, at normal reasoning effort. One builder per approved task. Resume the same builder after an interruption or a review finding.
