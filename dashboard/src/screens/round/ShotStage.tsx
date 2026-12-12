@@ -2,8 +2,9 @@
 // the phone shows its matching panel. A scene this screen does not know is just
 // its line.
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { copy } from "../../shell/copy";
+import { playCue } from "../../tv/sfx";
 import type { SceneData, Shot, Showing } from "./shots";
 
 // How far apart the flushes land.
@@ -23,20 +24,42 @@ function Marked({ body, mark }: { body: string; mark?: string }) {
   );
 }
 
-function Door({ label, flush }: { label?: string; flush?: number }) {
+// Every other flush knocks the door, or the picture that stands in for it.
+const shaken = (flush: number) =>
+  flush > 0 && flush % 2 === 0 ? " tv-door-shaken" : "";
+
+// A picture has its own door, so only the words are drawn over one.
+function Door({
+  label,
+  flush = 0,
+  painted,
+}: {
+  label?: string;
+  flush?: number;
+  painted: boolean;
+}) {
   return (
     <div className="tv-hall">
-      <div
-        className={`tv-door${flush && flush % 2 === 0 ? " tv-door-shaken" : ""}`}
-        aria-hidden="true"
-      />
+      {!painted && (
+        <div className={`tv-door${shaken(flush)}`} aria-hidden="true" />
+      )}
       {label && <span>{label}</span>}
     </div>
   );
 }
 
-function Scene({ sceneId, data }: { sceneId: string; data: SceneData }) {
-  if (sceneId === "door") return <Door label={data.label} />;
+function Scene({
+  sceneId,
+  data,
+  painted,
+}: {
+  sceneId: string;
+  data: SceneData;
+  painted: boolean;
+}) {
+  if (sceneId === "door") {
+    return <Door label={data.label} painted={painted} />;
+  }
   if (sceneId === "card") {
     return (
       <div className="tv-paper">
@@ -94,36 +117,83 @@ function Line({ shot }: { shot: Shot }) {
   );
 }
 
-// The door rattles once for each flush, and the line lands on the last.
-function Flushes({ shot }: { shot: Shot }) {
-  const of = shot.data.flushes ?? 1;
-  const [n, setN] = useState(1);
+// Which flush a shot has reached, or 0 for a shot with none. Each is heard.
+function useFlushes(shot: Shot): { n: number; of: number } {
+  const of = shot.sceneId === "flush" ? (shot.data.flushes ?? 1) : 0;
+  const [n, setN] = useState(of > 0 ? 1 : 0);
+  // Once a flush, however often React runs the effect.
+  const heard = useRef(0);
+  useEffect(() => {
+    if (heard.current === n) return;
+    heard.current = n;
+    playCue("flush");
+  }, [n]);
   useEffect(() => {
     if (n >= of) return undefined;
     const timer = setTimeout(() => setN(n + 1), FLUSH_MS);
     return () => clearTimeout(timer);
   }, [n, of]);
+  return { n, of };
+}
+
+// Pictures already loaded once. The next shot that uses one starts with it, so
+// it does not blink or move the words between shots.
+const seen = new Set<string>();
+
+// The picture behind a shot, shown once it has loaded. A file that is not there
+// is tried under each ending and then dropped, leaving the shot as drawn.
+function Framed({ shot, art }: { shot: Shot; art: string[] }) {
+  const [at, setAt] = useState(() =>
+    Math.max(
+      0,
+      art.findIndex((url) => seen.has(url)),
+    ),
+  );
+  const [loaded, setLoaded] = useState(() => seen.has(art[at]));
+  // The door rattles once for each flush, and the line lands on the last.
+  const { n, of } = useFlushes(shot);
   return (
-    <>
-      <Door label={copy.round.flush(n, of)} flush={n} />
+    <div className={`tv-shot${loaded ? " tv-shot-art" : ""}`}>
+      {at < art.length && (
+        <img
+          className={`tv-shot-image${shaken(n)}`}
+          alt=""
+          src={art[at]}
+          hidden={!loaded}
+          onLoad={() => {
+            seen.add(art[at]);
+            setLoaded(true);
+          }}
+          onError={() => {
+            seen.delete(art[at]);
+            setLoaded(false);
+            setAt(at + 1);
+          }}
+        />
+      )}
+      {of > 0 ? (
+        <Door label={copy.round.flush(n, of)} flush={n} painted={loaded} />
+      ) : (
+        <Scene sceneId={shot.sceneId} data={shot.data} painted={loaded} />
+      )}
       {n >= of && <Line shot={shot} />}
-    </>
+    </div>
   );
 }
 
-export function TvShot({ showing }: { showing: Showing }) {
-  const { shot, index } = showing;
+export function TvShot({
+  showing,
+  art = [],
+}: {
+  showing: Showing;
+  art?: string[];
+}) {
   return (
-    <div className="tv-shot" key={index}>
-      {shot.sceneId === "flush" ? (
-        <Flushes shot={shot} />
-      ) : (
-        <>
-          <Scene sceneId={shot.sceneId} data={shot.data} />
-          <Line shot={shot} />
-        </>
-      )}
-    </div>
+    <Framed
+      key={`${showing.index}:${art[0] ?? ""}`}
+      shot={showing.shot}
+      art={art}
+    />
   );
 }
 

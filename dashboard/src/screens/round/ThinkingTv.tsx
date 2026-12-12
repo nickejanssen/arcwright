@@ -80,6 +80,12 @@ function PlanStage({
   const newest = Math.max(0, ...plan.cards.map((c) => c.seq));
   const room = fresh ? 1 : SHOWN;
   const shown = plan.cards.filter((c) => c.seq > newest - room);
+  // A finding newly put in front of the room. A reload stays quiet.
+  const heard = useRef(newest);
+  useEffect(() => {
+    if (newest > heard.current) playCue("found");
+    heard.current = newest;
+  }, [newest]);
 
   return (
     <div className="tv-thinking tv-panel tv-plan-stage">
