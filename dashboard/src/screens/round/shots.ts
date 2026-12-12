@@ -63,6 +63,12 @@ export interface Showing {
   index: number;
 }
 
+// How far into the story the phase's clock already is, in milliseconds.
+function alreadyPlayed(total: number, secondsLeft: number | null): number {
+  if (secondsLeft === null) return 0;
+  return Math.max(0, total - secondsLeft * 1000);
+}
+
 export function useShot(shots: Shot[], round: RoundState): Showing | null {
   const ends: number[] = [];
   let total = 0;
@@ -71,8 +77,8 @@ export function useShot(shots: Shot[], round: RoundState): Showing | null {
   const key = `${round.phaseEntry}:${round.status}:${total}`;
   const start = useRef<{ key: string; at: number } | null>(null);
   if (start.current?.key !== key) {
-    const left = (round.secondsLeft ?? total / 1000) * 1000;
-    start.current = { key, at: Date.now() - Math.max(0, total - left) };
+    const played = alreadyPlayed(total, round.secondsLeft);
+    start.current = { key, at: Date.now() - played };
   }
   const elapsed = Date.now() - start.current.at;
   const found = ends.findIndex((end) => elapsed < end);

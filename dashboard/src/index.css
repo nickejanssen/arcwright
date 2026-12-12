@@ -431,14 +431,12 @@ html:has(.tv-root) {
   width: 100%;
   max-width: 108rem;
   min-height: 0;
-  transition:
-    opacity 0.4s,
-    transform 0.4s;
+  transition: transform 0.4s;
 }
+/* A shot slides up into place. It never fades, so it reads from the start. */
 @starting-style {
   .tv-shot {
-    opacity: 0.25;
-    transform: translateY(1rem);
+    transform: translateY(2rem) scale(0.96);
   }
 }
 .tv-hall {
