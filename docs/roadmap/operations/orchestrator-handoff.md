@@ -44,7 +44,7 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 >    - "Usage guardrails", including guardrail 8, "Size the proof to the risk", and "AW-406 to AW-412 cost and quality rules (7 December 2026)";
 >    - "Friend playtest held (6 December 2026)".
 > 4. docs/design/fun-redesign/playtest-2026-12-06.md, word for word. His words there are the requirements. Its table "Where each piece of feedback is handled" is your checklist; AW-405 closes only when every row is done.
-> 5. D-189 to D-196 in docs/product/decisions-log.csv.
+> 5. D-189 to D-196 in docs/product/decisions-log.csv, and docs/conventions/approved-tools.md before you pick a tool.
 >
 > Then run git fetch origin, gh pr list --state open and python scripts/roadmap_status.py --milestone M7, and check AW-406 to AW-412 on GitHub. Trust GitHub and the code over any summary, including this one.
 >
