@@ -43,7 +43,7 @@ Read it before you pick a tool for a job, and before you brief a builder. When a
 | Claude Code (Opus, Sonnet) | Approved | Orchestrating, planning, building, reviewing | Work a cheaper model or a script does as well |
 | Codex | Approved | Orchestrating or building when Claude is out of usage; independent review | Two AIs editing the same files |
 | GitHub and GitHub Actions | Approved | Issues, PRs, required checks, heavy test runs | Polling CI in a loop |
-| ElevenLabs | Approved (D-195, D-196); connected for Claude Code | Voice, voice acting cleanup and re-voicing, sound effects, music, timing | Live calls during play; final art |
+| ElevenLabs | Approved (D-195, D-196); connected for Claude Code | Voice, voice acting cleanup and re-voicing, sound effects, music, timing; also image and video generation and editing | Live calls during play; Vesper's signature art |
 | Gemini | Approved (D-195); not connected to any agent yet | Images: map art, tutorial frames, backgrounds, mood | Vesper's signature character art; final voice |
 | Kokoro | Option in the tech stack (2.11), not installed | Free placeholder voice lines | Vesper's final voice |
 | Firecrawl, Notion, Google Drive, Hugging Face, GameGene connectors | Connected to the founder's Claude account; no project decision recorded | Research and reading | Writing or spending without asking |
@@ -105,9 +105,19 @@ Read it before you pick a tool for a job, and before you brief a builder. When a
 | Keep on-screen text and animation in time with speech | Forced alignment | Gives word timings for each audio file |
 | Say names the same way every time | Pronunciation dictionaries | One dictionary per case |
 | Transcribe playtest recordings | Speech to text | Only with the players' consent |
+| Images: map art, tutorial frames, backgrounds, mood boards | Image generation and image editing (MCP `creative_generate_image`, `creative_edit_image`) | A second option next to Gemini; it runs inside the agent, so no hand-off to the founder is needed |
+| Short animated clips: tutorial beats, story stings, trailers | Video generation (MCP `creative_generate_video`) | The most expensive feature; ask him before every long video |
+| Voice, image and video that build on each other (for example a clip with a voiceover) | Flows (MCP `creative_create_flow`, then pass its `flow_id` to every call) | Keeps the pieces on one canvas he can open and edit |
 
-- **Best for:** voice quality and range, re-voicing real performances, sound effects.
-- **Worst for:** anything during a live game; visual art; a cloned voice without written consent.
+- **Image and video models.** ElevenLabs runs several image and video models, some of them from other companies. Before prompting an unfamiliar model, read its guide with `creative_get_model_guide`. Check that model's commercial terms before anything ships.
+- **Spending rules from the MCP server itself:**
+  - Every generation spends credits.
+  - Never repeat a generation call to retry it; that starts and charges a second one.
+  - Leave `generations_count` at its default.
+  - Do not poll; the view shows progress.
+  - Take a `voice_id` only from `creative_list_voices` or from the founder, never from memory.
+- **Best for:** voice quality and range, re-voicing real performances, sound effects. Images and video when the agent should make them directly.
+- **Worst for:** anything during a live game; Vesper's signature character art; many matching character expressions; a cloned voice without written consent.
 - **Watch:**
   - Credits come out of his monthly plan.
   - Check the plan tier and the credits left before a batch, using the CLI's user and subscription commands, and note what the batch used on the issue.
@@ -117,7 +127,7 @@ Read it before you pick a tool for a job, and before you brief a builder. When a
 
 ## Gemini
 
-- **Status:** approved (D-195). It is not connected to any agent yet.
+- **Status:** approved (D-195). It is not connected to any agent yet. For images an agent must make itself, ElevenLabs' image generation is already connected; compare the two on the first samples and keep the one that looks better for the credits.
 - **How to reach it:** today, the founder runs it himself in the Gemini app, using prompts the agent writes. The agent then reviews the results he saves into the repo. Connecting it to agents needs his yes first: either an API key in the git-ignored `.env`, or the Gemini CLI.
 - **Best for:**
   - image generation and editing in the D-176 art direction;

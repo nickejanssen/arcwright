@@ -77,8 +77,9 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 >     - text to speech and voice design: Vesper and the cast, where no one has recorded a line yet;
 >     - sound effects and music: stings, room tones, mini-game feedback, tension beds;
 >     - forced alignment: word timings, so on-screen text and animation stay in step with the voice;
->     - pronunciation dictionaries: names said the same way every time.
->   - **Gemini images** for the AW-410 map art, the AW-408 tutorial animation, and backgrounds and mood, all in the D-176 art direction.
+>     - pronunciation dictionaries: names said the same way every time;
+>     - image and video generation and editing, and flows that chain voice, image and video on one canvas. Video is the most expensive feature: ask him before every long clip. Never retry a generation call, because each call is charged.
+>   - **Gemini images** for the AW-410 map art, the AW-408 tutorial animation, and backgrounds and mood, all in the D-176 art direction. ElevenLabs' image generation is the connected alternative: make the first samples in both, and keep the one that looks better for the credits.
 >   - **Voice acting is the target for the final product.** AI voices are placeholders and drafts until he or his actors record. Plan a recording script per character (AW-412 owns the Vesper script), what equipment he needs, and the cleanup and re-voicing steps.
 >   - **Rules:**
 >     - Render every asset once, ahead of play, and commit the files. No Gemini or ElevenLabs call during a session; a live provider call would need the routing table and a design review.
