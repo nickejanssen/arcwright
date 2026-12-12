@@ -164,6 +164,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 ## Log
 
 - **2026-12-09** Claude orchestrator starting prompt refreshed for the hand-back from Codex (documents only), in `docs/roadmap/operations/orchestrator-handoff.md`, "Starting a new Claude orchestrator". It adds:
+- **2026-12-12** Claude orchestrator starting prompt updated (documents only): the founder's Gemini and ElevenLabs are now in it for graphics, audio and effects, recorded as D-195. Assets are rendered ahead of play, with samples and his approval before a full set, and a check that his plan allows commercial use. Who runs the tools is still his open question.
   - parallel tracks while founder reviews are pending;
   - an AW-406 empty-notebook test;
   - AW-410 map mock-ups;
