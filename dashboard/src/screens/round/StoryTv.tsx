@@ -3,9 +3,11 @@
 // Automatic stories turn their own pages. Host-paced stories turn on a host tap.
 // A staged story shows one shot at a time and never asks anyone to be ready.
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
+import { playCue } from "../../tv/sfx";
+import { shotArt, storyOf } from "../../tv/slots";
 import TvLayout from "../../tv/TvLayout";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
@@ -44,6 +46,16 @@ export default function StoryTv({ round }: SlotProps) {
   const hostPaced = Boolean(round.hostPaced);
   const shots = useMemo(() => readShots(round.lines), [round.lines]);
   const showing = useShot(shots, round);
+  // The boss is talking: once as the tutorial or the briefing opens.
+  const story = hostPaced ? null : storyOf(shots);
+  const opening = showing?.index === 0;
+  const stung = useRef("");
+  useEffect(() => {
+    const visit = `${round.phaseEntry}:${story}`;
+    if (!story || !opening || stung.current === visit) return;
+    stung.current = visit;
+    playCue("boss");
+  }, [story, opening, round.phaseEntry]);
   const truthScene =
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
   const waitingForReady =
@@ -67,13 +79,13 @@ export default function StoryTv({ round }: SlotProps) {
             ? copy.vesper.timedTruth
             : copy.vesper.story
       }
-      tune={hostPaced || truthScene ? "truth" : "lobby"}
+      tune={hostPaced || truthScene ? "truth" : story ? "tutorial" : "lobby"}
     >
       <div className="tv-story tv-panel">
         {hostPaced ? (
           <TurnedLines round={round} />
         ) : showing ? (
-          <TvShot showing={showing} />
+          <TvShot showing={showing} art={shotArt(shots, showing.index)} />
         ) : (
           <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
         )}

@@ -66,5 +66,8 @@ team-ai/runtime/coverage/
 # Converted case files hold case solutions; never commit them (D-153).
 nightcap/cases/local/
 
+# Pictures of a private case, dropped in by hand for the TV (AW-414, D-153).
+/dashboard/public/assets/local-case/
+
 # Case 1a prototype: game logs and scratch files (AW-397).
 prototypes/nightcap-case-1a/runs/

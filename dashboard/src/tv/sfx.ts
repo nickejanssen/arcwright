@@ -1,9 +1,26 @@
-// The TV's sound cues, made with Web Audio: no files and nothing fetched.
-// Ported from the case 1a prototype (static/sfx.js). A browser plays nothing
-// until someone has clicked, so the TV has a "Sound on" button.
+// The TV's sound cues, made with Web Audio. Most are synthesised, ported from
+// the case 1a prototype (static/sfx.js). A few play from a file when there is
+// one (AW-414, src/tv/slots.ts), and otherwise sound as they did without it. A
+// browser plays nothing until someone has clicked, so the TV has a "Sound on"
+// button.
 
-export type Cue = "chime" | "lock" | "drum" | "stamp" | "sting";
-export type Tune = "lobby" | "band" | "quiz" | "tension" | "truth";
+import { SOUND_FILES } from "./slots";
+
+export type Cue =
+  | "chime"
+  | "lock"
+  | "drum"
+  | "stamp"
+  | "sting"
+  // File only: silent until the file is there.
+  | "flush"
+  | "boss"
+  | "found";
+// "tutorial" is a file bed, with the lobby tune standing in.
+export type Tune = "lobby" | "band" | "quiz" | "tension" | "truth" | "tutorial";
+
+// Under the narration.
+const BED_VOLUME = 0.22;
 
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
@@ -11,6 +28,51 @@ let on = false;
 let tune: Tune | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let beat = 0;
+let bed: AudioBufferSourceNode | null = null;
+// Goes up whenever the music stops, so a file that loads late is not started.
+let playingNow = 0;
+const sounds = new Map<string, Promise<AudioBuffer | null>>();
+
+// The file's sound, or null when it is not there. A miss is not remembered, so
+// a file added later is picked up.
+function loadSound(url: string): Promise<AudioBuffer | null> {
+  let found = sounds.get(url);
+  if (!found) {
+    found = (async () => {
+      try {
+        const reply = await fetch(url);
+        // The dev server answers a missing file with the app's own page.
+        const type = reply.headers.get("content-type") ?? "";
+        if (!context || !reply.ok || type.includes("text/html")) return null;
+        return await context.decodeAudioData(await reply.arrayBuffer());
+      } catch {
+        return null;
+      }
+    })().then((buffer) => {
+      if (!buffer) sounds.delete(url);
+      return buffer;
+    });
+    sounds.set(url, found);
+  }
+  return found;
+}
+
+function playBuffer(
+  buffer: AudioBuffer,
+  volume: number,
+  loop: boolean,
+): AudioBufferSourceNode | null {
+  if (!context || !output || !on) return null;
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = buffer;
+  source.loop = loop;
+  gain.gain.value = volume;
+  source.connect(gain);
+  gain.connect(output);
+  source.start();
+  return source;
+}
 
 function tone(
   frequency: number,
@@ -64,7 +126,7 @@ function noise(
   source.start(start);
 }
 
-const CUES: Record<Cue, () => void> = {
+const CUES: Partial<Record<Cue, () => void>> = {
   chime() {
     tone(1046, 0, 0.5, "sine", 0.07);
     tone(1318, 0.12, 0.6, "sine", 0.06);
@@ -86,7 +148,10 @@ const CUES: Record<Cue, () => void> = {
   },
 };
 
-const TUNES: Record<Tune, { bpm: number; bar: (n: number) => void }> = {
+const TUNES: Record<
+  Exclude<Tune, "tutorial">,
+  { bpm: number; bar: (n: number) => void }
+> = {
   lobby: {
     bpm: 96,
     bar(n) {
@@ -157,17 +222,32 @@ const TUNES: Record<Tune, { bpm: number; bar: (n: number) => void }> = {
 };
 
 function stopTune(): void {
+  playingNow += 1;
   if (timer !== null) clearInterval(timer);
   timer = null;
+  bed?.stop();
+  bed = null;
+}
+
+function startSynth(playing: (typeof TUNES)["lobby"]): void {
+  beat = 0;
+  playing.bar(beat++);
+  timer = setInterval(() => playing.bar(beat++), (4 * 60_000) / playing.bpm);
 }
 
 function startTune(): void {
   stopTune();
   if (!context || !on || !tune) return;
-  const playing = TUNES[tune];
-  beat = 0;
-  playing.bar(beat++);
-  timer = setInterval(() => playing.bar(beat++), (4 * 60_000) / playing.bpm);
+  if (tune !== "tutorial") {
+    startSynth(TUNES[tune]);
+    return;
+  }
+  const asked = playingNow;
+  void loadSound(SOUND_FILES.tutorial).then((buffer) => {
+    if (asked !== playingNow) return;
+    if (buffer) bed = playBuffer(buffer, BED_VOLUME, true);
+    else startSynth(TUNES.lobby);
+  });
 }
 
 export function soundIsOn(): boolean {
@@ -187,13 +267,24 @@ export function setSound(wanted: boolean): boolean {
     }
   }
   on = wanted && context !== null;
-  if (on) void context?.resume();
+  if (on) {
+    void context?.resume();
+    // Fetched ahead, so the first flush is not late.
+    for (const url of Object.values(SOUND_FILES)) void loadSound(url);
+  }
   startTune();
   return on;
 }
 
 export function playCue(cue: Cue): void {
-  if (on) CUES[cue]();
+  if (!on) return;
+  if (cue !== "flush" && cue !== "boss" && cue !== "found") {
+    CUES[cue]?.();
+    return;
+  }
+  void loadSound(SOUND_FILES[cue]).then((buffer) => {
+    if (buffer) playBuffer(buffer, 1, false);
+  });
 }
 
 export function playTune(next: Tune | null): void {

@@ -1,0 +1,48 @@
+# TV picture and sound slots (AW-414)
+
+Drop a file in under the exact name below and the TV uses it. No code change and
+no rebuild: `python scripts/arcwright.py start` serves this folder with Vite's
+dev server, which picks up new files. Reload the TV page if it was already open.
+A missing file is never an error: the screen shows and plays what it did before.
+The slot names live in `dashboard/src/tv/slots.ts`.
+
+## Pictures
+
+16:9, `.png`, `.jpg` or `.webp` (tried in that order). Keep the chosen file only,
+without the `_a` or `_b` letter: `T-01_a.png` is saved as `T-01.png`. The bottom
+quarter sits behind the caption.
+
+| Slot             | Folder        | Where it shows                                                           | Git        |
+| ---------------- | ------------- | ------------------------------------------------------------------------ | ---------- |
+| `T-01`           | `images/`     | Tutorial shots 1 and 13                                                  | committed  |
+| `T-02`           | `images/`     | Tutorial shots 2 and 3                                                   | committed  |
+| `T-03`           | `images/`     | Tutorial shot 4                                                          | committed  |
+| `T-04`           | `images/`     | Tutorial shot 5                                                          | committed  |
+| `T-05`           | `images/`     | Tutorial shots 8 and 12                                                  | committed  |
+| `T-06`           | `images/`     | Tutorial shots 7 and 11                                                  | committed  |
+| `T-07`           | `images/`     | Tutorial shots 9 and 10                                                  | committed  |
+| `T-08`           | `images/`     | Tutorial shots 14 to 21                                                  | committed  |
+| `B-01`           | `images/`     | Briefing screens 1 and 5                                                 | committed  |
+| `B-02`           | `local-case/` | Briefing screen 2                                                        | local only |
+| `B-03`           | `local-case/` | Briefing screen 3                                                        | local only |
+| `B-04`           | `local-case/` | Briefing screen 4                                                        | local only |
+| `B-05`           | `local-case/` | Briefing screens 6 and 8                                                 | local only |
+| `C-01` to `C-06` | none          | Character sheets the other pictures are made from. No screen shows them. | not added  |
+
+Tutorial shots 6, 22, 23 and 24 and briefing screen 7 have no card and keep
+their drawing. The briefing pictures show only when the case has eight briefing
+screens.
+
+`local-case/` is git-ignored because it holds pictures of a private case
+(D-153). Create the folder in the checkout you run the game from.
+
+## Sounds
+
+`.mp3`, all committed, in `audio/`. They play only after "Sound on".
+
+| Slot       | File                 | When it plays                                               | Without the file |
+| ---------- | -------------------- | ----------------------------------------------------------- | ---------------- |
+| `flush`    | `audio/flush.mp3`    | Each of the five flushes, tutorial shot 2                   | silent           |
+| `boss`     | `audio/boss.mp3`     | Once as the tutorial starts and once as the briefing starts | silent           |
+| `found`    | `audio/found.mp3`    | A finding is newly shown to everyone on the TV              | silent           |
+| `tutorial` | `audio/tutorial.mp3` | Looping quiet bed under the tutorial and briefing           | the lobby tune   |

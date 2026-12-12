@@ -2,8 +2,9 @@
 // the phone shows its matching panel. A scene this screen does not know is just
 // its line.
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { copy } from "../../shell/copy";
+import { playCue } from "../../tv/sfx";
 import type { SceneData, Shot, Showing } from "./shots";
 
 // How far apart the flushes land.
@@ -98,6 +99,13 @@ function Line({ shot }: { shot: Shot }) {
 function Flushes({ shot }: { shot: Shot }) {
   const of = shot.data.flushes ?? 1;
   const [n, setN] = useState(1);
+  // Once a flush, however often React runs the effect.
+  const heard = useRef(0);
+  useEffect(() => {
+    if (heard.current === n) return;
+    heard.current = n;
+    playCue("flush");
+  }, [n]);
   useEffect(() => {
     if (n >= of) return undefined;
     const timer = setTimeout(() => setN(n + 1), FLUSH_MS);
@@ -111,10 +119,23 @@ function Flushes({ shot }: { shot: Shot }) {
   );
 }
 
-export function TvShot({ showing }: { showing: Showing }) {
-  const { shot, index } = showing;
+// The picture behind a shot, shown once it has loaded. A file that is not there
+// is tried under each ending and then dropped, leaving the shot as drawn.
+function Framed({ shot, art }: { shot: Shot; art: string[] }) {
+  const [at, setAt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   return (
-    <div className="tv-shot" key={index}>
+    <div className={`tv-shot${loaded ? " tv-shot-art" : ""}`}>
+      {at < art.length && (
+        <img
+          className="tv-shot-image"
+          alt=""
+          src={art[at]}
+          hidden={!loaded}
+          onLoad={() => setLoaded(true)}
+          onError={() => setAt(at + 1)}
+        />
+      )}
       {shot.sceneId === "flush" ? (
         <Flushes shot={shot} />
       ) : (
@@ -125,6 +146,16 @@ export function TvShot({ showing }: { showing: Showing }) {
       )}
     </div>
   );
+}
+
+export function TvShot({
+  showing,
+  art = [],
+}: {
+  showing: Showing;
+  art?: string[];
+}) {
+  return <Framed key={showing.index} shot={showing.shot} art={art} />;
 }
 
 export function PhoneShot({ showing }: { showing: Showing }) {
