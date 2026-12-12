@@ -661,3 +661,80 @@ test("the join code is drawn in the page, with no outside service", async () => 
     assert.doesNotMatch(source, /qrserver|fonts\.googleapis|fonts\.gstatic/);
   }
 });
+
+// Invented shots standing in for a staged story.
+const SHOTS = [
+  {
+    text: "The pier is closed.",
+    speaker: "Guide",
+    hints: {
+      scene_id: "card",
+      scene_data: { label: "Pier", body: "Closed for gulls" },
+      duration_ms: 4000,
+    },
+  },
+  {
+    text: "Looking costs one sleuth.",
+    speaker: "Guide",
+    hints: {
+      scene_id: "map",
+      scene_data: {
+        rooms: [{ floor: "Shore", name: "Jetty", active: true }],
+        sleuths: 5,
+        phone: { title: "Gull report", action: "Show everyone" },
+      },
+      duration_ms: 4000,
+    },
+  },
+];
+
+for (const [when, secondsLeft, here, gone] of [
+  ["at the start", 8, "The pier is closed.", "Looking costs one sleuth."],
+  ["mid story", 3, "Looking costs one sleuth.", "The pier is closed."],
+] as const) {
+  test(`a staged story ${when} shows its shot on TV and phone, with no Ready`, async () => {
+    const r = round({
+      phase: "scene",
+      lines: SHOTS,
+      secondsLeft,
+      // Even an unknown waiting list must not bring a Ready control back.
+      waitingFor: undefined,
+      players,
+    });
+    const feed = { lobby: lobby(), round: r, unreachable: false, gone: false };
+    await withFetch(fakeEngine(), async () => {
+      const tv = await mount(
+        createElement(StoryTv, { sessionId: "g", lobby: lobby(), round: r }),
+      );
+      const phone = await mount(
+        createElement(PhoneView, {
+          sessionId: "game-uuid-1111",
+          displayName: "Jordan",
+          joinCode: "K7QP",
+          joinUrl: "https://app.test/join?code=K7QP",
+          feed,
+          role: "player",
+          participantId: ME,
+          getToken: async () => "player-sign-in",
+          controls: recorded().controls,
+          settings: DEFAULT_SETTINGS,
+          onSettingsChange: () => undefined,
+        }),
+      );
+      try {
+        assert.ok(tv.text().includes(here));
+        assert.ok(!tv.text().includes(gone));
+        assert.equal(tv.container.querySelector(".tv-ready"), null);
+        assert.equal(
+          phone.buttons().some((b) => b.textContent === "I'm ready"),
+          false,
+        );
+        const panel = secondsLeft === 3 ? "5 sleuths" : "Eyes on the TV.";
+        assert.ok(phone.text().includes(panel), "the phone follows the TV");
+      } finally {
+        await phone.unmount();
+        await tv.unmount();
+      }
+    });
+  });
+}

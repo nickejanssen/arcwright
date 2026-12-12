@@ -419,7 +419,108 @@ html:has(.tv-root) {
 
 /* Round screens (AW-332). TV text is at least 40px (2.5rem at the default
    size); phone targets are at least 44px; ready is shown by a word and a mark,
-   never by colour alone. Nothing here is animated. */
+   never by colour alone. Only a staged story moves, as each shot arrives. */
+
+.tv-shot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 108rem;
+  min-height: 0;
+  transition: transform 0.4s;
+}
+/* A shot slides up into place. It never fades, so it reads from the start. */
+@starting-style {
+  .tv-shot {
+    transform: translateY(2rem) scale(0.96);
+  }
+}
+.tv-hall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--gold);
+  font-size: 2.5rem;
+}
+.tv-door {
+  width: 8rem;
+  height: 11rem;
+  border: 0.4rem solid var(--gold);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  transition:
+    transform 0.15s,
+    filter 0.15s;
+}
+.tv-door-shaken {
+  transform: translateX(0.5rem);
+  filter: brightness(1.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-shot,
+  .tv-door {
+    transition: none;
+  }
+}
+.tv-paper {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 2rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 2.5rem;
+  line-height: 1.25;
+}
+.tv-map {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: 60rem;
+}
+.tv-room-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  border: 0.2rem solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.tv-room-here {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.rd-shot,
+.rd-shot-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-shot-sleuths {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.rd-shot-panel {
+  padding: 1rem;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+.rd-shot-action {
+  padding: 0.5rem;
+  border: 2px dashed var(--gold);
+  border-radius: 6px;
+  color: var(--gold);
+  text-align: center;
+}
 
 .tv-story,
 .tv-thinking {

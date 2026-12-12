@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Callable
 from datetime import timedelta
+from math import ceil
 from pathlib import Path
 
 import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from engine.arc.models import ArcDefinition
+from engine.arc.models import ArcDefinition, PhaseDefinition, reading_ms
 from engine.arc.registry import load_arc_definition
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.bus import SessionEventBus
@@ -20,19 +21,23 @@ from engine.mini_games.runtime import MiniGameRuntime
 from engine.session.choices import choose, remaining_budget
 from engine.session.phases import (
     current_phase,
+    freeze_phase,
     host_move_on,
     lock_theory,
     mark_ready,
+    round_view,
     save_theory_draft,
+    thaw_phase,
     tick,
 )
+from engine.session.room_view import room_view
 from engine.tests.rounds_support import VALID_CASE, Recorder, at, seat_session, where
 from engine.tests.test_battle_of_wits import aware, choice
 from engine.tests.test_spine_headless import entered_once, phase_order
 
 ARC_ID = "nightcap-agency-race-1a"
 ROUNDS = [f"round_{number}" for number in range(1, 5)]
-OPENING = ["opening", "how_to_play"]
+OPENING = ["how_to_play", "briefing_room"]
 # Player actions keep the long backstops from AW-399.
 INVESTIGATION, LAST_CALL, HOST_STEP, BRIEFING, QUIZ_RESULT = 300, 240, 300, 180, 180
 ENDING = [
@@ -59,6 +64,10 @@ def agency_arc() -> ArcDefinition:
     arc = load_arc_definition(ARC_ID)
     assert arc is not None and arc.arc_id == ARC_ID
     return arc
+
+
+def staged_seconds(phase: PhaseDefinition) -> int:
+    return ceil(sum(reading_ms(line.text) for line in phase.lines) / 1000)
 
 
 def test_registered_schedule():
@@ -109,10 +118,16 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
             assert phase.advance is None
             assert phase.seconds == INVESTIGATION
         elif kind == "scene":
-            assert (phase.advance, phase.seconds) == (
-                "timed",
-                60 if beat == "resolution" else 30,
-            )
+            if beat in OPENING:
+                assert (phase.advance, phase.seconds) == (
+                    "timed",
+                    staged_seconds(phase),
+                ), beat
+            else:
+                assert (phase.advance, phase.seconds) == (
+                    "timed",
+                    60 if beat == "resolution" else 30,
+                )
         elif kind == "bridge":
             assert (phase.advance, phase.seconds) == ("timed", 10)
         elif kind == "recap":
@@ -133,14 +148,28 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
 def test_every_written_line_is_the_employer_speaking():
     arc = agency_arc()
     lines = [
-        line
+        (beat.beat_id, line)
         for beat in arc.beats
         for phase in beat.phases or []
         for line in phase.lines
     ]
-    assert len({line.speaker for line in lines}) == 1
-    assert all(line.speaker for line in lines)
-    assert not any("look into" in line.text.lower() for line in lines)
+    # The tutorial's practice case has its own voices; everywhere else is one.
+    assert {line.speaker for beat, line in lines if beat != "how_to_play"} == {"Vesper"}
+    assert all(line.speaker for _, line in lines)
+    assert not any("look into" in line.text.lower() for _, line in lines)
+
+
+def test_the_tutorial_is_24_shots_each_with_a_staging_hint():
+    beat = agency_arc().beats[0]
+    assert beat.beat_id == "how_to_play"
+    (phase,) = beat.phases or []
+    assert len(phase.lines) == 24
+    assert all(line.hints.scene_id and line.hints.scene_data for line in phase.lines)
+
+
+def test_reading_time_is_never_under_the_floor_and_grows_with_words():
+    assert reading_ms("Go.") == 3400
+    assert reading_ms("word " * 31) == 11200
 
 
 def synthetic_case(tmp_path: Path) -> Path:
@@ -198,7 +227,13 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
         await tick(db, seated.session_id, now, rec)
 
     for beat in OPENING:
-        await run_out(await expect(beat, "scene"))
+        state = await expect(beat, "scene")
+        # No player is waited for, so nothing asks for a tap (D-191, D-194).
+        view = await round_view(db, seated.session_id, now)
+        assert view.waiting_ids == ()
+        assert view.ready_count == 0
+        assert view.lines and all(line["hints"]["duration_ms"] for line in view.lines)
+        await run_out(state)
     played = []
     for round_id in ROUNDS:
         await run_out(await expect(round_id, "scene"))
@@ -291,6 +326,8 @@ def test_inline_timed_narration_fits_the_reading_budget() -> None:
             lines = phase.get("lines")
             if phase.get("advance") != "timed" or not lines:
                 continue
+            if (lines[0].get("hints") or {}).get("scene_id"):
+                continue  # staged shots are checked against their own rule above
             first_pause = (lines[0].get("hints") or {}).get("pause_before_ms", 0)
             arriving = first_pause + sum(
                 max((line.get("hints") or {}).get("pause_before_ms", 0), 2000)
@@ -298,3 +335,117 @@ def test_inline_timed_narration_fits_the_reading_budget() -> None:
             )
             reading = max(8000, 45 * sum(len(line["text"]) for line in lines))
             assert arriving + reading <= phase["seconds"] * 1000, beat["beat_id"]
+
+
+# Invented lines standing in for a case's private briefing.
+BRIEFING_LINES = [
+    "The lighthouse keeper is gone and the lamp is still warm.",
+    "Your job is to say who put it out, and how you know.",
+]
+
+
+def briefing_arc(tmp_path: Path, briefing: list[str]) -> ArcDefinition:
+    path = synthetic_case(tmp_path)
+    case = json.loads(path.read_text(encoding="utf-8"))
+    case["briefing"] = briefing
+    path.write_text(json.dumps(case), encoding="utf-8")
+    return agency_arc().model_copy(
+        update={
+            "case_file": str(path),
+            "mini_game_root": "engine/tests/fixtures/mini_games",
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_resume_mid_tutorial_replays_it_with_its_whole_time(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+):
+    arc = briefing_arc(tmp_path, [])
+    registered(arc)
+    seated = await seat_session(db, arc, players=2)
+    rec = Recorder()
+    await tick(db, seated.session_id, at(0), rec)
+    total = arc.beats[0].phases[0].seconds  # type: ignore[index]
+    await freeze_phase(db, seated.session_id, at(100))
+    await thaw_phase(db, seated.session_id, at(500))
+    state = await current_phase(db, seated.session_id)
+    assert state is not None and state.beat_id == "how_to_play"
+    assert aware(state.deadline_at) == at(500) + timedelta(seconds=total)
+
+
+@pytest.mark.asyncio
+async def test_a_case_briefing_is_read_to_seated_players_and_kept_out_of_the_arc(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+):
+    arc = briefing_arc(tmp_path, BRIEFING_LINES)
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    lobby = await room_view(db, seated.session_id, at(0))
+    assert "lighthouse" not in repr(lobby)
+
+    seated = await seat_session(db, arc, players=2)
+    rec = Recorder()
+    await tick(db, seated.session_id, at(0), rec)
+    state = await current_phase(db, seated.session_id)
+    assert state is not None and state.deadline_at is not None
+    await tick(db, seated.session_id, aware(state.deadline_at), rec)
+    view = await room_view(db, seated.session_id, aware(state.deadline_at))
+    assert [line["text"] for line in view.lines] == BRIEFING_LINES
+    assert {line["speaker"] for line in view.lines} == {"Vesper"}
+    assert {line["hints"]["scene_id"] for line in view.lines} == {"briefing"}
+    sent = [
+        event
+        for event in rec.of_type("phase_line")
+        if event.payload["beat_id"] == "briefing_room"
+    ]
+    assert [event.payload["text"] for event in sent] == BRIEFING_LINES
+    assert {event.target_audience.value for event in sent} == {"shared_display"}
+
+    # The public arc file holds none of it, and only its generic fallback.
+    public = Path(__file__).parents[2] / "nightcap" / "agency-race-1a.arc.json"
+    assert "lighthouse" not in public.read_text(encoding="utf-8")
+
+
+def test_the_public_briefing_beat_holds_only_the_generic_fallback():
+    """Real briefing text belongs in the private case file (D-153): moving it
+    into the arc changes these lines and fails here."""
+    (beat,) = [b for b in agency_arc().beats if b.beat_id == "briefing_room"]
+    (phase,) = beat.phases or []
+    assert phase.source == "case_briefing"
+    assert [line.text for line in phase.lines] == [
+        "Briefing. A client has a problem, you have sleuths, and I have a "
+        "reputation to protect.",
+        "Find out who did it, why and how, and what proves it. File your best "
+        "case at Last Call.",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_long_briefing_stretches_the_beat_so_nothing_is_cut_off(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+):
+    long = [
+        f"Line {n}. " + "The gulls held their meeting on the jetty. " * 4
+        for n in range(8)
+    ]
+    arc = briefing_arc(tmp_path, long)
+    registered(arc)
+    seated = await seat_session(db, arc, players=2)
+    rec = Recorder()
+    await tick(db, seated.session_id, at(0), rec)
+    tutorial = await current_phase(db, seated.session_id)
+    assert tutorial is not None and tutorial.deadline_at is not None
+    entered = aware(tutorial.deadline_at)
+    await tick(db, seated.session_id, entered, rec)
+    state = await current_phase(db, seated.session_id)
+    assert state is not None and state.beat_id == "briefing_room"
+    needed = ceil(sum(reading_ms(text) for text in long) / 1000)
+    assert needed > arc.beats[1].phases[0].seconds  # type: ignore[index]
+    assert aware(state.deadline_at) == entered + timedelta(seconds=needed)

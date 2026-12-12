@@ -174,6 +174,8 @@ const GROUNDS: Record<string, string[]> = {
   ".tv-page": ["--bg-2"],
   ".tv-speaker": ["--bg-2"],
   ".tv-ready-label": ["--bg-2"],
+  ".tv-hall": ["--bg-2"],
+  ".tv-room-here": ["--bg-2"],
   ".tv-mark": ["--bg-2"],
   ".tv-ready-word": ["--bg-2"],
   ".tv-ready-in, .tv-ready-in .tv-mark, .tv-ready-in .tv-ready-word": [
@@ -182,6 +184,8 @@ const GROUNDS: Record<string, string[]> = {
   ".tv-count": ["--bg-2"],
   ".tv-subhead": ["--bg-2"],
   ".tv-demo-step": ["--bg-2"],
+  ".rd-shot-sleuths": ["--bg"],
+  ".rd-shot-action": ["--surface"],
   ".rd-name": ["--bg"],
   ".rd-title": ["--bg"],
   ".rd-tab": ["--bg"],

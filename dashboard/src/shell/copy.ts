@@ -206,6 +206,8 @@ export const copy = {
     readyWord: "ready",
     notReadyWord: "not yet",
     speaker: (name: string) => `${name}:`,
+    sleuths: (n: number) => (n === 1 ? "1 sleuth" : `${n} sleuths`),
+    flush: (n: number, of: number) => `Flush ${n} of ${of}`,
     page: (n: number, of: number) => `Page ${n} of ${of}`,
     investigateOnPhones: "Sleuth on your phones.",
     eyesUp: "Eyes on the TV.",

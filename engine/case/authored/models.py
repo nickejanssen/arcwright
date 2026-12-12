@@ -9,7 +9,7 @@ the vocabulary of any one game.
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -219,6 +219,9 @@ class AuthoredCase(_Strict):
     """A short written account of what happened, with one ``{slot_id}`` blank
     per solution slot, in the slots' order (D-138). Optional."""
     closing: list[str]
+    briefing: list[Annotated[str, Field(min_length=1)]] = Field(default_factory=list)
+    """Lines read to the players before play begins. Optional; an arc phase
+    with ``source: case_briefing`` shows them."""
 
     @property
     def four_card_report(self) -> bool:

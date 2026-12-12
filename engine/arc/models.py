@@ -193,6 +193,12 @@ _LINE_AUDIENCES = frozenset(
 )
 
 
+def reading_ms(text: str) -> int:
+    """How long a staged line holds the screen, so it is never cut off (D-194):
+    a moment to arrive, then about three words a second, never under 3.4 s."""
+    return max(3400, round(1200 + len(text.split()) * 1000 / 3.1))
+
+
 class PhaseLine(BaseModel):
     """One written line shown when a scene or bridge phase begins."""
 
@@ -283,9 +289,11 @@ class PhaseDefinition(BaseModel):
     seconds: int = Field(gt=0)
     audience: AudienceTarget = AudienceTarget.shared_display
     lines: List[PhaseLine] = Field(default_factory=list)
-    source: Literal["arc", "case_closing"] = "arc"
+    source: Literal["arc", "case_closing", "case_briefing"] = "arc"
     """``case_closing`` on a ``scene`` phase takes its lines from the case's
-    written ``closing``, so the arc file never holds them."""
+    written ``closing``, so the arc file never holds them. ``case_briefing``
+    takes them from the case's ``briefing``, staged like the first line written
+    here; the written lines play when the case supplies none."""
     recap: Optional[RecapConfig] = None
     """Required on a ``recap`` phase and allowed nowhere else."""
     result_hold_seconds: Optional[int] = Field(default=None, gt=0)
@@ -338,6 +346,11 @@ class PhaseDefinition(BaseModel):
             self.kind is not PhaseKind.scene or self.lines
         ):
             msg = "source case_closing is for a scene phase with no lines of its own"
+            raise ValueError(msg)
+        if self.source == "case_briefing" and (
+            self.kind is not PhaseKind.scene or not self.lines
+        ):
+            msg = "source case_briefing is for a scene phase with fallback lines"
             raise ValueError(msg)
         if (self.kind is PhaseKind.recap) != (self.recap is not None):
             msg = "a recap phase needs recap lines, and no other phase may have them"

@@ -65,6 +65,14 @@ def valid_raw() -> Raw:
     return json.loads(VALID_CASE.read_text(encoding="utf-8"))
 
 
+def test_a_case_may_carry_briefing_lines_and_old_cases_have_none() -> None:
+    assert parse_authored_case(valid_raw()).briefing == []
+    raw = valid_raw() | {"briefing": ["Read the room."]}
+    assert parse_authored_case(raw).briefing == ["Read the room."]
+    with pytest.raises(AuthoredCaseRefused):
+        parse_authored_case(valid_raw() | {"briefing": [""]})
+
+
 def run_check(raw: Raw, budget: int = 6) -> Any:
     return check_case(parse_authored_case(raw), beat_order=BEATS, budget=budget)
 

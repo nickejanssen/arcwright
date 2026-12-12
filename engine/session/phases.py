@@ -31,6 +31,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from math import ceil
 from typing import Any, Literal
 from uuid import UUID
 
@@ -43,6 +44,7 @@ from engine.arc.models import (
     PhaseDefinition,
     PhaseKind,
     PhaseLine,
+    reading_ms,
 )
 from engine.arc.registry import load_arc_definition
 from engine.case.authored import AuthoredCase
@@ -531,7 +533,8 @@ async def _enter(
             eligible = await tie_break_players(
                 db, session_id, binding.tie_break_attempt
             )
-    seconds = definition.seconds
+    lines = await phase_lines(db, session_id, arc, definition)
+    seconds = _phase_seconds(definition, lines)
     if briefing:
         assert definition.briefing_seconds is not None
         seconds = definition.briefing_seconds
@@ -576,7 +579,6 @@ async def _enter(
             },
         ),
     )
-    lines = await phase_lines(db, session_id, arc, definition)
     for line_index, line in enumerate(lines):
         await emit(
             publish,
@@ -675,14 +677,38 @@ async def phase_lines(
     db: AsyncSession, session_id: UUID, arc: ArcDefinition, definition: PhaseDefinition
 ) -> list[PhaseLine]:
     """The written lines of a phase: its own, or for a scene that says so, the
-    case's written ``closing``."""
+    case's written ``closing`` or ``briefing``. A staged line in timed narration
+    is given the time it holds the screen."""
     if definition.source == "case_closing":
         return [
             PhaseLine(text=text)
             for text in (await _commit_case(db, session_id, arc)).closing
             if text
         ]
-    return definition.lines
+    lines = definition.lines
+    if definition.source == "case_briefing":
+        case = await session_case(db, session_id, arc)
+        if case is not None and case.briefing:
+            staged_as = definition.lines[0]
+            lines = [
+                staged_as.model_copy(update={"text": text}) for text in case.briefing
+            ]
+    if definition.advance != "timed":
+        return lines
+    return [_with_duration(line) for line in lines]
+
+
+def _with_duration(line: PhaseLine) -> PhaseLine:
+    if line.hints.scene_id is None or line.hints.duration_ms is not None:
+        return line
+    hints = line.hints.model_copy(update={"duration_ms": reading_ms(line.text)})
+    return line.model_copy(update={"hints": hints})
+
+
+def _phase_seconds(definition: PhaseDefinition, lines: list[PhaseLine]) -> int:
+    """The authored time, stretched when staged lines need longer to all play."""
+    staged = sum(line.hints.duration_ms or 0 for line in lines)
+    return max(definition.seconds, ceil(staged / 1000))
 
 
 async def _begin_commit(db: AsyncSession, orm: OrmSession, arc: ArcDefinition) -> None:
@@ -1495,7 +1521,10 @@ async def thaw_phase(db: AsyncSession, session_id: UUID, now: datetime) -> None:
         assert orm is not None
         arc = load_arc_definition(orm.arc_id)
         if arc is not None and _timed_narration(arc, state):
-            seconds = _phases(_beat(arc, state.beat_id))[state.phase_index].seconds
+            definition = _phases(_beat(arc, state.beat_id))[state.phase_index]
+            seconds = _phase_seconds(
+                definition, await phase_lines(db, session_id, arc, definition)
+            )
         await _save(
             db,
             session_id,

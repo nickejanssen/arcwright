@@ -1,6 +1,7 @@
 // Screen 4, the TV story (scene and bridge): the round title, the written lines
 // one at a time, a clock, and readiness when the room is waiting for players.
 // Automatic stories turn their own pages. Host-paced stories turn on a host tap.
+// A staged story shows one shot at a time and never asks anyone to be ready.
 
 import { useMemo } from "react";
 import type { SlotProps } from "../../shell/phaseScreens";
@@ -8,6 +9,8 @@ import { copy } from "../../shell/copy";
 import TvLayout from "../../tv/TvLayout";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
+import { readShots, useShot } from "./shots";
+import { TvShot } from "./ShotStage";
 import { readLines, useStagedLines } from "./staging";
 import TurnedLines from "./TurnedLines";
 import { ReadyList, TvClock, TvTitle } from "./TvParts";
@@ -39,6 +42,8 @@ export default function StoryTv({ round }: SlotProps) {
   const arrived = parts.slice(0, shown).flat().length;
 
   const hostPaced = Boolean(round.hostPaced);
+  const shots = useMemo(() => readShots(round.lines), [round.lines]);
+  const showing = useShot(shots, round);
   const truthScene =
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
   const waitingForReady =
@@ -67,10 +72,14 @@ export default function StoryTv({ round }: SlotProps) {
       <div className="tv-story tv-panel">
         {hostPaced ? (
           <TurnedLines round={round} />
+        ) : showing ? (
+          <TvShot showing={showing} />
         ) : (
           <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
         )}
-        {!hostPaced && waitingForReady && <ReadyList players={round.players} />}
+        {!hostPaced && !showing && waitingForReady && (
+          <ReadyList players={round.players} />
+        )}
       </div>
     </TvLayout>
   );
