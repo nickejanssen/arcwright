@@ -165,6 +165,8 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 - **2026-12-09** Claude orchestrator starting prompt refreshed for the hand-back from Codex (documents only), in `docs/roadmap/operations/orchestrator-handoff.md`, "Starting a new Claude orchestrator". It adds:
 - **2026-12-12** Claude orchestrator starting prompt updated (documents only): the founder's Gemini and ElevenLabs are now in it for graphics, audio and effects, recorded as D-195. Assets are rendered ahead of play, with samples and his approval before a full set, and a check that his plan allows commercial use. Who runs the tools is still his open question.
+- **2026-12-12** ElevenLabs connected for Claude Code: the plugin is installed for the founder's user, with the hosted MCP server `plugin:elevenlabs:elevenlabs` signed in and the ElevenLabs skills; the CLI key is in the main checkout's git-ignored `.env`. The orchestrator prompt now lists what ElevenLabs is used for (voice changer for his recorded acting, voice isolator, text to speech, sound effects and music, forced alignment, pronunciation). It also has the no-wasted-usage rule for every platform and tool, recorded as D-196. No SDK was added to the product.
+- **2026-12-12** Added `docs/conventions/approved-tools.md`, one guide for Claude, Codex and Copilot: each tool's status, when to use it, how to reach or install it, and best and worst uses. AGENTS.md and the Copilot mirror point to it. Codex installs the ElevenLabs plugin itself the first time it needs it.
   - parallel tracks while founder reviews are pending;
   - an AW-406 empty-notebook test;
   - AW-410 map mock-ups;

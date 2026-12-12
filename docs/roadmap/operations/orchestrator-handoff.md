@@ -44,7 +44,7 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 >    - "Usage guardrails", including guardrail 8, "Size the proof to the risk", and "AW-406 to AW-412 cost and quality rules (7 December 2026)";
 >    - "Friend playtest held (6 December 2026)".
 > 4. docs/design/fun-redesign/playtest-2026-12-06.md, word for word. His words there are the requirements. Its table "Where each piece of feedback is handled" is your checklist; AW-405 closes only when every row is done.
-> 5. D-189 to D-195 in docs/product/decisions-log.csv.
+> 5. D-189 to D-196 in docs/product/decisions-log.csv, and docs/conventions/approved-tools.md before you pick a tool.
 >
 > Then run git fetch origin, gh pr list --state open and python scripts/roadmap_status.py --milestone M7, and check AW-406 to AW-412 on GitHub. Trust GitHub and the code over any summary, including this one.
 >
@@ -69,17 +69,28 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 > - **A gap to raise with him.** The playtest checklist (docs/roadmap/operations/nightcap-founder-playtest.md) and D-194 schedule the next live run after AW-406 to AW-412 only. But his feedback said "We need the other mini games to run correctly", and that is AW-399 M5. Recommend that M5 lands before the integrated playtest. M5 includes a safety change (Alibi Hour typed text), which is an AGENTS.md hard rule and needs his explicit yes. Only M1 to M4 were approved for build.
 > - **The 15 December target is at risk.** Tell him plainly, with a re-plan that cuts scope rather than quality.
 > - **AW-412** is the writing pass: no AI-sounding text. It includes the owed Vesper voice script and audio checklist updates. Show him samples before the full pass.
-> - **Use his Gemini and ElevenLabs to raise the look and sound (D-195).** He said on 12 December: "I have gemini and elevenlabs that I can use to improve the graphics and audio and effects." Plan for them where they lift the bar:
->   - Gemini images for the AW-410 map art, the AW-408 tutorial animation, and backgrounds and mood, all in the D-176 art direction.
->   - ElevenLabs for Vesper's voice lines, narration and sound effects.
->
->   Rules:
->   - Render every asset once, ahead of play, and commit the files. No Gemini or ElevenLabs call during a session; a live provider call would need the routing table and a design review.
->   - Show him a few samples and get his yes on the art direction or voice before generating a full set.
->   - Before any asset ships, check that his plan tier allows commercial use. ElevenLabs' free plan does not (docs/design/fun-redesign/production-stack-and-assets.md, sections 5.1 and 5.2).
->   - Keep Vesper's signature character art human-owned. Pure AI output may not be protected by copyright.
->   - Never clone a real person's voice.
->   - Ask him one question first: does he generate assets himself from your prompts, or put API keys in his git-ignored .env with a spending cap? Never ask him for the keys, and never print them.
+> - **Use his Gemini and ElevenLabs to raise the look and sound (D-195, D-196).** He said on 12 December: "I have gemini and elevenlabs that I can use to improve the graphics and audio and effects", and "I also want to do voice acting and have it improved by AI wherever possible for the final product."
+>   - **Connected for Claude Code on 12 December.** The ElevenLabs plugin is installed for his user: the hosted MCP server `plugin:elevenlabs:elevenlabs`, signed in, plus the ElevenLabs skills. The ElevenLabs CLI (`npx @elevenlabs/cli`) has an API key in the main checkout's git-ignored `.env`, as `ELEVENLABS_API_KEY`. Never print, copy or commit it. Check the connection with `claude mcp list` before you plan on it.
+>   - **ElevenLabs does more than voices.** Use the right feature for each job:
+>     - voice changer (speech to speech): his own or friends' recorded acting, re-voiced into each character while keeping the performance;
+>     - voice isolator: clean up home recordings before anything else;
+>     - text to speech and voice design: Vesper and the cast, where no one has recorded a line yet;
+>     - sound effects and music: stings, room tones, mini-game feedback, tension beds;
+>     - forced alignment: word timings, so on-screen text and animation stay in step with the voice;
+>     - pronunciation dictionaries: names said the same way every time.
+>   - **Gemini images** for the AW-410 map art, the AW-408 tutorial animation, and backgrounds and mood, all in the D-176 art direction.
+>   - **Voice acting is the target for the final product.** AI voices are placeholders and drafts until he or his actors record. Plan a recording script per character (AW-412 owns the Vesper script), what equipment he needs, and the cleanup and re-voicing steps.
+>   - **Rules:**
+>     - Render every asset once, ahead of play, and commit the files. No Gemini or ElevenLabs call during a session; a live provider call would need the routing table and a design review.
+>     - Show him a few samples and get his yes on the art direction or voice before generating a full set.
+>     - Before any asset ships, check that his plan tier allows commercial use. ElevenLabs' free plan does not (docs/design/fun-redesign/production-stack-and-assets.md, sections 5.1 and 5.2).
+>     - Keep Vesper's signature character art human-owned. Pure AI output may not be protected by copyright.
+>     - Only clone or re-voice someone with their written consent, and never imitate a real actor or public figure.
+>     - D-153 still applies: line scripts that give away the case stay local and git-ignored.
+> - **Never waste usage, on any platform or tool (D-196).** His words: "We never waste usage and always maximize the value we get out of usage for all platforms and tools." This covers Claude, Codex, ElevenLabs credits, Gemini, Firecrawl, GitHub CI minutes and his own time.
+>   - Pick the cheapest tool that meets the bar for each problem. Before a big job, ask whether a tool he already has would do it faster or better, and say so.
+>   - Before you generate: lock the script and direction, make one or two samples, get his yes, then make the set in one batch. Never regenerate blindly. Note the credits each batch used on its issue.
+>   - Reuse what exists before making anything new: assets, research, briefs and earlier sessions.
 >
 > How to work:
 > - **Models.** Opus for plans and hard judgment calls. Sonnet for building and independent review, at normal reasoning effort. One builder per approved task. Resume the same builder after an interruption or a review finding.

@@ -123,6 +123,7 @@ See `/docs/conventions/` for:
 - `testing.md`: unit tests written with changes, focused on knowledge graph, arc transitions, safety, routing
 - `ai-contributions.md`: guidelines for agent work
 - `ai-cost-policy.md`: cost awareness principles
+- `approved-tools.md`: every approved tool and platform (Claude Code, Codex, GitHub, ElevenLabs, Gemini and others): status, when to use it, how to reach or install it, best and worst uses. Read it before choosing a tool or briefing a builder. Never waste usage on any platform (D-196).
 
 ## Commands
 
