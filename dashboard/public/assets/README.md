@@ -36,6 +36,19 @@ screens.
 `local-case/` is git-ignored because it holds pictures of a private case
 (D-153). Create the folder in the checkout you run the game from.
 
+## Committed so far
+
+Made with ElevenLabs on the founder's paid Creator plan (commercial use
+allowed), picked on 12 December 2026 and open to change:
+
+- `audio/flush.mp3` (2 s), `audio/boss.mp3` (2 s, Vesper's sting),
+  `audio/found.mp3` (1.5 s), `audio/tutorial.mp3` (30 s instrumental, loops)
+- `images/T-02.jpg`: an upstairs hallway, an **interim** background until the
+  founder's own `T-02`. A new `T-02.png` wins over it; a `.jpg` or `.webp`
+  should replace or remove it.
+
+Every other slot is empty.
+
 ## Sounds
 
 `.mp3`, all committed, in `audio/`. They play only after "Sound on".
