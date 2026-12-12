@@ -38,6 +38,13 @@ class PresentationHints(BaseModel):
     animation_hint: Optional[str] = None
     lighting_hint: Optional[str] = None
     pause_before_ms: int = 0
+    scene_id: Optional[str] = None
+    """Names how a surface may stage this line as one step of a sequence. The
+    engine does not read what the names mean."""
+    scene_data: Optional[dict[str, Any]] = None
+    """What that staging shows. Opaque to the engine."""
+    duration_ms: Optional[int] = Field(default=None, gt=0)
+    """How long a staged line holds the screen before the next one."""
 
 
 class ContentEvent(BaseModel):

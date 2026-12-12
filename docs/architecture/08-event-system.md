@@ -57,6 +57,9 @@ class PresentationHints(BaseModel):
     animation_hint:   str | None   # display layer hint; engine-agnostic string
     lighting_hint:    str | None   # display layer hint; engine-agnostic string
     pause_before_ms:  int          # optional pre-event pause for dramatic timing; default 0
+    scene_id:         str | None   # names how a surface may stage one step of a sequence; engine-agnostic
+    scene_data:       dict | None  # what that staging shows; opaque to the engine
+    duration_ms:      int | None   # how long a staged line holds the screen; set by the engine for timed staged lines
 ```
 
 `category` and `event_type` together replace the single `event_type: ContentEventType` field used in earlier drafts. The split is committed in ADR-0008: `EventCategory` is the closed platform vocabulary the engine uses for routing, safety, and cross-game telemetry; `event_type` is the open game-defined string that arcs and games own. Nightcap may emit `event_type="clue_delivery"` under `category=PRIVATE_DELIVERY`; Monster RPG may emit `event_type="monster_spawn"` under `category=STATE_TRANSITION`; a third-party arc chooses its own strings.

@@ -24,6 +24,9 @@ export interface PresentationHints {
   animation_hint: string | null;
   lighting_hint: string | null;
   pause_before_ms: number;
+  scene_id?: string | null;
+  scene_data?: Record<string, unknown> | null;
+  duration_ms?: number | null;
 }
 
 export interface ContentEvent {

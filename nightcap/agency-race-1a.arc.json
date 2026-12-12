@@ -24,48 +24,393 @@
   "choice_config": {"budget": 6},
   "beats": [
     {
-      "beat_id": "opening",
-      "beat_name": "The Office",
+      "beat_id": "how_to_play",
+      "beat_name": "How to Play",
       "beat_type": "introduction",
       "story_circle_step": 1,
       "structural_function": "opening",
       "phases": [
         {
           "kind": "scene",
-          "seconds": 30,
+          "seconds": 192,
           "advance": "timed",
           "lines": [
             {
-              "text": "Good evening, darlings. I am Vesper, your employer. Do try to look employable.",
-              "speaker": "Vesper"
+              "text": "You’re all detectives. Your job is to catch the culprit and build the strongest case. Before I send you out, let me show you the assignment that made me stop answering calls from upstairs.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "door",
+                "scene_data": {
+                  "label": "Upstairs"
+                }
+              }
             },
             {
-              "text": "The Redacted Group has a case, and you are the finest detectives I could afford. Do tell me when you've recovered from the compliment.",
-              "speaker": "Vesper"
+              "text": "Go, go, go.",
+              "speaker": "Cleaning team · on the fifth flush",
+              "hints": {
+                "scene_id": "flush",
+                "scene_data": {
+                  "flushes": 5
+                }
+              }
+            },
+            {
+              "text": "The cleaning team found stains in the upstairs toilet bowl. Dark amber, according to the report. They exclaimed in horror, flushed five times, and hurried out as quietly as people can while coughing and choking.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "door",
+                "scene_data": {
+                  "label": "Upstairs"
+                }
+              }
+            },
+            {
+              "text": "They worked in shifts. One held their breath, ran in, cleaned whatever they could reach, then came back out for air. Then the next one went in. I still hold my breath when someone says, “I’ll be quick.”",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Cleaning team",
+                  "body": "Hold breath → Clean → Back out"
+                }
+              }
+            },
+            {
+              "text": "Nancy heard everything from downstairs. She was shocked, appalled, and embarrassed. And for the first time that morning, she wondered whether her husband was the perfect angel she’d always taken him for.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Downstairs",
+                  "body": "Nancy · Working from home"
+                }
+              }
+            },
+            {
+              "text": "Hey… did you flush after you wrestled the porcelain into submission this morning?",
+              "speaker": "Nancy texts",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Nancy → Nigel",
+                  "body": "Text sent"
+                }
+              }
+            },
+            {
+              "text": "Of course! Im just a sweet angel man… btw honey its a natural function. You can just call it going to the potty.",
+              "speaker": "Nigel texts",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Nigel → Nancy",
+                  "body": "Text received"
+                }
+              }
+            },
+            {
+              "text": "Nancy looked back at her own chair. It hadn’t been her butt. Surely she’d remember. Wouldn’t she?",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Nancy",
+                  "body": "Possible suspect"
+                }
+              }
+            },
+            {
+              "text": "Then she spotted Lula, their boxer. Her butt was much too skinny for the upstairs toilet. She was, however, exactly evil enough to find a way.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Lula",
+                  "body": "Boxer"
+                }
+              }
+            },
+            {
+              "text": "Freddy, their doodle, had the necessary dimensions. But he was far too sweet to leave a mess behind, or so she believed.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Freddy",
+                  "body": "Doodle"
+                }
+              }
+            },
+            {
+              "text": "Nigel was out of the question. Nancy felt blessed he’d come into her life with a six-pack and never put on weight.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Nigel",
+                  "body": "Sweet angel man"
+                }
+              }
+            },
+            {
+              "text": "And Nancy herself? She had done it and forgotten before. Never in the upstairs bathroom. Except four or five times in the last year.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Nancy",
+                  "body": "Four or five times"
+                }
+              }
+            },
+            {
+              "text": "So Nancy hired a detective agency to get to the bottom of it. Mine. I had just sat down to lunch.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Incoming case",
+                  "body": "Who Pooped the Toilet?"
+                }
+              }
+            },
+            {
+              "text": "This map shows where you can investigate. Investigating things costs “sleuths.” You can pick places, people, or objects, then pick what and how you want to investigate.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "map",
+                "scene_data": {
+                  "rooms": [
+                    {
+                      "floor": "Downstairs",
+                      "name": "Nancy’s office"
+                    },
+                    {
+                      "floor": "Upstairs",
+                      "name": "Bathroom",
+                      "active": true
+                    }
+                  ],
+                  "sleuths": 6,
+                  "phone": {
+                    "title": "Map",
+                    "text": "Upstairs · Bathroom",
+                    "action": "Interview the cleaning team"
+                  }
+                }
+              }
+            },
+            {
+              "text": "For example, interviewing the cleaning team cost one sleuth.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "map",
+                "scene_data": {
+                  "rooms": [
+                    {
+                      "floor": "Downstairs",
+                      "name": "Nancy’s office"
+                    },
+                    {
+                      "floor": "Upstairs",
+                      "name": "Bathroom",
+                      "active": true
+                    }
+                  ],
+                  "sleuths": 5,
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains.",
+                    "note": "Notebook · Finding saved"
+                  }
+                }
+              }
+            },
+            {
+              "text": "Forgot what they said? Notebook. I had “five times” written down before I’d even taken my first bite.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "map",
+                "scene_data": {
+                  "rooms": [
+                    {
+                      "floor": "Downstairs",
+                      "name": "Nancy’s office"
+                    },
+                    {
+                      "floor": "Upstairs",
+                      "name": "Bathroom",
+                      "active": true
+                    }
+                  ],
+                  "sleuths": 5,
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains.",
+                    "note": "Notebook",
+                    "action": "Show everyone"
+                  }
+                }
+              }
+            },
+            {
+              "text": "Five flushes? Nigel’s obviously lying.",
+              "speaker": "A detective",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Cleaning team’s account · Shared",
+                  "body": "They flushed five times after finding the stains.",
+                  "sleuths": 5,
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains.",
+                    "action": "Shown on the TV"
+                  }
+                }
+              }
+            },
+            {
+              "text": "You can keep a finding to yourself or put it in front of the whole room. Sometimes sharing helps everyone catch up (if you’re a sweet angel like Nico). If at times you’re inclined to be a little naughty like Lula, you can share something you found with everyone to cause chaos, confusion, and awe at your brilliance.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Cleaning team’s account · Shared",
+                  "body": "They flushed five times after finding the stains.",
+                  "sleuths": 5,
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains."
+                  }
+                }
+              }
+            },
+            {
+              "text": "Who flushed five times?",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Cleaning team’s account · Shared",
+                  "body": "They flushed five times after finding the stains.",
+                  "mark": "They",
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains."
+                  }
+                }
+              }
+            },
+            {
+              "text": "Exactly. And you were all ready to take the six-pack into custody.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Cleaning team’s account · Shared",
+                  "body": "Cleaning team",
+                  "mark": "Cleaning team",
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains."
+                  }
+                }
+              }
+            },
+            {
+              "text": "Out of sleuths? Your findings are still in your Notebook.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Investigation",
+                  "body": "Findings stay in your Notebook",
+                  "sleuths": 0,
+                  "phone": {
+                    "title": "Cleaning team’s account",
+                    "text": "They flushed five times after finding the stains.",
+                    "note": "Notebook"
+                  }
+                }
+              }
+            },
+            {
+              "text": "A mini-game win can earn you another sleuth and keep your investigation moving.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Mini-game result",
+                  "body": "Bonus sleuth",
+                  "sleuths": 1,
+                  "phone": {
+                    "title": "+1 sleuth"
+                  }
+                }
+              }
+            },
+            {
+              "text": "At Last Call, file your best case: who did it, why, how, and what backs you up. More about that later...",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "slots",
+                "scene_data": {
+                  "slots": [
+                    "Suspect",
+                    "Motive",
+                    "Method",
+                    "Evidence"
+                  ],
+                  "phone": {
+                    "title": "Last Call",
+                    "text": "File your case"
+                  }
+                }
+              }
+            },
+            {
+              "text": "Right. Briefing room. I’ve put us on the ground floor.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Briefing room",
+                  "body": "Real case folder"
+                }
+              }
             }
           ]
         }
       ]
     },
     {
-      "beat_id": "how_to_play",
-      "beat_name": "How to Play",
+      "beat_id": "briefing_room",
+      "beat_name": "Briefing Room",
       "beat_type": "introduction",
       "story_circle_step": 1,
       "structural_function": "briefing",
       "phases": [
         {
           "kind": "scene",
-          "seconds": 30,
+          "seconds": 14,
           "advance": "timed",
+          "source": "case_briefing",
           "lines": [
             {
-              "text": "I explain things beautifully, and only once. You sleuth on your phone. Opening a place is free. Every option inside shows its price.",
-              "speaker": "Vesper"
+              "text": "Briefing. A client has a problem, you have sleuths, and I have a reputation to protect.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "briefing"
+              }
             },
             {
-              "text": "Buy wisely, guard your notes, and file your report at Last Call. I'll wait while that finds somewhere to sink in.",
-              "speaker": "Vesper"
+              "text": "Find out who did it, why and how, and what proves it. File your best case at Last Call.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "briefing"
+              }
             }
           ]
         }
@@ -335,8 +680,8 @@
     }
   ],
   "beat_graph": {
-    "opening": ["how_to_play"],
-    "how_to_play": ["round_1"],
+    "how_to_play": ["briefing_room"],
+    "briefing_room": ["round_1"],
     "round_1": ["round_2"],
     "round_2": ["round_3"],
     "round_3": ["round_4"],

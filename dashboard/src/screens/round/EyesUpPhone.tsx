@@ -2,9 +2,10 @@
 // the clock, any readiness prompt, and "Who you are" (what this player holds from the
 // start), collapsed so a player can read it at their own pace. A finding that
 // was on screen when thinking time ended is shown here first, with the time's-up
-// words, until the player taps OK.
+// words, until the player taps OK. During a staged story the phone instead
+// follows the TV's shot.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Holding } from "../../api/player";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
@@ -16,6 +17,8 @@ import {
   peekHeldFinding,
 } from "./InvestigatePhone";
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
+import { readShots, useShot } from "./shots";
+import { PhoneShot } from "./ShotStage";
 
 // What the player holds from the start, as the engine reports it (it has no
 // subject it was found from).
@@ -58,6 +61,8 @@ function WhoYouAre(props: {
 export default function EyesUpPhone(props: SlotProps) {
   const { sessionId, round, seat, getToken } = props;
   const api = usePlayerApi(sessionId, getToken);
+  const shots = useMemo(() => readShots(round.lines), [round.lines]);
+  const showing = useShot(shots, round);
   const [dismissed, setDismissed] = useState(false);
   const [, renderAgain] = useState(0);
 
@@ -106,11 +111,17 @@ export default function EyesUpPhone(props: SlotProps) {
             },
           }}
         />
+      ) : showing ? (
+        <PhoneShot showing={showing} />
       ) : (
         <p className="sh-title">{copy.round.eyesUp}</p>
       )}
-      {waitingForReady && <ReadyControl api={api} round={round} seat={seat} />}
-      {!pending && <WhoYouAre sessionId={sessionId} getToken={getToken} />}
+      {!showing && waitingForReady && (
+        <ReadyControl api={api} round={round} seat={seat} />
+      )}
+      {!pending && !showing && (
+        <WhoYouAre sessionId={sessionId} getToken={getToken} />
+      )}
     </>
   );
 
