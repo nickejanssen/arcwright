@@ -261,6 +261,16 @@ test("screen 4 shows the first line at once and holds the next until its authore
   );
 });
 
+test("eyes up points to no Brief when the case starts a player with nothing", async () => {
+  const engine = fakeEngine({ holdings: [] });
+  await withFetch(engine, async () => {
+    const page = await mount(createElement(EyesUpPhone, slotProps()));
+    assert.ok(page.text().includes("Eyes on the TV."));
+    assert.ok(!page.text().includes("Your brief is in the Notebook."));
+    await page.unmount();
+  });
+});
+
 test("screen 5, phone eyes up: name, round, clock, ready button, and the opening left to the Notebook", async () => {
   const engine = fakeEngine();
   await withFetch(engine, async () => {

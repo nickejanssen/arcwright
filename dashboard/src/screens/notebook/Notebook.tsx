@@ -85,12 +85,17 @@ export default function Notebook({ sessionId, getToken }: Props) {
               onClick={() => setOpen(isOpen ? null : key)}
             >
               <span className="rd-note-label">{item.label}</span>{" "}
-              {item.roundNumber !== null && (
+              {(item === latest || item.roundNumber !== null) && (
                 <span className="rd-note-round">
                   {item === latest && (
-                    <span className="rd-note-new">{copy.notebook.latest}</span>
-                  )}{" "}
-                  {copy.notebook.round(item.roundNumber)}
+                    <>
+                      <span className="rd-note-new">
+                        {copy.notebook.latest}
+                      </span>{" "}
+                    </>
+                  )}
+                  {item.roundNumber !== null &&
+                    copy.notebook.round(item.roundNumber)}
                 </span>
               )}
             </button>

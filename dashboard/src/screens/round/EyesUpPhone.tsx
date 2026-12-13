@@ -1,6 +1,6 @@
 // Screen 5, the phone's Eyes up (scene and bridge): a prompt to look at the TV,
-// the clock, any readiness prompt, and a pointer to the Brief, which is listed
-// only in the Notebook (AW-406). A finding that
+// the clock, any readiness prompt, and a pointer to the Brief when there is one,
+// which is listed only in the Notebook (AW-406). A finding that
 // was on screen when thinking time ended is shown here first, with the time's-up
 // words, until the player taps OK. During a staged story the phone instead
 // follows the TV's shot.
@@ -18,6 +18,32 @@ import {
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
 import { readShots, useShot } from "./shots";
 import { PhoneShot } from "./ShotStage";
+
+// Shown only when the player started with something, so it never sends them to
+// a Brief the Notebook does not have.
+function BriefPointer(props: {
+  sessionId: string;
+  getToken: SlotProps["getToken"];
+}) {
+  const api = usePlayerApi(props.sessionId, props.getToken);
+  const [hasBrief, setHasBrief] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .holdings()
+      .then((list) => {
+        if (!cancelled) setHasBrief(list.some((h) => h.foundFrom === null));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+
+  if (!hasBrief) return null;
+  return <p className="sh-line">{copy.round.briefPointer}</p>;
+}
 
 export default function EyesUpPhone(props: SlotProps) {
   const { sessionId, round, seat, getToken } = props;
@@ -81,7 +107,7 @@ export default function EyesUpPhone(props: SlotProps) {
         <ReadyControl api={api} round={round} seat={seat} />
       )}
       {!pending && !showing && (
-        <p className="sh-line">{copy.round.briefPointer}</p>
+        <BriefPointer sessionId={sessionId} getToken={getToken} />
       )}
     </>
   );

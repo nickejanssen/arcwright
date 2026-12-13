@@ -129,6 +129,27 @@ test("only the first find the engine lists is tagged Latest, and no entry is lis
   });
 });
 
+test("Latest is shown without a round, and an untagged round has no stray space", async () => {
+  const engine = fakeEngine({
+    holdings: [
+      {
+        ...found(1, "Torn page", "The Study", 1, "First Course"),
+        found_in_round_number: null,
+        found_in_round_title: null,
+      },
+      found(2, "Spare keys", "The Butler", 1, "First Course"),
+    ],
+  });
+  await withFetch(engine, async () => {
+    const page = await mount(screen());
+    const marks = [...page.container.querySelectorAll(".rd-note-round")].map(
+      (n) => n.textContent?.trimEnd(),
+    );
+    assert.deepEqual(marks, ["Latest", "Round 1"]);
+    await page.unmount();
+  });
+});
+
 test("the same list in a different order is shown in that order", async () => {
   const items = [
     found(1, "Alpha", "Subject One", 1, "T1"),
