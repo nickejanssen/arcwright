@@ -199,6 +199,10 @@ def reading_ms(text: str) -> int:
     return max(3400, round(1200 + len(text.split()) * 1000 / 3.1))
 
 
+# The quiet after a voiced line, before the next one.
+VOICE_TAIL_MS = 600
+
+
 class PhaseLine(BaseModel):
     """One written line shown when a scene or bridge phase begins."""
 
