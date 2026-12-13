@@ -31,6 +31,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from itertools import zip_longest
 from math import ceil
 from typing import Any, Literal
 from uuid import UUID
@@ -39,6 +40,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from engine.arc.models import (
+    VOICE_TAIL_MS,
     ArcDefinition,
     BeatDefinition,
     PhaseDefinition,
@@ -691,7 +693,15 @@ async def phase_lines(
         if case is not None and case.briefing:
             staged_as = definition.lines[0]
             lines = [
-                staged_as.model_copy(update={"text": text}) for text in case.briefing
+                staged_as.model_copy(
+                    update={
+                        "text": text,
+                        "hints": staged_as.hints.model_copy(
+                            update={"voice_ms": voice_ms}
+                        ),
+                    }
+                )
+                for text, voice_ms in zip_longest(case.briefing, case.briefing_voice_ms)
             ]
     if definition.advance != "timed":
         return lines
@@ -699,9 +709,13 @@ async def phase_lines(
 
 
 def _with_duration(line: PhaseLine) -> PhaseLine:
-    if line.hints.scene_id is None or line.hints.duration_ms is not None:
+    if line.hints.scene_id is None:
         return line
-    hints = line.hints.model_copy(update={"duration_ms": reading_ms(line.text)})
+    hold = line.hints.duration_ms or reading_ms(line.text)
+    if line.hints.voice_ms is not None:
+        spoken = line.hints.pause_before_ms + line.hints.voice_ms
+        hold = max(hold, spoken + VOICE_TAIL_MS)
+    hints = line.hints.model_copy(update={"duration_ms": hold})
     return line.model_copy(update={"hints": hints})
 
 

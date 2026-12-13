@@ -22,6 +22,10 @@ export type Tune = "lobby" | "band" | "quiz" | "tension" | "truth" | "tutorial";
 const VOLUME = 0.45;
 // Under the narration.
 const BED_VOLUME = 0.22;
+// Lower still while a line is being spoken.
+const DUCKED_VOLUME = 0.06;
+const VOICE_VOLUME = 1.5;
+const DUCK_SECONDS = 0.25;
 
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
@@ -29,7 +33,10 @@ let on = false;
 let tune: Tune | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let beat = 0;
-let bed: AudioBufferSourceNode | null = null;
+let bed: Playing | null = null;
+let voice: Playing | null = null;
+// Goes up whenever the voice stops, so a line that loads late is not spoken.
+let speaking = 0;
 // Goes up whenever the music stops, so a file that loads late is not started.
 let playingNow = 0;
 const sounds = new Map<string, Promise<AudioBuffer | null>>();
@@ -58,11 +65,16 @@ function loadSound(url: string): Promise<AudioBuffer | null> {
   return found;
 }
 
+interface Playing {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
 function playBuffer(
   buffer: AudioBuffer,
   volume: number,
   loop: boolean,
-): AudioBufferSourceNode | null {
+): Playing | null {
   if (!context || !output || !on) return null;
   const source = context.createBufferSource();
   const gain = context.createGain();
@@ -72,7 +84,19 @@ function playBuffer(
   source.connect(gain);
   gain.connect(output);
   source.start();
-  return source;
+  return { source, gain };
+}
+
+// The music's level follows whether a line is being spoken.
+function levelBed(): void {
+  if (!context || !bed) return;
+  const now = context.currentTime;
+  const gain = bed.gain.gain;
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(
+    voice ? DUCKED_VOLUME : BED_VOLUME,
+    now + DUCK_SECONDS,
+  );
 }
 
 function tone(
@@ -226,7 +250,7 @@ function stopTune(): void {
   playingNow += 1;
   if (timer !== null) clearInterval(timer);
   timer = null;
-  bed?.stop();
+  bed?.source.stop();
   bed = null;
 }
 
@@ -246,8 +270,12 @@ function startTune(): void {
   const asked = playingNow;
   void loadSound(SOUND_FILES.tutorial).then((buffer) => {
     if (asked !== playingNow) return;
-    if (buffer) bed = playBuffer(buffer, BED_VOLUME, true);
-    else startSynth(TUNES.lobby);
+    if (!buffer) {
+      startSynth(TUNES.lobby);
+      return;
+    }
+    bed = playBuffer(buffer, BED_VOLUME, true);
+    levelBed();
   });
 }
 
@@ -293,4 +321,35 @@ export function playTune(next: Tune | null): void {
   if (next === tune) return;
   tune = next;
   startTune();
+}
+
+export function stopVoice(): void {
+  speaking += 1;
+  voice?.source.stop();
+  voice = null;
+  levelBed();
+}
+
+// Speaks a line's file over lowered music. A file that is not there is silence.
+export function playVoice(url: string): void {
+  stopVoice();
+  if (!on) return;
+  const asked = speaking;
+  void loadSound(url).then((buffer) => {
+    if (asked !== speaking || !buffer) return;
+    const line = playBuffer(buffer, VOICE_VOLUME, false);
+    if (!line) return;
+    voice = line;
+    line.source.onended = () => {
+      if (voice !== line) return;
+      voice = null;
+      levelBed();
+    };
+    levelBed();
+  });
+}
+
+// Fetched ahead, so a line starts with its words.
+export function loadVoices(urls: string[]): void {
+  if (on) for (const url of urls) void loadSound(url);
 }

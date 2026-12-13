@@ -29,6 +29,8 @@ export interface Shot {
   sceneId: string;
   data: SceneData;
   ms: number;
+  // How long the line's recorded voice lasts, if it has one.
+  voiceMs?: number | null;
 }
 
 // The shots, or none when these lines are not staged.
@@ -39,6 +41,7 @@ export function readShots(raw: Array<Record<string, unknown>>): Shot[] {
       scene_id?: unknown;
       scene_data?: unknown;
       duration_ms?: unknown;
+      voice_ms?: unknown;
     };
     if (
       typeof line.text !== "string" ||
@@ -53,6 +56,7 @@ export function readShots(raw: Array<Record<string, unknown>>): Shot[] {
       sceneId: hints.scene_id,
       data: (hints.scene_data ?? {}) as SceneData,
       ms: hints.duration_ms,
+      voiceMs: typeof hints.voice_ms === "number" ? hints.voice_ms : null,
     });
   }
   return shots;

@@ -4,7 +4,8 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { copy } from "../../shell/copy";
-import { playCue } from "../../tv/sfx";
+import { playCue, playVoice, stopVoice } from "../../tv/sfx";
+import type { Overlay } from "../../tv/slots";
 import type { SceneData, Shot, Showing } from "./shots";
 
 // How far apart the flushes land.
@@ -140,9 +141,35 @@ function useFlushes(shot: Shot): { n: number; of: number } {
 // it does not blink or move the words between shots.
 const seen = new Set<string>();
 
+// Loads the story's pictures ahead, so no shot shows its drawing first and
+// then swaps.
+export function preloadArt(art: string[][]): void {
+  for (const urls of art) {
+    const tryAt = (at: number) => {
+      const url = urls[at];
+      if (!url || seen.has(url)) return;
+      const image = new window.Image();
+      image.onload = () => seen.add(url);
+      image.onerror = () => tryAt(at + 1);
+      image.src = url;
+    };
+    tryAt(0);
+  }
+}
+
 // The picture behind a shot, shown once it has loaded. A file that is not there
 // is tried under each ending and then dropped, leaving the shot as drawn.
-function Framed({ shot, art }: { shot: Shot; art: string[] }) {
+function Framed({
+  shot,
+  art,
+  voice,
+  over,
+}: {
+  shot: Shot;
+  art: string[];
+  voice: string | null;
+  over: Overlay;
+}) {
   const [at, setAt] = useState(() =>
     Math.max(
       0,
@@ -152,6 +179,19 @@ function Framed({ shot, art }: { shot: Shot; art: string[] }) {
   const [loaded, setLoaded] = useState(() => seen.has(art[at]));
   // The door rattles once for each flush, and the line lands on the last.
   const { n, of } = useFlushes(shot);
+  // The line is spoken when its words show.
+  const landed = n >= of;
+  useEffect(() => {
+    if (!voice || !landed) return undefined;
+    playVoice(voice);
+    return stopVoice;
+  }, [voice, landed]);
+  const drawn =
+    of > 0 ? (
+      <Door label={copy.round.flush(n, of)} flush={n} painted={loaded} />
+    ) : (
+      <Scene sceneId={shot.sceneId} data={shot.data} painted={loaded} />
+    );
   return (
     <div className={`tv-shot${loaded ? " tv-shot-art" : ""}`}>
       {at < art.length && (
@@ -171,12 +211,12 @@ function Framed({ shot, art }: { shot: Shot; art: string[] }) {
           }}
         />
       )}
-      {of > 0 ? (
-        <Door label={copy.round.flush(n, of)} flush={n} painted={loaded} />
-      ) : (
-        <Scene sceneId={shot.sceneId} data={shot.data} painted={loaded} />
+      {!loaded ? (
+        drawn
+      ) : over === "none" ? null : (
+        <div className={`tv-shot-over tv-shot-over-${over}`}>{drawn}</div>
       )}
-      {n >= of && <Line shot={shot} />}
+      {landed && <Line shot={shot} />}
     </div>
   );
 }
@@ -184,15 +224,21 @@ function Framed({ shot, art }: { shot: Shot; art: string[] }) {
 export function TvShot({
   showing,
   art = [],
+  voice = null,
+  over = "right",
 }: {
   showing: Showing;
   art?: string[];
+  voice?: string | null;
+  over?: Overlay;
 }) {
   return (
     <Framed
       key={`${showing.index}:${art[0] ?? ""}`}
       shot={showing.shot}
       art={art}
+      voice={voice}
+      over={over}
     />
   );
 }

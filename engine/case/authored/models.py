@@ -222,6 +222,18 @@ class AuthoredCase(_Strict):
     briefing: list[Annotated[str, Field(min_length=1)]] = Field(default_factory=list)
     """Lines read to the players before play begins. Optional; an arc phase
     with ``source: case_briefing`` shows them."""
+    briefing_voice_ms: list[Annotated[int, Field(gt=0)] | None] = Field(
+        default_factory=list
+    )
+    """How long each briefing line's recorded voice lasts, in order; null or a
+    shorter list for lines with none."""
+
+    @model_validator(mode="after")
+    def _voices_belong_to_briefing_lines(self) -> AuthoredCase:
+        if len(self.briefing_voice_ms) > len(self.briefing):
+            msg = "briefing_voice_ms is longer than briefing"
+            raise ValueError(msg)
+        return self
 
     @property
     def four_card_report(self) -> bool:

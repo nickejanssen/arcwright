@@ -476,8 +476,8 @@ html:has(.tv-root) {
   z-index: -1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 0.5rem;
+  /* Whole, never cropped: faces and the bottom of the frame stay in. */
+  object-fit: contain;
 }
 .tv-shot-image[hidden] {
   display: none;
@@ -490,6 +490,35 @@ html:has(.tv-root) {
 }
 .tv-shot-art .tv-room-tile {
   background: var(--bg-2);
+}
+/* Drawn pieces sit in the bare sides beside the picture, above the words. */
+.tv-shot-over {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-bottom: auto;
+}
+.tv-shot-over > * {
+  max-width: 21rem;
+}
+.tv-shot-over-left {
+  justify-content: flex-start;
+}
+.tv-shot-over-centre {
+  justify-content: center;
+  margin-bottom: 0;
+}
+.tv-shot-over-centre > * {
+  max-width: 60rem;
+}
+.tv-shot-over-wide > .tv-map {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  max-width: none;
+}
+.tv-shot-over-wide .tv-room-tile {
+  max-width: 21rem;
 }
 @media (prefers-reduced-motion: reduce) {
   .tv-shot,

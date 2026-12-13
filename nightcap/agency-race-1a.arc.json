@@ -50,6 +50,7 @@
               "speaker": "Cleaning team · on the fifth flush",
               "hints": {
                 "scene_id": "flush",
+                "pause_before_ms": 2240,
                 "scene_data": {
                   "flushes": 5
                 }
