@@ -91,10 +91,10 @@ class PrecisionTapPlugin:
         if not 0 <= arrived < duration:
             raise ValueError("press is outside the scoring window")
         # The phone's reported time is trusted, so network delay cannot decide
-        # the result. Arrival bounds it: no tap can have seen a later marker.
-        if payload["offset_ms"] > arrived + CLOCK_SKEW_MS:
-            raise ValueError("the reported tap had not happened yet")
-        return {"elapsed_ms": min(max(payload["offset_ms"], 0), duration - 1)}
+        # the result. Arrival caps it: no tap can have seen a later marker. A cap,
+        # not a refusal, so a phone with a fast clock still gets its tap in.
+        offset = min(payload["offset_ms"], arrived + CLOCK_SKEW_MS)
+        return {"elapsed_ms": min(max(offset, 0), duration - 1)}
 
     def is_threshold_met(
         self, snapshot: ResolvedMiniGameSnapshot, submissions: list[MiniGameSubmission]

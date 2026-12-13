@@ -183,6 +183,5 @@ async def test_late_duplicate_and_offsetless_taps_do_not_count(db, registered):
 async def test_a_tap_cannot_claim_a_time_that_had_not_come(db, registered):
     _, _, press = await steady_run(db, registered)
     ahead = await press(0, "a", {"tap": True, "offset_ms": 2001}, 1)
-    assert not ahead.is_accepted
-    skewed = await press(1, "b", {"tap": True, "offset_ms": 2000}, 1)
-    assert skewed.is_accepted
+    assert ahead.is_accepted
+    assert ahead.payload == {"elapsed_ms": 2000}
