@@ -36,7 +36,7 @@ function Counts({
         : result.decided_by === "closest_tie"
           ? "Nobody solved it. We have a tie."
           : result.solution_sealed
-            ? "They got away. Let's see who got closest to stopping them."
+            ? "They got away. So, who came closest to catching them?"
             : "Let's see how close you came.";
   return (
     <TvLayout
