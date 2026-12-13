@@ -8,7 +8,6 @@ export interface Score {
   id: string;
   name: string;
   count: number | null;
-  cards: Array<{ slot_id: string; label: string; right: boolean | null }>;
   won: boolean;
 }
 
@@ -28,7 +27,6 @@ export function scoresOf(
             id: player.participantId,
             name: player.name ?? copy.unnamedPlayer,
             count: entry.correct_count ?? null,
-            cards: entry.cards ?? [],
             won: winners.has(player.participantId),
           },
         ]
@@ -41,7 +39,9 @@ export function winReason(result: RoundResult, scores: Score[]): string | null {
   const first = scores.find((score) => score.won);
   switch (result.decided_by) {
     case "only_solver":
-      return first ? copy.endgame.onlySolver(first.name) : null;
+      return first
+        ? copy.endgame.onlySolver(first.name, result.report_size)
+        : null;
     case "mini_game_wins":
       return first ? copy.endgame.wonMore(first.name) : null;
     case "mini_game_placings":
@@ -50,7 +50,7 @@ export function winReason(result: RoundResult, scores: Score[]): string | null {
       return copy.endgame.sharedWin;
     case "closest":
       return first && first.count !== null
-        ? copy.endgame.closestWin(first.name, first.count)
+        ? copy.endgame.closestWin(first.name, first.count, result.report_size)
         : null;
     case "closest_tie":
       return copy.endgame.tiedOnCards;
@@ -61,7 +61,9 @@ export function winReason(result: RoundResult, scores: Score[]): string | null {
     case "duel_unavailable":
       return copy.endgame.duelUnavailable;
     case "no_solver":
-      return copy.endgame.noneCloseEnough;
+      return result.closest_wins
+        ? copy.endgame.noneCloseEnough
+        : copy.endgame.noOneSolved;
     default:
       return null;
   }

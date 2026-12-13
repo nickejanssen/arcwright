@@ -318,6 +318,7 @@ const SCREENS: Screen[] = [
         result: {
           decided_by: "closest_tie",
           winner_deferred: true,
+          report_size: 4,
           winners: [],
           players: EVERYONE.map((participant_id, correct_count) => ({
             participant_id,
@@ -337,6 +338,7 @@ const SCREENS: Screen[] = [
         result: {
           decided_by: "duel_shared",
           winner_deferred: false,
+          report_size: 4,
           winners: EVERYONE.map((participant_id) => ({
             participant_id,
             proof: null,

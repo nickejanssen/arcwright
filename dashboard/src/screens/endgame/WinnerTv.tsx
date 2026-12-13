@@ -48,7 +48,7 @@ export default function WinnerTv({ round }: SlotProps) {
                 <p className="tv-m4-winner-name" key={score.id}>
                   {score.name}
                   {score.count !== null &&
-                    ` · ${copy.endgame.cardCount(score.count)}`}
+                    ` · ${copy.endgame.cardCount(score.count, result.report_size)}`}
                 </p>
               ))
             ) : (
@@ -60,7 +60,7 @@ export default function WinnerTv({ round }: SlotProps) {
                 {others
                   .map(
                     (score) =>
-                      `${score.name} ${copy.endgame.cardCount(score.count!)}`,
+                      `${score.name} ${copy.endgame.cardCount(score.count!, result.report_size)}`,
                   )
                   .join(" · ")}
               </p>

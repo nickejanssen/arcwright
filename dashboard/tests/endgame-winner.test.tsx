@@ -25,10 +25,12 @@ function result(over: Partial<RoundResult> = {}): RoundResult {
     decided_by: "closest",
     winners: [{ participant_id: "a", proof: null }],
     players: [
-      { participant_id: "a", solved: false, correct_count: 2, cards: [] },
-      { participant_id: "b", solved: false, correct_count: 1, cards: [] },
+      { participant_id: "a", solved: false, correct_count: 2 },
+      { participant_id: "b", solved: false, correct_count: 1 },
     ],
     solution_sealed: true,
+    report_size: 4,
+    closest_wins: true,
     ...over,
   };
 }
@@ -77,4 +79,59 @@ test("the phone names the winner, the reason and every score", async () => {
   } finally {
     await page.unmount();
   }
+});
+
+async function cardFor(value: RoundResult): Promise<string> {
+  const state = round({
+    phase: "recap",
+    players,
+    closing: { result: value },
+  });
+  const page = await mount(
+    createElement(WinnerCard, { round: state, me: "a" }),
+  );
+  try {
+    return page.text();
+  } finally {
+    await page.unmount();
+  }
+}
+
+test("a two-card case counts out of two", async () => {
+  const text = await cardFor(
+    result({
+      decided_by: "only_solver",
+      players: [
+        { participant_id: "a", solved: true, correct_count: 2 },
+        { participant_id: "b", solved: false, correct_count: 1 },
+      ],
+      solution_sealed: false,
+      report_size: 2,
+      closest_wins: false,
+    }),
+  );
+  assert.match(text, /Avery got every card right/);
+  assert.match(text, /Avery\s*2 of 2/);
+  assert.match(text, /Blair\s*1 of 2/);
+  assert.doesNotMatch(text, /of 4|four/);
+});
+
+test("a two-card case nobody solved does not speak of two cards", async () => {
+  const text = await cardFor(
+    result({
+      decided_by: "no_solver",
+      winners: [],
+      report_size: 2,
+      closest_wins: false,
+    }),
+  );
+  assert.match(text, /Nobody solved it, so nobody wins/);
+  assert.doesNotMatch(text, /two cards/);
+});
+
+test("a result with no report size shows the count alone", async () => {
+  const text = await cardFor(result({ report_size: undefined }));
+  assert.match(text, /most cards right: 2\./);
+  assert.match(text, /Blair\s*1 card right/);
+  assert.doesNotMatch(text, /of 4/);
 });

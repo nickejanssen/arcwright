@@ -146,7 +146,6 @@ async def test_nothing_sent_after_an_unsolved_case_carries_the_solution(
     view = await closing.closing_view(db, seated.session_id, seated.participants[0])
     assert view.result is not None and view.private is not None
     assert view.result["solution_sealed"] is True
-    assert [player["cards"] for player in view.result["players"]] == [[], []]
     assert view.private["sealed"] is True
     assert {slot["right"] for slot in view.private["slots"]} == {None}
 
@@ -187,7 +186,6 @@ async def test_naming_the_culprit_plays_the_truth_even_if_nobody_solved_it(
     assert truth_lines(rec) == CLOSING_LINES
     assert view.result is not None and view.private is not None
     assert view.result["solution_sealed"] is False
-    assert sum(c["right"] for p in view.result["players"] for c in p["cards"]) == 1
     assert sum(slot["right"] for slot in view.private["slots"]) == 1
 
 

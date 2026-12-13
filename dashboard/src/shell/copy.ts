@@ -331,7 +331,10 @@ export const copy = {
     verdict: "The Verdict",
     caseUnsolved: "Case unsolved",
     caseSolved: "Case solved",
-    cardCount: (right: number) => `${right} of 4`,
+    cardCount: (right: number, size?: number | null) =>
+      size
+        ? `${right} of ${size}`
+        : `${right} ${right === 1 ? "card" : "cards"} right`,
     duelNext: "Sudden death next",
     duelWatching: "Eyes on the TV. The tied detectives are playing.",
     nobodyWins: "The case wins",
@@ -347,16 +350,17 @@ export const copy = {
     wonMore: (name: string) => `${name} won more mini-games.`,
     placedHigher: (name: string) => `${name} placed higher in the mini-games.`,
     sharedWin: "A tie. They share the win.",
-    onlySolver: (name: string) =>
-      `${name} got all four cards right. Nobody else did.`,
-    closestWin: (name: string, right: number) =>
-      `Nobody solved it. ${name} got the most cards right: ${right} of 4.`,
+    onlySolver: (name: string, size?: number | null) =>
+      `${name} got ${size === 4 ? "all four cards" : "every card"} right. Nobody else did.`,
+    closestWin: (name: string, right: number, size?: number | null) =>
+      `Nobody solved it. ${name} got the most cards right: ${size ? `${right} of ${size}` : right}.`,
     tiedOnCards:
       "It's a tie on cards. Sudden death: one tap each, and the closest to the mark wins.",
     duelWonBy: (name: string) =>
       `It was a tie on cards. ${name} tapped closest to the mark and takes it.`,
     duelTiedTwice: "Sudden death tied twice, so the win is shared.",
     noneCloseEnough: "Nobody got two cards right, so nobody wins.",
+    noOneSolved: "Nobody solved it, so nobody wins.",
     gotAway: "The culprit got away",
     rematch: "Play again and catch them.",
     youWin: "You win the evening",

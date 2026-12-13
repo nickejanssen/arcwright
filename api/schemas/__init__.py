@@ -635,13 +635,6 @@ class RevealResponse(BaseModel):
     players: list[RevealPlayerResponse]
 
 
-class PrivateSlotResponse(BaseModel):
-    slot_id: str
-    label: str
-    right: bool | None = None
-    """None when the solution is sealed."""
-
-
 class ProofResponse(BaseModel):
     concept_id: str
     label: str
@@ -657,8 +650,6 @@ class ResultPlayerResponse(BaseModel):
     participant_id: str
     solved: bool
     correct_count: int | None = None
-    cards: list[PrivateSlotResponse] = Field(default_factory=list)
-    """Which cards were right. Empty when the solution is sealed."""
 
 
 class ResultResponse(BaseModel):
@@ -682,6 +673,10 @@ class ResultResponse(BaseModel):
     winner_deferred: bool = False
     solution_sealed: bool = False
     """Nobody named the culprit: no payload says which answer was right."""
+    report_size: int | None = None
+    """How many cards a report has. None on a result saved before it was sent."""
+    closest_wins: bool = False
+    """With nobody solving it, the most cards right (two or more) still wins."""
 
 
 class RecapLineResponse(BaseModel):
@@ -701,6 +696,13 @@ class ClosingResponse(BaseModel):
     reveal: Optional[RevealResponse] = None
     result: Optional[ResultResponse] = None
     recap: Optional[RecapResponse] = None
+
+
+class PrivateSlotResponse(BaseModel):
+    slot_id: str
+    label: str
+    right: bool | None = None
+    """None when the solution is sealed."""
 
 
 class PrivateResultResponse(BaseModel):

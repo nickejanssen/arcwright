@@ -35,7 +35,7 @@ export default function WinnerCard({
             <span>{score.name}</span>{" "}
             {score.count !== null && (
               <span className="endgame-mark">
-                {copy.endgame.cardCount(score.count)}
+                {copy.endgame.cardCount(score.count, result.report_size)}
               </span>
             )}{" "}
             {score.won && <strong>{copy.endgame.winnerTag}</strong>}

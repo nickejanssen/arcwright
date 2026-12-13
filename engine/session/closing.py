@@ -129,8 +129,9 @@ def _marks(case: AuthoredCase, player: PlayerResult) -> list[dict[str, Any]]:
 def _public_result(
     case: AuthoredCase, result: EndgameResult, sealed: bool
 ) -> dict[str, Any]:
-    """What the room hears. ``sealed`` leaves out everything that says which
-    answer was right: no card marks and no proof, only how many."""
+    """What the room hears: who solved it and how many cards each got, never
+    which of them (those reach that player alone). ``sealed`` also leaves out
+    the winners' proofs."""
     proofs = {p.participant_id: p.proof for p in result.players}
     concepts = {c.concept_id: c for c in case.concepts}
 
@@ -159,11 +160,12 @@ def _public_result(
                 "participant_id": p.participant_id,
                 "solved": p.check.solved,
                 "correct_count": p.check.correct_count,
-                "cards": [] if sealed else _marks(case, p),
             }
             for p in result.players
         ],
         "solution_sealed": sealed,
+        "report_size": len(case.solution),
+        "closest_wins": case.four_card_report,
     }
 
 

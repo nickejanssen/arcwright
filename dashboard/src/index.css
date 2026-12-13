@@ -1096,12 +1096,6 @@ html:has(.tv-root) {
   text-align: left;
   overflow-wrap: anywhere;
 }
-.tv-card-marks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.8em;
-  font-size: 0.6em;
-}
 .tv-report-counts strong,
 .tv-m4-winner-name {
   color: var(--accent);

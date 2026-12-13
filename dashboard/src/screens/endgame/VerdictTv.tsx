@@ -53,19 +53,10 @@ function Counts({
               ? []
               : [
                   <li key={score.id}>
-                    <span>
-                      {score.name}
-                      {score.cards.length > 0 && (
-                        <span className="tv-card-marks">
-                          {score.cards.map((card) => (
-                            <span key={card.slot_id}>
-                              {card.label} {card.right ? "✓" : "✗"}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                    </span>
-                    <strong>{copy.endgame.cardCount(score.count)}</strong>
+                    <span>{score.name}</span>
+                    <strong>
+                      {copy.endgame.cardCount(score.count, result.report_size)}
+                    </strong>
                   </li>,
                 ],
           )}

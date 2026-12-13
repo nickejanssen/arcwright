@@ -9,6 +9,7 @@ arc and lines only.
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -338,7 +339,11 @@ class TestTheResultRoutes:
             str(ids[0]): True,
             str(ids[1]): False,
         }
-        assert "slots" not in client.get(url(who, "/closing")).text
+        for route in ("/room", "/closing"):
+            body = client.get(url(who, route)).json()
+            shown = json.dumps(body["closing"] if route == "/room" else body)
+            for mark in ('"right"', '"slots"', '"cards"'):
+                assert mark not in shown, (route, mark)
 
         mine = client.get(url(who, "/me/result"))
         assert mine.status_code == 200

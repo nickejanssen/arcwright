@@ -35,11 +35,13 @@ export interface RoundResult {
     participant_id: string;
     solved: boolean;
     correct_count?: number | null;
-    // Which cards were right; empty when the solution is sealed.
-    cards?: Array<{ slot_id: string; label: string; right: boolean | null }>;
   }>;
   // Nobody named the culprit: nothing says which answer was right.
   solution_sealed?: boolean;
+  // How many cards a report has; missing on an old saved result.
+  report_size?: number | null;
+  // With nobody solving it, the most cards right still wins.
+  closest_wins?: boolean;
 }
 
 // The shared site plan while the room is sleuthing. Public: it names the
