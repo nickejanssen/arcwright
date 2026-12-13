@@ -36,6 +36,12 @@ export interface RoundResult {
     solved: boolean;
     correct_count?: number | null;
   }>;
+  // Nobody named the culprit: nothing says which answer was right.
+  solution_sealed?: boolean;
+  // How many cards a report has; missing on an old saved result.
+  report_size?: number | null;
+  // With nobody solving it, the most cards right still wins.
+  closest_wins?: boolean;
 }
 
 // The shared site plan while the room is sleuthing. Public: it names the

@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine.arc.models import ArcDefinition
 from engine.case.authored import AuthoredCase, TheoryCheck, check_theories
 from engine.db.orm import MiniGameRun
 from engine.session import commit_phase, phases
@@ -61,6 +62,31 @@ async def finished_standings(db: AsyncSession, session_id: UUID) -> list[Standin
         if run.status in _FINISHED and isinstance(standing, list):
             standings.append([[str(p) for p in tier] for tier in standing])
     return standings
+
+
+async def solution_sealed(
+    db: AsyncSession, session_id: UUID, arc: ArcDefinition, case: AuthoredCase
+) -> bool:
+    """Whether the solution must stay secret: the arc writes ``unsolved_lines``
+    and no locked theory has the ``shown_first`` answer right. Every payload
+    that could carry the solution asks this first. Call it only once the
+    commit phase is over; it reads the saved locks, so it gives the same answer
+    every time."""
+    if not any(
+        phase.unsolved_lines for beat in arc.beats for phase in beat.phases or ()
+    ):
+        return False
+    slot_id = next(s.slot_id for s in case.solution if s.shown_first)
+    entry = await commit_phase.latest_entry(db, session_id)
+    theories: dict[str, dict[str, str] | None] = {}
+    if entry is not None:
+        for player in await phases.human_player_ids(db, session_id):
+            theory = await commit_phase.theory_of(db, session_id, player, entry)
+            theories[str(player)] = theory.answers if theory.state == "locked" else None
+    return not any(
+        dict(check.slots)[slot_id]
+        for check in check_theories(case.solution, theories).values()
+    )
 
 
 async def resolve_endgame(

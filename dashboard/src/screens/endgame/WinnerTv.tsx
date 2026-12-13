@@ -4,6 +4,7 @@ import type { SlotProps } from "../../shell/phaseScreens";
 import { playCue } from "../../tv/sfx";
 import TvLayout from "../../tv/TvLayout";
 import { TvTitle } from "../round/TvParts";
+import { caseStatus, scoresOf, winReason } from "./outcome";
 
 export default function WinnerTv({ round }: SlotProps) {
   const result = round.closing?.result;
@@ -11,13 +12,10 @@ export default function WinnerTv({ round }: SlotProps) {
   useEffect(() => {
     if (ready) playCue("stamp");
   }, [ready]);
-  const winnerIds = new Set(
-    result?.winners.map((player) => player.participant_id),
-  );
-  const winners = round.players.filter((player) =>
-    winnerIds.has(player.participantId),
-  );
-  const solved = result?.players.some((player) => player.solved);
+  const scores = result ? scoresOf(result, round.players) : [];
+  const winners = scores.filter((score) => score.won);
+  const others = scores.filter((score) => !score.won && score.count !== null);
+  const why = result ? winReason(result, scores) : null;
   const reason = result?.decided_by;
   const line =
     reason === "duel"
@@ -43,19 +41,33 @@ export default function WinnerTv({ round }: SlotProps) {
       tune="truth"
     >
       <section className="tv-panel tv-verdict tv-m4-winner" aria-live="polite">
-        {ready && (
+        {ready && result && (
           <>
             {winners.length > 0 ? (
-              winners.map((player) => (
-                <p className="tv-m4-winner-name" key={player.participantId}>
-                  {player.name ?? copy.unnamedPlayer}
+              winners.map((score) => (
+                <p className="tv-m4-winner-name" key={score.id}>
+                  {score.name}
+                  {score.count !== null &&
+                    ` · ${copy.endgame.cardCount(score.count, result.report_size)}`}
                 </p>
               ))
             ) : (
               <p className="tv-m4-winner-name">{copy.endgame.nobodyWins}</p>
             )}
+            {why && <p className="tv-m4-status">{why}</p>}
+            {others.length > 0 && (
+              <p className="tv-m4-status">
+                {others
+                  .map(
+                    (score) =>
+                      `${score.name} ${copy.endgame.cardCount(score.count!, result.report_size)}`,
+                  )
+                  .join(" · ")}
+              </p>
+            )}
             <p className="tv-m4-status">
-              {solved ? copy.endgame.caseSolved : copy.endgame.caseUnsolved}
+              {caseStatus(result)}
+              {result.solution_sealed && `. ${copy.endgame.rematch}`}
             </p>
           </>
         )}
