@@ -261,7 +261,17 @@ test("screen 4 shows the first line at once and holds the next until its authore
   );
 });
 
-test("screen 5, phone eyes up: name, round, clock, ready button, and the opening held under Who you are", async () => {
+test("eyes up points to no Brief when the case starts a player with nothing", async () => {
+  const engine = fakeEngine({ holdings: [] });
+  await withFetch(engine, async () => {
+    const page = await mount(createElement(EyesUpPhone, slotProps()));
+    assert.ok(page.text().includes("Eyes on the TV."));
+    assert.ok(!page.text().includes("Your brief is in the Notebook."));
+    await page.unmount();
+  });
+});
+
+test("screen 5, phone eyes up: name, round, clock, ready button, and the opening left to the Notebook", async () => {
   const engine = fakeEngine();
   await withFetch(engine, async () => {
     const page = await mount(createElement(EyesUpPhone, slotProps()));
@@ -270,15 +280,10 @@ test("screen 5, phone eyes up: name, round, clock, ready button, and the opening
     assert.ok(text.includes("A Quiet Evening"));
     assert.ok(text.includes("1:42"));
     assert.ok(text.includes("Eyes on the TV."));
-    assert.ok(text.includes("Who you are"));
-    assert.ok(
-      text.includes("You are the host's old friend"),
-      "the opening is on the page, collapsed",
-    );
-    assert.ok(
-      page.container.querySelector("details:not([open])"),
-      "collapsed to start",
-    );
+    // One home for what a player starts with: the Notebook's Brief (AW-406).
+    assert.ok(text.includes("Your brief is in the Notebook."));
+    assert.ok(!text.includes("Who you are"));
+    assert.ok(!text.includes("You are the host's old friend"));
     assert.ok(
       text.includes("Now") && text.includes("Notebook"),
       "the two tabs",
