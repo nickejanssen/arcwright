@@ -1,0 +1,100 @@
+// Which shared finds the TV is showing (AW-410). A card stays up for at least
+// the reading time of its words before a newer one may take its place, so three
+// quick taps cannot flash a find past the room.
+
+import { useEffect, useRef, useState } from "react";
+import type { RoundState } from "../../api/round";
+import { dwellMs } from "./pages";
+
+export type SharedCard = NonNullable<RoundState["plan"]>["cards"][number];
+
+export interface Held {
+  slots: Array<{ seq: number; since: number }>;
+  // The highest number ever put up: anything above it is still waiting.
+  seen: number;
+}
+
+const cardDwell = (card: SharedCard) =>
+  dwellMs(card.found.map((f) => f.name ?? f.label).join("; ").length);
+
+// A screen that opens (or reloads) shows the newest at once.
+export function startHeld(
+  cards: readonly SharedCard[],
+  room: number,
+  now: number,
+): Held {
+  const newest = cards
+    .map((c) => c.seq)
+    .sort((a, b) => a - b)
+    .slice(-room);
+  return {
+    slots: newest.map((seq) => ({ seq, since: now })),
+    seen: newest[newest.length - 1] ?? 0,
+  };
+}
+
+// Puts waiting cards up, oldest first. `waitMs` is when to look again.
+export function advanceHeld(
+  held: Held,
+  cards: readonly SharedCard[],
+  room: number,
+  now: number,
+): { held: Held; waitMs: number | null } {
+  const bySeq = new Map(cards.map((c) => [c.seq, c]));
+  let slots = held.slots.filter((s) => bySeq.has(s.seq));
+  let seen = held.seen;
+  let waitMs: number | null = null;
+  const waiting = cards
+    .filter((c) => c.seq > seen)
+    .sort((a, b) => a.seq - b.seq);
+  for (const card of waiting) {
+    if (slots.length >= room) {
+      const oldest = slots.reduce((a, b) => (b.since < a.since ? b : a));
+      const left = oldest.since + cardDwell(bySeq.get(oldest.seq)!) - now;
+      if (left > 0) {
+        waitMs = left;
+        break;
+      }
+      slots = slots.filter((s) => s !== oldest);
+    }
+    slots = [...slots, { seq: card.seq, since: now }];
+    seen = card.seq;
+  }
+  const changed = seen !== held.seen || slots.length !== held.slots.length;
+  return { held: changed ? { slots, seen } : held, waitMs };
+}
+
+export function useHeldCards(
+  cards: readonly SharedCard[],
+  room: number,
+  paused: boolean,
+): SharedCard[] {
+  const [held, setHeld] = useState(() => startHeld(cards, room, Date.now()));
+  const [tick, setTick] = useState(0);
+  const wasPaused = useRef(paused);
+
+  useEffect(() => {
+    if (paused) {
+      wasPaused.current = true;
+      return undefined;
+    }
+    if (wasPaused.current) {
+      // Hidden time is not reading time: every card starts over.
+      wasPaused.current = false;
+      const now = Date.now();
+      setHeld((h) => ({
+        ...h,
+        slots: h.slots.map((s) => ({ ...s, since: now })),
+      }));
+      return undefined;
+    }
+    const next = advanceHeld(held, cards, room, Date.now());
+    if (next.held !== held) setHeld(next.held);
+    if (next.waitMs === null) return undefined;
+    const timer = setTimeout(() => setTick((n) => n + 1), next.waitMs + 20);
+    return () => clearTimeout(timer);
+  }, [cards, room, paused, held, tick]);
+
+  const up = new Set(held.slots.map((s) => s.seq));
+  return cards.filter((c) => up.has(c.seq)).sort((a, b) => a.seq - b.seq);
+}

@@ -17,10 +17,11 @@ import type {
 import { ApiError } from "../../api/lobby";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
+import type { HelpTopic } from "../../shell/helpSeen";
 import type { SlotProps } from "../../shell/phaseScreens";
 import ConversationPhone from "./ConversationPhone";
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
-import SitePlan, { ObjectDrawing } from "./SitePlan";
+import SitePlan, { ObjectDrawing, PlanKey } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
 import { groupPlaces } from "./planNumbers";
 
@@ -130,6 +131,9 @@ export function FindingView(props: {
               ? copy.round.sharing
               : copy.round.share}
           </button>
+          {props.share.state !== "shared" && (
+            <p className="sh-line">{copy.round.shareNote}</p>
+          )}
           {props.share.state === "shared" && (
             <p className="sh-line" role="status">
               {copy.round.shared}
@@ -183,6 +187,32 @@ function groupBySubject(items: MenuItem[]): Array<{
     }
   }
   return groups;
+}
+
+// What anyone has shown the room, readable in the hand as well as on the TV.
+function ShownToRoom({ round }: { round: SlotProps["round"] }) {
+  const cards = round.plan?.cards ?? [];
+  if (cards.length === 0) return null;
+  const nameOf = (id: string) =>
+    round.players.find((p) => p.participantId === id)?.name ??
+    copy.unnamedPlayer;
+  return (
+    <div className="rd-section">
+      <h3 className="rd-section-head">{copy.map.shownHeading}</h3>
+      <ul className="rd-notes">
+        {[...cards]
+          .sort((a, b) => b.seq - a.seq)
+          .map((card) => (
+            <li key={card.seq} className="rd-shown">
+              <span>{copy.round.tvShows(nameOf(card.participantId))}</span>{" "}
+              <strong>
+                {card.found.map((f) => f.name ?? f.label).join("; ")}
+              </strong>
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
 }
 
 export default function InvestigatePhone(props: SlotProps) {
@@ -463,6 +493,27 @@ export default function InvestigatePhone(props: SlotProps) {
     );
   }
 
+  function subjectGroups(items: MenuItem[]) {
+    return groupBySubject(items).map((group, gi) => (
+      <div key={`${gi}:${group.subjectId}`} className="rd-group">
+        <h3 className="rd-subject">
+          {copy.round.kinds[group.kind] && (
+            <>
+              <span className="rd-kind">
+                {copy.round.kinds[group.kind]}
+              </span>{" "}
+            </>
+          )}
+          {/* Not twice where the only option is named like its subject. */}
+          {!(
+            group.items.length === 1 && group.items[0].label === group.label
+          ) && <span>{group.label}</span>}
+        </h3>
+        {options(group.items)}
+      </div>
+    ));
+  }
+
   // The share control for the finding on screen, when the case pins places.
   function shareFor(finding: Finding) {
     const id = finding.opportunityId;
@@ -470,6 +521,17 @@ export default function InvestigatePhone(props: SlotProps) {
     const known = menu?.items.find((i) => i.opportunityId === id);
     const state = sharing[id] ?? (known?.shared ? "shared" : "idle");
     return { state, onShare: () => void share(id) };
+  }
+
+  // What this screen has that a first visit explains.
+  const help: HelpTopic[] = [];
+  if (menu !== null && !closed) {
+    if (view.kind === "list") {
+      help.push("sleuths");
+      if (planned) help.push("map");
+    } else if (view.kind === "finding" && shareFor(view.finding)) {
+      help.push("share");
+    }
   }
 
   let now;
@@ -551,7 +613,9 @@ export default function InvestigatePhone(props: SlotProps) {
           <p className="sh-line">{copy.round.noneLeft}</p>
         )}
         {planned && (
-          <>
+          <section className="rd-map" aria-label={copy.map.title}>
+            <h3 className="rd-subject">{copy.map.title}</h3>
+            <p className="sh-line">{copy.map.why}</p>
             <SitePlan
               pins={pins}
               disabled={busy}
@@ -594,97 +658,89 @@ export default function InvestigatePhone(props: SlotProps) {
                   {copy.round.closePlace}
                 </button>
               </section>
-            ) : (
-              <>
-                <p className="sh-line">{copy.round.tapPlan}</p>
-                <ol className="rd-legend">
-                  {placedInOrder.map(({ open: p, locked: shut }) =>
-                    p ? (
-                      <li key={p.subjectId}>
-                        <button
-                          type="button"
-                          className="rd-legend-row"
-                          disabled={busy}
-                          onClick={() => setPlace(p.subjectId)}
-                        >
-                          <span className="rd-legend-num">{p.number}</span>
-                          <span className="rd-legend-label">{p.label}</span>
-                          <span className="rd-legend-found">
-                            {p.items
-                              .flatMap((i) => i.found)
-                              .slice(0, 3)
-                              .map((f) => (
-                                <ObjectDrawing
-                                  key={f.conceptId}
-                                  drawing={f.drawing}
-                                  className="rd-legend-art"
-                                />
-                              ))}
-                          </span>
-                        </button>
-                      </li>
-                    ) : (
-                      <li key={shut!.subjectId}>
-                        <button
-                          type="button"
-                          className="rd-legend-row rd-legend-locked"
-                          disabled={busy}
-                          onClick={() => setPlace(shut!.subjectId)}
-                        >
-                          <span className="rd-legend-num">{shut!.number}</span>
-                          <span className="rd-legend-label">
-                            {shut!.subjectLabel}
-                          </span>
-                          <span className="rd-legend-tag">
-                            {copy.round.lockedTag}
-                          </span>
-                        </button>
-                      </li>
-                    ),
-                  )}
-                </ol>
-              </>
-            )}
-          </>
+            ) : null}
+            <PlanKey pins={pins} />
+          </section>
         )}
-        {sections.map((section) => {
-          const Wrap = section.heading ? "details" : "div";
-          return (
-            <Wrap
-              key={section.key}
-              className={section.heading ? "rd-section rd-fold" : "rd-section"}
-            >
-              {section.heading && (
-                <summary className="rd-section-head">{section.heading}</summary>
-              )}
-              {groupBySubject(section.items).map((group, gi) => (
-                <div key={`${gi}:${group.subjectId}`} className="rd-group">
-                  <h3 className="rd-subject">
-                    {copy.round.kinds[group.kind] && (
-                      <>
-                        <span className="rd-kind">
-                          {copy.round.kinds[group.kind]}
-                        </span>{" "}
-                      </>
-                    )}
-                    {/* Not twice where the only option is named like its subject. */}
-                    {!(
-                      group.items.length === 1 &&
-                      group.items[0].label === group.label
-                    ) && <span>{group.label}</span>}
-                  </h3>
-                  {options(group.items)}
-                </div>
-              ))}
-            </Wrap>
-          );
-        })}
+        {planned ? (
+          <details className="rd-section rd-fold">
+            <summary className="rd-summary">{copy.map.more}</summary>
+            {sections.map((section) => (
+              <div key={section.key} className="rd-section">
+                <h3 className="rd-section-head">{section.heading}</h3>
+                {subjectGroups(section.items)}
+              </div>
+            ))}
+            <div className="rd-section">
+              <h3 className="rd-section-head">{copy.map.placesHeading}</h3>
+              <ol className="rd-legend">
+                {placedInOrder.map(({ open: p, locked: shut }) =>
+                  p ? (
+                    <li key={p.subjectId}>
+                      <button
+                        type="button"
+                        className="rd-legend-row"
+                        disabled={busy}
+                        onClick={() => setPlace(p.subjectId)}
+                      >
+                        <span className="rd-legend-num">{p.number}</span>
+                        <span className="rd-legend-label">{p.label}</span>
+                        <span className="rd-legend-found">
+                          {p.items
+                            .flatMap((i) => i.found)
+                            .slice(0, 3)
+                            .map((f) => (
+                              <ObjectDrawing
+                                key={f.conceptId}
+                                drawing={f.drawing}
+                                className="rd-legend-art"
+                              />
+                            ))}
+                        </span>
+                      </button>
+                    </li>
+                  ) : (
+                    <li key={shut!.subjectId}>
+                      <button
+                        type="button"
+                        className="rd-legend-row rd-legend-locked"
+                        disabled={busy}
+                        onClick={() => setPlace(shut!.subjectId)}
+                      >
+                        <span className="rd-legend-num">{shut!.number}</span>
+                        <span className="rd-legend-label">
+                          {shut!.subjectLabel}
+                        </span>
+                        <span className="rd-legend-tag">
+                          {copy.round.lockedTag}
+                        </span>
+                      </button>
+                    </li>
+                  ),
+                )}
+              </ol>
+            </div>
+            <ShownToRoom round={round} />
+          </details>
+        ) : (
+          sections.map((section) => (
+            <div key={section.key} className="rd-section">
+              {subjectGroups(section.items)}
+            </div>
+          ))
+        )}
         {failed && (
           <p className="sh-error" role="alert">
             {copy.round.failed}
           </p>
         )}
-        <ReadyControl api={api} round={round} seat={seat} />
+        {/* Prominent only once there is nothing left to spend. */}
+        <ReadyControl
+          api={api}
+          round={round}
+          seat={seat}
+          quiet={menu.remainingBudget > 0}
+        />
       </>
     );
   }
@@ -697,6 +753,7 @@ export default function InvestigatePhone(props: SlotProps) {
       round={round}
       left={menu ? menu.remainingBudget : null}
       now={now}
+      help={help}
     />
   );
 }

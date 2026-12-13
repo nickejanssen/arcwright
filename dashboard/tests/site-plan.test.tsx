@@ -164,7 +164,7 @@ test("a phone shows the plan with a pin for each place, and every option names i
         "each pin wears the number the engine gave it",
       );
     }
-    assert.ok(page.text().includes("Tap a place on the plan."));
+    assert.ok(page.text().includes("The scene, from above"));
     const labels = pins.map((p) => p.getAttribute("aria-label") ?? "");
     assert.ok(labels.includes("1. The Hall"));
     assert.ok(labels.includes("2. The Boiler House"));
@@ -180,18 +180,21 @@ test("a phone shows the plan with a pin for each place, and every option names i
   });
 });
 
-test("people and briefs are compact: closed folds, one tap to open, apart from the pins", async () => {
+test("people, briefs and place names share one closed menu, apart from the pins", async () => {
   const engine = fakeEngine({ items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
     const folds = [...page.container.querySelectorAll("details.rd-fold")];
     assert.deepEqual(
       folds.map((f) => f.querySelector("summary")!.textContent),
-      ["People and their things", "Briefs to read"],
+      ["People, briefs and place names"],
     );
-    assert.ok(
-      folds.every((f) => !f.hasAttribute("open")),
-      "both start closed so the plan leads",
+    assert.ok(!folds[0].hasAttribute("open"), "closed so the plan leads");
+    assert.deepEqual(
+      [...folds[0].querySelectorAll(".rd-section-head")].map(
+        (h) => h.textContent,
+      ),
+      ["People and their things", "Briefs to read", "On the map, by name"],
     );
     // A brief or a person is not a pin.
     assert.ok(

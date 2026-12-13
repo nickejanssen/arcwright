@@ -243,12 +243,13 @@ export const copy = {
     briefsHeading: "Briefs to read",
     foundHere: "You found:",
     share: "Show everyone",
+    shareNote: "Puts its name on the TV for all to see. A clue, or a decoy.",
     sharing: "Showing...",
     shared: "Shown on the TV.",
     shareFailed: "That did not reach the TV. Try again.",
     tvSquirm: (name: string, subject: string) =>
       `${name} made ${subject} squirm!`,
-    tvShows: (name: string, what: string) => `${name} shows: ${what}`,
+    tvShows: (name: string) => `${name} shows:`,
     tvMoreShown: (n: number) => `and ${n} more shown`,
     tvMoreMarks: (n: number) => `+${n}`,
     lockedNote: "Needs a find first.",
@@ -267,6 +268,45 @@ export const copy = {
     miniGameUnavailable: "Could not reach the mini-game.",
     miniGameCouldNotShow: "The mini-game could not be shown.",
     miniGameStalled: "That game jammed, so we're moving on. You saw nothing.",
+  },
+
+  // First-use help (AW-410): one idea each, in Vesper's voice.
+  help: {
+    dismiss: "Noted",
+    sleuths: {
+      title: "Sleuths",
+      text: "Sleuths are your searches, and every option wears its price. Spend the lot and you're done, unless a mini-game win slips you another.",
+    },
+    map: {
+      title: "The map",
+      text: "The scene, seen from above, because I'm not walking you round it. Tap a numbered shape to see what you can search there; peeking is free.",
+    },
+    notebook: {
+      title: "Your notebook",
+      text: "Everything you find lands here, for your eyes only. Tap an entry to reread it, ideally before you accuse anyone.",
+    },
+    share: {
+      title: "Show everyone",
+      text: "Show everyone puts this find on the TV with your name on it. Be helpful, or wave a dull one about and watch your rivals chase it.",
+    },
+  },
+
+  // The site plan's title, the reason it changes and what each mark means.
+  map: {
+    title: "The scene, from above",
+    why: "The ground never moves. Each round marks different spots, so the numbers get dealt again.",
+    keyLabel: "What the marks mean",
+    key: {
+      number: "A numbered shape is a place or thing to search. Tap it.",
+      found: "Gold: you found something here.",
+      picture: "Little picture: what you found.",
+      locked: "Dashed with a lock: find something else first.",
+      selected: "Bright ring: the one you have open.",
+      letter: "On the TV, a letter is a detective who found something there.",
+    },
+    more: "People, briefs and place names",
+    placesHeading: "On the map, by name",
+    shownHeading: "Shown to the room",
   },
 
   // A conversation with a person (AW-399 M3). Everything a person says is the

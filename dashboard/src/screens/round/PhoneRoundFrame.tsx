@@ -10,6 +10,9 @@ import type { PlayerApi } from "../../api/player";
 import type { RoundState } from "../../api/round";
 import { formatClock, isNudging, useCountdown } from "../../shell/clock";
 import { copy } from "../../shell/copy";
+import FirstUseHelp from "../../shell/FirstUseHelp";
+import { helpKey } from "../../shell/helpSeen";
+import type { HelpTopic } from "../../shell/helpSeen";
 import LockedIn from "../../shell/LockedIn";
 import type { SlotSeat } from "../../shell/phaseScreens";
 import Notebook from "../notebook/Notebook";
@@ -23,9 +26,13 @@ interface FrameProps {
   left: number | null;
   showClock?: boolean;
   now: ReactNode;
+  // The parts on the "Now" screen that a first visit explains.
+  help?: readonly HelpTopic[];
 }
 
 type Tab = "now" | "notebook";
+
+const NOTEBOOK_HELP: readonly HelpTopic[] = ["notebook"];
 
 export default function PhoneRoundFrame(props: FrameProps) {
   const { round } = props;
@@ -71,6 +78,12 @@ export default function PhoneRoundFrame(props: FrameProps) {
         )}
       </div>
 
+      <FirstUseHelp
+        key={helpKey(props.sessionId, props.seat?.participantId)}
+        gameKey={helpKey(props.sessionId, props.seat?.participantId)}
+        topics={tab === "notebook" ? NOTEBOOK_HELP : (props.help ?? [])}
+      />
+
       <nav className="rd-tabs" role="tablist">
         <button
           type="button"
@@ -107,6 +120,8 @@ export function ReadyControl(props: {
   // Another word for the same tap, such as "Got it" on a rules card.
   label?: string;
   done?: string;
+  // Drawn as a secondary button while something else is the thing to do.
+  quiet?: boolean;
 }) {
   const { api, round, seat } = props;
   const [sentFor, setSentFor] = useState<number | null>(null);
@@ -143,7 +158,7 @@ export function ReadyControl(props: {
     <>
       <button
         type="button"
-        className="sh-button"
+        className={`sh-button${props.quiet ? " sh-button-quiet" : ""}`}
         disabled={busy}
         onClick={() => void mark(entry)}
       >
