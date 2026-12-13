@@ -14,6 +14,8 @@ from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
 
 MECHANIC_TYPE = "precision-tap"
+# How far a phone's shared clock may run ahead of the engine's.
+CLOCK_SKEW_MS = 1000
 
 
 def _distance(offset: int, period: int) -> int:
@@ -88,8 +90,10 @@ class PrecisionTapPlugin:
         arrived = round(duration - (deadline - received_at).total_seconds() * 1000)
         if not 0 <= arrived < duration:
             raise ValueError("press is outside the scoring window")
-        # Judge the marker the player saw, so network delay cannot decide it.
-        # Arrival only bounds when a tap may count.
+        # The phone's reported time is trusted, so network delay cannot decide
+        # the result. Arrival bounds it: no tap can have seen a later marker.
+        if payload["offset_ms"] > arrived + CLOCK_SKEW_MS:
+            raise ValueError("the reported tap had not happened yet")
         return {"elapsed_ms": min(max(payload["offset_ms"], 0), duration - 1)}
 
     def is_threshold_met(

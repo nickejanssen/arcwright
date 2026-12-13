@@ -160,10 +160,10 @@ async def test_the_reported_offset_is_judged_however_late_it_arrives(db, registe
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("sent,kept", [(-400, 0), (99_000, 5999)])
-async def test_an_offset_is_held_to_the_track(db, registered, sent, kept):
+@pytest.mark.parametrize("sent,seconds,kept", [(-400, 1, 0), (6400, 5.5, 5999)])
+async def test_an_offset_is_held_to_the_track(db, registered, sent, seconds, kept):
     _, _, press = await steady_run(db, registered)
-    reply = await press(0, "a", {"tap": True, "offset_ms": sent}, 1)
+    reply = await press(0, "a", {"tap": True, "offset_ms": sent}, seconds)
     assert reply.payload == {"elapsed_ms": kept}
 
 
@@ -177,3 +177,12 @@ async def test_late_duplicate_and_offsetless_taps_do_not_count(db, registered):
         await press(0, "c", {"tap": True, "offset_ms": 500}, 2)
     with pytest.raises(RunStateError, match="window has closed"):
         await press(1, "d", {"tap": True, "offset_ms": 500}, 6.5)
+
+
+@pytest.mark.asyncio
+async def test_a_tap_cannot_claim_a_time_that_had_not_come(db, registered):
+    _, _, press = await steady_run(db, registered)
+    ahead = await press(0, "a", {"tap": True, "offset_ms": 2001}, 1)
+    assert not ahead.is_accepted
+    skewed = await press(1, "b", {"tap": True, "offset_ms": 2000}, 1)
+    assert skewed.is_accepted

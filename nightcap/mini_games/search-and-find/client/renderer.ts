@@ -51,6 +51,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     return element;
   }
 
+  // Deadlines are the server's, so never compare them with the device's clock.
+  function serverNow(): number {
+    const sample = state.clock;
+    return sample
+      ? sample.serverMs + (view ?? window).performance.now() - sample.localMs
+      : Date.now();
+  }
+
   const name = (id: string) => state.playerNames?.[id] ?? "Detective";
   const claims = () => floor.claims ?? {};
   const count = (id: string) =>
@@ -193,6 +201,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         countdown = useCountdown({
           deadlineAt: state.deadlineAt,
           view,
+          now: serverNow,
           onTick: (remaining) => {
             timer.textContent = formatRemaining(remaining);
             panel.classList.toggle("snf-hurry", remaining <= HURRY_MS);
@@ -285,7 +294,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       // A reloaded phone picks up a freeze it is still serving.
       const until = incoming.frozen_until?.[ctx.characterId];
       if (phone && !known && until) {
-        const left = Math.min(Date.parse(until) - Date.now(), freezeMs());
+        const left = Math.min(Date.parse(until) - serverNow(), freezeMs());
         if (left > 0) {
           hold();
           thawIn(left);

@@ -35,7 +35,7 @@ function mount(
     mySubmissions: [],
     playerNames: Object.fromEntries(racers.map((id) => [id, `Name ${id}`])),
   };
-  const view = renderer.mount(root as unknown as HTMLElement, {
+  const ctx: MiniGameContext = {
     surface,
     sessionId: "s",
     participantId: "p",
@@ -49,12 +49,13 @@ function mount(
     },
     onEvent: () => () => {},
     reportPerf: () => {},
-  });
+  };
+  const view = renderer.mount(root as unknown as HTMLElement, ctx);
   const click = (tile: string) =>
     (
       root.querySelector(`[data-tile="${tile}"]`) as unknown as HTMLElement
     ).click();
-  return { root, state, view, sent, click };
+  return { window, root, ctx, state, view, sent, click };
 }
 
 for (const racers of [
@@ -124,4 +125,36 @@ test("the floor stays frozen until the engine has had the miss", async (t) => {
   t.mock.timers.tick(1);
   assert.equal(frozen(), false);
   phone.view.unmount();
+});
+
+test("a phone with a wrong clock counts and thaws on the server's", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const phone = mount("phone", ["a", "b"]);
+  phone.view.unmount();
+  // The server is a minute behind this device.
+  const serverMs = Date.now() - 60_000;
+  const reloaded = renderer.mount(phone.root as unknown as HTMLElement, {
+    ...phone.ctx,
+    state: {
+      ...phone.state,
+      deadlineAt: new Date(serverMs + 30_000).toISOString(),
+      clock: { serverMs, localMs: phone.window.performance.now() },
+      runtimeState: {
+        ...phone.state.runtimeState,
+        frozen_until: { a: new Date(serverMs + 1_000).toISOString() },
+      },
+    },
+  });
+  const duck = () =>
+    phone.root.querySelector(
+      '[data-tile="duck"]',
+    ) as unknown as HTMLButtonElement;
+  assert.match(
+    phone.root.querySelector(".snf-timer")?.textContent ?? "",
+    /0:(30|29)/,
+  );
+  assert.equal(duck().disabled, true);
+  t.mock.timers.tick(1_000);
+  assert.equal(duck().disabled, false);
+  reloaded.unmount();
 });

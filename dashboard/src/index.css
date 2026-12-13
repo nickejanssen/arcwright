@@ -1866,14 +1866,16 @@ html:has(.tv-root) {
 .snf-head h2 {
   inline-size: 100%;
 }
+/* The frame is always there, so the last seconds never push the floor down. */
 .snf-timer {
+  padding: 0 0.5rem;
+  border: 3px solid transparent;
+  border-radius: 6px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .snf-hurry .snf-timer {
-  padding: 0 0.5rem;
-  border: 3px solid var(--gold);
-  border-radius: 6px;
+  border-color: var(--gold);
   color: var(--gold);
 }
 .snf-floor {
@@ -1884,12 +1886,13 @@ html:has(.tv-root) {
 .snf-tv .snf-floor {
   grid-template-columns: repeat(10, minmax(0, 1fr));
 }
+/* A fixed size, with the stamp laid over the object: a claim never grows a row
+   and moves a target under somebody's thumb. */
 .snf-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 56px;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  block-size: 4rem;
   min-inline-size: 0;
   border: 2px solid var(--border);
   border-radius: 6px;
@@ -1898,6 +1901,10 @@ html:has(.tv-root) {
 .mini-game-stage .snf-floor button.snf-tile {
   padding: 0;
 }
+.snf-glyph,
+.snf-owner {
+  grid-area: 1 / 1;
+}
 .snf-glyph {
   font-size: 2rem;
   line-height: 1;
@@ -1905,6 +1912,7 @@ html:has(.tv-root) {
 .snf-owner {
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.1;
 }
 .snf-owner:empty {
   display: none;
@@ -1915,6 +1923,9 @@ html:has(.tv-root) {
   border-width: 5px;
 }
 .snf-taken .snf-owner {
+  align-self: end;
+  background: var(--bg);
+  color: var(--text);
   padding: 0 0.25rem;
   border: 2px solid;
   border-color: inherit;
@@ -1997,7 +2008,7 @@ html:has(.tv-root) {
   font-size: 1.25rem !important;
 }
 .tv-mini-game .snf-tile {
-  min-block-size: 4rem;
+  block-size: 4.5rem;
 }
 
 /* The moment a mini-game begins: its name and what is at stake. */
