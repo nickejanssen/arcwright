@@ -6,7 +6,7 @@
     "Questions appear on the TV. Answer on your phone.",
     "15 seconds to pick one. 20 seconds to put four in order.",
     "You have 2 hearts. A wrong or missing answer costs one. Sorting needs 2 in the right place.",
-    "Last one standing wins. If the questions run out, most hearts then points."
+    "Last one standing wins. Or after 14 questions: most hearts, then most points."
   ],
   "demo": {
     "prompt": "Which of these does a good butler polish?",

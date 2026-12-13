@@ -13,7 +13,7 @@
     "sort_seconds": 20,
     "reveal_seconds": 9,
     "lives": 2,
-    "max_questions": 15
+    "max_questions": 14
   },
   "authored_content": {
     "question_set": "invented-v1",

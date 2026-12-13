@@ -208,6 +208,11 @@ const GROUNDS: Record<string, string[]> = {
   ".bow-timer": ["--bg", "--bg-2"],
   ".bow-locks": ["--bg", "--bg-2"],
   ".bow-waiting": ["--bg", "--bg-2"],
+  ".snf-hurry .snf-timer": ["--bg", "--bg-2"],
+  ".snf-found": ["--bg", "--bg-2"],
+  ".snf-race .snf-p0": ["--bg", "--bg-2"],
+  ".snf-race .snf-p1": ["--bg", "--bg-2"],
+  ".mg-intro-kicker": ["--bg", "--bg-2"],
 };
 
 const squash = (selector: string) => selector.replace(/\s+/g, " ");
