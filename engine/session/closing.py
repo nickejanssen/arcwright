@@ -39,7 +39,12 @@ from engine.db.orm import Session as OrmSession
 from engine.events.models import AudienceTarget, EventCategory
 from engine.session import commit_phase, phases, recap
 from engine.session.case_seating import session_case
-from engine.session.endgame import EndgameResult, resolve_endgame
+from engine.session.endgame import (
+    EndgameResult,
+    PlayerResult,
+    resolve_endgame,
+    solution_sealed,
+)
 
 REVEAL_EVENT = "theory_reveal"
 RESULT_EVENT = "endgame_result"
@@ -113,7 +118,19 @@ async def _reveal_payload(
 # --- result ---------------------------------------------------------------------
 
 
-def _public_result(case: AuthoredCase, result: EndgameResult) -> dict[str, Any]:
+def _marks(case: AuthoredCase, player: PlayerResult) -> list[dict[str, Any]]:
+    labels = {slot.slot_id: slot.label for slot in case.solution}
+    return [
+        {"slot_id": slot_id, "label": labels[slot_id], "right": right}
+        for slot_id, right in player.check.slots
+    ]
+
+
+def _public_result(
+    case: AuthoredCase, result: EndgameResult, sealed: bool
+) -> dict[str, Any]:
+    """What the room hears. ``sealed`` leaves out everything that says which
+    answer was right: no card marks and no proof, only how many."""
     proofs = {p.participant_id: p.proof for p in result.players}
     concepts = {c.concept_id: c for c in case.concepts}
 
@@ -133,7 +150,7 @@ def _public_result(case: AuthoredCase, result: EndgameResult) -> dict[str, Any]:
         "winners": [
             {
                 "participant_id": w,
-                "proof": None if case.four_card_report else proof_of(w),
+                "proof": None if sealed or case.four_card_report else proof_of(w),
             }
             for w in result.winners
         ],
@@ -142,24 +159,29 @@ def _public_result(case: AuthoredCase, result: EndgameResult) -> dict[str, Any]:
                 "participant_id": p.participant_id,
                 "solved": p.check.solved,
                 "correct_count": p.check.correct_count,
+                "cards": [] if sealed else _marks(case, p),
             }
             for p in result.players
         ],
+        "solution_sealed": sealed,
     }
 
 
 def _private_results(
-    case: AuthoredCase, result: EndgameResult
+    case: AuthoredCase, result: EndgameResult, sealed: bool
 ) -> dict[str, dict[str, Any]]:
-    labels = {slot.slot_id: slot.label for slot in case.solution}
+    """Each player's own part. ``sealed`` keeps their count but says of no card
+    whether it was right."""
     return {
         p.participant_id: {
             "participant_id": p.participant_id,
             "state": p.state,
             "solved": p.check.solved,
+            "correct_count": p.check.correct_count,
+            "sealed": sealed,
             "slots": [
-                {"slot_id": slot_id, "label": labels[slot_id], "right": right}
-                for slot_id, right in p.check.slots
+                {**mark, "right": None if sealed else mark["right"]}
+                for mark in _marks(case, p)
             ],
         }
         for p in result.players
@@ -248,7 +270,10 @@ async def enter(
             for beat in arc.beats
             for phase in beat.phases or ()
         )
-        await _enter_result(db, case, session_id, state, now, publish, defer_winner)
+        sealed = await solution_sealed(db, session_id, arc, case)
+        await _enter_result(
+            db, case, session_id, state, now, publish, defer_winner, sealed
+        )
     elif kind is PhaseKind.winner:
         await _enter_winner(db, session_id, state, now, publish)
     elif kind is PhaseKind.recap:
@@ -265,16 +290,17 @@ async def _enter_result(
     now: datetime,
     publish: phases.Publish,
     defer_winner: bool,
+    sealed: bool,
 ) -> None:
     if await _saved(db, session_id, RESULT_DECISION, state.entry) is not None:
         return
     result = await resolve_endgame(db, session_id, case)
-    public = _public_result(case, result)
+    public = _public_result(case, result, sealed)
     saved_winners = public["winners"]
     if defer_winner:
         public["winners"] = []
         public["winner_deferred"] = True
-    private = _private_results(case, result)
+    private = _private_results(case, result, sealed)
     db.add(
         Decision(
             session_id=session_id,
@@ -384,10 +410,7 @@ async def _enter_recap(
         db,
         session_id,
         humans,
-        {
-            player: sum(1 for slot in part["slots"] if slot["right"])
-            for player, part in private.items()
-        },
+        {player: part["correct_count"] for player, part in private.items()},
     )
     chosen = recap.select_lines(recap_config, measures, [str(p) for p in humans])
     lines = [

@@ -118,7 +118,7 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
             assert phase.advance is None
             assert phase.seconds == INVESTIGATION
         elif kind == "scene":
-            if beat in OPENING:
+            if beat in (*OPENING, "finale"):
                 assert (phase.advance, phase.seconds) == (
                     "timed",
                     staged_seconds(phase),
@@ -135,7 +135,8 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
     quiz = phases["round_1", "mini_game"]
     assert (quiz.briefing_seconds, quiz.result_hold_seconds) == (BRIEFING, QUIZ_RESULT)
     commit = phases["finale", "commit"]
-    assert (commit.seconds, commit.briefing_seconds) == (LAST_CALL, BRIEFING)
+    # Vesper explains Last Call on time, so no rules card waits on taps (AW-409).
+    assert (commit.seconds, commit.briefing_seconds) == (LAST_CALL, None)
     paced = {
         key
         for key, phase in phases.items()
@@ -151,7 +152,7 @@ def test_every_written_line_is_the_employer_speaking():
         (beat.beat_id, line)
         for beat in arc.beats
         for phase in beat.phases or []
-        for line in phase.lines
+        for line in [*phase.lines, *phase.unsolved_lines]
     ]
     # The tutorial's practice case has its own voices; everywhere else is one.
     assert {line.speaker for beat, line in lines if beat != "how_to_play"} == {"Vesper"}
@@ -281,11 +282,15 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
 
     assert len(played) == 1
     assert played[0].outcome["standing"][0] == [str(seated.participants[0])]
-    await run_out(await expect("finale", "commit", briefing=True))
+    await run_out(await expect("finale", "scene"))
     await expect("finale", "commit")
     assert await where(db, seated.session_id) == ("finale", "commit", "running")
     order = entered_once(await phase_order(db, seated.session_id))
-    assert order[-2:] == [("round_4", "choices"), ("finale", "commit")]
+    assert order[-3:] == [
+        ("round_4", "choices"),
+        ("finale", "scene"),
+        ("finale", "commit"),
+    ]
     for player in seated.participants:
         await save_theory_draft(
             db,

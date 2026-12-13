@@ -154,6 +154,23 @@ Asked on 4 December 2026 whether his voice would be modified, the answer recorde
 | END-06 | Nobody solved it. The case wins. The case would like it known that it isn't gloating. It is, a bit. | Dry |
 | END-07 | That's the evening. Fill in the survey. Honestly, please. Lie in Alibi Hour, not here. | Warm goodbye |
 
+### LCX: Last Call explained (AW-409, after round four, before the report opens)
+
+| ID | Line | Direction |
+|---|---|---|
+| LCX-01 | Last Call. Four cards on your telephone: who, why, how, and what proves it. Fill all four. One blank and the whole report goes in the bin. | Brisk, counting the cards on his fingers |
+| LCX-02 | A point a card. All four right and you have solved it. If several of you manage that, mini-games won decide, then placings. | A clerk who enjoys the rules |
+| LCX-03 | If nobody solves it, the most cards right wins, two at least. A tie at the top means sudden death. One card or none, and nobody wins. | Relishing the last clause |
+| LCX-04 | Tips. Make your four cards tell one story. Proof comes from your own notebook. And a full draft files itself if the clock beats you. | Confidential, helpful, for once |
+| LCX-05 | One more thing. If nobody names the culprit, they walk, and I will not be telling you who. Try not to embarrass me. | Quiet, then dry |
+
+### GOT: The culprit got away (D-192, only when nobody names the culprit)
+
+| ID | Line | Direction |
+|---|---|---|
+| GOT-01 | Well. Not one of you named the right party. The culprit has strolled out of the front door, and I held it for them. Habit. | Dry disbelief; a butler holding a door |
+| GOT-02 | I know who did it. I shan't say. Come back for them with sharper detectives, or, failing that, yourselves. | Low and pleased, then a challenge |
+
 ## Notes for the build
 
 - Captions always stay on screen with the voice, so nothing depends on hearing it.

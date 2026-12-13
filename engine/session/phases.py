@@ -680,12 +680,14 @@ async def phase_lines(
     case's written ``closing`` or ``briefing``. A staged line in timed narration
     is given the time it holds the screen."""
     if definition.source == "case_closing":
-        return [
-            PhaseLine(text=text)
-            for text in (await _commit_case(db, session_id, arc)).closing
-            if text
-        ]
-    lines = definition.lines
+        case = await _commit_case(db, session_id, arc)
+        from engine.session.endgame import solution_sealed
+
+        if not await solution_sealed(db, session_id, arc, case):
+            return [PhaseLine(text=text) for text in case.closing if text]
+        lines = definition.unsolved_lines
+    else:
+        lines = definition.lines
     if definition.source == "case_briefing":
         case = await session_case(db, session_id, arc)
         if case is not None and case.briefing:

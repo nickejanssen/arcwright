@@ -11,6 +11,7 @@ import TvLayout from "../../tv/TvLayout";
 import { playCue } from "../../tv/sfx";
 import { TvTitle } from "../round/TvParts";
 import { useStagedLines } from "../round/staging";
+import { caseStatus, scoresOf, winReason } from "./outcome";
 
 export default function VerdictTv({ round }: SlotProps) {
   const result = round.closing?.result;
@@ -26,12 +27,7 @@ function Counts({
   result: RoundResult;
 }) {
   const solvers = result.players.filter((player) => player.solved).length;
-  const counts = new Map(
-    result.players.map((player) => [
-      player.participant_id,
-      player.correct_count,
-    ]),
-  );
+  const scores = scoresOf(result, round.players);
   const line =
     solvers === 1
       ? "Solved. One detective saw it all."
@@ -39,7 +35,9 @@ function Counts({
         ? "Solved by more than one of you. Annoying."
         : result.decided_by === "closest_tie"
           ? "Nobody solved it. We have a tie."
-          : "Let's see how close you came.";
+          : result.solution_sealed
+            ? "They got away. Let's see who got closest to stopping them."
+            : "Let's see how close you came.";
   return (
     <TvLayout
       round={round}
@@ -48,24 +46,35 @@ function Counts({
       tune="truth"
     >
       <section className="tv-panel tv-verdict tv-m4-verdict">
-        <p className="tv-m4-status">
-          {solvers ? copy.endgame.caseSolved : copy.endgame.caseUnsolved}
-        </p>
+        <p className="tv-m4-status">{caseStatus(result)}</p>
         <ul className="tv-report-counts">
-          {round.players.flatMap((player) => {
-            const count = counts.get(player.participantId);
-            return count == null
+          {scores.flatMap((score) =>
+            score.count === null
               ? []
               : [
-                  <li key={player.participantId}>
-                    <span>{player.name ?? copy.unnamedPlayer}</span>
-                    <strong>{copy.endgame.cardCount(count)}</strong>
+                  <li key={score.id}>
+                    <span>
+                      {score.name}
+                      {score.cards.length > 0 && (
+                        <span className="tv-card-marks">
+                          {score.cards.map((card) => (
+                            <span key={card.slot_id}>
+                              {card.label} {card.right ? "✓" : "✗"}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                    <strong>{copy.endgame.cardCount(score.count)}</strong>
                   </li>,
-                ];
-          })}
+                ],
+          )}
         </ul>
         {result.decided_by === "closest_tie" && (
-          <p className="tv-m4-status">{copy.endgame.duelNext}</p>
+          <>
+            <p className="tv-m4-status">{winReason(result, scores)}</p>
+            <p className="tv-m4-status">{copy.endgame.duelNext}</p>
+          </>
         )}
       </section>
     </TvLayout>
@@ -132,25 +141,22 @@ function stepsOf(
     return [
       ...others,
       <p className="tv-verdict-winner" key="nobody">
-        {copy.endgame.nobody}
+        {result.solution_sealed ? copy.endgame.gotAway : copy.endgame.nobody}
       </p>,
     ];
   }
-  const reason =
-    result.decided_by === "shared"
-      ? copy.endgame.sharedWin
-      : result.decided_by === "mini_game_wins" && winners[0]
-        ? copy.endgame.wonMore(winners[0].name)
-        : result.decided_by === "mini_game_placings" && winners[0]
-          ? copy.endgame.placedHigher(winners[0].name)
-          : null;
+  const reason = winReason(result, scoresOf(result, players));
   // Winners land together, so a shared win never names one of them first.
   return [
     ...others,
     <div className="tv-verdict-winners" key="winners">
       {winners.map((seat) => (
         <div key={seat.id}>
-          <p className="tv-verdict-winner">{copy.endgame.solved(seat.name)}</p>
+          <p className="tv-verdict-winner">
+            {result.decided_by === "closest"
+              ? copy.endgame.namesWin([seat.name])
+              : copy.endgame.solved(seat.name)}
+          </p>
           {seat.winner?.proof && (
             <p className="tv-line">
               {copy.endgame.theirProof(seat.winner.proof.label)}

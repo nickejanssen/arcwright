@@ -1091,6 +1091,12 @@ html:has(.tv-root) {
   text-align: left;
   overflow-wrap: anywhere;
 }
+.tv-card-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+  font-size: 0.6em;
+}
 .tv-report-counts strong,
 .tv-m4-winner-name {
   color: var(--accent);
@@ -1157,13 +1163,15 @@ html:has(.tv-root) {
 .tv-mini-game:has(.precision-panel) .mini-game-stage .precision-panel * {
   font-size: clamp(1.35rem, 1.6vw, 2.25rem) !important;
 }
-.endgame-slots {
+.endgame-slots,
+.endgame-scores {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
-.endgame-slot {
+.endgame-slot,
+.endgame-score {
   font-size: 1.15rem;
   line-height: 1.4;
   padding: 0.5rem 0;

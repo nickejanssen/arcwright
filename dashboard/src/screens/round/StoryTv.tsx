@@ -56,6 +56,12 @@ export default function StoryTv({ round }: SlotProps) {
     stung.current = visit;
     playCue("boss");
   }, [story, opening, round.phaseEntry]);
+  // The written truth did not play: the culprit got away.
+  const gotAway = round.lines.some(
+    (line) =>
+      (line.hints as { animation_hint?: unknown } | undefined)
+        ?.animation_hint === "got_away",
+  );
   const truthScene =
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
   const waitingForReady =
@@ -75,9 +81,11 @@ export default function StoryTv({ round }: SlotProps) {
       vesper={
         hostPaced
           ? copy.vesper.truth
-          : truthScene
-            ? copy.vesper.timedTruth
-            : copy.vesper.story
+          : gotAway
+            ? copy.vesper.gotAway
+            : truthScene
+              ? copy.vesper.timedTruth
+              : copy.vesper.story
       }
       tune={hostPaced || truthScene ? "truth" : story ? "tutorial" : "lobby"}
     >

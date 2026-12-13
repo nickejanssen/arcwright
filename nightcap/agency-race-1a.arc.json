@@ -552,17 +552,27 @@
       "story_circle_step": 5,
       "structural_function": "commit",
       "phases": [
-        {"kind": "commit", "seconds": 240, "briefing_seconds": 180},
+        {"kind": "scene", "seconds": 47, "advance": "timed", "lines": [
+          {"text": "Last Call. Four cards on your telephone: who, why, how, and what proves it. Fill all four. One blank and the whole report goes in the bin.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Last Call", "body": "Who, why, how, proof", "phone": {"title": "Fill all four cards", "text": "Who, why, how, proof. One blank and the report does not count."}}}},
+          {"text": "A point a card. All four right and you have solved it. If several of you manage that, mini-games won decide, then placings.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Scoring", "body": "All four right solves it", "phone": {"title": "All four right solves it", "text": "Tied solvers: most mini-games won, then best placings."}}}},
+          {"text": "If nobody solves it, the most cards right wins, two at least. A tie at the top means sudden death. One card or none, and nobody wins.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Nobody solves it?", "body": "Most cards wins, two or more", "phone": {"title": "Closest detective wins", "text": "Two cards at least. A tie goes to sudden death."}}}},
+          {"text": "Tips. Make your four cards tell one story. Proof comes from your own notebook. And a full draft files itself if the clock beats you.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Three tips", "body": "One story. Real proof.", "phone": {"title": "Three tips", "text": "Make the cards agree. Proof comes from your notebook. A full draft files itself."}}}},
+          {"text": "One more thing. If nobody names the culprit, they walk, and I will not be telling you who. Try not to embarrass me.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "One more thing", "body": "Miss, and they walk", "phone": {"title": "Name the culprit", "text": "If nobody does, the case stays secret."}}}}
+        ]},
+        {"kind": "commit", "seconds": 240},
         {"kind": "reveal", "seconds": 300, "advance": "host_only"}
       ]
     },
     {
       "beat_id": "resolution",
-      "beat_name": "The Truth",
+      "beat_name": "The Reckoning",
       "beat_type": "closing",
       "story_circle_step": 6,
       "structural_function": "reveal",
-      "phases": [{"kind": "scene", "seconds": 60, "advance": "timed", "source": "case_closing"}]
+      "phases": [{"kind": "scene", "seconds": 60, "advance": "timed", "source": "case_closing", "unsolved_lines": [
+        {"text": "Well. Not one of you named the right party. The culprit has strolled out of the front door, and I held it for them. Habit.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "The culprit", "body": "Got away"}, "animation_hint": "got_away"}},
+        {"text": "I know who did it. I shan't say. Come back for them with sharper detectives, or, failing that, yourselves.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Case file", "body": "Still open"}, "animation_hint": "got_away"}}
+      ]}]
     },
     {
       "beat_id": "verdict",

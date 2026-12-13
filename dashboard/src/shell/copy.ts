@@ -55,6 +55,7 @@ export const copy = {
       "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
     timedTruth: "And now, the truth.",
+    gotAway: "Away they go. Do try not to take it personally. I will.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:
@@ -344,6 +345,24 @@ export const copy = {
     wonMore: (name: string) => `${name} won more mini-games.`,
     placedHigher: (name: string) => `${name} placed higher in the mini-games.`,
     sharedWin: "A tie. They share the win.",
+    onlySolver: (name: string) =>
+      `${name} had every card right. Nobody else did.`,
+    closestWin: (name: string, right: number) =>
+      `Nobody solved it. ${name} had the most cards right: ${right} of 4.`,
+    tiedOnCards:
+      "Tied on cards. Sudden death: one press each, closest to the mark wins.",
+    duelWonBy: (name: string) =>
+      `Tied on cards. ${name} was closest to the mark at sudden death.`,
+    duelTiedTwice: "Tied on cards, and sudden death tied twice. Shared.",
+    noneCloseEnough: "Nobody got two cards right, so nobody wins.",
+    gotAway: "The culprit got away",
+    rematch: "Play it again and catch them.",
+    youWin: "You win the evening",
+    youShare: "You share the win",
+    namesWin: (names: string[]) =>
+      `${names.join(" and ")} ${names.length > 1 ? "share the win" : "wins the evening"}`,
+    winnerTag: "Winner",
+    sealedNote: "Which cards you got right stays sealed.",
     right: "Right",
     wrong: "Wrong",
     postmortem: "Postmortem",

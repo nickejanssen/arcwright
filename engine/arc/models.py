@@ -294,6 +294,11 @@ class PhaseDefinition(BaseModel):
     written ``closing``, so the arc file never holds them. ``case_briefing``
     takes them from the case's ``briefing``, staged like the first line written
     here; the written lines play when the case supplies none."""
+    unsolved_lines: List[PhaseLine] = Field(default_factory=list)
+    """Only with ``source: case_closing``. When set, and no player named the
+    case's ``shown_first`` answer correctly, these play instead of the case's
+    ``closing`` and the solution is sealed: no result payload says which
+    answers were right."""
     recap: Optional[RecapConfig] = None
     """Required on a ``recap`` phase and allowed nowhere else."""
     result_hold_seconds: Optional[int] = Field(default=None, gt=0)
@@ -346,6 +351,9 @@ class PhaseDefinition(BaseModel):
             self.kind is not PhaseKind.scene or self.lines
         ):
             msg = "source case_closing is for a scene phase with no lines of its own"
+            raise ValueError(msg)
+        if self.unsolved_lines and self.source != "case_closing":
+            msg = "unsolved_lines is only for a phase with source case_closing"
             raise ValueError(msg)
         if self.source == "case_briefing" and (
             self.kind is not PhaseKind.scene or not self.lines
