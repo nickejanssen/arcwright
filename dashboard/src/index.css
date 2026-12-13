@@ -928,6 +928,11 @@ html:has(.tv-root) {
   font-size: 1.1rem;
   color: var(--accent);
 }
+/* The notebook's closed section keeps its triangle, so it reads as tappable. */
+.rd-notebook .rd-summary {
+  display: list-item;
+  padding: 0.6rem 0;
+}
 .rd-who {
   border-top: 1px solid var(--border);
   padding-top: 0.5rem;
