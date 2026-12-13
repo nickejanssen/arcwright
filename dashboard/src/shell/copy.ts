@@ -295,7 +295,9 @@ export const copy = {
   notebook: {
     title: "Notebook",
     found: (n: number) => `${n} found`,
-    atTheStart: "At the start",
+    atTheStart: (n: number) => `Told to everyone at the start (${n})`,
+    atTheStartNote:
+      "Every player gets these in every new game. None of it is from an earlier game.",
     // A story that names its rounds "Round 2" is not told so twice.
     round: (n: number, title: string | null) =>
       !title || title === `Round ${n}` ? `Round ${n}` : `Round ${n}: ${title}`,
