@@ -234,7 +234,6 @@ export const copy = {
     notNow: "Not now",
     noneLeft: "No sleuths left. Reread what you like, then tap I'm ready.",
     failed: "That did not work. Try again.",
-    tapPlan: "Tap a place on the plan.",
     planLabel: (number: number, label: string, found: boolean) =>
       `${number}. ${label}${found ? ", you found something here" : ""}`,
     placeHeading: (number: number, label: string) => `${number}. ${label}`,
@@ -243,12 +242,13 @@ export const copy = {
     briefsHeading: "Briefs to read",
     foundHere: "You found:",
     share: "Show everyone",
+    shareNote: "Its name goes up on the TV with yours, for all to gawp at.",
     sharing: "Showing...",
     shared: "Shown on the TV.",
     shareFailed: "That did not reach the TV. Try again.",
     tvSquirm: (name: string, subject: string) =>
       `${name} made ${subject} squirm!`,
-    tvShows: (name: string, what: string) => `${name} shows: ${what}`,
+    tvShows: (name: string) => `${name} shows:`,
     tvMoreShown: (n: number) => `and ${n} more shown`,
     tvMoreMarks: (n: number) => `+${n}`,
     lockedNote: "Needs a find first.",
@@ -267,6 +267,46 @@ export const copy = {
     miniGameUnavailable: "Could not reach the mini-game.",
     miniGameCouldNotShow: "The mini-game could not be shown.",
     miniGameStalled: "That game jammed, so we're moving on. You saw nothing.",
+  },
+
+  // First-use help (AW-410): one idea each, in Vesper's voice.
+  help: {
+    dismiss: "Yes, boss",
+    sleuths: {
+      title: "Sleuths",
+      text: "Sleuths pay for snooping, and each option shows its price. Spend the lot and you're done, unless a mini-game wins you another, because I'm not buying.",
+    },
+    map: {
+      title: "The map",
+      text: "Tap a number to see what you can search there. I'd go myself, but I've just sat down.",
+    },
+    notebook: {
+      title: "Your notebook",
+      text: "Your finds go in here for your eyes only, so tap one to reread it. Mine is mostly gin rings.",
+    },
+    share: {
+      title: "Show everyone",
+      text: "This puts your find's name on the TV, next to yours. I only ever share the useless ones and watch them all run.",
+    },
+  },
+
+  // The site plan's title, the reason it changes and what each mark means.
+  map: {
+    title: "Where to snoop",
+    why: "The map stays the same. Each round marks different places, so the numbers change.",
+    keyLabel: "What the marks mean",
+    key: {
+      number: "A number is a place or thing to search. Tap it.",
+      found: "Gold: you found something there.",
+      picture: "The little picture is what you found.",
+      locked: "Lock: you need another find first.",
+      selected: "Ring: the one you have open.",
+      letter:
+        "A letter on the TV: that detective found something there. +2 means two more did.",
+    },
+    more: "People, briefs and place names",
+    placesHeading: "On the map, by name",
+    shownHeading: "Shown on the TV",
   },
 
   // A conversation with a person (AW-399 M3). Everything a person says is the
