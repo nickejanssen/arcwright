@@ -51,6 +51,11 @@ Made by the founder in Gemini:
 - `images/T-01.jpg` to `images/T-08.jpg` and `images/B-01.jpg`, all added on 12 December 2026, 1920x1080 JPEG. They replace the
   interim ElevenLabs hallway that sat in `T-02`.
 
+- `voice/how_to_play-01.mp3` to `how_to_play-24.mp3`: a placeholder voice for
+  Vesper made with ElevenLabs, added on 13 December 2026. Lines 2, 6, 7 and 17
+  belong to other speakers and are Vesper's impressions for now. The founder's
+  own recording replaces them file by file.
+
 B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 ## Sounds

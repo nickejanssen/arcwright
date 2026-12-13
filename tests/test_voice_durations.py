@@ -76,3 +76,25 @@ def test_it_writes_authored_lines_and_prints_case_sourced_ones(
     # Running it again changes nothing.
     voice_durations.main(["--arc", str(arc), str(folder)])
     assert arc.read_text(encoding="utf-8") == written
+
+
+ROOT = Path(__file__).parents[1]
+
+
+def test_every_committed_recording_has_its_time_in_the_arc() -> None:
+    """Replacing a file without measuring it again could cut the line off."""
+    arc = json.loads(
+        (ROOT / "nightcap" / "agency-race-1a.arc.json").read_text(encoding="utf-8")
+    )
+    folder = ROOT / "dashboard" / "public" / "assets" / "voice"
+    for beat in arc["beats"]:
+        files = voice_durations.durations(folder, beat["beat_id"])
+        lines = [
+            line
+            for phase in beat.get("phases") or []
+            for line in phase.get("lines", [])
+        ]
+        for number, ms in files.items():
+            assert lines[number - 1]["hints"].get("voice_ms", 0) >= ms, (
+                f"{beat['beat_id']} line {number}: run scripts/voice_durations.py"
+            )
