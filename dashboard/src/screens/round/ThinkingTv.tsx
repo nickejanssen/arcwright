@@ -13,6 +13,7 @@ import { useNudge } from "../../shell/clock";
 import { copy } from "../../shell/copy";
 import TvLayout from "../../tv/TvLayout";
 import { playCue } from "../../tv/sfx";
+import { useHeldCards } from "./heldCards";
 import Portrait from "./Portrait";
 import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
@@ -76,16 +77,20 @@ function PlanStage({
     };
   });
 
-  // The newest finds, by the number the room view gave each as it was shown.
-  const newest = Math.max(0, ...plan.cards.map((c) => c.seq));
-  const room = fresh ? 1 : SHOWN;
-  const shown = plan.cards.filter((c) => c.seq > newest - room);
-  // A finding newly put in front of the room. A reload stays quiet.
-  const heard = useRef(newest);
+  // Each card stays up long enough to be read before a newer one takes its
+  // place; while a reaction has the screen only one is shown, and none leaves.
+  const { up, everUp, newestUp } = useHeldCards(
+    plan.cards,
+    SHOWN,
+    fresh !== null,
+  );
+  const shown = fresh ? up.slice(-1) : up;
+  // Heard as a card goes up, not while it waits its turn. A reload stays quiet.
+  const heard = useRef(newestUp);
   useEffect(() => {
-    if (newest > heard.current) playCue("found");
-    heard.current = newest;
-  }, [newest]);
+    if (newestUp > heard.current) playCue("found");
+    heard.current = newestUp;
+  }, [newestUp]);
 
   return (
     <div className="tv-thinking tv-panel tv-plan-stage">
@@ -132,15 +137,17 @@ function PlanStage({
               <span className="tv-shared-text">
                 {copy.round.tvShows(
                   nameOf(card.participantId) ?? copy.unnamedPlayer,
-                  card.found.map((f) => f.name ?? f.label).join("; "),
-                )}
+                )}{" "}
+                <strong>
+                  {card.found.map((f) => f.name ?? f.label).join("; ")}
+                </strong>
               </span>
             </li>
           ))}
         </ul>
-        {plan.cards.length > shown.length && (
+        {everUp > shown.length && (
           <p className="tv-found-line">
-            {copy.round.tvMoreShown(plan.cards.length - shown.length)}
+            {copy.round.tvMoreShown(everUp - shown.length)}
           </p>
         )}
       </div>

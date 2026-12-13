@@ -1,17 +1,6 @@
 {
   "questions": [
     {
-      "kind": "choice",
-      "prompt": "It is the summer of 1976. No rain since June, reservoirs like saucers. The government appoints a Minister for Drought. What happens shortly after?",
-      "options": [
-        { "id": "a", "label": "It rains. A lot." },
-        { "id": "b", "label": "He moves to Wales." },
-        { "id": "c", "label": "The Thames is sold to France." },
-        { "id": "d", "label": "He bans tea." }
-      ],
-      "answer": ["a"]
-    },
-    {
       "kind": "sort",
       "prompt": "Put these in order of size, smallest first.",
       "options": [
@@ -21,17 +10,6 @@
         { "id": "c", "label": "The Lido" }
       ],
       "answer": ["a", "d", "c", "b"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "The 1976 drought government told households to save water. Which was the famous advice for the bath?",
-      "options": [
-        { "id": "a", "label": "Bath on alternate Tuesdays" },
-        { "id": "b", "label": "Bath with a friend" },
-        { "id": "c", "label": "Bath in the Lido" },
-        { "id": "d", "label": "Bath in tea" }
-      ],
-      "answer": ["b"]
     },
     {
       "kind": "choice",
@@ -87,17 +65,6 @@
         { "id": "d", "label": "The otter" }
       ],
       "answer": ["a"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "In old detective stories there is a tired rule about who did it. Which of these is the cliche, to which I take personal offence?",
-      "options": [
-        { "id": "a", "label": "The goldfish" },
-        { "id": "b", "label": "The gardener" },
-        { "id": "c", "label": "The vicar" },
-        { "id": "d", "label": "The butler" }
-      ],
-      "answer": ["d"]
     },
     {
       "kind": "choice",
@@ -175,61 +142,6 @@
         { "id": "d", "label": "Doggy paddle" }
       ],
       "answer": ["a"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "Three swimmers, Ada, Bea and Cy, are in lanes 1, 2 and 3. Ada is not in a lane next to Cy. Who is in lane 2?",
-      "options": [
-        { "id": "a", "label": "The lifeguard" },
-        { "id": "b", "label": "Ada" },
-        { "id": "c", "label": "Bea" },
-        { "id": "d", "label": "Cy" }
-      ],
-      "answer": ["c"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "Tilverton has a gnome thief. Monday: the gnome at number 3 goes. Wednesday: number 7. Friday: number 11. Which house should hide its gnome on Sunday?",
-      "options": [
-        { "id": "a", "label": "Number 17" },
-        { "id": "b", "label": "All of them" },
-        { "id": "c", "label": "Number 13" },
-        { "id": "d", "label": "Number 15" }
-      ],
-      "answer": ["d"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "One lifeguard takes 2 minutes to blow a whistle at one bomber. How long do five lifeguards take to blow whistles at five bombers at the same time?",
-      "options": [
-        { "id": "a", "label": "1 minute" },
-        { "id": "b", "label": "5 minutes" },
-        { "id": "c", "label": "10 minutes" },
-        { "id": "d", "label": "2 minutes" }
-      ],
-      "answer": ["d"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "The Lido closes at the third whistle. The whistles sound every 5 minutes, starting at 10:00. When does it close?",
-      "options": [
-        { "id": "a", "label": "10:10" },
-        { "id": "b", "label": "10:05" },
-        { "id": "c", "label": "10:30" },
-        { "id": "d", "label": "10:15" }
-      ],
-      "answer": ["a"]
-    },
-    {
-      "kind": "choice",
-      "prompt": "The vicar is older than the milkman. The postman is younger than the milkman. The ice-cream man is older than the vicar. Who is the youngest?",
-      "options": [
-        { "id": "a", "label": "The ice-cream man" },
-        { "id": "b", "label": "The postman" },
-        { "id": "c", "label": "The milkman" },
-        { "id": "d", "label": "The vicar" }
-      ],
-      "answer": ["b"]
     },
     {
       "kind": "choice",

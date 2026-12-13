@@ -1433,6 +1433,106 @@ html:has(.tv-root) {
   font-size: 1.05rem;
 }
 
+/* What each mark on the plan means, and the first-use pop-up (AW-410). */
+.rd-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-key {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+}
+.rd-key-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.rd-key-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.6rem;
+  height: 1.3rem;
+  box-sizing: border-box;
+  border: 2px solid var(--bg);
+  border-radius: 4px;
+  font-weight: bold;
+  line-height: 1;
+}
+.rd-key-number {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.rd-key-found {
+  background: var(--gold);
+  color: var(--on-accent);
+  border-color: var(--cream);
+}
+.rd-key-locked {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
+}
+.rd-key-locked .rd-pin-lock {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.rd-key-selected {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+}
+.rd-key-letter {
+  background: var(--teal-deep);
+  color: var(--text);
+  border-radius: 1rem;
+}
+.rd-object.rd-key-art {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.rd-shown {
+  padding: 0.6rem 0.9rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 6px;
+  font-size: 1.15rem;
+}
+.rd-help {
+  position: fixed;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: min(29rem, calc(100% - 1rem));
+  padding: 0.9rem 1rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: 0.75rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.rd-help-title {
+  font-family: var(--font-disp);
+  font-weight: normal;
+  font-size: 1.25rem;
+}
+/* Room to scroll whatever the pop-up covers into view. */
+.rd-frame:has(.rd-help) {
+  padding-bottom: 14rem;
+}
+
 /* The TV's site plan: the plan on the left, what players showed on the right,
    all inside the one stage zone. */
 .tv-plan-stage {
@@ -1482,10 +1582,10 @@ html:has(.tv-root) {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 2px solid var(--border);
+  padding: 0.6rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 4px solid var(--accent);
   border-radius: 0.75rem;
 }
 .tv-shared-num {
@@ -1509,6 +1609,9 @@ html:has(.tv-root) {
 .rd-object.tv-shared-object {
   width: 4rem;
   height: 4rem;
+}
+.tv-shared-text strong {
+  font-weight: bold;
 }
 .tv-shared-text {
   flex: 1;
@@ -1749,6 +1852,10 @@ html:has(.tv-root) {
   font-weight: bold;
   cursor: pointer;
 }
+.rd-section-head {
+  font-size: 1.15rem;
+  font-weight: bold;
+}
 .rd-legend-tag {
   flex: none;
   font-size: 0.9rem;
@@ -1885,4 +1992,199 @@ html:has(.tv-root) {
   font-weight: bold;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+/* Search and Find: a floor of junk, claimed tile by tile. */
+.snf {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  inline-size: 100%;
+}
+.snf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.snf-head h2 {
+  inline-size: 100%;
+}
+/* The frame is always there, so the last seconds never push the floor down. */
+.snf-timer {
+  padding: 0 0.5rem;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.snf-hurry .snf-timer {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.snf-floor {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.snf-tv .snf-floor {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+/* A fixed size, with the stamp laid over the object: a claim never grows a row
+   and moves a target under somebody's thumb. */
+.snf-tile {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  block-size: 4rem;
+  min-inline-size: 0;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mini-game-stage .snf-floor button.snf-tile {
+  padding: 0;
+}
+.snf-glyph,
+.snf-owner {
+  grid-area: 1 / 1;
+}
+.snf-glyph {
+  font-size: 2rem;
+  line-height: 1;
+}
+.snf-owner {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.snf-owner:empty {
+  display: none;
+}
+/* A claimed tile is stamped in its claimer's colour, never faded. */
+.snf-taken,
+.mini-game-stage .snf-taken:disabled {
+  border-width: 5px;
+}
+.snf-taken .snf-owner {
+  align-self: end;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 0.25rem;
+  border: 2px solid;
+  border-color: inherit;
+  border-radius: 4px;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+}
+.snf-frozen .snf-floor {
+  outline: 4px dashed var(--accent);
+  outline-offset: 2px;
+}
+.snf-wanted,
+.snf-race,
+.snf-ranking {
+  list-style-position: inside;
+  padding: 0;
+}
+.snf-wanted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  list-style: none;
+}
+.snf-found {
+  color: var(--text-muted);
+}
+.snf-found::before {
+  content: "\2713  ";
+}
+.snf-race {
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+}
+/* One row on the TV, so the floor stays in view. */
+.snf-tv .snf-race {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+/* Room is held on the phone so a message never moves the floor under a thumb. */
+.snf-feedback {
+  min-block-size: 3em;
+}
+.snf-tv .snf-feedback:empty {
+  display: none;
+}
+.snf-bar {
+  display: block;
+  block-size: 0.6rem;
+  border-radius: 0.3rem;
+  background: currentcolor;
+  transition: inline-size 0.3s;
+}
+.snf-p0,
+.mini-game-stage .snf-p0:disabled {
+  border-color: var(--gold);
+}
+.snf-p1,
+.mini-game-stage .snf-p1:disabled {
+  border-color: var(--accent);
+}
+.snf-p2,
+.mini-game-stage .snf-p2:disabled {
+  border-color: var(--text);
+}
+.snf-p3,
+.mini-game-stage .snf-p3:disabled {
+  border-color: var(--text-muted);
+}
+.snf-race .snf-p0 {
+  color: var(--gold);
+}
+.snf-race .snf-p1 {
+  color: var(--accent);
+}
+.tv-mini-game .mini-game-stage .snf-glyph {
+  font-size: 3rem !important;
+}
+.tv-mini-game .mini-game-stage .snf-owner {
+  font-size: 1.25rem !important;
+}
+.tv-mini-game .snf-tile {
+  block-size: 4.5rem;
+}
+
+/* The moment a mini-game begins: its name and what is at stake. */
+.mg-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 4px solid var(--gold);
+  border-radius: 12px;
+  text-align: center;
+}
+.mg-intro-kicker {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.mg-intro-title {
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+.tv-mg-intro .mg-intro-kicker {
+  font-size: 3rem;
+}
+.tv-mg-intro .mg-intro-title {
+  font-size: 7rem;
+}
+.tv-mg-intro .mg-intro-prize {
+  font-size: 2.5rem;
 }

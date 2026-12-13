@@ -1,0 +1,25 @@
+{
+  "title": "Search and Find",
+  "prize": "One extra sleuth for whoever finds the most",
+  "host_line": "Grubby work, detectives. Find my things before your colleagues do. Tap junk and I will freeze your fingers.",
+  "rules": [
+    "Your phone shows a messy floor and a list of things to find.",
+    "Tap one before anybody else does. First tap wins it.",
+    "Tap junk and you freeze for a second and a half.",
+    "60 seconds. Most finds wins one extra sleuth."
+  ],
+  "demo": {
+    "prompt": "Find the rubber duck",
+    "options": [
+      "🐤 Chick",
+      "🦆 Rubber duck",
+      "🦢 Swan"
+    ],
+    "answer": 1,
+    "steps": [
+      "The floor appears on every phone.",
+      "Spot it. Lookalikes are traps.",
+      "Tap it first and it is yours."
+    ]
+  }
+}

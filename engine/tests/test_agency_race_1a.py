@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import AsyncIterator, Callable
 from datetime import timedelta
 from math import ceil
@@ -16,6 +17,7 @@ from engine.arc.models import ArcDefinition, PhaseDefinition, reading_ms
 from engine.arc.registry import load_arc_definition
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.bus import SessionEventBus
+from engine.mini_games.loader import load_mini_game_package
 from engine.mini_games.plugins import default_registry
 from engine.mini_games.runtime import MiniGameRuntime
 from engine.session.choices import choose, remaining_budget
@@ -37,6 +39,7 @@ from engine.tests.test_spine_headless import entered_once, phase_order
 
 ARC_ID = "nightcap-agency-race-1a"
 ROUNDS = [f"round_{number}" for number in range(1, 5)]
+MINI_GAMES = Path(__file__).resolve().parents[2] / "nightcap" / "mini_games"
 OPENING = ["how_to_play", "briefing_room"]
 # Player actions keep the long backstops from AW-399.
 INVESTIGATION, LAST_CALL, HOST_STEP, BRIEFING, QUIZ_RESULT = 300, 240, 300, 180, 180
@@ -83,24 +86,31 @@ def test_registered_schedule():
         "contest",
         "closing",
     ]
-    # Every round of investigating is kept so the case stays solvable and fair; only
-    # the first has a mini-game until the others are built.
+    # Every round of investigating is kept so the case stays solvable and fair. A
+    # different mini-game plays in each of the first three (D-167).
     rounds = [
         beat
         for beat in arc.beats
         if any(phase.kind.value == "choices" for phase in beat.phases or [])
     ]
     assert [beat.beat_id for beat in rounds] == ROUNDS
-    assert [beat.mini_game_slots for beat in rounds] == [1, 0, 0, 0]
-    (binding,) = rounds[0].mini_games or []
-    assert binding.game_id == "battle-of-wits"
-    assert not binding.release_content
-    assert binding.reward is not None
-    assert (binding.reward.kind, binding.reward.amount, binding.reward.to) == (
-        "investigation",
-        1,
-        "top_ranked",
-    )
+    assert [beat.mini_game_slots for beat in rounds] == [1, 1, 1, 0]
+    bound = []
+    for beat in rounds[:3]:
+        (binding,) = beat.mini_games or []
+        bound.append(binding.game_id)
+        assert not binding.release_content
+        assert binding.reward is not None
+        assert (binding.reward.kind, binding.reward.amount, binding.reward.to) == (
+            "investigation",
+            1,
+            "top_ranked",
+        )
+        loaded = load_mini_game_package(MINI_GAMES / binding.game_id)
+        assert loaded.definition.version == binding.version
+        assert loaded.definition.min_players <= arc.min_players
+        assert loaded.definition.max_players >= arc.max_players
+    assert bound == ["battle-of-wits", "search-and-find", "steady-hands"]
     for arc_id in ("nightcap", "nightcap-couch-race"):
         legacy = load_arc_definition(arc_id)
         assert legacy is not None and not legacy.is_phased
@@ -196,11 +206,18 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
     tmp_path: Path,
     players: int,
 ):
+    games = tmp_path / "mini_games"
+    # The fixed quiz copy: this test submits one of its option IDs.
+    shutil.copytree(
+        Path(__file__).parent / "fixtures" / "mini_games" / "battle-of-wits",
+        games / "battle-of-wits",
+    )
+    for game_id in ("search-and-find", "steady-hands"):
+        shutil.copytree(MINI_GAMES / game_id, games / game_id)
     arc = agency_arc().model_copy(
         update={
             "case_file": str(synthetic_case(tmp_path)),
-            # The fixed copy: this test submits one of its option IDs.
-            "mini_game_root": "engine/tests/fixtures/mini_games",
+            "mini_game_root": str(games),
         }
     )
     registered(arc)
@@ -277,11 +294,35 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             held = await current_phase(db, seated.session_id)
             assert held is not None and held.result_run_id == str(run.run_id)
             await run_out(held)
+        if round_id in ("round_2", "round_3"):
+            await run_out(await expect(round_id, "mini_game", briefing=True))
+            await expect(round_id, "mini_game")
+            game = MiniGameRuntime(
+                db, SessionEventBus(), default_registry(), clock=lambda: now
+            )
+            run = await game.get_active_run(seated.session_id)
+            assert run is not None
+            played.append(run)
+            press = (
+                {"action": "claim", "object_id": "duck"}
+                if round_id == "round_2"
+                else {"tap": True, "offset_ms": 400}
+            )
+            await game.submit_action(
+                run.run_id, f"winner-{round_id}", seated.characters[0], press
+            )
+            now = aware(run.deadline) + timedelta(milliseconds=1)
+            await tick(db, seated.session_id, now, rec)
+            assert run.status == "timed_out"
+            held = await current_phase(db, seated.session_id)
+            assert held is not None and held.result_run_id == str(run.run_id)
+            await run_out(held)
         if round_id != "round_4":
             await run_out(await expect(round_id, "bridge"))
 
-    assert len(played) == 1
-    assert played[0].outcome["standing"][0] == [str(seated.participants[0])]
+    assert len(played) == 3
+    for run in played:
+        assert run.outcome["standing"][0] == [str(seated.participants[0])]
     await run_out(await expect("finale", "scene"))
     await expect("finale", "commit")
     assert await where(db, seated.session_id) == ("finale", "commit", "running")
