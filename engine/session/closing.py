@@ -410,7 +410,13 @@ async def _enter_recap(
         db,
         session_id,
         humans,
-        {player: part["correct_count"] for player, part in private.items()},
+        # A result saved before the count was stored still has its card marks.
+        {
+            player: part.get(
+                "correct_count", sum(1 for slot in part["slots"] if slot["right"])
+            )
+            for player, part in private.items()
+        },
     )
     chosen = recap.select_lines(recap_config, measures, [str(p) for p in humans])
     lines = [
