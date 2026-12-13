@@ -242,7 +242,7 @@ export const copy = {
     briefsHeading: "Briefs to read",
     foundHere: "You found:",
     share: "Show everyone",
-    shareNote: "Everyone sees its name on the TV, and yours.",
+    shareNote: "Its name goes up on the TV with yours, for all to gawp at.",
     sharing: "Showing...",
     shared: "Shown on the TV.",
     shareFailed: "That did not reach the TV. Try again.",
@@ -274,7 +274,7 @@ export const copy = {
     dismiss: "Yes, boss",
     sleuths: {
       title: "Sleuths",
-      text: "Sleuths pay for snooping, and each option shows its price. A mini-game win can earn you another, because I'm not buying.",
+      text: "Sleuths pay for snooping, and each option shows its price. Spend the lot and you're done, unless a mini-game wins you another, because I'm not buying.",
     },
     map: {
       title: "The map",
