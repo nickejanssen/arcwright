@@ -43,11 +43,13 @@ allowed), picked on 12 December 2026 and open to change:
 
 - `audio/flush.mp3` (2 s), `audio/boss.mp3` (2 s, Vesper's sting),
   `audio/found.mp3` (1.5 s), `audio/tutorial.mp3` (30 s instrumental, loops)
-- `images/T-02.jpg`: an upstairs hallway, an **interim** background until the
-  founder's own `T-02`. A new `T-02.png` wins over it; a `.jpg` or `.webp`
-  should replace or remove it.
 
-Every other slot is empty.
+Made by the founder in Gemini:
+
+- `images/T-01.jpg` to `images/T-08.jpg` and `images/B-01.jpg`, all added on 12 December 2026, 1920x1080 JPEG. They replace the
+  interim ElevenLabs hallway that sat in `T-02`.
+
+B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 ## Sounds
 
