@@ -11,6 +11,7 @@
 import Art from "../../art/Art";
 import { drawingFor } from "../../art/objects";
 import { SITE_PLAN_SVG } from "../../art/sitePlan";
+import { copy } from "../../shell/copy";
 
 // A small picture of a found object. An unknown key draws a plain tag.
 export function ObjectDrawing(props: {
@@ -64,6 +65,43 @@ const LOCK = (
     />
   </svg>
 );
+
+export type PlanSymbol = keyof typeof copy.map.key;
+
+// The marks a phone's plan is using now, plus the TV's letters, which the phone
+// explains because nobody can tap the TV. A new mark on a shape needs a line in
+// copy.map.key and a place here.
+export function symbolsIn(pins: readonly PlanPin[]): PlanSymbol[] {
+  const used: PlanSymbol[] = ["number"];
+  if (pins.some((p) => p.found)) used.push("found");
+  if (pins.some((p) => p.drawings.length > 0)) used.push("picture");
+  if (pins.some((p) => p.locked)) used.push("locked");
+  if (pins.some((p) => p.selected)) used.push("selected");
+  used.push("letter");
+  return used;
+}
+
+export function PlanKey({ pins }: { pins: readonly PlanPin[] }) {
+  const drawing = pins.flatMap((p) => p.drawings)[0];
+  return (
+    <ul className="rd-key" aria-label={copy.map.keyLabel}>
+      {symbolsIn(pins).map((symbol) => (
+        <li key={symbol} className="rd-key-row" data-symbol={symbol}>
+          {symbol === "picture" ? (
+            <ObjectDrawing drawing={drawing} className="rd-key-art" />
+          ) : (
+            <span className={`rd-key-mark rd-key-${symbol}`} aria-hidden="true">
+              {symbol === "number" && "1"}
+              {symbol === "locked" && LOCK}
+              {symbol === "letter" && "A"}
+            </span>
+          )}
+          <span>{copy.map.key[symbol]}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function SitePlan(props: {
   pins: PlanPin[];
