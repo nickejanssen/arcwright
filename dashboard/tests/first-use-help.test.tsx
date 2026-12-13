@@ -29,9 +29,9 @@ test("a part is explained once, one at a time, and again in a new game", async (
   const page = await mount(help(first));
   assert.ok(page.text().includes(copy.help.sleuths.text));
   assert.ok(!page.text().includes(copy.help.map.text), "one idea at a time");
-  await page.click("Noted");
+  await page.click("Yes, boss");
   assert.ok(page.text().includes(copy.help.map.text));
-  await page.click("Noted");
+  await page.click("Yes, boss");
   assert.equal(page.container.querySelector(".rd-help"), null);
   await page.unmount();
 

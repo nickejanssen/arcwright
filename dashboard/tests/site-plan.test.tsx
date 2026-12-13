@@ -164,7 +164,7 @@ test("a phone shows the plan with a pin for each place, and every option names i
         "each pin wears the number the engine gave it",
       );
     }
-    assert.ok(page.text().includes("The scene, from above"));
+    assert.ok(page.text().includes("Where to snoop"));
     const labels = pins.map((p) => p.getAttribute("aria-label") ?? "");
     assert.ok(labels.includes("1. The Hall"));
     assert.ok(labels.includes("2. The Boiler House"));

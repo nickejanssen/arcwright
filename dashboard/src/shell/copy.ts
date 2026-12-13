@@ -242,7 +242,7 @@ export const copy = {
     briefsHeading: "Briefs to read",
     foundHere: "You found:",
     share: "Show everyone",
-    shareNote: "Puts its name on the TV for all to see. A clue, or a decoy.",
+    shareNote: "Everyone sees its name on the TV, and yours.",
     sharing: "Showing...",
     shared: "Shown on the TV.",
     shareFailed: "That did not reach the TV. Try again.",
@@ -271,41 +271,41 @@ export const copy = {
 
   // First-use help (AW-410): one idea each, in Vesper's voice.
   help: {
-    dismiss: "Noted",
+    dismiss: "Yes, boss",
     sleuths: {
       title: "Sleuths",
-      text: "Sleuths are your searches, and every option wears its price. Spend the lot and you're done, unless a mini-game win slips you another.",
+      text: "Sleuths pay for snooping, and each option shows its price. A mini-game win can earn you another, because I'm not buying.",
     },
     map: {
       title: "The map",
-      text: "The scene, seen from above, because I'm not walking you round it. Tap a numbered shape to see what you can search there; peeking is free.",
+      text: "Tap a number to see what you can search there. I'd go myself, but I've just sat down.",
     },
     notebook: {
       title: "Your notebook",
-      text: "Everything you find lands here, for your eyes only. Tap an entry to reread it, ideally before you accuse anyone.",
+      text: "Your finds go in here for your eyes only, so tap one to reread it. Mine is mostly gin rings.",
     },
     share: {
       title: "Show everyone",
-      text: "Show everyone puts this find on the TV with your name on it. Be helpful, or wave a dull one about and watch your rivals chase it.",
+      text: "This puts your find's name on the TV, next to yours. I only ever share the useless ones and watch them all run.",
     },
   },
 
   // The site plan's title, the reason it changes and what each mark means.
   map: {
-    title: "The scene, from above",
-    why: "The ground never moves. Each round marks different spots, so the numbers get dealt again.",
+    title: "Where to snoop",
+    why: "The map stays the same. Each round marks different places, so the numbers change.",
     keyLabel: "What the marks mean",
     key: {
-      number: "A numbered shape is a place or thing to search. Tap it.",
-      found: "Gold: you found something here.",
-      picture: "Little picture: what you found.",
-      locked: "Dashed with a lock: find something else first.",
-      selected: "Bright ring: the one you have open.",
-      letter: "On the TV, a letter is a detective who found something there.",
+      number: "A number is a place or thing to search. Tap it.",
+      found: "Gold: you found something there.",
+      picture: "The little picture is what you found.",
+      locked: "Lock: you need another find first.",
+      selected: "Ring: the one you have open.",
+      letter: "A letter on the TV: that detective found something there.",
     },
     more: "People, briefs and place names",
     placesHeading: "On the map, by name",
-    shownHeading: "Shown to the room",
+    shownHeading: "Shown on the TV",
   },
 
   // A conversation with a person (AW-399 M3). Everything a person says is the
