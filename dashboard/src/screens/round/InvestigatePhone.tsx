@@ -200,16 +200,14 @@ function ShownToRoom({ round }: { round: SlotProps["round"] }) {
     <div className="rd-section">
       <h3 className="rd-section-head">{copy.map.shownHeading}</h3>
       <ul className="rd-notes">
-        {[...cards]
-          .sort((a, b) => b.seq - a.seq)
-          .map((card) => (
-            <li key={card.seq} className="rd-shown">
-              <span>{copy.round.tvShows(nameOf(card.participantId))}</span>{" "}
-              <strong>
-                {card.found.map((f) => f.name ?? f.label).join("; ")}
-              </strong>
-            </li>
-          ))}
+        {cards.map((card) => (
+          <li key={card.seq} className="rd-shown">
+            <span>{copy.round.tvShows(nameOf(card.participantId))}</span>{" "}
+            <strong>
+              {card.found.map((f) => f.name ?? f.label).join("; ")}
+            </strong>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -613,13 +611,12 @@ export default function InvestigatePhone(props: SlotProps) {
       </section>
     );
   } else {
+    const noneLeft = menu.remainingBudget === 0;
     now = (
       <>
         <h2 className="sh-heading">{copy.round.sleuthWhere}</h2>
         <p className="sh-line">{copy.round.priceRule}</p>
-        {menu.remainingBudget === 0 && (
-          <p className="sh-line">{copy.round.noneLeft}</p>
-        )}
+        {noneLeft && <p className="sh-line">{copy.round.noneLeft}</p>}
         {planned && (
           <section className="rd-map" aria-label={copy.map.title} ref={mapRef}>
             <h3 className="rd-subject">{copy.map.title}</h3>
@@ -743,12 +740,7 @@ export default function InvestigatePhone(props: SlotProps) {
           </p>
         )}
         {/* Prominent only once there is nothing left to spend. */}
-        <ReadyControl
-          api={api}
-          round={round}
-          seat={seat}
-          quiet={menu.remainingBudget > 0}
-        />
+        <ReadyControl api={api} round={round} seat={seat} quiet={!noneLeft} />
       </>
     );
   }

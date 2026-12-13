@@ -1,6 +1,7 @@
 // Which shared finds the TV is showing (AW-410). A card stays up for at least
 // the reading time of its words before a newer one may take its place, so three
-// quick taps cannot flash a find past the room.
+// quick taps cannot flash a find past the room. The engine lists cards oldest
+// first (engine/session/site_plan.py), and that order is kept as given.
 
 import { useEffect, useRef, useState } from "react";
 import type { RoundState } from "../../api/round";
@@ -23,13 +24,12 @@ export function startHeld(
   room: number,
   now: number,
 ): Held {
-  const newest = cards
-    .map((c) => c.seq)
-    .sort((a, b) => a - b)
-    .slice(-room);
+  const newest = Math.max(0, ...cards.map((c) => c.seq));
   return {
-    slots: newest.map((seq) => ({ seq, since: now })),
-    seen: newest[newest.length - 1] ?? 0,
+    slots: cards
+      .filter((c) => c.seq > newest - room)
+      .map((c) => ({ seq: c.seq, since: now })),
+    seen: newest,
   };
 }
 
@@ -44,15 +44,13 @@ export function advanceHeld(
   let slots = held.slots.filter((s) => bySeq.has(s.seq));
   let seen = held.seen;
   let waitMs: number | null = null;
-  const waiting = cards
-    .filter((c) => c.seq > seen)
-    .sort((a, b) => a.seq - b.seq);
+  const waiting = cards.filter((c) => c.seq > seen);
   for (const card of waiting) {
     if (slots.length >= room) {
       const oldest = slots.reduce((a, b) => (b.since < a.since ? b : a));
-      const left = oldest.since + cardDwell(bySeq.get(oldest.seq)!) - now;
-      if (left > 0) {
-        waitMs = left;
+      const msToGo = oldest.since + cardDwell(bySeq.get(oldest.seq)!) - now;
+      if (msToGo > 0) {
+        waitMs = msToGo;
         break;
       }
       slots = slots.filter((s) => s !== oldest);
@@ -96,5 +94,5 @@ export function useHeldCards(
   }, [cards, room, paused, held, tick]);
 
   const up = new Set(held.slots.map((s) => s.seq));
-  return cards.filter((c) => up.has(c.seq)).sort((a, b) => a.seq - b.seq);
+  return cards.filter((c) => up.has(c.seq));
 }
