@@ -34,6 +34,7 @@ from engine.session.choices import (
     read_holdings,
     read_menu,
     remaining_budget,
+    share_finding,
 )
 from engine.session.phases import (
     RoundError,
@@ -603,6 +604,46 @@ class TestHoldings:
         assert {h.concept_id for h in held} == {"c_open_a", "c_open_b"}
         again = await read_holdings(db, seated.session_id, late.participant_id)
         assert [h.concept_id for h in again] == [h.concept_id for h in held]
+
+
+class TestNotebookPrivacy:
+    """AW-406: a new game starts with only what the case tells everyone, and
+    one player's find never reaches another player's holdings."""
+
+    OPENING = {"c_open_a", "c_open_b"}
+
+    @pytest.mark.asyncio
+    async def test_a_new_game_starts_with_only_the_opening(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        first, rec, arc = await open_choices(db, registered)
+        await pick(db, first, 0, "o_ledger", rec)
+
+        second = await seat_session(db, arc, players=2)
+
+        assert set(second.characters).isdisjoint(first.characters)
+        for participant in second.participants:
+            held = await read_holdings(db, second.session_id, participant)
+            assert {h.concept_id for h in held} == self.OPENING
+            assert all(h.found_from is None for h in held)
+        with pytest.raises(RoundError) as error:
+            await read_holdings(db, second.session_id, first.participants[0])
+        assert error.value.code == "not_a_participant"
+
+    @pytest.mark.asyncio
+    async def test_showing_a_find_to_the_room_keeps_it_out_of_other_notebooks(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec, _ = await open_choices(db, registered)
+        finder, other = seated.participants
+        await pick(db, seated, 0, "o_ledger", rec)
+
+        before = await read_holdings(db, seated.session_id, other)
+        await share_finding(db, seated.session_id, finder, "o_ledger", at(102), rec)
+        after = await read_holdings(db, seated.session_id, other)
+
+        assert {h.concept_id for h in before} == self.OPENING
+        assert {h.concept_id for h in after} == self.OPENING
 
 
 class TestRestart:

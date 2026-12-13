@@ -730,6 +730,43 @@ class TestSharingOutsideChoices:
         assert error.value.code == "nothing_to_show"
 
 
+class TestCaughtFindingsInTheNotebook:
+    """AW-406: what a catch gives is that player's own find, never one of the
+    entries everyone is told at the start."""
+
+    @pytest.mark.asyncio
+    async def test_a_finding_from_a_catch_says_who_and_when_and_stays_private(
+        self,
+        db: AsyncSession,
+        registered: Callable[[ArcDefinition], None],
+        tmp_path: Path,
+    ) -> None:
+        data = raw()
+        porter = by_id(data["subjects"], "subject_id", SUBJECT)
+        porter["confrontation"]["catches"][0]["gives"].append("c_receipt")
+        path = tmp_path / "catch-gives-a-finding.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        arc = phased_arc(case_path=path)
+        registered(arc)
+        seated = await seat_session(db, arc, players=2)
+        rec = Recorder()
+        await tick(db, seated.session_id, at(0), rec)
+        await reach_phase(db, seated, "beat_one", "choices", at(100), rec)
+        table = Table(db, seated, rec)
+        await table.pick(0, "o_ledger")
+        await table.talk(0)
+        await table.show(0, "c_ledger")
+
+        mine = {
+            h.concept_id: h
+            for h in await read_holdings(db, seated.session_id, table.player(0))
+        }
+        assert mine["c_receipt"].found_from == porter["label"]
+        assert mine["c_receipt"].found_in_round_number == 1
+        theirs = await read_holdings(db, seated.session_id, table.player(1))
+        assert {h.concept_id for h in theirs} == {"c_open_a", "c_open_b"}
+
+
 class TestWhatTheTvLearns:
     @pytest.mark.asyncio
     async def test_a_catch_tells_the_tv_who_and_which_subject_and_nothing_else(
