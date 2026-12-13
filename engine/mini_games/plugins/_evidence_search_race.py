@@ -47,6 +47,7 @@ def _most_claims(snapshot: ResolvedMiniGameSnapshot) -> bool:
 
 class EvidenceSearchRacePlugin:
     mechanic_type: str = MECHANIC_TYPE
+    players_only = True
     # The one-real-object shape saves neither key, so it still shows nothing.
     audience_rule = AudienceRule(
         public_state=("items", "floor", "claims", "racers", "freeze_ms"),

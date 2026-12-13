@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 
+from engine.db.orm import Character, SessionParticipant
 from engine.mini_games.plugins._evidence_search_race import EvidenceSearchRacePlugin
 from engine.mini_games.runtime import RunStateError
 from engine.tests.test_scene_sweep_runtime_integration import (
@@ -38,10 +40,25 @@ def race_snapshot():
 @pytest.mark.parametrize("players,wanted", [(2, 8), (4, 10)])
 async def test_the_floor_fits_the_table(db, players, wanted):  # noqa: F811
     session_id, _ = await _setup_session_with_participants(db, players)
+    # The session's own host seat is not a racer.
+    host = uuid4()
+    db.add(Character(character_id=host, behavior_profile={}))
+    await db.flush()
+    db.add(
+        SessionParticipant(
+            session_id=session_id,
+            character_id=host,
+            join_token=f"tok-{host}",
+            surface_type="host",
+            is_ai_controlled=False,
+        )
+    )
+    await db.flush()
     runtime = make_runtime(db)
     run = await runtime.create_run(session_id, race_snapshot())
     run = await runtime.start_run(run.run_id)
     state = runtime._mechanic_state(run)
+    assert len(state["racers"]) == players
     assert len(state["items"]) == wanted
     assert len(state["floor"]) == 30
     assert {item["id"] for item in state["items"]} <= {t["id"] for t in state["floor"]}

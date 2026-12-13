@@ -1268,7 +1268,11 @@ class MiniGameRuntime:
         if not isinstance(plugin, StatefulMechanicPlugin):
             return
 
-        participants = await self._run_roster(run)
+        # A mechanic that sets ``players_only`` lays itself out for the people
+        # playing, leaving out the shared screen's own seat and AI seats.
+        participants = await self._run_roster(
+            run, ranked=getattr(plugin, "players_only", False)
+        )
         progress = plugin.initialize_state(
             snapshot,
             participants=participants,
