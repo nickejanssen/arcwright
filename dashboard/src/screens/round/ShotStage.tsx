@@ -10,6 +10,8 @@ import type { SceneData, Shot, Showing } from "./shots";
 
 // How far apart the flushes land.
 const FLUSH_MS = 560;
+// A flush this far past when the shot is first drawn is not heard again.
+const PAST_MS = 200;
 
 function Marked({ body, mark }: { body: string; mark?: string }) {
   if (!mark) return <>{body}</>;
@@ -119,11 +121,20 @@ function Line({ shot }: { shot: Shot }) {
 }
 
 // Which flush a shot has reached, or 0 for a shot with none. Each is heard.
-function useFlushes(shot: Shot): { n: number; of: number } {
+// They keep the shot's clock, so a screen that joins part-way takes them up
+// where the others are.
+function useFlushes(shot: Shot, startedAt?: number): { n: number; of: number } {
   const of = shot.sceneId === "flush" ? (shot.data.flushes ?? 1) : 0;
-  const [n, setN] = useState(of > 0 ? 1 : 0);
+  const [first] = useState(() => {
+    const now = Date.now();
+    const gone = Math.max(0, now - (startedAt ?? now));
+    const n = of > 0 ? Math.min(of, 1 + Math.floor(gone / FLUSH_MS)) : 0;
+    const past = n > 0 && gone - (n - 1) * FLUSH_MS > PAST_MS;
+    return { at: now - gone, n, heard: past ? n : 0 };
+  });
+  const [n, setN] = useState(first.n);
   // Once a flush, however often React runs the effect.
-  const heard = useRef(0);
+  const heard = useRef(first.heard);
   useEffect(() => {
     if (heard.current === n) return;
     heard.current = n;
@@ -131,7 +142,8 @@ function useFlushes(shot: Shot): { n: number; of: number } {
   }, [n]);
   useEffect(() => {
     if (n >= of) return undefined;
-    const timer = setTimeout(() => setN(n + 1), FLUSH_MS);
+    const wait = first.at + n * FLUSH_MS - Date.now();
+    const timer = setTimeout(() => setN(n + 1), Math.max(0, wait));
     return () => clearTimeout(timer);
   }, [n, of]);
   return { n, of };
@@ -180,7 +192,7 @@ function Framed({
   );
   const [loaded, setLoaded] = useState(() => seen.has(art[at]));
   // The door rattles once for each flush, and the line lands on the last.
-  const { n, of } = useFlushes(shot);
+  const { n, of } = useFlushes(shot, startedAt);
   // The line is spoken when its words show.
   const landed = n >= of;
   useEffect(() => {

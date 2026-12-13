@@ -11,6 +11,7 @@ import test from "node:test";
 import { act, createElement } from "react";
 import { TvShot } from "../src/screens/round/ShotStage.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
+import { copy } from "../src/shell/copy.js";
 import { playTune, setSound } from "../src/tv/sfx.js";
 import { overlayAt, shotVoice } from "../src/tv/slots.js";
 import { lobby, round } from "./helpers/round-fixtures.js";
@@ -106,6 +107,7 @@ test("a drawn piece the picture makes needless goes once it loads", async () => 
 const sounding = new Set<string>();
 // How far into each recording it was started, in seconds.
 const startedAt: number[] = [];
+let flushesHeard = 0;
 const beds: Array<{ value: number }> = [];
 const node = () => {
   const gain = {
@@ -127,6 +129,7 @@ const node = () => {
     start(_when?: number, offset = 0) {
       if (made.buffer?.name) sounding.add(made.buffer.name);
       if (made.buffer?.name.includes("/voice/")) startedAt.push(offset);
+      if (made.buffer?.name.endsWith("flush.mp3")) flushesHeard += 1;
     },
     stop() {
       if (made.buffer?.name) sounding.delete(made.buffer.name);
@@ -146,11 +149,11 @@ class FakeAudio {
     getChannelData: () => new Float32Array(count),
   });
   createBufferSource = node;
-  // Every recording is ten seconds long.
-  decodeAudioData = async (bytes: ArrayBuffer) => ({
-    name: new TextDecoder().decode(bytes),
-    duration: 10,
-  });
+  // Every recording is ten seconds long, but for the flush line's real 1.829.
+  decodeAudioData = async (bytes: ArrayBuffer) => {
+    const name = new TextDecoder().decode(bytes);
+    return { name, duration: name.endsWith("-02.mp3") ? 1.829 : 10 };
+  };
 }
 
 const VOICE = "/assets/voice/how_to_play-01.mp3";
@@ -271,4 +274,74 @@ test("sound turned on part-way speaks the rest of the line", async () => {
   assert.deepEqual(await heardFrom(0, { soundOnLater: true }), [0]);
   const [from] = await heardFrom(4, { soundOnLater: true });
   assert.ok(from >= 4 && from < 5, `started at ${from}`);
+});
+
+// The flush line as the engine sends it: five flushes, then the words and the
+// voice, after a one-minute first shot.
+async function joinFlushShot(into: number, listen: () => Promise<void>) {
+  (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: unknown) =>
+    new Response(String(url), {
+      headers: { "content-type": "audio/mpeg" },
+    })) as typeof fetch;
+  const shot = (scene_id: string, duration_ms: number) => ({
+    text: `The ${scene_id} line.`,
+    speaker: "Vesper",
+    hints: {
+      scene_id,
+      duration_ms,
+      voice_ms: 1829,
+      scene_data: { flushes: 5 },
+    },
+  });
+  try {
+    setSound(true);
+    await settle();
+    startedAt.length = 0;
+    flushesHeard = 0;
+    const tv = await mount(
+      createElement(StoryTv, {
+        sessionId: "g",
+        lobby: lobby(),
+        round: round({
+          secondsLeft: 4.669 - into,
+          lines: [shot("door", 60_000), shot("flush", 4669)],
+        }),
+      }),
+    );
+    try {
+      // Before the next one lands.
+      assert.ok(tv.text().includes(copy.round.flush(into < 2 ? 2 : 5, 5)));
+      await settle();
+      await listen();
+    } finally {
+      await tv.unmount();
+    }
+  } finally {
+    playTune(null);
+    setSound(false);
+    globalThis.fetch = real;
+  }
+}
+
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, ms));
+  });
+
+test("joining one second into the flushes plays only the ones to come", async () => {
+  await joinFlushShot(1, async () => {
+    assert.deepEqual(startedAt, [], "the flushes are still landing");
+    for (let i = 0; i < 15; i += 1) await wait(100);
+    assert.equal(flushesHeard, 3);
+    assert.deepEqual(startedAt, [0], "the line is spoken whole, on time");
+  });
+});
+
+test("joining after the last flush speaks the line at once", async () => {
+  await joinFlushShot(2.5, async () => {
+    assert.equal(flushesHeard, 0);
+    assert.deepEqual(startedAt, [0]);
+  });
 });
