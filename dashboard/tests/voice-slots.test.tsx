@@ -1,12 +1,12 @@
 // AW-414: each narrated line can be voiced from a file, and nothing drawn
 // fights the picture behind it.
 
-import { mount, settle } from "./helpers/dom.js";
+import { mount, settle, type Mounted } from "./helpers/dom.js";
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import test from "node:test";
+import test, { afterEach, beforeEach, mock } from "node:test";
 
 import { act, createElement } from "react";
 import { TvShot } from "../src/screens/round/ShotStage.js";
@@ -15,6 +15,23 @@ import { copy } from "../src/shell/copy.js";
 import { playTune, setSound } from "../src/tv/sfx.js";
 import { overlayAt, shotVoice } from "../src/tv/slots.js";
 import { lobby, round } from "./helpers/round-fixtures.js";
+
+// The clock is the test's own. It moves only when a test moves it, so a busy
+// machine cannot land a flush or age a line between two steps of a test.
+beforeEach(() => {
+  mock.timers.enable({
+    apis: ["Date", "setTimeout", "setInterval"],
+    now: 1_000_000,
+  });
+});
+afterEach(() => mock.timers.reset());
+
+async function tick(ms: number): Promise<void> {
+  await act(async () => {
+    mock.timers.tick(ms);
+  });
+  await settle();
+}
 
 const dashboard = process.env.DASHBOARD_DIR ?? process.cwd();
 const tutorial: Array<{
@@ -264,21 +281,21 @@ async function heardFrom(
 
 test("a TV that joins part-way through a shot speaks only the rest", async () => {
   assert.deepEqual(await heardFrom(0), [0]);
-  const [from, ...more] = await heardFrom(4);
-  assert.ok(from >= 4 && from < 5, `started at ${from}`);
-  assert.deepEqual(more, []);
+  assert.deepEqual(await heardFrom(4), [4]);
   assert.deepEqual(await heardFrom(9.5), [], "too little of it is left");
 });
 
 test("sound turned on part-way speaks the rest of the line", async () => {
   assert.deepEqual(await heardFrom(0, { soundOnLater: true }), [0]);
-  const [from] = await heardFrom(4, { soundOnLater: true });
-  assert.ok(from >= 4 && from < 5, `started at ${from}`);
+  assert.deepEqual(await heardFrom(4, { soundOnLater: true }), [4]);
 });
 
-// The flush line as the engine sends it: five flushes, then the words and the
-// voice, after a one-minute first shot.
-async function joinFlushShot(into: number, listen: () => Promise<void>) {
+// The flush shot: five flushes 560 ms apart, then the words and the voice,
+// after a one-minute first shot.
+async function joinFlushShot(
+  into: number,
+  listen: (tv: Mounted) => Promise<void>,
+) {
   (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
   const real = globalThis.fetch;
   globalThis.fetch = (async (url: unknown) =>
@@ -305,16 +322,13 @@ async function joinFlushShot(into: number, listen: () => Promise<void>) {
         sessionId: "g",
         lobby: lobby(),
         round: round({
-          secondsLeft: 4.669 - into,
-          lines: [shot("door", 60_000), shot("flush", 4669)],
+          secondsLeft: 5 - into,
+          lines: [shot("door", 60_000), shot("flush", 5000)],
         }),
       }),
     );
     try {
-      // Before the next one lands.
-      assert.ok(tv.text().includes(copy.round.flush(into < 2 ? 2 : 5, 5)));
-      await settle();
-      await listen();
+      await listen(tv);
     } finally {
       await tv.unmount();
     }
@@ -325,22 +339,30 @@ async function joinFlushShot(into: number, listen: () => Promise<void>) {
   }
 }
 
-const wait = (ms: number) =>
-  act(async () => {
-    await new Promise((done) => setTimeout(done, ms));
-  });
-
 test("joining one second into the flushes plays only the ones to come", async () => {
-  await joinFlushShot(1, async () => {
+  await joinFlushShot(1, async (tv) => {
+    const landed = (n: number, heard: number) => {
+      assert.ok(tv.text().includes(copy.round.flush(n, 5)), `flush ${n}`);
+      assert.equal(flushesHeard, heard, `heard by flush ${n}`);
+    };
+    // The second flush is 440 ms gone, so the third is 120 ms off.
+    landed(2, 0);
+    await tick(119);
+    landed(2, 0);
+    await tick(1);
+    landed(3, 1);
+    await tick(560);
+    landed(4, 2);
     assert.deepEqual(startedAt, [], "the flushes are still landing");
-    for (let i = 0; i < 15; i += 1) await wait(100);
-    assert.equal(flushesHeard, 3);
+    await tick(560);
+    landed(5, 3);
     assert.deepEqual(startedAt, [0], "the line is spoken whole, on time");
   });
 });
 
 test("joining after the last flush speaks the line at once", async () => {
-  await joinFlushShot(2.5, async () => {
+  await joinFlushShot(2.5, async (tv) => {
+    assert.ok(tv.text().includes(copy.round.flush(5, 5)));
     assert.equal(flushesHeard, 0);
     assert.deepEqual(startedAt, [0]);
   });

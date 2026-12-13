@@ -28,11 +28,14 @@ export function setUrl(url: string): void {
   happy.happyDOM.setURL(url);
 }
 
+// Held before any test swaps in a fake clock, so settling still works then.
+const realTimeout = setTimeout;
+
 // Lets promises and zero-delay timers run, inside act so React flushes.
 export async function settle(rounds = 4): Promise<void> {
   for (let i = 0; i < rounds; i += 1) {
     await act(async () => {
-      await new Promise((done) => setTimeout(done, 0));
+      await new Promise((done) => realTimeout(done, 0));
     });
   }
 }
