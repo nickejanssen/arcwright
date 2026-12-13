@@ -1431,6 +1431,106 @@ html:has(.tv-root) {
   font-size: 1.05rem;
 }
 
+/* What each mark on the plan means, and the first-use pop-up (AW-410). */
+.rd-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rd-key {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+}
+.rd-key-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.rd-key-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.6rem;
+  height: 1.3rem;
+  box-sizing: border-box;
+  border: 2px solid var(--bg);
+  border-radius: 4px;
+  font-weight: bold;
+  line-height: 1;
+}
+.rd-key-number {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.rd-key-found {
+  background: var(--gold);
+  color: var(--on-accent);
+  border-color: var(--cream);
+}
+.rd-key-locked {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 2px dashed var(--text);
+}
+.rd-key-locked .rd-pin-lock {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.rd-key-selected {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+}
+.rd-key-letter {
+  background: var(--teal-deep);
+  color: var(--text);
+  border-radius: 1rem;
+}
+.rd-object.rd-key-art {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.rd-shown {
+  padding: 0.6rem 0.9rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 6px;
+  font-size: 1.15rem;
+}
+.rd-help {
+  position: fixed;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: min(29rem, calc(100% - 1rem));
+  padding: 0.9rem 1rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: 0.75rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.rd-help-title {
+  font-family: var(--font-disp);
+  font-weight: normal;
+  font-size: 1.25rem;
+}
+/* Room to scroll whatever the pop-up covers into view. */
+.rd-frame:has(.rd-help) {
+  padding-bottom: 14rem;
+}
+
 /* The TV's site plan: the plan on the left, what players showed on the right,
    all inside the one stage zone. */
 .tv-plan-stage {
@@ -1480,10 +1580,10 @@ html:has(.tv-root) {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 2px solid var(--border);
+  padding: 0.6rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 4px solid var(--accent);
   border-radius: 0.75rem;
 }
 .tv-shared-num {
@@ -1507,6 +1607,9 @@ html:has(.tv-root) {
 .rd-object.tv-shared-object {
   width: 4rem;
   height: 4rem;
+}
+.tv-shared-text strong {
+  font-weight: bold;
 }
 .tv-shared-text {
   flex: 1;
@@ -1746,6 +1849,10 @@ html:has(.tv-root) {
   font-size: 1.05rem;
   font-weight: bold;
   cursor: pointer;
+}
+.rd-section-head {
+  font-size: 1.15rem;
+  font-weight: bold;
 }
 .rd-legend-tag {
   flex: none;
