@@ -1,7 +1,11 @@
 // Screen 9, the phone notebook: what this player found, grouped by the subject
 // it came from, in the order the engine gave, with the round it was found in.
 // It never ranks, labels or judges an item (GDD: the notebook may not rank
-// significance). What the player held at the start is its own group.
+// significance).
+//
+// What the player held at the start is its own group, closed and labelled: the
+// case tells it to every player in every game, and left open and unlabelled it
+// read as finds left over from an earlier game (AW-406).
 
 import { useEffect, useMemo, useState } from "react";
 import type { Holding } from "../../api/player";
@@ -9,7 +13,7 @@ import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
 
 interface Group {
-  // The subject's label, or null for "At the start".
+  // The subject's label, or null for what was held at the start.
   subject: string | null;
   items: Holding[];
 }
@@ -77,13 +81,10 @@ export default function Notebook({ sessionId, getToken }: Props) {
         )}
       </header>
 
-      {held.length === 0 && <p className="sh-line">{copy.notebook.empty}</p>}
+      {found === 0 && <p className="sh-line">{copy.notebook.empty}</p>}
 
-      {groups.map((group) => (
-        <div key={group.subject ?? "start"} className="rd-group">
-          <h3 className="rd-subject">
-            {group.subject ?? copy.notebook.atTheStart}
-          </h3>
+      {groups.map((group) => {
+        const notes = (
           <ul className="rd-notes">
             {group.items.map((item, i) => {
               const key = `${group.subject ?? "start"}:${i}`;
@@ -108,8 +109,27 @@ export default function Notebook({ sessionId, getToken }: Props) {
               );
             })}
           </ul>
-        </div>
-      ))}
+        );
+        if (group.subject === null) {
+          return (
+            <details key="start" className="rd-who">
+              <summary className="rd-summary">
+                {copy.notebook.atTheStart(group.items.length)}
+              </summary>
+              <div className="rd-group">
+                <p className="rd-kind">{copy.notebook.atTheStartNote}</p>
+                {notes}
+              </div>
+            </details>
+          );
+        }
+        return (
+          <div key={group.subject} className="rd-group">
+            <h3 className="rd-subject">{group.subject}</h3>
+            {notes}
+          </div>
+        );
+      })}
     </section>
   );
 }
