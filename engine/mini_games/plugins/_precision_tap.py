@@ -14,6 +14,8 @@ from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
 
 MECHANIC_TYPE = "precision-tap"
+# How far a phone's shared clock may run ahead of the engine's.
+CLOCK_SKEW_MS = 1000
 
 
 def _distance(offset: int, period: int) -> int:
@@ -71,21 +73,28 @@ class PrecisionTapPlugin:
     def validate_payload(self, payload: dict[str, Any]) -> None:
         if payload.get("tap") is not True:
             raise ValueError("a tap is required")
+        if type(payload.get("offset_ms")) is not int:
+            raise ValueError("the marker offset at the tap is required")
 
     def stamp_submission(
         self,
         snapshot: ResolvedMiniGameSnapshot,
         *,
+        payload: dict[str, Any],
         received_at: datetime,
         deadline: datetime | None,
     ) -> dict[str, Any]:
         if deadline is None:
             raise ValueError("press is outside the scoring window")
         duration = snapshot.duration_seconds * 1000
-        elapsed = round(duration - (deadline - received_at).total_seconds() * 1000)
-        if not 0 <= elapsed < duration:
+        arrived = round(duration - (deadline - received_at).total_seconds() * 1000)
+        if not 0 <= arrived < duration:
             raise ValueError("press is outside the scoring window")
-        return {"elapsed_ms": elapsed}
+        # The phone's reported time is trusted, so network delay cannot decide
+        # the result. Arrival caps it: no tap can have seen a later marker. A cap,
+        # not a refusal, so a phone with a fast clock still gets its tap in.
+        offset = min(payload["offset_ms"], arrived + CLOCK_SKEW_MS)
+        return {"elapsed_ms": min(max(offset, 0), duration - 1)}
 
     def is_threshold_met(
         self, snapshot: ResolvedMiniGameSnapshot, submissions: list[MiniGameSubmission]

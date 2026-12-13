@@ -76,6 +76,11 @@ export const copy = {
   },
 
   // The rules step before a timer starts.
+  miniGameIntro: {
+    kicker: "Mini-game time",
+    prize: (prize: string) => `Up for grabs: ${prize}`,
+    vesper: "Notebooks down. It is time to play for your supper.",
+  },
   briefing: {
     gotIt: "Got it",
     count: (done: number, total: number) => `Got it: ${done} of ${total}`,

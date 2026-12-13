@@ -131,7 +131,7 @@ async def play_attempt(
             run.run_id,
             f"press-{index}",
             seated.characters[index],
-            {"tap": True},
+            {"tap": True, "offset_ms": timing},
             participant_id=seated.participants[index],
         )
         assert reply.is_accepted
@@ -227,7 +227,7 @@ async def test_tied_player_who_never_taps_loses_the_duel_without_stalling(
         run.run_id,
         "press-0",
         seated.characters[0],
-        {"tap": True},
+        {"tap": True, "offset_ms": 800},
         participant_id=seated.participants[0],
     )
     assert reply.is_accepted

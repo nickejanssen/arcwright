@@ -1,0 +1,24 @@
+{
+  "title": "Steady Hands",
+  "prize": "One extra sleuth for the closest tap",
+  "host_line": "One pin, one tap, no second chances. Exactly like your probation.",
+  "rules": [
+    "A marker sweeps across the lock on the TV and your phone.",
+    "Tap once, when the marker is in the gold.",
+    "Closest to the middle wins one extra sleuth.",
+    "15 seconds. No tap counts as a miss."
+  ],
+  "demo": {
+    "prompt": "Catch the middle",
+    "options": [
+      "Outside the gold",
+      "Dead centre"
+    ],
+    "answer": 1,
+    "steps": [
+      "The marker sweeps back and forth.",
+      "Wait for the gold.",
+      "Tap once. The pin clicks home."
+    ]
+  }
+}

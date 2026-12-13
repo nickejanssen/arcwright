@@ -93,6 +93,7 @@ const STATE_TRANSITION_EVENT_TYPES = new Set([
   "mini_game_result_hold",
   "mini_game_result_ready_changed",
   "mini_game_precision_press",
+  "mini_game_claim",
   "phase_changed",
 ]);
 
