@@ -17,6 +17,7 @@ from engine.session import closing, mini_game_phase, phases
 from engine.session.room_view import room_view
 from engine.tests.rounds_support import (
     ROUND_BEATS,
+    Recorder,
     Seated,
     at,
     closing_phases,
@@ -80,6 +81,7 @@ async def tied_report(
     registered: Callable[[ArcDefinition], None],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    rec: Recorder | None = None,
 ) -> Seated:
     arc = duel_arc(tmp_path)
     seated, _ = await at_commit(db, registered, players=3, arc=arc)
@@ -98,7 +100,7 @@ async def tied_report(
             },
         )
         await lock(db, seated, index)
-    await reach_phase(db, seated, "verdict", "result", at(120))
+    await reach_phase(db, seated, "verdict", "result", at(120), rec)
     view = await closing.closing_view(db, seated.session_id)
     assert view.result is not None
     assert view.result["winners"] == []
@@ -131,7 +133,7 @@ async def play_attempt(
             run.run_id,
             f"press-{index}",
             seated.characters[index],
-            {"tap": True},
+            {"tap": True, "offset_ms": timing},
             participant_id=seated.participants[index],
         )
         assert reply.is_accepted
@@ -227,7 +229,7 @@ async def test_tied_player_who_never_taps_loses_the_duel_without_stalling(
         run.run_id,
         "press-0",
         seated.characters[0],
-        {"tap": True},
+        {"tap": True, "offset_ms": 800},
         participant_id=seated.participants[0],
     )
     assert reply.is_accepted

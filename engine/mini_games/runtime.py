@@ -232,10 +232,11 @@ class ServerTimedMechanic(Protocol):
         self,
         snapshot: ResolvedMiniGameSnapshot,
         *,
+        payload: dict[str, Any],
         received_at: datetime,
         deadline: datetime | None,
     ) -> dict[str, Any]:
-        """Return the authoritative timing data stored with a valid submission."""
+        """Return the timing data stored with a valid submission."""
         ...
 
 
@@ -597,7 +598,10 @@ class MiniGameRuntime:
             plugin.validate_payload(payload)
             if isinstance(plugin, ServerTimedMechanic):
                 payload = plugin.stamp_submission(
-                    snapshot, received_at=received_at, deadline=run.deadline
+                    snapshot,
+                    payload=payload,
+                    received_at=received_at,
+                    deadline=run.deadline,
                 )
         except (ValueError, TypeError) as exc:
             rejection_reason = str(exc)
@@ -1268,7 +1272,11 @@ class MiniGameRuntime:
         if not isinstance(plugin, StatefulMechanicPlugin):
             return
 
-        participants = await self._run_roster(run)
+        # A mechanic that sets ``players_only`` lays itself out for the people
+        # playing, leaving out the shared screen's own seat and AI seats.
+        participants = await self._run_roster(
+            run, ranked=getattr(plugin, "players_only", False)
+        )
         progress = plugin.initialize_state(
             snapshot,
             participants=participants,

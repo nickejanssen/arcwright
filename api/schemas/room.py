@@ -9,6 +9,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from api.schemas import ClosingResponse
+
 
 class RoomPlayerResponse(BaseModel):
     participant_id: str
@@ -92,7 +94,9 @@ class RoomResponse(BaseModel):
     ready_count: int
     player_count: int
     over: bool
-    closing: Optional[dict[str, Any]] = None
+    closing: Optional[ClosingResponse] = None
+    """Typed so a field the engine adds reaches the room only once it is
+    declared here: anything else is dropped."""
     notice: Optional[str] = None
     briefing: Optional[BriefingResponse] = None
     host_paced: bool = False

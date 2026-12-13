@@ -33,12 +33,15 @@ def test_no_sorting_question_can_be_kept_by_locking_it_untouched():
 
 def test_the_rules_card_gives_the_numbers_and_the_prize_rule_in_force():
     rules = read("definitions/0.1.0.json")["rules"]
-    card = " ".join(read("client/briefing.json")["rules"])
+    briefing = read("client/briefing.json")
+    card = " ".join([*briefing["rules"], briefing["prize"]])
+    # A limit past the end of the bank would promise questions that never come.
+    assert rules["max_questions"] == len(questions())
     for said in (
         f"{rules['choice_seconds']} seconds",
         f"{rules['sort_seconds']} seconds",
         f"{rules['lives']} hearts",
-        f"after {rules['max_questions']} questions",
+        f"after {len(questions())} questions",
         "Last one standing",
         "most hearts, then most points",
         "extra sleuth",

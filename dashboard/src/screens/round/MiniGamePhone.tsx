@@ -9,6 +9,7 @@ import RoundMiniGameStage from "./RoundMiniGameStage";
 import type { StageServices } from "./RoundMiniGameStage";
 import PhoneRoundFrame from "./PhoneRoundFrame";
 import BriefingPhone from "../briefing/BriefingPhone";
+import { MiniGameIntroPhone, useIntro } from "./MiniGameIntro";
 import type { LoadBriefing } from "../briefing/cards";
 import {
   FindingView,
@@ -23,6 +24,10 @@ type Props = SlotProps & {
 };
 
 export default function MiniGamePhone(props: Props) {
+  const announcing = useIntro(props.round);
+  if (announcing) {
+    return <MiniGameIntroPhone {...props} load={props.loadBriefing} />;
+  }
   // The rules come first; the game's clock has not started.
   if (props.round.briefing) {
     return <BriefingPhone {...props} load={props.loadBriefing} />;

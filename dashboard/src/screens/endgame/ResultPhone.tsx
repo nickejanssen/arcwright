@@ -11,6 +11,7 @@ import { createPlayerApi } from "../../api/player";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import PhoneRoundFrame from "../round/PhoneRoundFrame";
+import WinnerCard from "./WinnerCard";
 
 interface Own {
   result: PrivateResult;
@@ -84,6 +85,7 @@ export default function ResultPhone({
       left={null}
       now={
         <>
+          <WinnerCard round={round} me={seat?.participantId} />
           {line && (
             <section className="endgame-line">
               <h2 className="sh-heading">{copy.endgame.postmortem}</h2>
@@ -93,6 +95,9 @@ export default function ResultPhone({
           {own && (
             <section>
               <h1 className="sh-title">{copy.endgame.yourTheory}</h1>
+              {own.result.sealed && (
+                <p className="sh-line">{copy.endgame.sealedNote}</p>
+              )}
               {own.result.state === "no_theory" ? (
                 <p className="sh-line">{copy.endgame.noTheory}</p>
               ) : (
@@ -105,9 +110,11 @@ export default function ResultPhone({
                           <strong>{own.answers[slot.slot_id]}</strong>{" "}
                         </>
                       )}
-                      <span className="endgame-mark">
-                        {slot.right ? copy.endgame.right : copy.endgame.wrong}
-                      </span>
+                      {slot.right !== null && (
+                        <span className="endgame-mark">
+                          {slot.right ? copy.endgame.right : copy.endgame.wrong}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -9,8 +9,10 @@ arc and lines only.
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -30,6 +32,7 @@ from api.tests.test_rounds_api import Who, _now, url
 from engine.db import get_async_session
 from engine.db.testing import make_sqlite_session_factory
 from engine.knowledge.holdings import grant_concept
+from engine.session import closing as engine_closing
 from engine.session.phases import (
     current_phase,
     host_move_on,
@@ -43,6 +46,7 @@ from engine.tests.rounds_support import (
     timer_race_registry,
     write_four_card_case,
 )
+from engine.tests.test_unsolved_sealed import ALL_WRONG, sealing_arc
 
 RIGHT = {"slot_who": "marlowe", "slot_how": "c_how_true"}
 WRONG = {"slot_who": "pinecone", "slot_how": "c_how_true"}
@@ -242,6 +246,86 @@ class TestBeforeTheResult:
         assert result["decided_by"] == "closest"
 
     @pytest.mark.asyncio
+    async def test_a_field_nobody_declared_never_reaches_the_room(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """If the engine ever added card marks to the public result, the room's
+        typed shape would drop them."""
+        real = engine_closing._public_result
+
+        def leaking(*args: Any) -> dict[str, Any]:
+            public = real(*args)
+            for entry in public["players"]:
+                entry["cards"] = [{"slot_id": "slot_who", "right": True}]
+            return public
+
+        monkeypatch.setattr(engine_closing, "_public_result", leaking)
+        ids, _ = await seed(db_factory, who)
+        await lock_both(db_factory, who, ids)
+        assert await move_on(db_factory, who) == "scene"
+        assert await move_on(db_factory, who) == "result"
+
+        room = client.get(url(who, "/room")).json()["closing"]["result"]
+        shared = client.get(url(who, "/closing")).json()["result"]
+        for result in (room, shared):
+            assert [set(entry) for entry in result["players"]] == [
+                {"participant_id", "solved", "correct_count"}
+            ] * 2
+
+    @pytest.mark.asyncio
+    async def test_an_unsolved_case_answers_no_route_with_the_solution(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        arc = sealing_arc(tmp_path)
+        for target in ("service", "phases", "choices", "closing"):
+            monkeypatch.setattr(
+                f"engine.session.{target}.load_arc_definition", lambda _: arc
+            )
+        ids, characters = await seed(db_factory, who)
+        async with db_factory() as db:
+            for pid, character in zip(ids, characters, strict=True):
+                for concept in ("c_how_false1", "c_ledger"):
+                    await grant_concept(
+                        db,
+                        session_id=who.session_id,
+                        character_id=character,
+                        concept_id=concept,
+                        text="invented",
+                    )
+                await save_theory_draft(
+                    db, who.session_id, pid, ALL_WRONG, None, _now()
+                )
+                await lock_theory(db, who.session_id, pid, _now())
+            await db.commit()
+        assert await move_on(db_factory, who) == "scene"
+        assert await move_on(db_factory, who) == "result"
+
+        closing = client.get(url(who, "/closing"))
+        room = client.get(url(who, "/room"))
+        mine = client.get(url(who, "/me/result"))
+        assert (closing.status_code, room.status_code, mine.status_code) == (
+            200,
+            200,
+            200,
+        )
+        assert closing.json()["result"]["solution_sealed"] is True
+        assert mine.json()["sealed"] is True
+        assert {slot["right"] for slot in mine.json()["slots"]} == {None}
+        for response in (closing, room, mine):
+            for secret in ("marlowe", "c_how_true", "The porter had it all along."):
+                assert secret not in response.text
+            assert '"right":true' not in response.text
+
+    @pytest.mark.asyncio
     async def test_nothing_is_reached_while_players_are_still_building_theories(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
     ) -> None:
@@ -288,7 +372,11 @@ class TestTheResultRoutes:
             str(ids[0]): True,
             str(ids[1]): False,
         }
-        assert "slots" not in client.get(url(who, "/closing")).text
+        for route in ("/room", "/closing"):
+            body = client.get(url(who, route)).json()
+            shown = json.dumps(body["closing"] if route == "/room" else body)
+            for mark in ('"right"', '"slots"', '"cards"'):
+                assert mark not in shown, (route, mark)
 
         mine = client.get(url(who, "/me/result"))
         assert mine.status_code == 200

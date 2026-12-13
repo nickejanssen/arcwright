@@ -55,6 +55,7 @@ export const copy = {
       "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
     timedTruth: "And now, the truth.",
+    gotAway: "Off they go. I'd take that personally, if I were you.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:
@@ -76,6 +77,11 @@ export const copy = {
   },
 
   // The rules step before a timer starts.
+  miniGameIntro: {
+    kicker: "Mini-game time",
+    prize: (prize: string) => `Up for grabs: ${prize}`,
+    vesper: "Notebooks down. It is time to play for your supper.",
+  },
   briefing: {
     gotIt: "Got it",
     count: (done: number, total: number) => `Got it: ${done} of ${total}`,
@@ -367,7 +373,10 @@ export const copy = {
     verdict: "The Verdict",
     caseUnsolved: "Case unsolved",
     caseSolved: "Case solved",
-    cardCount: (right: number) => `${right} of 4`,
+    cardCount: (right: number, size?: number | null) =>
+      size
+        ? `${right} of ${size}`
+        : `${right} ${right === 1 ? "card" : "cards"} right`,
     duelNext: "Sudden death next",
     duelWatching: "Eyes on the TV. The tied detectives are playing.",
     nobodyWins: "The case wins",
@@ -383,6 +392,25 @@ export const copy = {
     wonMore: (name: string) => `${name} won more mini-games.`,
     placedHigher: (name: string) => `${name} placed higher in the mini-games.`,
     sharedWin: "A tie. They share the win.",
+    onlySolver: (name: string, size?: number | null) =>
+      `${name} got ${size === 4 ? "all four cards" : "every card"} right. Nobody else did.`,
+    closestWin: (name: string, right: number, size?: number | null) =>
+      `Nobody solved it. ${name} got the most cards right: ${size ? `${right} of ${size}` : right}.`,
+    tiedOnCards:
+      "It's a tie on cards. Sudden death: one tap each, and the closest to the mark wins.",
+    duelWonBy: (name: string) =>
+      `It was a tie on cards. ${name} tapped closest to the mark and takes it.`,
+    duelTiedTwice: "Sudden death tied twice, so the win is shared.",
+    noneCloseEnough: "Nobody got two cards right, so nobody wins.",
+    noOneSolved: "Nobody solved it, so nobody wins.",
+    gotAway: "The culprit got away",
+    rematch: "Play again and catch them.",
+    youWin: "You win the evening",
+    youShare: "You share the win",
+    namesWin: (names: string[]) =>
+      `${names.join(" and ")} ${names.length > 1 ? "share the win" : "wins the evening"}`,
+    winnerTag: "Winner",
+    sealedNote: "Which of your cards were right stays secret.",
     right: "Right",
     wrong: "Wrong",
     postmortem: "Postmortem",

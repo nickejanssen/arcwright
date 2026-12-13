@@ -63,6 +63,7 @@ test("M4 separates the counts from a shared evening win", async () => {
       result: {
         decided_by: "closest_tie",
         winner_deferred: true,
+        report_size: 4,
         winners: [],
         players: [
           { participant_id: "a", solved: false, correct_count: 3 },

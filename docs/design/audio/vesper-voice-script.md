@@ -154,6 +154,23 @@ Asked on 4 December 2026 whether his voice would be modified, the answer recorde
 | END-06 | Nobody solved it. The case wins. The case would like it known that it isn't gloating. It is, a bit. | Dry |
 | END-07 | That's the evening. Fill in the survey. Honestly, please. Lie in Alibi Hour, not here. | Warm goodbye |
 
+### LCX: Last Call explained (AW-409, after round four, before the report opens)
+
+| ID | Line | Direction |
+|---|---|---|
+| LCX-01 | Last Call. Your telephone has four cards: Suspect, Motive, Method and Evidence. Who did it, why, how, and what backs you up. Fill in all four, or your report counts for nothing. | Brisk, counting the cards on his fingers |
+| LCX-02 | Each card you get right is a point. Get all four and you've solved it. If more than one of you manages that, the mini-games decide between you. | A clerk who enjoys the rules |
+| LCX-03 | If nobody gets all four, the most points wins, as long as it's two or more. A tie means sudden death. If none of you gets two, nobody wins, and I go back to my lunch. | Relishing the last clause |
+| LCX-04 | A word of advice, which I rarely give sober. Your four cards should tell the same story. Your evidence comes from your own Notebook, so read it. When the clock runs out, I take a full report as it stands. | Confidential, helpful, for once |
+| LCX-05 | Last thing. If none of you names the right suspect, the culprit walks, and I won't tell you who it was. You'll have to come back and catch them. | Quiet, then dry |
+
+### GOT: The culprit got away (D-192, only when nobody names the culprit)
+
+| ID | Line | Direction |
+|---|---|---|
+| GOT-01 | Well. None of you named the right one. The culprit left by the front door, and I held it open for them. Reflex. I was a butler for a very long time. | Dry disbelief; a butler holding a door |
+| GOT-02 | I know who did it. I'm not saying. Come back with better detectives, or the same ones if you must, and catch them. | Low and pleased, then a challenge |
+
 ## Notes for the build
 
 - Captions always stay on screen with the voice, so nothing depends on hearing it.

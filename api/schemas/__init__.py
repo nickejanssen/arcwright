@@ -665,11 +665,18 @@ class ResultResponse(BaseModel):
         "closest_tie",
         "duel",
         "duel_shared",
+        "duel_unavailable",
     ]
     winners: list[WinnerResponse]
     players: list[ResultPlayerResponse]
     contenders: list[str] = Field(default_factory=list)
     winner_deferred: bool = False
+    solution_sealed: bool = False
+    """Nobody named the culprit: no payload says which answer was right."""
+    report_size: int | None = None
+    """How many cards a report has. None on a result saved before it was sent."""
+    closest_wins: bool = False
+    """With nobody solving it, the most cards right (two or more) still wins."""
 
 
 class RecapLineResponse(BaseModel):
@@ -694,7 +701,8 @@ class ClosingResponse(BaseModel):
 class PrivateSlotResponse(BaseModel):
     slot_id: str
     label: str
-    right: bool
+    right: bool | None = None
+    """None when the solution is sealed."""
 
 
 class PrivateResultResponse(BaseModel):
@@ -704,3 +712,5 @@ class PrivateResultResponse(BaseModel):
     state: Literal["locked", "no_theory"]
     solved: bool
     slots: list[PrivateSlotResponse]
+    correct_count: int | None = None
+    sealed: bool = False

@@ -67,7 +67,7 @@ async def test_precision_uses_the_frozen_roster_and_the_closest_press(
             run.run_id,
             "spectator",
             room.characters[2],
-            {"tap": True},
+            {"tap": True, "offset_ms": 650},
             participant_id=spectator,
         )
     clock = at(1) + timedelta(milliseconds=650)
@@ -75,7 +75,7 @@ async def test_precision_uses_the_frozen_roster_and_the_closest_press(
         run.run_id,
         "first",
         room.characters[0],
-        {"tap": True, "elapsed_ms": 500},
+        {"tap": True, "offset_ms": 1650, "elapsed_ms": 500},
         participant_id=first,
     )
     assert first_reply.is_accepted
@@ -89,7 +89,7 @@ async def test_precision_uses_the_frozen_roster_and_the_closest_press(
         run.run_id,
         "second",
         room.characters[1],
-        {"tap": True},
+        {"tap": True, "offset_ms": 2760},
         participant_id=second,
     )
     assert second_reply.is_accepted
@@ -103,8 +103,85 @@ async def test_precision_uses_the_frozen_roster_and_the_closest_press(
         run.run_id,
         "second",
         room.characters[1],
-        {"tap": True},
+        {"tap": True, "offset_ms": 2760},
         participant_id=second,
     )
     assert retry.submission_id == second_reply.submission_id
     assert retry.is_accepted
+
+
+async def steady_run(db, registered, players=2):
+    arc = phased_arc()
+    registered(arc)
+    room = await seat_session(db, arc, players=players)
+    snapshot = make_snapshot(
+        mechanic_type="precision-tap",
+        duration_seconds=6,
+        behavioral_outputs=[],
+    ).model_copy(
+        update={
+            "min_players": 2,
+            "max_players": 4,
+            "rules": {"period_ms": 2000, "target_half_width_ms": 100},
+        }
+    )
+    clock = [at(0)]
+    runtime = MiniGameRuntime(
+        db, SessionEventBus(), default_registry(), clock=lambda: clock[0]
+    )
+    run = await runtime.create_run(room.session_id, snapshot)
+    await runtime.start_run(run.run_id)
+
+    async def press(seat, key, payload, seconds):
+        clock[0] = at(0) + timedelta(seconds=seconds)
+        return await runtime.submit_action(
+            run.run_id,
+            key,
+            room.characters[seat],
+            payload,
+            participant_id=room.participants[seat],
+        )
+
+    return room, run, press
+
+
+@pytest.mark.asyncio
+async def test_the_reported_offset_is_judged_however_late_it_arrives(db, registered):
+    room, run, press = await steady_run(db, registered)
+    # On the middle at 500 ms, delivered four seconds later.
+    late = await press(0, "a", {"tap": True, "offset_ms": 500}, 4.5)
+    # Off the middle, delivered at the instant the marker was on it.
+    prompt = await press(1, "b", {"tap": True, "offset_ms": 900}, 4.5)
+    assert late.payload == {"elapsed_ms": 500}
+    assert prompt.payload == {"elapsed_ms": 900}
+    await db.refresh(run)
+    first, second = room.participants
+    assert run.outcome["standing"] == [[str(first)], [str(second)]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sent,seconds,kept", [(-400, 1, 0), (6400, 5.5, 5999)])
+async def test_an_offset_is_held_to_the_track(db, registered, sent, seconds, kept):
+    _, _, press = await steady_run(db, registered)
+    reply = await press(0, "a", {"tap": True, "offset_ms": sent}, seconds)
+    assert reply.payload == {"elapsed_ms": kept}
+
+
+@pytest.mark.asyncio
+async def test_late_duplicate_and_offsetless_taps_do_not_count(db, registered):
+    _, _, press = await steady_run(db, registered)
+    blind = await press(0, "a", {"tap": True}, 1)
+    assert not blind.is_accepted
+    assert (await press(0, "b", {"tap": True, "offset_ms": 900}, 1)).is_accepted
+    with pytest.raises(RunStateError, match="locked"):
+        await press(0, "c", {"tap": True, "offset_ms": 500}, 2)
+    with pytest.raises(RunStateError, match="window has closed"):
+        await press(1, "d", {"tap": True, "offset_ms": 500}, 6.5)
+
+
+@pytest.mark.asyncio
+async def test_a_tap_cannot_claim_a_time_that_had_not_come(db, registered):
+    _, _, press = await steady_run(db, registered)
+    ahead = await press(0, "a", {"tap": True, "offset_ms": 2001}, 1)
+    assert ahead.is_accepted
+    assert ahead.payload == {"elapsed_ms": 2000}
