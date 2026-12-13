@@ -45,3 +45,8 @@ Organise the phone so fewer things compete at once. Add first-use help (tooltips
 - The phone shows fewer controls at once than today, and the founder approves the mock-up.
 - Shared clues read from the sofa.
 - One live run at a narrow phone size and on the TV.
+
+## Approval Record
+
+- **13 December 2026, phone layout and help screens:** the founder approved the phone help screens as built in [PR #650](https://github.com/nickejanssen/arcwright/pull/650), including the one menu that folds together the place list, people and briefs. The approval is of the built screens, not of an earlier mock-up. Recorded in [this PR comment](https://github.com/nickejanssen/arcwright/pull/650#issuecomment-7675364250).
+- **Still open:** the map artwork (design, art and look) needs its own approval on [#633](https://github.com/nickejanssen/arcwright/issues/633).
