@@ -496,7 +496,9 @@ async def _save_menu_shown(
 async def read_holdings(
     db: AsyncSession, session_id: UUID, participant_id: UUID
 ) -> list[HeldConcept]:
-    """What this participant found for themselves, with its written text."""
+    """What this participant holds, with its written text: what they found,
+    newest first, then what they started with, in case order. Screens show this
+    order as it is."""
     orm = await db.get(OrmSession, session_id)
     ctx = await _context(db, orm, participant_id)
     held = await _held_with_opening(db, ctx, locked=False)
@@ -505,13 +507,15 @@ async def read_holdings(
     # A catch gives findings too. A held concept with no source here reads as
     # one everyone was told at the start, so every way of earning one is listed.
     found: dict[str, tuple[str, str]] = {}
-    for row in ledger.rows:
+    newness: dict[str, int] = {}
+    for position, row in enumerate(ledger.rows):
         first_look = row.decision_type == CHOICE_DECISION and row.outcome.get(
             "first_time"
         )
         if not first_look and row.decision_type != CONFRONT_DECISION:
             continue
         for concept_id in row.outcome.get("gave", []):
+            newness.setdefault(concept_id, position)
             found.setdefault(
                 concept_id,
                 (subjects[row.context["subject_id"]], str(row.context["beat_id"])),
@@ -540,6 +544,8 @@ async def read_holdings(
                 c.drawing,
             )
         )
+    # Stable: one look's findings, and the unfound ones, keep case order.
+    held_concepts.sort(key=lambda h: -newness.get(h.concept_id, -1))
     return held_concepts
 
 

@@ -6,13 +6,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
-import { playCue } from "../../tv/sfx";
-import { shotArt, storyOf } from "../../tv/slots";
+import { loadVoices, playCue } from "../../tv/sfx";
+import { overlayAt, shotArt, shotVoice, storyOf } from "../../tv/slots";
 import TvLayout from "../../tv/TvLayout";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
 import { readShots, useShot } from "./shots";
-import { TvShot } from "./ShotStage";
+import { preloadArt, TvShot } from "./ShotStage";
 import { readLines, useStagedLines } from "./staging";
 import TurnedLines from "./TurnedLines";
 import { ReadyList, TvClock, TvTitle } from "./TvParts";
@@ -56,6 +56,11 @@ export default function StoryTv({ round }: SlotProps) {
     stung.current = visit;
     playCue("boss");
   }, [story, opening, round.phaseEntry]);
+  useEffect(() => {
+    if (!story) return;
+    preloadArt(shots.map((_, i) => shotArt(shots, i)));
+    loadVoices(shots.flatMap((_, i) => shotVoice(shots, i) ?? []));
+  }, [story, round.phaseEntry]);
   // The written truth did not play: the culprit got away.
   const gotAway = round.lines.some(
     (line) =>
@@ -93,7 +98,17 @@ export default function StoryTv({ round }: SlotProps) {
         {hostPaced ? (
           <TurnedLines round={round} />
         ) : showing ? (
-          <TvShot showing={showing} art={shotArt(shots, showing.index)} />
+          <TvShot
+            showing={showing}
+            art={shotArt(shots, showing.index)}
+            over={overlayAt(shots, showing.index)}
+            // A paused room is quiet; a resume starts the lines over.
+            voice={
+              round.status === "running"
+                ? shotVoice(shots, showing.index)
+                : null
+            }
+          />
         ) : (
           <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
         )}
