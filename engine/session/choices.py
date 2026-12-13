@@ -502,15 +502,19 @@ async def read_holdings(
     held = await _held_with_opening(db, ctx, locked=False)
     ledger = await _ledger(db, session_id, participant_id)
     subjects = {s.subject_id: s.label for s in ctx.case.subjects}
+    # A catch gives findings too. A held concept with no source here reads as
+    # one everyone was told at the start, so every way of earning one is listed.
     found: dict[str, tuple[str, str]] = {}
-    for row in ledger.choices:
-        if not row.outcome.get("first_time"):
+    for row in ledger.rows:
+        first_look = row.decision_type == CHOICE_DECISION and row.outcome.get(
+            "first_time"
+        )
+        if not first_look and row.decision_type != CONFRONT_DECISION:
             continue
-        opportunity = _opportunity(ctx.case, str(row.context["opportunity_id"]))
         for concept_id in row.outcome.get("gave", []):
             found.setdefault(
                 concept_id,
-                (subjects[opportunity.subject_id], str(row.context["beat_id"])),
+                (subjects[row.context["subject_id"]], str(row.context["beat_id"])),
             )
     rounds = [
         b
