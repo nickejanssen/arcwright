@@ -66,7 +66,7 @@ export function useHeldCards(
   cards: readonly SharedCard[],
   room: number,
   paused: boolean,
-): SharedCard[] {
+): { up: SharedCard[]; everUp: number; newestUp: number } {
   const [held, setHeld] = useState(() => startHeld(cards, room, Date.now()));
   const [tick, setTick] = useState(0);
   const wasPaused = useRef(paused);
@@ -93,6 +93,12 @@ export function useHeldCards(
     return () => clearTimeout(timer);
   }, [cards, room, paused, held, tick]);
 
-  const up = new Set(held.slots.map((s) => s.seq));
-  return cards.filter((c) => up.has(c.seq));
+  const onScreen = new Set(held.slots.map((s) => s.seq));
+  return {
+    up: cards.filter((c) => onScreen.has(c.seq)),
+    // Cards that have had their turn, on screen still or not; a waiting card
+    // is not one of them.
+    everUp: cards.filter((c) => c.seq <= held.seen).length,
+    newestUp: held.seen,
+  };
 }

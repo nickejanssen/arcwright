@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createElement } from "react";
+import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import SitePlan, { PlanKey, symbolsIn } from "../src/screens/round/SitePlan.js";
 import type { PlanPin } from "../src/screens/round/SitePlan.js";
 import { advanceHeld, startHeld } from "../src/screens/round/heldCards.js";
@@ -14,6 +15,7 @@ import FirstUseHelp from "../src/shell/FirstUseHelp.js";
 import { copy } from "../src/shell/copy.js";
 import { helpKey } from "../src/shell/helpSeen.js";
 import { mount } from "./helpers/dom.js";
+import { lobby, round } from "./helpers/round-fixtures.js";
 
 const help = (gameKey: string) =>
   createElement(FirstUseHelp, {
@@ -129,6 +131,38 @@ test("a shared find is not replaced before it could be read", () => {
   const later = advanceHeld(early.held, all, 2, read);
   assert.deepEqual(seqs(later.held), [2, 3]);
   assert.equal(later.waitMs, null);
+});
+
+test("a find still waiting its turn is not counted as shown", async () => {
+  const thinking = (seqs: number[]) =>
+    createElement(ThinkingTv, {
+      sessionId: "g",
+      lobby: lobby(),
+      round: round({
+        phase: "choices",
+        plan: {
+          places: [
+            {
+              subjectId: "s",
+              number: 1,
+              kind: "place",
+              label: "A place",
+              name: null,
+              x: 50,
+              y: 50,
+              visitors: [],
+            },
+          ],
+          cards: seqs.map(card),
+          squirms: [],
+        },
+      }),
+    });
+  const tv = await mount(thinking([1, 2]));
+  await tv.rerender(thinking([1, 2, 3]));
+  assert.ok(!tv.text().includes("Thing 3"), "it waits");
+  assert.ok(!tv.text().includes("more shown"));
+  await tv.unmount();
 });
 
 test("an empty side takes a new find at once", () => {

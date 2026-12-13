@@ -17,7 +17,7 @@ export default function FirstUseHelp(props: {
   if (!topic) return null;
   const words = copy.help[topic];
   return (
-    <aside className="rd-help" role="dialog" aria-label={words.title}>
+    <aside className="rd-help" role="status" aria-live="polite">
       <h2 className="rd-help-title">{words.title}</h2>
       <p>{words.text}</p>
       <button
