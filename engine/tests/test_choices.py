@@ -646,6 +646,24 @@ class TestNotebookPrivacy:
         assert {h.concept_id for h in after} == self.OPENING
 
 
+class TestNotebookOrder:
+    """The screen only groups what it is sent, so the engine sends finds newest
+    first and then what the player started with (AW-406)."""
+
+    @pytest.mark.asyncio
+    async def test_finds_come_newest_first_and_the_opening_after_them(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec, _ = await open_choices(db, registered)
+        await pick(db, seated, 0, "o_ledger", rec, now=101)
+        await pick(db, seated, 0, "o_shed", rec, now=102)
+
+        held = await read_holdings(db, seated.session_id, seated.participants[0])
+
+        ids = [h.concept_id for h in held]
+        assert ids == ["c_shed_key", "c_how_false1", "c_ledger", "c_open_a", "c_open_b"]
+
+
 class TestRestart:
     @pytest.mark.asyncio
     async def test_menu_budget_and_holdings_read_the_same_after_a_rebuild(

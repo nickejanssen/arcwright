@@ -218,7 +218,7 @@ export const copy = {
     eyesUp: "Eyes on the TV.",
     imReady: "I'm ready",
     youAreReady: "You're ready.",
-    whoYouAre: "Who you are",
+    briefPointer: "Your brief is in the Notebook. I'd look.",
     sleuthWhere: "Sleuth where?",
     priceRule: "Opening a place is free. Every option shows its price.",
     left: (n: number) => `${sleuths(n)} left`,
@@ -300,12 +300,9 @@ export const copy = {
   notebook: {
     title: "Notebook",
     found: (n: number) => `${n} found`,
-    atTheStart: (n: number) => `Told to everyone at the start (${n})`,
-    atTheStartNote:
-      "Every player gets these in every new game. None of it is from an earlier game.",
-    // A story that names its rounds "Round 2" is not told so twice.
-    round: (n: number, title: string | null) =>
-      !title || title === `Round ${n}` ? `Round ${n}` : `Round ${n}: ${title}`,
+    brief: (n: number) => `Brief (${n})`,
+    latest: "Latest",
+    round: (n: number) => `Round ${n}`,
     empty: "Nothing yet. Go and sleuth.",
   },
 
