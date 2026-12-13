@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "game_id": "steady-hands",
+  "version": "0.1.0",
+  "mechanic_type": "precision-tap",
+  "participation_mode": "group",
+  "content_mode": "authored",
+  "min_players": 2,
+  "max_players": 4,
+  "duration_seconds": 15,
+  "rules": {
+    "period_ms": 1600,
+    "target_half_width_ms": 60
+  },
+  "authored_content": {},
+  "behavioral_outputs": [],
+  "clue_fallback": {
+    "delay_seconds": 0,
+    "clue_variant": "reduced",
+    "host_override": false
+  }
+}

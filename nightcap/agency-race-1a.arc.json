@@ -485,6 +485,13 @@
         },
         {"kind": "choices", "seconds": 300},
         {
+          "kind": "mini_game",
+          "seconds": 900,
+          "briefing_seconds": 180,
+          "result_public": true,
+          "result_hold_seconds": 180
+        },
+        {
           "kind": "bridge",
           "seconds": 10,
           "advance": "timed",
@@ -494,6 +501,16 @@
               "speaker": "Vesper"
             }
           ]
+        }
+      ],
+      "mini_game_pick": "listed",
+      "mini_games": [
+        {
+          "binding_id": "round-2-race",
+          "game_id": "search-and-find",
+          "version": "0.1.0",
+          "release_content": false,
+          "reward": {"kind": "investigation", "amount": 1, "to": "top_ranked"}
         }
       ]
     },
@@ -517,10 +534,27 @@
         },
         {"kind": "choices", "seconds": 300},
         {
+          "kind": "mini_game",
+          "seconds": 900,
+          "briefing_seconds": 180,
+          "result_public": true,
+          "result_hold_seconds": 180
+        },
+        {
           "kind": "bridge",
           "seconds": 10,
           "advance": "timed",
           "lines": [{"text": "One round left. Those of you still guessing may now start guessing expensively.", "speaker": "Vesper"}]
+        }
+      ],
+      "mini_game_pick": "listed",
+      "mini_games": [
+        {
+          "binding_id": "round-3-race",
+          "game_id": "steady-hands",
+          "version": "0.1.0",
+          "release_content": false,
+          "reward": {"kind": "investigation", "amount": 1, "to": "top_ranked"}
         }
       ]
     },

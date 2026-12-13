@@ -1,14 +1,16 @@
 // Screen 10: a public shared view. The package owns its game UI and clock;
 // the shell supplies only the round title and loading state.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
 import TvLayout from "../../tv/TvLayout";
+import { playCue, type Cue } from "../../tv/sfx";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
 import { TvTitle } from "./TvParts";
+import { MiniGameIntroTv, useIntro } from "./MiniGameIntro";
 import RoundMiniGameStage from "./RoundMiniGameStage";
 import type { StageServices } from "./RoundMiniGameStage";
 
@@ -18,6 +20,10 @@ type Props = SlotProps & {
 };
 
 export default function MiniGameTv(props: Props) {
+  const announcing = useIntro(props.round);
+  if (announcing) {
+    return <MiniGameIntroTv round={props.round} load={props.loadBriefing} />;
+  }
   // The rules come first; the game's clock has not started.
   if (props.round.briefing) {
     return <BriefingTv round={props.round} load={props.loadBriefing} />;
@@ -30,6 +36,14 @@ function RunningGame(props: Props) {
   const [idle, setIdle] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [failed, setFailed] = useState(false);
+  const stage = useRef<HTMLDivElement | null>(null);
+  // A game's screen asks for its sounds; only the TV makes them.
+  useEffect(() => {
+    const panel = stage.current;
+    const sound = (event: Event) => playCue((event as CustomEvent<Cue>).detail);
+    panel?.addEventListener("mini-game-cue", sound);
+    return () => panel?.removeEventListener("mini-game-cue", sound);
+  }, []);
   const stageStateChanged = useCallback((state: string) => {
     setLoading(false);
     setIdle(state === "idle");
@@ -57,7 +71,7 @@ function RunningGame(props: Props) {
       vesper={over ? copy.vesper.miniGameOver : copy.vesper.miniGame}
       tune="quiz"
     >
-      <div className="tv-mini-game tv-panel">
+      <div ref={stage} className="tv-mini-game tv-panel">
         {loading && (
           <p className="tv-mini-game-loading" role="status">
             {copy.round.gettingGameReady}

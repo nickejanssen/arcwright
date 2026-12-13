@@ -9,6 +9,8 @@ import { copy } from "../../shell/copy";
 export interface BriefingCard {
   title: string;
   hostLine: string;
+  // What the winner gets, shown as the game is announced.
+  prize?: string;
   rules: readonly string[];
   demo: {
     prompt: string;
@@ -53,6 +55,7 @@ export function readCard(raw: unknown): BriefingCard | null {
   return {
     title: card.title,
     hostLine: card.host_line,
+    ...(isText(card.prize) ? { prize: card.prize } : {}),
     rules: card.rules,
     demo: {
       prompt: demo.prompt,

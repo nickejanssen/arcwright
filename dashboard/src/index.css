@@ -1842,3 +1842,174 @@ html:has(.tv-root) {
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
+
+/* Search and Find: a floor of junk, claimed tile by tile. */
+.snf {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  inline-size: 100%;
+}
+.snf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.snf-head h2 {
+  inline-size: 100%;
+}
+.snf-timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.snf-hurry .snf-timer {
+  padding: 0 0.5rem;
+  border: 3px solid var(--gold);
+  border-radius: 6px;
+  color: var(--gold);
+}
+.snf-floor {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.snf-tv .snf-floor {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.snf-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 56px;
+  min-inline-size: 0;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mini-game-stage .snf-floor button.snf-tile {
+  padding: 0;
+}
+.snf-glyph {
+  font-size: 2rem;
+  line-height: 1;
+}
+.snf-owner {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.snf-owner:empty {
+  display: none;
+}
+.snf-taken .snf-glyph {
+  opacity: 0.4;
+}
+.snf-frozen .snf-floor {
+  opacity: 0.45;
+}
+.snf-wanted,
+.snf-race,
+.snf-ranking {
+  list-style-position: inside;
+  padding: 0;
+}
+.snf-wanted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  list-style: none;
+}
+.snf-found {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.snf-race {
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+}
+/* One row on the TV, so the floor stays in view. */
+.snf-tv .snf-race {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+/* Room is held on the phone so a message never moves the floor under a thumb. */
+.snf-feedback {
+  min-block-size: 3em;
+}
+.snf-tv .snf-feedback:empty {
+  display: none;
+}
+.snf-bar {
+  display: block;
+  block-size: 0.6rem;
+  border-radius: 0.3rem;
+  background: currentcolor;
+  transition: inline-size 0.3s;
+}
+.snf-p0,
+.mini-game-stage .snf-p0:disabled {
+  border-color: var(--gold);
+}
+.snf-p1,
+.mini-game-stage .snf-p1:disabled {
+  border-color: var(--accent);
+}
+.snf-p2,
+.mini-game-stage .snf-p2:disabled {
+  border-color: var(--text);
+}
+.snf-p3,
+.mini-game-stage .snf-p3:disabled {
+  border-color: var(--text-muted);
+}
+.snf-race .snf-p0 {
+  color: var(--gold);
+}
+.snf-race .snf-p1 {
+  color: var(--accent);
+}
+.tv-mini-game .mini-game-stage .snf-glyph {
+  font-size: 3rem !important;
+}
+.tv-mini-game .mini-game-stage .snf-owner {
+  font-size: 1.25rem !important;
+}
+.tv-mini-game .snf-tile {
+  min-block-size: 4rem;
+}
+
+/* The moment a mini-game begins: its name and what is at stake. */
+.mg-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 4px solid var(--gold);
+  border-radius: 12px;
+  text-align: center;
+}
+.mg-intro-kicker {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.mg-intro-title {
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+.tv-mg-intro .mg-intro-kicker {
+  font-size: 3rem;
+}
+.tv-mg-intro .mg-intro-title {
+  font-size: 7rem;
+}
+.tv-mg-intro .mg-intro-prize {
+  font-size: 2.5rem;
+}

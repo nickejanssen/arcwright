@@ -10,7 +10,14 @@ import {
   type SurfaceLifecycle,
 } from "@arcwright/mini-game-kit";
 
-const gameId = "pin-precision";
+interface Wording {
+  gameId: string;
+  title: string;
+  // Who may not play this one, in the words their phone shows.
+  watching: string;
+  // A round of the evening, not a tie-break: the phone asks for "I'm ready".
+  round: boolean;
+}
 
 function ids(value: unknown): string[] {
   return Array.isArray(value)
@@ -18,14 +25,22 @@ function ids(value: unknown): string[] {
     : [];
 }
 
-function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
+function mount(
+  wording: Wording,
+  root: HTMLElement,
+  ctx: MiniGameContext,
+): SurfaceLifecycle {
   const doc = root.ownerDocument;
   const view = doc.defaultView!;
   const tv = ctx.surface === "shared_display";
   const duration = ctx.definition.duration_seconds * 1000;
   const period = Number(ctx.definition.rules.period_ms);
   const width = Number(ctx.definition.rules.target_half_width_ms);
-  const title = el(doc, "h2", { class: "precision-title" }, ["Sudden Death"]);
+  const title = el(doc, "h2", { class: "precision-title" }, [wording.title]);
+  const ready = el(doc, "button", { type: "button", class: "sh-button" }, [
+    "I'm ready",
+  ]);
+  let readyFor: number | undefined;
   const centre = el(doc, "div", { class: "precision-centre" });
   centre.style.inlineSize = `${(400 * width) / period}%`;
   const marker = el(doc, "div", { class: "precision-marker" });
@@ -50,8 +65,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const panel = el(
     doc,
     "section",
-    { class: "precision-panel", "aria-label": "Sudden Death" },
-    [...(tv ? [] : [title]), clock, gauge, status, button, roster],
+    { class: "precision-panel", "aria-label": wording.title },
+    [...(tv ? [] : [title]), clock, gauge, status, button, ready, roster],
   );
   root.append(panel);
 
@@ -112,6 +127,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     for (const old of gauge.querySelectorAll(".precision-landing"))
       old.remove();
     roster.replaceChildren();
+    const mayReady = wording.round && !tv && Boolean(ctx.markReady);
+    setHidden(ready, !result || !mayReady);
+    if (result) {
+      ready.disabled =
+        result.paused === true ||
+        result.myReady === true ||
+        readyFor === result.phaseEntry;
+    }
 
     if (result) {
       const leaders = result.standing[0] ?? [];
@@ -120,8 +143,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         !tv
           ? "Eyes on the TV."
           : leaders.length > 1
-            ? "This heat is tied."
-            : `${name(leaders[0] ?? "")} wins the heat.`,
+            ? "Dead level."
+            : `${name(leaders[0] ?? "")} takes it.`,
       );
       if (tv) {
         for (const id of result.standing.flat()) {
@@ -154,11 +177,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     setText(
       status,
       state.status === "paused"
-        ? "Duel paused."
+        ? "Paused."
         : tv
           ? "One tap each. Aim for gold."
           : !contender
-            ? "Eyes on the TV. The tied detectives are playing."
+            ? wording.watching
             : locked()
               ? "Tap locked. Eyes on the TV."
               : feedback || "Tap when the marker reaches gold.",
@@ -188,6 +211,19 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (panel.isConnected) render();
   });
 
+  const disconnectReady = on(ready, "click", async () => {
+    const hold = state.resultHold;
+    if (!hold || !ctx.markReady) return;
+    readyFor = hold.phaseEntry;
+    ready.disabled = true;
+    try {
+      await ctx.markReady(hold.phaseEntry);
+    } catch {
+      readyFor = undefined;
+      if (panel.isConnected) render();
+    }
+  });
+
   render();
   return {
     update(next) {
@@ -198,13 +234,28 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     unmount() {
       view.cancelAnimationFrame(frame);
       disconnect();
+      disconnectReady();
       panel.remove();
     },
   };
 }
 
-export default defineRenderer({
-  gameId,
-  phone: { mount },
-  sharedDisplay: { mount },
+export function precisionRenderer(wording: Wording) {
+  const surface = {
+    mount: (root: HTMLElement, ctx: MiniGameContext) =>
+      mount(wording, root, ctx),
+  };
+  return defineRenderer({
+    gameId: wording.gameId,
+    phone: surface,
+    sharedDisplay: surface,
+    host: surface,
+  });
+}
+
+export default precisionRenderer({
+  gameId: "pin-precision",
+  title: "Sudden Death",
+  watching: "Eyes on the TV. The tied detectives are playing.",
+  round: false,
 });

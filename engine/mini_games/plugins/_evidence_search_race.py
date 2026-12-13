@@ -11,17 +11,24 @@ mutable `state`), because `score()` is called without `state` or
 `participants` and must re-derive everything deterministically — the same
 constraint Tell Me Something True's spotlight-order derivation already
 satisfies for its own mechanic.
+
+A package whose rules say ``"scoring": "most_claims"`` plays a second shape of
+the same race instead (AW-399 M5): every authored item counts, each goes to
+whoever claims it first, a miss freezes that player for ``freeze_ms``, and the
+most claims wins. That shape is scored from saved state, so a claim the game
+refused never counts.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
 
 from engine.db.orm import MiniGameSubmission
 from engine.events.models import AudienceTarget, EventCategory
+from engine.mini_games.audience_view import AudienceRule
 from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
 
@@ -29,13 +36,28 @@ MECHANIC_TYPE = "evidence-search-race"
 
 _OBJECT_COUNT_BY_PLAYER_COUNT = {4: 5, 5: 6, 6: 7, 7: 8, 8: 8}
 
+_MOST_CLAIMS = "most_claims"
+# At or below this many players only the items marked for a small table are out.
+_SMALL_TABLE = 2
+
+
+def _most_claims(snapshot: ResolvedMiniGameSnapshot) -> bool:
+    return snapshot.rules.get("scoring") == _MOST_CLAIMS
+
 
 class EvidenceSearchRacePlugin:
     mechanic_type: str = MECHANIC_TYPE
+    # The one-real-object shape saves neither key, so it still shows nothing.
+    audience_rule = AudienceRule(
+        public_state=("items", "floor", "claims", "racers", "freeze_ms"),
+        own_state=("frozen_until",),
+    )
 
     def validate_payload(self, payload: dict[str, Any]) -> None:
         if not isinstance(payload, dict):
             raise ValueError("payload must be a JSON object")
+        if payload.get("action") == "miss":
+            return
         if payload.get("action") != "claim":
             raise ValueError("evidence-search-race only accepts action=claim")
         object_id = payload.get("object_id")
@@ -97,14 +119,35 @@ class EvidenceSearchRacePlugin:
             "claimed-object-ids": list(claims.keys()),
         }
 
+    def score_saved_state(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        submissions: list[MiniGameSubmission],
+        state: dict[str, Any],
+    ) -> dict[str, Any]:
+        if not _most_claims(snapshot):
+            return self.score(snapshot, submissions)
+        claims: dict[str, str] = dict(state.get("claims", {}))
+        counts = {str(racer): 0 for racer in state.get("racers", [])}
+        for character in claims.values():
+            counts[character] = counts.get(character, 0) + 1
+        return {"claims": claims, "claim-counts": counts}
+
     def standing(
         self,
         snapshot: ResolvedMiniGameSnapshot,
         submissions: list[MiniGameSubmission],
         outcome: dict[str, Any],
     ) -> list[list[str]]:
-        """The finder of the real object first. Nobody else is ranked: the
+        """Most claims: tiers by count, and nobody places by claiming nothing.
+        Otherwise: the finder of the real object first. Nobody else is ranked: the
         game's own rule decides one winner and nothing between the rest."""
+        counts: dict[str, int] | None = outcome.get("claim-counts")
+        if counts is not None:
+            return [
+                [racer for racer, count in counts.items() if count == score]
+                for score in sorted(set(counts.values()) - {0}, reverse=True)
+            ]
         finder = outcome.get("finder-character-id")
         return [[str(finder)]] if finder else []
 
@@ -115,6 +158,8 @@ class EvidenceSearchRacePlugin:
         participants: list[tuple[UUID, UUID]],
         now: datetime,
     ) -> MechanicProgress:
+        if _most_claims(snapshot):
+            return self._lay_out_floor(snapshot, participants, now)
         active_ids = self._select_active_object_ids(snapshot, len(participants))
         slots_by_id = {slot["slot_id"]: slot for slot in self._object_slots(snapshot)}
         board_event = MechanicEventDirective(
@@ -148,6 +193,10 @@ class EvidenceSearchRacePlugin:
         accepted_submissions: list[MiniGameSubmission],
         now: datetime,
     ) -> MechanicProgress:
+        if _most_claims(snapshot):
+            return self._take_or_miss(snapshot, state, submission, now)
+        if submission.payload.get("action") != "claim":
+            raise ValueError("this round only accepts claims")
         active_ids: list[str] = list(state.get("active_object_ids", []))
         claimed_ids: list[str] = list(state.get("claimed_object_ids", []))
         object_id = submission.payload.get("object_id")
@@ -185,6 +234,90 @@ class EvidenceSearchRacePlugin:
         now: datetime,
     ) -> MechanicProgress:
         return MechanicProgress(state=dict(state), finalize_status="timed_out")
+
+    # ------------------------------------------------------------------
+    # The most-claims race
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _lay_out_floor(
+        snapshot: ResolvedMiniGameSnapshot,
+        participants: list[tuple[UUID, UUID]],
+        now: datetime,
+    ) -> MechanicProgress:
+        """The things to find, and the floor they lie on among lookalike junk.
+        The floor's order is fixed by the start time and saved with the run."""
+        content = snapshot.resolved_content
+        items = [
+            {key: item[key] for key in ("id", "label", "glyph")}
+            for item in content.get("items", [])
+            if len(participants) > _SMALL_TABLE or item.get("small_table", True)
+        ]
+        if not items:
+            raise ValueError("there is nothing on the floor to find")
+        junk = max(0, int(snapshot.rules.get("floor_tiles", 0)) - len(items))
+        floor = [
+            {"id": tile["id"], "glyph": tile["glyph"]}
+            for tile in [*items, *content.get("clutter", [])[:junk]]
+        ]
+        floor.sort(
+            key=lambda tile: sha256(
+                f"{now.isoformat()}:{tile['id']}".encode("utf-8")
+            ).hexdigest()
+        )
+        return MechanicProgress(
+            state={
+                "items": items,
+                "floor": floor,
+                "claims": {},
+                "racers": [str(character) for character, _ in participants],
+                "freeze_ms": int(snapshot.rules.get("freeze_ms", 1500)),
+                "frozen_until": {},
+            }
+        )
+
+    @staticmethod
+    def _take_or_miss(
+        snapshot: ResolvedMiniGameSnapshot,
+        state: dict[str, Any],
+        submission: MiniGameSubmission,
+        now: datetime,
+    ) -> MechanicProgress:
+        character = str(submission.character_id)
+        if character not in state.get("racers", []):
+            raise ValueError("player is not eligible for this run")
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        frozen: dict[str, str] = dict(state.get("frozen_until", {}))
+        until = frozen.get(character)
+        if until is not None and now < datetime.fromisoformat(until):
+            raise ValueError("still frozen from a miss")
+
+        if submission.payload.get("action") == "miss":
+            frozen[character] = (
+                now + timedelta(milliseconds=state["freeze_ms"])
+            ).isoformat()
+            return MechanicProgress(state={**state, "frozen_until": frozen})
+
+        object_id = submission.payload.get("object_id")
+        claims: dict[str, str] = dict(state.get("claims", {}))
+        if object_id not in {item["id"] for item in state.get("items", [])}:
+            raise ValueError("that is not on this floor")
+        if object_id in claims:
+            raise ValueError("somebody already has that")
+        claims[str(object_id)] = character
+        return MechanicProgress(
+            state={**state, "claims": claims},
+            finalize_status="completed" if len(claims) == len(state["items"]) else None,
+            events=(
+                MechanicEventDirective(
+                    category=EventCategory.state_transition,
+                    event_type="mini_game_claim",
+                    target_audience=AudienceTarget.all,
+                    payload={"object_id": object_id, "character_id": character},
+                ),
+            ),
+        )
 
     # ------------------------------------------------------------------
     # Deterministic derivation helpers
