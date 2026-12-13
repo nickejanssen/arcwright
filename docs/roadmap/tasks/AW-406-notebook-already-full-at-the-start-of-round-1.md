@@ -48,5 +48,5 @@ Heavy proof applies (privacy).
 ## Acceptance Criteria
 
 - The cause is named, with evidence.
-- A new game always starts with an empty notebook.
+- A new game starts with only the case's shared starting entries, in a closed "Brief" section (founder, 13 December 2026, on #628; replaces the earlier empty-notebook line). Nothing is listed twice on the phone, and the newest find is easy to spot.
 - A test fails on the old behaviour and passes on the fix.

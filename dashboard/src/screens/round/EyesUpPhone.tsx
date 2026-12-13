@@ -1,12 +1,11 @@
 // Screen 5, the phone's Eyes up (scene and bridge): a prompt to look at the TV,
-// the clock, any readiness prompt, and "Who you are" (what this player holds from the
-// start), collapsed so a player can read it at their own pace. A finding that
+// the clock, any readiness prompt, and a pointer to the Brief, which is listed
+// only in the Notebook (AW-406). A finding that
 // was on screen when thinking time ended is shown here first, with the time's-up
 // words, until the player taps OK. During a staged story the phone instead
 // follows the TV's shot.
 
 import { useEffect, useMemo, useState } from "react";
-import type { Holding } from "../../api/player";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
@@ -19,44 +18,6 @@ import {
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
 import { readShots, useShot } from "./shots";
 import { PhoneShot } from "./ShotStage";
-
-// What the player holds from the start, as the engine reports it (it has no
-// subject it was found from).
-function WhoYouAre(props: {
-  sessionId: string;
-  getToken: SlotProps["getToken"];
-}) {
-  const api = usePlayerApi(props.sessionId, props.getToken);
-  const [opening, setOpening] = useState<Holding[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .holdings()
-      .then((list) => {
-        if (!cancelled) {
-          setOpening(list.filter((h) => h.foundFrom === null));
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [api]);
-
-  if (opening.length === 0) return null;
-  return (
-    <details className="rd-who">
-      <summary className="rd-summary">{copy.round.whoYouAre}</summary>
-      {opening.map((h, i) => (
-        <div key={i} className="rd-who-item">
-          <h3 className="rd-subject">{h.label}</h3>
-          <p className="rd-content">{h.text}</p>
-        </div>
-      ))}
-    </details>
-  );
-}
 
 export default function EyesUpPhone(props: SlotProps) {
   const { sessionId, round, seat, getToken } = props;
@@ -120,7 +81,7 @@ export default function EyesUpPhone(props: SlotProps) {
         <ReadyControl api={api} round={round} seat={seat} />
       )}
       {!pending && !showing && (
-        <WhoYouAre sessionId={sessionId} getToken={getToken} />
+        <p className="sh-line">{copy.round.briefPointer}</p>
       )}
     </>
   );

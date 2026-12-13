@@ -193,7 +193,7 @@ const GROUNDS: Record<string, string[]> = {
   ".rd-kind": ["--bg", "--surface"],
   ".rd-item-state, .rd-note-round": ["--surface", "--surface-2"],
   ".rd-item-cost": ["--surface", "--surface-2"],
-  ".rd-summary": ["--bg", "--surface"],
+  ".rd-note-new": ["--surface"],
   ".rd-count": ["--bg"],
   ".rd-legend-tag": ["--bg", "--surface"],
   ".rd-pin-lock": ["--bg-2"],
