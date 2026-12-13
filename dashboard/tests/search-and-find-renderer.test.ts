@@ -18,7 +18,11 @@ const tiles = [
   { id: "junk-0", glyph: "J" },
 ];
 
-function mount(surface: MiniGameContext["surface"], racers: string[]) {
+function mount(
+  surface: MiniGameContext["surface"],
+  racers: string[],
+  reply: () => Promise<void> = async () => {},
+) {
   const window = new HappyWindow();
   const root = window.document.createElement("section");
   const sent: unknown[] = [];
@@ -40,6 +44,7 @@ function mount(surface: MiniGameContext["surface"], racers: string[]) {
     definition: definition as unknown as MiniGameDefinition,
     submit: async (payload) => {
       sent.push(payload);
+      await reply();
       return { submissionId: "x", isAccepted: true };
     },
     onEvent: () => () => {},
@@ -89,5 +94,34 @@ test("a phone claims a wanted tile, and junk freezes it", async () => {
   phone.click("junk-0");
   assert.deepEqual(phone.sent[1], { action: "miss" });
   assert.match(phone.root.textContent ?? "", /frozen/);
+  phone.view.unmount();
+});
+
+test("the floor stays frozen until the engine has had the miss", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let answer: () => void = () => {};
+  const phone = mount(
+    "phone",
+    ["a", "b"],
+    () => new Promise<void>((done) => (answer = done)),
+  );
+  const frozen = () =>
+    (
+      phone.root.querySelector(
+        '[data-tile="duck"]',
+      ) as unknown as HTMLButtonElement
+    ).disabled;
+  phone.click("junk-0");
+  // A slow send: the engine has not started its freeze yet.
+  t.mock.timers.tick(5_000);
+  assert.equal(frozen(), true);
+  answer();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  t.mock.timers.tick(1_499);
+  assert.equal(frozen(), true);
+  t.mock.timers.tick(1);
+  assert.equal(frozen(), false);
   phone.view.unmount();
 });

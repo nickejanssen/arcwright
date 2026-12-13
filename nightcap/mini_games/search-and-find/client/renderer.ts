@@ -14,14 +14,13 @@ type Floor = {
   claims?: Record<string, string>;
   racers?: string[];
   freeze_ms?: number;
+  frozen_until?: Record<string, string>;
 };
 
 const GAME_ID = "search-and-find";
 // The TV listens for this and plays its sound.
 const CUE_EVENT = "mini-game-cue";
 const HURRY_MS = 10_000;
-// The engine starts the freeze when the miss reaches it, a little later.
-const LATENCY_MS = 250;
 
 function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const doc = root.ownerDocument;
@@ -70,20 +69,30 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
   }
 
-  function freeze(): void {
+  const freezeMs = () => floor.freeze_ms ?? 1500;
+
+  function hold(): void {
     frozen = true;
     feedback = "That is junk. Your fingers are frozen.";
     clearTimeout(thaw);
-    thaw = setTimeout(
-      () => {
-        frozen = false;
-        feedback = "";
-        render();
-      },
-      (floor.freeze_ms ?? 1500) + LATENCY_MS,
-    );
-    void send({ action: "miss" });
+  }
+
+  function thawIn(ms: number): void {
+    thaw = setTimeout(() => {
+      frozen = false;
+      feedback = "";
+      render();
+    }, ms);
+  }
+
+  // The engine starts its freeze when the miss reaches it, so the phone counts
+  // from the answer: it can never open the floor before the engine does.
+  async function miss(): Promise<void> {
+    hold();
     render();
+    await send({ action: "miss" });
+    if (!live) return;
+    thawIn(freezeMs());
   }
 
   async function claim(item: Item): Promise<void> {
@@ -131,7 +140,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         control.dataset.tile = tile.id;
         control.addEventListener("click", () => {
           if (item) void claim(item);
-          else freeze();
+          else void miss();
         });
       }
       return { id: tile.id, cell, tag };
@@ -273,6 +282,15 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const known = floor.floor !== undefined;
       // A claim is never undone, so a late reply cannot take one back.
       floor = { ...incoming, claims: { ...claims(), ...incoming.claims } };
+      // A reloaded phone picks up a freeze it is still serving.
+      const until = incoming.frozen_until?.[ctx.characterId];
+      if (phone && !known && until) {
+        const left = Math.min(Date.parse(until) - Date.now(), freezeMs());
+        if (left > 0) {
+          hold();
+          thawIn(left);
+        }
+      }
       if (!phone && known && Object.keys(claims()).length > before) {
         root.dispatchEvent(
           new (view ?? window).CustomEvent(CUE_EVENT, {
