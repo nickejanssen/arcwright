@@ -36,7 +36,7 @@ function screen() {
   });
 }
 
-test("groups by subject in the engine's order, with the starting group, the round title and number, and a count", async () => {
+test("groups by subject in the engine's order, with the Brief on top, the round number, and a count", async () => {
   const engine = fakeEngine({
     holdings: [
       found(1, "Torn page", "The Study", 2, "Second Course"),
@@ -54,34 +54,34 @@ test("groups by subject in the engine's order, with the starting group, the roun
       "what was found; the opening is not a find",
     );
 
-    // Groups follow the order of their first item in the route's list.
+    // The Brief sits on top wherever the engine lists its entries; found
+    // groups then follow the order of their first item in the route's list.
+    const brief = text.indexOf("Brief");
     const study = text.indexOf("The Study");
-    const start = text.indexOf("Told to everyone at the start");
     const butler = text.indexOf("The Butler");
-    assert.ok(study >= 0 && start >= 0 && butler >= 0);
-    assert.ok(
-      study < start && start < butler,
-      "The Study, the starting group, The Butler",
-    );
+    assert.ok(brief >= 0 && study >= 0 && butler >= 0);
+    assert.ok(brief < study && study < butler, "Brief, The Study, The Butler");
 
-    // Items in a group keep the route's order and carry their round.
+    // Items in a group keep the route's order and carry their round, without
+    // the round's title.
     assert.ok(text.indexOf("Torn page") < text.indexOf("Wet footprints"));
-    assert.ok(text.includes("Round 2: Second Course"));
-    assert.ok(text.includes("Round 1: First Course"));
+    assert.ok(text.includes("Round 2"));
+    assert.ok(text.includes("Round 1"));
+    assert.ok(!text.includes("Second Course"));
     assert.ok(text.includes("Your cover story"));
     await page.unmount();
   });
 });
 
 // AW-406: a full notebook at round 1 read as finds left over from an earlier
-// game. What every player is told at the start says so, and stays closed.
-function startSection(container: HTMLElement): HTMLElement {
+// game. What every player starts with is the Brief: one closed bar.
+function brief(container: HTMLElement): HTMLElement {
   const section = container.querySelector("details");
-  assert.ok(section, "the starting entries have their own section");
+  assert.ok(section, "the Brief has its own section");
   return section as HTMLElement;
 }
 
-test("before anything is found, the starting entries are a closed, labelled section", async () => {
+test("before anything is found, the notebook is an empty line and a closed Brief", async () => {
   const engine = fakeEngine({
     holdings: [
       OPENING,
@@ -91,34 +91,61 @@ test("before anything is found, the starting entries are a closed, labelled sect
   await withFetch(engine, async () => {
     const page = await mount(screen());
     assert.ok(page.text().includes("Nothing yet. Go and sleuth."));
-    const section = startSection(page.container);
+    const section = brief(page.container);
     assert.ok(!section.hasAttribute("open"), "closed until tapped");
-    assert.equal(
-      section.querySelector("summary")?.textContent,
-      "Told to everyone at the start (2)",
-    );
-    assert.ok(
-      section.textContent?.includes(
-        "Every player gets these in every new game. None of it is from an earlier game.",
-      ),
-    );
+    assert.equal(section.querySelector("summary")?.textContent, "Brief (2)");
+    // The bar and the entries: no explaining paragraph.
+    assert.equal(section.querySelectorAll("p").length, 0);
     assert.equal(section.querySelectorAll(".rd-note").length, 2);
     assert.equal(page.container.querySelectorAll(".rd-note").length, 2);
+    assert.ok(!page.text().includes("Latest"), "nothing has been found");
     await page.unmount();
   });
 });
 
-test("what this player found stays outside the starting section", async () => {
+test("only the first find the engine lists is tagged Latest, and no entry is listed twice", async () => {
   const engine = fakeEngine({
-    holdings: [OPENING, found(1, "Torn page", "The Study", 1, "First Course")],
+    holdings: [
+      found(1, "Torn page", "The Study", 2, "Second Course"),
+      found(2, "Spare keys", "The Butler", 1, "First Course"),
+      OPENING,
+    ],
   });
   await withFetch(engine, async () => {
     const page = await mount(screen());
     assert.ok(!page.text().includes("Nothing yet. Go and sleuth."));
-    const section = startSection(page.container);
+    const section = brief(page.container);
     assert.ok(section.textContent?.includes("Your cover story"));
     assert.ok(!section.textContent?.includes("Torn page"));
-    assert.equal(page.container.querySelectorAll("details").length, 1);
+    const notes = [...page.container.querySelectorAll(".rd-note")];
+    const tagged = notes.filter((n) => n.textContent?.includes("Latest"));
+    assert.equal(tagged.length, 1);
+    assert.ok(tagged[0].textContent?.includes("Torn page"));
+    const labels = [...page.container.querySelectorAll(".rd-note-label")].map(
+      (n) => n.textContent,
+    );
+    assert.deepEqual(labels, ["Your cover story", "Torn page", "Spare keys"]);
+    await page.unmount();
+  });
+});
+
+test("Latest is shown without a round, and an untagged round has no stray space", async () => {
+  const engine = fakeEngine({
+    holdings: [
+      {
+        ...found(1, "Torn page", "The Study", 1, "First Course"),
+        found_in_round_number: null,
+        found_in_round_title: null,
+      },
+      found(2, "Spare keys", "The Butler", 1, "First Course"),
+    ],
+  });
+  await withFetch(engine, async () => {
+    const page = await mount(screen());
+    const marks = [...page.container.querySelectorAll(".rd-note-round")].map(
+      (n) => n.textContent?.trimEnd(),
+    );
+    assert.deepEqual(marks, ["Latest", "Round 1"]);
     await page.unmount();
   });
 });

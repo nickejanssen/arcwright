@@ -45,6 +45,9 @@ class PresentationHints(BaseModel):
     """What that staging shows. Opaque to the engine."""
     duration_ms: Optional[int] = Field(default=None, gt=0)
     """How long a staged line holds the screen before the next one."""
+    voice_ms: Optional[int] = Field(default=None, gt=0)
+    """How long the line's recorded voice lasts, so the hold outlasts it. A
+    surface may play it, starting after ``pause_before_ms``."""
 
 
 class ContentEvent(BaseModel):
