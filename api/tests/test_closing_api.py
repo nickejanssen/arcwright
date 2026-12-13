@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -31,6 +32,7 @@ from api.tests.test_rounds_api import Who, _now, url
 from engine.db import get_async_session
 from engine.db.testing import make_sqlite_session_factory
 from engine.knowledge.holdings import grant_concept
+from engine.session import closing as engine_closing
 from engine.session.phases import (
     current_phase,
     host_move_on,
@@ -242,6 +244,37 @@ class TestBeforeTheResult:
         }
         assert [p["participant_id"] for p in result["winners"]] == [str(ids[0])]
         assert result["decided_by"] == "closest"
+
+    @pytest.mark.asyncio
+    async def test_a_field_nobody_declared_never_reaches_the_room(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """If the engine ever added card marks to the public result, the room's
+        typed shape would drop them."""
+        real = engine_closing._public_result
+
+        def leaking(*args: Any) -> dict[str, Any]:
+            public = real(*args)
+            for entry in public["players"]:
+                entry["cards"] = [{"slot_id": "slot_who", "right": True}]
+            return public
+
+        monkeypatch.setattr(engine_closing, "_public_result", leaking)
+        ids, _ = await seed(db_factory, who)
+        await lock_both(db_factory, who, ids)
+        assert await move_on(db_factory, who) == "scene"
+        assert await move_on(db_factory, who) == "result"
+
+        room = client.get(url(who, "/room")).json()["closing"]["result"]
+        shared = client.get(url(who, "/closing")).json()["result"]
+        for result in (room, shared):
+            assert [set(entry) for entry in result["players"]] == [
+                {"participant_id", "solved", "correct_count"}
+            ] * 2
 
     @pytest.mark.asyncio
     async def test_an_unsolved_case_answers_no_route_with_the_solution(

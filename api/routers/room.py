@@ -25,6 +25,7 @@ from api.auth import JwtClaims
 from api.auth.seat import require_host_control
 from api.routers.events import _get_or_create_session_state
 from api.routers.mini_games import ParticipantContext, require_valid_participant
+from api.schemas import ClosingResponse
 from api.schemas.room import (
     BriefingResponse,
     HandOverRequest,
@@ -112,7 +113,11 @@ async def get_room(
         ready_count=view.ready_count,
         player_count=view.player_count,
         over=view.over,
-        closing=view.closing,
+        closing=(
+            ClosingResponse.model_validate(view.closing)
+            if view.closing is not None
+            else None
+        ),
         notice=view.notice,
         briefing=(
             BriefingResponse.model_validate(view.briefing)
