@@ -230,6 +230,14 @@ export default function InvestigatePhone(props: SlotProps) {
   const [sharing, setSharing] = useState<
     Record<string, "sending" | "shared" | "failed">
   >({});
+  // A place picked from the menu below opens up by the map; bring it into view.
+  const mapRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (place === null) return;
+    mapRef.current
+      ?.querySelector(".rd-place")
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [place]);
   // False once this screen is gone: a reply that lands after that is not shown
   // and holds nothing.
   const alive = useRef(true);
@@ -613,7 +621,7 @@ export default function InvestigatePhone(props: SlotProps) {
           <p className="sh-line">{copy.round.noneLeft}</p>
         )}
         {planned && (
-          <section className="rd-map" aria-label={copy.map.title}>
+          <section className="rd-map" aria-label={copy.map.title} ref={mapRef}>
             <h3 className="rd-subject">{copy.map.title}</h3>
             <p className="sh-line">{copy.map.why}</p>
             <SitePlan

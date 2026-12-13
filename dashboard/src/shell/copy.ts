@@ -234,7 +234,6 @@ export const copy = {
     notNow: "Not now",
     noneLeft: "No sleuths left. Reread what you like, then tap I'm ready.",
     failed: "That did not work. Try again.",
-    tapPlan: "Tap a place on the plan.",
     planLabel: (number: number, label: string, found: boolean) =>
       `${number}. ${label}${found ? ", you found something here" : ""}`,
     placeHeading: (number: number, label: string) => `${number}. ${label}`,
