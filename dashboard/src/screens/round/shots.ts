@@ -65,6 +65,9 @@ export function readShots(raw: Array<Record<string, unknown>>): Shot[] {
 export interface Showing {
   shot: Shot;
   index: number;
+  // When this shot began by the phase's clock, so a screen that joins part-way
+  // knows how much of it has gone.
+  startedAt?: number;
 }
 
 // How far into the story the phase's clock already is, in milliseconds.
@@ -99,5 +102,7 @@ export function useShot(shots: Shot[], round: RoundState): Showing | null {
     return () => clearTimeout(timer);
   }, [key, index, turn]);
 
-  return index < 0 ? null : { shot: shots[index], index };
+  if (index < 0) return null;
+  const startedAt = start.current.at + (index > 0 ? ends[index - 1] : 0);
+  return { shot: shots[index], index, startedAt };
 }

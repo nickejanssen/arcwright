@@ -37,6 +37,14 @@ let bed: Playing | null = null;
 let voice: Playing | null = null;
 // Goes up whenever the voice stops, so a line that loads late is not spoken.
 let speaking = 0;
+// The line on screen and when its recording should have begun, kept so that
+// turning sound on part-way speaks the rest of it.
+let wanted: { url: string; zeroAt: number } | null = null;
+// A start this late is a slow load, not a late arrival: speak it whole. It fits
+// in the quiet a hold leaves after its line.
+const WHOLE_IF_LATE_SECONDS = 0.5;
+// Less than this left of a line is not worth joining.
+const LEAST_LEFT_SECONDS = 1;
 // Goes up whenever the music stops, so a file that loads late is not started.
 let playingNow = 0;
 const sounds = new Map<string, Promise<AudioBuffer | null>>();
@@ -74,6 +82,7 @@ function playBuffer(
   buffer: AudioBuffer,
   volume: number,
   loop: boolean,
+  from = 0,
 ): Playing | null {
   if (!context || !output || !on) return null;
   const source = context.createBufferSource();
@@ -83,7 +92,7 @@ function playBuffer(
   gain.gain.value = volume;
   source.connect(gain);
   gain.connect(output);
-  source.start();
+  source.start(0, from);
   return { source, gain };
 }
 
@@ -303,6 +312,7 @@ export function setSound(wanted: boolean): boolean {
     for (const url of Object.values(SOUND_FILES)) void loadSound(url);
   }
   startTune();
+  speak();
   return on;
 }
 
@@ -323,21 +333,30 @@ export function playTune(next: Tune | null): void {
   startTune();
 }
 
-export function stopVoice(): void {
+function hush(): void {
   speaking += 1;
   voice?.source.stop();
   voice = null;
   levelBed();
 }
 
-// Speaks a line's file over lowered music. A file that is not there is silence.
-export function playVoice(url: string): void {
-  stopVoice();
-  if (!on) return;
+export function stopVoice(): void {
+  wanted = null;
+  hush();
+}
+
+// Speaks the wanted line from where the screen already is in it.
+function speak(): void {
+  hush();
+  if (!on || !wanted) return;
+  const { url, zeroAt } = wanted;
   const asked = speaking;
   void loadSound(url).then((buffer) => {
     if (asked !== speaking || !buffer) return;
-    const line = playBuffer(buffer, VOICE_VOLUME, false);
+    const late = Math.max(0, (Date.now() - zeroAt) / 1000);
+    const from = late < WHOLE_IF_LATE_SECONDS ? 0 : late;
+    if (from > 0 && buffer.duration - from < LEAST_LEFT_SECONDS) return;
+    const line = playBuffer(buffer, VOICE_VOLUME, false, from);
     if (!line) return;
     voice = line;
     line.source.onended = () => {
@@ -347,6 +366,13 @@ export function playVoice(url: string): void {
     };
     levelBed();
   });
+}
+
+// Speaks a line's file over lowered music, joining it part-way if it should
+// already be under way. A file that is not there is silence.
+export function playVoice(url: string, zeroAt: number = Date.now()): void {
+  wanted = { url, zeroAt };
+  speak();
 }
 
 // Fetched ahead, so a line starts with its words.

@@ -104,6 +104,8 @@ test("a drawn piece the picture makes needless goes once it loads", async () => 
 
 // Web Audio, just enough to see what plays and how loud the music is.
 const sounding = new Set<string>();
+// How far into each recording it was started, in seconds.
+const startedAt: number[] = [];
 const beds: Array<{ value: number }> = [];
 const node = () => {
   const gain = {
@@ -122,8 +124,9 @@ const node = () => {
     connect(to: { gain?: { value: number } }) {
       if (made.loop && to.gain) beds.push(to.gain);
     },
-    start() {
+    start(_when?: number, offset = 0) {
       if (made.buffer?.name) sounding.add(made.buffer.name);
+      if (made.buffer?.name.includes("/voice/")) startedAt.push(offset);
     },
     stop() {
       if (made.buffer?.name) sounding.delete(made.buffer.name);
@@ -143,8 +146,10 @@ class FakeAudio {
     getChannelData: () => new Float32Array(count),
   });
   createBufferSource = node;
+  // Every recording is ten seconds long.
   decodeAudioData = async (bytes: ArrayBuffer) => ({
     name: new TextDecoder().decode(bytes),
+    duration: 10,
   });
 }
 
@@ -206,4 +211,64 @@ test("the voice plays over lowered music and stops with its screen", async () =>
     setSound(false);
     globalThis.fetch = real;
   }
+});
+
+// Two one-minute shots, the first this many seconds gone.
+const storyAt = (gone: number) =>
+  createElement(StoryTv, {
+    sessionId: "g",
+    lobby: lobby(),
+    round: round({
+      secondsLeft: 120 - gone,
+      lines: ["door", "flush"].map((scene_id) => ({
+        text: "The pier is closed.",
+        speaker: "Vesper",
+        hints: { scene_id, duration_ms: 60_000, voice_ms: 10_000 },
+      })),
+    }),
+  });
+
+async function heardFrom(
+  gone: number,
+  { soundOnLater = false } = {},
+): Promise<number[]> {
+  (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: unknown) =>
+    new Response(String(url), {
+      headers: { "content-type": "audio/mpeg" },
+    })) as typeof fetch;
+  try {
+    setSound(!soundOnLater);
+    startedAt.length = 0;
+    const tv = await mount(storyAt(gone));
+    await settle();
+    if (soundOnLater) {
+      assert.deepEqual(startedAt, [], "sound is off");
+      await act(async () => {
+        setSound(true);
+      });
+      await settle();
+    }
+    await tv.unmount();
+    return [...startedAt];
+  } finally {
+    playTune(null);
+    setSound(false);
+    globalThis.fetch = real;
+  }
+}
+
+test("a TV that joins part-way through a shot speaks only the rest", async () => {
+  assert.deepEqual(await heardFrom(0), [0]);
+  const [from, ...more] = await heardFrom(4);
+  assert.ok(from >= 4 && from < 5, `started at ${from}`);
+  assert.deepEqual(more, []);
+  assert.deepEqual(await heardFrom(9.5), [], "too little of it is left");
+});
+
+test("sound turned on part-way speaks the rest of the line", async () => {
+  assert.deepEqual(await heardFrom(0, { soundOnLater: true }), [0]);
+  const [from] = await heardFrom(4, { soundOnLater: true });
+  assert.ok(from >= 4 && from < 5, `started at ${from}`);
 });

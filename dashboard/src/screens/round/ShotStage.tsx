@@ -164,11 +164,13 @@ function Framed({
   art,
   voice,
   over,
+  startedAt,
 }: {
   shot: Shot;
   art: string[];
   voice: string | null;
   over: Overlay;
+  startedAt?: number;
 }) {
   const [at, setAt] = useState(() =>
     Math.max(
@@ -183,7 +185,8 @@ function Framed({
   const landed = n >= of;
   useEffect(() => {
     if (!voice || !landed) return undefined;
-    playVoice(voice);
+    const lead = Math.max(0, of - 1) * FLUSH_MS;
+    playVoice(voice, startedAt === undefined ? undefined : startedAt + lead);
     return stopVoice;
   }, [voice, landed]);
   const drawn =
@@ -239,6 +242,7 @@ export function TvShot({
       art={art}
       voice={voice}
       over={over}
+      startedAt={showing.startedAt}
     />
   );
 }
