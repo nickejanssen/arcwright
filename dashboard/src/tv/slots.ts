@@ -1,5 +1,5 @@
-// The picture and sound slots of the tutorial and the briefing (AW-414), named
-// by the card IDs of the founder's prompt sheet. A file that is not there is
+// The picture, sound and voice slots of the tutorial and the briefing (AW-414),
+// pictures named by the card IDs of the founder's prompt sheet. A file that is not there is
 // never an error: the screen shows and plays what it did before.
 // dashboard/public/assets/README.md lists every slot.
 
@@ -7,6 +7,9 @@
 export const IMAGE_FOLDER = "/assets/images";
 export const LOCAL_FOLDER = "/assets/local-case";
 export const AUDIO_FOLDER = "/assets/audio";
+// One file per narrated line. The case's own briefing stays out of git (D-153).
+export const VOICE_FOLDER = "/assets/voice";
+export const LOCAL_VOICE_FOLDER = "/assets/local-case/voice";
 export const LOCAL_CARDS: readonly string[] = ["B-02", "B-03", "B-04", "B-05"];
 // Tried in this order.
 export const IMAGE_ENDINGS = ["png", "jpg", "webp"] as const;
@@ -85,4 +88,51 @@ export function shotArt(
   if (!card) return [];
   const folder = LOCAL_CARDS.includes(card) ? LOCAL_FOLDER : IMAGE_FOLDER;
   return IMAGE_ENDINGS.map((ending) => `${folder}/${card}.${ending}`);
+}
+
+// The voice file of a narrated line, named by its beat and number. A line with
+// no recorded time has none: playing it could cut it off (D-194).
+export function shotVoice(
+  shots: Array<{ sceneId: string; voiceMs?: number | null }>,
+  index: number,
+): string | null {
+  const story = storyOf(shots);
+  if (!story || !shots[index]?.voiceMs) return null;
+  const line = String(index + 1).padStart(2, "0");
+  return story === "tutorial"
+    ? `${VOICE_FOLDER}/how_to_play-${line}.mp3`
+    : `${LOCAL_VOICE_FOLDER}/briefing_room-${line}.mp3`;
+}
+
+// Where a shot's drawn pieces go once its picture is up. The picture is shown
+// whole, so "left" and "right" are the bare sides beside it; "wide" puts one
+// piece on each side, "centre" lays it over the picture and "none" drops it.
+export type Overlay = "none" | "left" | "right" | "centre" | "wide";
+
+// By the tutorial's shot number; a shot not listed puts them on the right.
+const TUTORIAL_OVERLAY: Readonly<Record<number, Overlay>> = {
+  // Vesper's own office: "Upstairs" there would name the wrong place.
+  1: "none",
+  // The picture and the words already show how the cleaners worked.
+  4: "none",
+  // Beside the dog it names.
+  9: "left",
+  // The painted plan has upstairs on the left and downstairs on the right.
+  14: "wide",
+  15: "wide",
+  16: "wide",
+  // The finding on the TV is the lesson; the plan behind it is done with.
+  17: "centre",
+  18: "centre",
+  19: "centre",
+  20: "centre",
+  21: "centre",
+};
+
+export function overlayAt(
+  shots: Array<{ sceneId: string }>,
+  index: number,
+): Overlay {
+  if (storyOf(shots) !== "tutorial") return "right";
+  return TUTORIAL_OVERLAY[index + 1] ?? "right";
 }

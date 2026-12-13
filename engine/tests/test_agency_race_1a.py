@@ -368,7 +368,11 @@ async def test_resume_mid_tutorial_replays_it_with_its_whole_time(
     seated = await seat_session(db, arc, players=2)
     rec = Recorder()
     await tick(db, seated.session_id, at(0), rec)
-    total = arc.beats[0].phases[0].seconds  # type: ignore[index]
+    # The voiced lines stretch it past the authored seconds.
+    started = await current_phase(db, seated.session_id)
+    assert started is not None
+    total = (aware(started.deadline_at) - at(0)).total_seconds()
+    assert total >= arc.beats[0].phases[0].seconds  # type: ignore[index]
     await freeze_phase(db, seated.session_id, at(100))
     await thaw_phase(db, seated.session_id, at(500))
     state = await current_phase(db, seated.session_id)

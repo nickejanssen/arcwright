@@ -1,4 +1,4 @@
-# TV picture and sound slots (AW-414)
+# TV picture, sound and voice slots (AW-414)
 
 Drop a file in under the exact name below and the TV uses it. No code change and
 no rebuild: `python scripts/arcwright.py start` serves this folder with Vite's
@@ -9,8 +9,10 @@ The slot names live in `dashboard/src/tv/slots.ts`.
 ## Pictures
 
 16:9, `.png`, `.jpg` or `.webp` (tried in that order). Keep the chosen file only,
-without the `_a` or `_b` letter: `T-01_a.png` is saved as `T-01.png`. The bottom
-quarter sits behind the caption.
+without the `_a` or `_b` letter: `T-01_a.png` is saved as `T-01.png`. The whole
+picture is shown, never cropped. The bottom quarter or so sits behind the
+caption (more under a very long line), so keep faces above it. Name tags and
+room labels sit in the bare sides beside the picture.
 
 | Slot             | Folder        | Where it shows                                                           | Git        |
 | ---------------- | ------------- | ------------------------------------------------------------------------ | ---------- |
@@ -49,6 +51,11 @@ Made by the founder in Gemini:
 - `images/T-01.jpg` to `images/T-08.jpg` and `images/B-01.jpg`, all added on 12 December 2026, 1920x1080 JPEG. They replace the
   interim ElevenLabs hallway that sat in `T-02`.
 
+- `voice/how_to_play-01.mp3` to `how_to_play-24.mp3`: a placeholder voice for
+  Vesper made with ElevenLabs, added on 13 December 2026. Lines 2, 6, 7 and 17
+  belong to other speakers and are Vesper's impressions for now. The founder's
+  own recording replaces them file by file.
+
 B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 ## Sounds
@@ -61,3 +68,32 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 | `boss`     | `audio/boss.mp3`     | Once as the tutorial starts and once as the briefing starts | silent           |
 | `found`    | `audio/found.mp3`    | A finding is newly shown to everyone on the TV              | silent           |
 | `tutorial` | `audio/tutorial.mp3` | Looping quiet bed under the tutorial and briefing           | the lobby tune   |
+
+## Voices
+
+One `.mp3` for each narrated line, named by beat and line number. They play only
+after "Sound on", when the line's words show, with the music lowered. A missing
+file is silent and the caption is unchanged. To replace a voice (for example
+with a founder recording), save the new file under the same name, then measure
+it again.
+
+| Lines                  | Files                                              | Git        |
+| ---------------------- | -------------------------------------------------- | ---------- |
+| Tutorial lines 1 to 24 | `voice/how_to_play-01.mp3` to `how_to_play-24.mp3` | committed  |
+| Briefing lines         | `local-case/voice/briefing_room-01.mp3` and so on  | local only |
+
+**Measure after adding or replacing a file.** The screen holds each line for
+its recording plus a short pause, and a line with no measured time stays silent
+so that it is never cut off (D-194). From the repository root:
+
+```powershell
+python scripts/voice_durations.py --arc nightcap/agency-race-1a.arc.json dashboard/public/assets/voice
+```
+
+```powershell
+python scripts/voice_durations.py --arc nightcap/agency-race-1a.arc.json dashboard/public/assets/local-case/voice
+```
+
+The first writes `voice_ms` into the arc file (commit it). The second prints a
+`briefing_voice_ms` list to paste into the private case file beside `briefing`.
+A game already running keeps the old times: start a new one.
