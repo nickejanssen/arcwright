@@ -6,10 +6,12 @@ from datetime import timedelta
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 
 from engine.db.orm import Character, SessionParticipant
 from engine.mini_games.plugins._evidence_search_race import EvidenceSearchRacePlugin
 from engine.mini_games.runtime import RunStateError
+from engine.session.winner import run_winners
 from engine.tests.test_scene_sweep_runtime_integration import (
     PACKAGE_PATH,
     T0,
@@ -37,7 +39,7 @@ def race_snapshot():
     )
 
 
-@pytest.mark.parametrize("players,wanted", [(2, 8), (4, 10)])
+@pytest.mark.parametrize("players,wanted", [(2, 8), (3, 10), (4, 10)])
 async def test_the_floor_fits_the_table(db, players, wanted):  # noqa: F811
     session_id, _ = await _setup_session_with_participants(db, players)
     # The session's own host seat is not a racer.
@@ -88,7 +90,34 @@ async def test_first_claim_wins_a_miss_freezes_and_most_claims_ranks(db):  # noq
     ended = await late.check_timeout(run.run_id)
     assert ended is not None and ended.status == "timed_out"
     assert ended.outcome["claim-counts"] == {str(ann): 2, str(bo): 1}
-    assert len(ended.outcome["standing"]) == 2
+    # Standings name the seats, not the characters.
+    seats = {
+        row.character_id: str(row.participant_id)
+        for row in await db.scalars(
+            select(SessionParticipant).where(
+                SessionParticipant.session_id == session_id
+            )
+        )
+    }
+    assert ended.outcome["standing"] == [[seats[ann]], [seats[bo]]]
+    assert run_winners(ended.outcome["standing"]) == [seats[ann]]
+
+
+@pytest.mark.parametrize(
+    "counts,tiers",
+    [
+        ({"a": 1, "b": 3}, [["b"], ["a"]]),
+        ({"a": 2, "b": 2}, [["a", "b"]]),
+        ({"a": 0, "b": 4}, [["b"], ["a"]]),
+        ({"a": 0, "b": 0}, []),
+    ],
+)
+def test_the_most_claims_wins_and_a_tie_wins_nothing(counts, tiers):
+    standing = EvidenceSearchRacePlugin().standing(
+        race_snapshot(), [], {"claim-counts": counts}
+    )
+    assert standing == tiers
+    assert run_winners(standing) == (tiers[0] if len(tiers) > 1 else [])
 
 
 def test_the_one_real_object_shape_refuses_a_miss():

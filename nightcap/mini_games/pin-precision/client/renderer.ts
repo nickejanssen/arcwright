@@ -73,6 +73,8 @@ function mount(
   let state = ctx.state;
   let frame = 0;
   let pressedAt: number | undefined;
+  // The marker's time as last painted: what the player saw when they tapped.
+  let shownMs: number | undefined;
   let submissionId: string | undefined;
   let feedback = "";
   const guard = createSubmissionGuard({
@@ -108,6 +110,7 @@ function mount(
     const ms = elapsed();
     if (Number.isFinite(ms)) {
       setText(clock, formatRemaining(Math.max(0, duration - ms)));
+      shownMs = ms;
       marker.style.insetInlineStart = `${position(pressedAt ?? ms)}%`;
       button.disabled = guard.isPending() || locked() || ms >= duration;
     }
@@ -200,10 +203,13 @@ function mount(
       ms >= duration
     )
       return;
-    pressedAt ??= Math.floor(ms);
+    pressedAt ??= Math.floor(shownMs ?? ms);
     button.disabled = true;
     try {
-      const response = await guard.submit({ tap: true });
+      const response = await guard.submit({
+        tap: true,
+        offset_ms: pressedAt,
+      });
       feedback = response?.isAccepted ? "" : "The tap did not go through.";
     } catch {
       feedback = "The tap did not go through. Retry to send the same tap.";

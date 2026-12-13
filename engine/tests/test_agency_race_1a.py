@@ -305,7 +305,7 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             press = (
                 {"action": "claim", "object_id": "duck"}
                 if round_id == "round_2"
-                else {"tap": True}
+                else {"tap": True, "offset_ms": 400}
             )
             await game.submit_action(
                 run.run_id, f"winner-{round_id}", seated.characters[0], press

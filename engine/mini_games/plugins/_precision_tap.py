@@ -71,21 +71,26 @@ class PrecisionTapPlugin:
     def validate_payload(self, payload: dict[str, Any]) -> None:
         if payload.get("tap") is not True:
             raise ValueError("a tap is required")
+        if type(payload.get("offset_ms")) is not int:
+            raise ValueError("the marker offset at the tap is required")
 
     def stamp_submission(
         self,
         snapshot: ResolvedMiniGameSnapshot,
         *,
+        payload: dict[str, Any],
         received_at: datetime,
         deadline: datetime | None,
     ) -> dict[str, Any]:
         if deadline is None:
             raise ValueError("press is outside the scoring window")
         duration = snapshot.duration_seconds * 1000
-        elapsed = round(duration - (deadline - received_at).total_seconds() * 1000)
-        if not 0 <= elapsed < duration:
+        arrived = round(duration - (deadline - received_at).total_seconds() * 1000)
+        if not 0 <= arrived < duration:
             raise ValueError("press is outside the scoring window")
-        return {"elapsed_ms": elapsed}
+        # Judge the marker the player saw, so network delay cannot decide it.
+        # Arrival only bounds when a tap may count.
+        return {"elapsed_ms": min(max(payload["offset_ms"], 0), duration - 1)}
 
     def is_threshold_met(
         self, snapshot: ResolvedMiniGameSnapshot, submissions: list[MiniGameSubmission]

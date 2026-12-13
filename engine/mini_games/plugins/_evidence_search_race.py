@@ -140,14 +140,18 @@ class EvidenceSearchRacePlugin:
         submissions: list[MiniGameSubmission],
         outcome: dict[str, Any],
     ) -> list[list[str]]:
-        """Most claims: tiers by count, and nobody places by claiming nothing.
+        """Most claims: tiers by count, and no places when nobody claimed anything.
         Otherwise: the finder of the real object first. Nobody else is ranked: the
         game's own rule decides one winner and nothing between the rest."""
         counts: dict[str, int] | None = outcome.get("claim-counts")
         if counts is not None:
+            # An empty hand still ranks last: without that tier a lone claimer
+            # would have beaten nobody and won nothing.
+            if not any(counts.values()):
+                return []
             return [
                 [racer for racer, count in counts.items() if count == score]
-                for score in sorted(set(counts.values()) - {0}, reverse=True)
+                for score in sorted(set(counts.values()), reverse=True)
             ]
         finder = outcome.get("finder-character-id")
         return [[str(finder)]] if finder else []
