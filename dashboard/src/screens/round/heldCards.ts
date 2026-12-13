@@ -62,6 +62,18 @@ export function advanceHeld(
   return { held: changed ? { slots, seen } : held, waitMs };
 }
 
+// While a reaction has the screen only the newest card stays in view. The
+// others keep the reading time they have had and get no more until they are back.
+export function resumeHeld(held: Held, pausedAt: number, now: number): Held {
+  const inView = Math.max(0, ...held.slots.map((s) => s.seq));
+  return {
+    ...held,
+    slots: held.slots.map((s) =>
+      s.seq === inView ? s : { ...s, since: s.since + (now - pausedAt) },
+    ),
+  };
+}
+
 export function useHeldCards(
   cards: readonly SharedCard[],
   room: number,
@@ -69,24 +81,19 @@ export function useHeldCards(
 ): { up: SharedCard[]; everUp: number; newestUp: number } {
   const [held, setHeld] = useState(() => startHeld(cards, room, Date.now()));
   const [tick, setTick] = useState(0);
-  const wasPaused = useRef(paused);
+  const pausedAt = useRef<number | null>(null);
 
   useEffect(() => {
     if (paused) {
-      wasPaused.current = true;
+      pausedAt.current ??= Date.now();
       return undefined;
     }
-    if (wasPaused.current) {
-      // Hidden time is not reading time: every card starts over.
-      wasPaused.current = false;
-      const now = Date.now();
-      setHeld((h) => ({
-        ...h,
-        slots: h.slots.map((s) => ({ ...s, since: now })),
-      }));
-      return undefined;
+    let current = held;
+    if (pausedAt.current !== null) {
+      current = resumeHeld(held, pausedAt.current, Date.now());
+      pausedAt.current = null;
     }
-    const next = advanceHeld(held, cards, room, Date.now());
+    const next = advanceHeld(current, cards, room, Date.now());
     if (next.held !== held) setHeld(next.held);
     if (next.waitMs === null) return undefined;
     const timer = setTimeout(() => setTick((n) => n + 1), next.waitMs + 20);

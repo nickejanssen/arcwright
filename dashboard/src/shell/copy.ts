@@ -301,7 +301,8 @@ export const copy = {
       picture: "The little picture is what you found.",
       locked: "Lock: you need another find first.",
       selected: "Ring: the one you have open.",
-      letter: "A letter on the TV: that detective found something there.",
+      letter:
+        "A letter on the TV: that detective found something there. +2 means two more did.",
     },
     more: "People, briefs and place names",
     placesHeading: "On the map, by name",

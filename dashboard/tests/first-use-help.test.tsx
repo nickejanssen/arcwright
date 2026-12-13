@@ -8,7 +8,11 @@ import { createElement } from "react";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import SitePlan, { PlanKey, symbolsIn } from "../src/screens/round/SitePlan.js";
 import type { PlanPin } from "../src/screens/round/SitePlan.js";
-import { advanceHeld, startHeld } from "../src/screens/round/heldCards.js";
+import {
+  advanceHeld,
+  resumeHeld,
+  startHeld,
+} from "../src/screens/round/heldCards.js";
 import type { SharedCard } from "../src/screens/round/heldCards.js";
 import { dwellMs } from "../src/screens/round/pages.js";
 import FirstUseHelp from "../src/shell/FirstUseHelp.js";
@@ -163,6 +167,64 @@ test("a find still waiting its turn is not counted as shown", async () => {
   assert.ok(!tv.text().includes("Thing 3"), "it waits");
   assert.ok(!tv.text().includes("more shown"));
   await tv.unmount();
+});
+
+test("a reaction costs a card only the time it was out of view", () => {
+  // Two cards up, then a reaction at 3 s that lasts 7 s with a third waiting.
+  const three = [card(1), card(2), card(3)];
+  const first = resumeHeld(startHeld([card(1), card(2)], 2, 0), 3000, 10_000);
+  // Card 2 stayed in view for 10 s, so the third goes up at once.
+  const after = advanceHeld(first, three, 2, 10_000).held;
+  assert.deepEqual(seqs(after), [1, 3]);
+
+  // A second reaction: card 3 stays in view and has now been read.
+  const second = resumeHeld(after, 12_000, 19_000);
+  const four = [...three, card(4)];
+  assert.deepEqual(
+    seqs(advanceHeld(second, four, 2, 19_000).held),
+    [1, 4],
+    "card 1 has had 5 s in view and stays",
+  );
+});
+
+test("the key explains the count the TV draws for a crowd", async () => {
+  const names = ["Avery", "Blair", "Casey"];
+  const tv = await mount(
+    createElement(ThinkingTv, {
+      sessionId: "g",
+      lobby: lobby(),
+      round: round({
+        phase: "choices",
+        players: names.map((name) => ({
+          participantId: name,
+          name,
+          ready: false,
+        })),
+        plan: {
+          places: [
+            {
+              subjectId: "s",
+              number: 1,
+              kind: "place",
+              label: "A place",
+              name: null,
+              x: 50,
+              y: 50,
+              visitors: names,
+            },
+          ],
+          cards: [],
+          squirms: [],
+        },
+      }),
+    }),
+  );
+  const marks = [...tv.container.querySelectorAll(".rd-pin-mark")].map(
+    (m) => m.textContent,
+  );
+  await tv.unmount();
+  assert.deepEqual(marks, ["A", "+2"]);
+  assert.ok(copy.map.key.letter.includes("+2"));
 });
 
 test("an empty side takes a new find at once", () => {
