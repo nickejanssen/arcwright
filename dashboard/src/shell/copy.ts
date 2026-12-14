@@ -179,6 +179,8 @@ export const copy = {
     resume: "Resume",
     settings: "Settings",
     startGame: "Start game",
+    starting: "Starting...",
+    startFailed: "The game won't budge. Tap Start game again.",
     moveOn: "Move on",
     finishMiniGame: "Finish mini-game now",
     cancelMiniGame: "Cancel mini-game",
