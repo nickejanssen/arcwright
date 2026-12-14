@@ -8,6 +8,7 @@ import { Window as HappyWindow } from "happy-dom";
 import steady from "../../nightcap/mini_games/steady-hands/client/renderer.ts";
 import duel, {
   course,
+  miss,
   moment,
   needle,
 } from "../../nightcap/mini_games/pin-precision/client/renderer.ts";
@@ -376,4 +377,28 @@ test("a lost tap is still sent after the next pin starts", async () => {
   assert.equal(phone.sent.length, 4);
   assert.notEqual(phone.ids[3], phone.ids[0]);
   phone.view.unmount();
+});
+
+test("the table scores taps with the engine's whole-number sums", () => {
+  // Totals the engine's pin_miss gives for these marks: 62+71+112 and 79+81+86.
+  const total = (marks: number[]) =>
+    marks.reduce((sum, mark, i) => sum + miss(PLAN, i, mark), 0);
+  assert.deepEqual(
+    [3619, 11352, 19562].map((mark, i) => miss(PLAN, i, mark)),
+    [62, 71, 112],
+  );
+  assert.equal(total([3619, 11352, 19562]), 245);
+  assert.equal(total([3464, 11361, 19423]), 246);
+});
+
+test("players level with each other share a place in the table", () => {
+  const tv = mount({
+    players: ["a", "b", "c"],
+    resultHold: hold([["a", "b"], ["c"]], {}),
+  });
+  const places = [...tv.root.querySelectorAll(".lk-place")].map(
+    (place) => place.textContent,
+  );
+  assert.deepEqual(places, ["1", "1", "3"]);
+  tv.view.unmount();
 });

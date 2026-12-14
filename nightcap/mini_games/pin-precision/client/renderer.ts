@@ -130,12 +130,23 @@ export function moment(c: Course, ms: number): Moment {
   return { kind: "over" };
 }
 
+// The needle's position in whole per mille, rounded down exactly as the
+// engine scores it; the drawn needle moves smoothly between these.
+export function judged(pin: Pin, at: number): number {
+  const phase = (((at - pin.start) % pin.period) + pin.period) % pin.period;
+  return TRACK - Math.abs(Math.floor((2 * TRACK * phase) / pin.period) - TRACK);
+}
+
 // How far a tap was from the gold line, as the engine counts it: per mille of
 // the track, the whole track for a missed pin.
-function miss(c: Course, index: number, mark: number | null | undefined) {
+export function miss(
+  c: Course,
+  index: number,
+  mark: number | null | undefined,
+): number {
   const pin = c.pins[index];
   if (mark === null || mark === undefined || !pin) return TRACK;
-  return Math.round(Math.abs(needle(pin, mark) - pin.target));
+  return Math.abs(judged(pin, mark) - pin.target);
 }
 
 function marksOf(c: Course, mark: Mark | undefined): (number | null)[] {
@@ -582,7 +593,12 @@ function mount(
         ),
       );
     reveal.replaceChildren(
-      ...order.map((id, place) => {
+      ...order.map((id, rank) => {
+        // Players level with each other share a place.
+        const tier = result.standing.findIndex((t) => t.includes(id));
+        const place = result.standing
+          .slice(0, tier)
+          .reduce((sum, t) => sum + t.length, 0);
         const mark = marks[id];
         const row = marksOf(plan, mark);
         const total = row.reduce<number>(
@@ -615,7 +631,7 @@ function mount(
           ],
         );
         // The last place shows first and the top of the table last.
-        wipe(item, (order.length - 1 - place) * step);
+        wipe(item, (order.length - 1 - rank) * step);
         return item;
       }),
     );
@@ -687,7 +703,7 @@ function mount(
     else if (now.kind === "count") words = "Get ready. Thumb over the button.";
     else if (now.kind === "over") words = "All in. Eyes on the TV.";
     else if (done && sent !== undefined) {
-      const off = Math.round(Math.abs(needle(pin, sent) - pin.target));
+      const off = Math.abs(judged(pin, sent) - pin.target);
       const { word } = verdict(pin, off);
       words =
         now.kind === "between"
