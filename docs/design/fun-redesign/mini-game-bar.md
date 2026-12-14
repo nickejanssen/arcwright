@@ -15,7 +15,7 @@ supersedes: []
 
 > Current version: v0.1
 > Last updated: 2026-12-14
-> Status: The orchestrator's working bar. The founder asked for "great, playable and world class entertainment" mini-games on 14 December 2026. Every mini-game PR is judged against this file before merge. The founder can reword or cut any line.
+> Status: Draft wording, applied as the orchestrator's review standard under the founder's direction of 14 December 2026. He asked for mini-games that are great, playable and world class entertainment, told the orchestrator to "go off and make sure we are meeting the bar", and added "We need exccelence". The wording of each check is not yet founder-approved. He can reword, cut or approve any line, and approving it is a separate step.
 > Canonical path: docs/design/fun-redesign/mini-game-bar.md
 > Tasks: #658 (rehearsal findings), #657 (Gemini drafts), AW-399
 
@@ -28,7 +28,8 @@ It builds on the candidate fun bar F1 to F14 in `party-game-benchmarks.md` and t
 ## How to use it
 
 - Builders: read this before you start, and say in the PR which checks you meet and how.
-- Reviewers and the orchestrator: score each mini-game pass or fail on every check, from a real run on the TV and two phones, not from code. Any fail sends the PR back, unless the founder has accepted the gap in writing.
+- Reviewers and the orchestrator: score each mini-game pass or fail on every check, from a real run on the TV and two phones, not from code. A fail goes back to the builder as review feedback, like any other review finding. This is a review standard, not a CI check or a branch rule.
+- Founder override: if the founder accepts a gap in writing, or rewords or cuts a check, his words win over this file. Record the change here.
 - "Inferred" marks our reading of a source, not something the makers said.
 
 ## The checks
