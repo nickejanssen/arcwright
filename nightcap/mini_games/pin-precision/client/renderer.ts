@@ -263,6 +263,18 @@ function mount(
   const failed: boolean[] = plan.pins.map(() => false);
   const refused: boolean[] = plan.pins.map(() => false);
   const retried: boolean[] = plan.pins.map(() => false);
+  // An earlier pin's lost tap still counts if it arrives later: the engine
+  // judges it at the time the phone saw. These are sent again, once on their
+  // own when the next pin comes and again with each later tap.
+  const carried: boolean[] = plan.pins.map(() => false);
+  function resendEarlier(before: number, onlyOnce: boolean): void {
+    for (let i = 0; i < before; i += 1) {
+      if (!failed[i] || guardOf(i).isPending()) continue;
+      if (onlyOnce && carried[i]) continue;
+      carried[i] = true;
+      void send(i);
+    }
+  }
   const guards: SubmissionGuard[] = plan.pins.map(() => {
     let sent: string | undefined;
     return createSubmissionGuard({
@@ -633,6 +645,8 @@ function mount(
           ? 0
           : plan.pins.length - 1;
     const pin = pinOf(index);
+    if (contender && state.status === "active") resendEarlier(index, true);
+    const lost = failed.findIndex((gone, i) => gone && i < index);
     setHidden(head, !contender);
     setHidden(board, !contender);
     setHidden(tap, !contender || state.status !== "active");
@@ -668,6 +682,8 @@ function mount(
     else if (failed[index])
       words = "The tap did not go through. Send it again.";
     else if (refused[index]) words = "That tap did not count.";
+    else if (lost >= 0)
+      words = `Your pin ${lost + 1} tap has not gone through yet. It goes again with your next tap.`;
     else if (now.kind === "count") words = "Get ready. Thumb over the button.";
     else if (now.kind === "over") words = "All in. Eyes on the TV.";
     else if (done && sent !== undefined) {
@@ -729,6 +745,7 @@ function mount(
     const index =
       now.kind === "live" || now.kind === "between" ? Math.max(0, now.pin) : -1;
     if (index < 0) return;
+    resendEarlier(index, false);
     // A failed send is sent again as it was, whatever the needle does now.
     if (!failed[index] && (now.kind !== "live" || tappedPin(index))) return;
     mine[index] ??= Math.floor(ms);

@@ -342,3 +342,38 @@ test("names that arrive late reach the lanes and the table", () => {
   );
   result.view.unmount();
 });
+
+test("a lost tap is still sent after the next pin starts", async () => {
+  let calls = 0;
+  const phone = mount({
+    surface: "phone",
+    at: onGold(0),
+    reply: async () => {
+      calls += 1;
+      if (calls < 3) throw new Error("offline");
+      return { submissionId: "x", isAccepted: true };
+    },
+  });
+  phone.button().click();
+  await flush();
+  await new Promise((done) => setTimeout(done, 800));
+  await flush();
+  assert.equal(phone.sent.length, 2, "the tap and its quiet retry both fail");
+  // Pin 2 goes live: the pin 1 tap goes again, as it was, on its own.
+  const serverMs = phone.state.clock!.serverMs;
+  phone.view.update({
+    ...phone.state,
+    deadlineAt: new Date(serverMs - onGold(1) + DURATION).toISOString(),
+  });
+  await flush();
+  assert.equal(phone.sent.length, 3);
+  assert.equal(new Set(phone.sent.map((p) => JSON.stringify(p))).size, 1);
+  assert.equal(phone.ids[2], phone.ids[0]);
+  // And pin 2 still takes its own tap.
+  assert.equal(phone.button().disabled, false);
+  phone.button().click();
+  await flush();
+  assert.equal(phone.sent.length, 4);
+  assert.notEqual(phone.ids[3], phone.ids[0]);
+  phone.view.unmount();
+});
