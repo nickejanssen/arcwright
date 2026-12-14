@@ -366,6 +366,23 @@ async def test_the_run_must_fit_its_duration_whatever_it_draws(
         await quiz.start()
 
 
+@pytest.mark.asyncio
+async def test_a_quiz_saved_mid_reveal_before_the_update_moves_on(
+    make_quiz, no_model_calls
+):
+    quiz = await make_quiz(2)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT)
+    record = dict(quiz.run.clue_unlock_record)
+    state = dict(record["runtime_state"])
+    state["stage"] = {k: v for k, v in state["stage"].items() if k != "last"}
+    record["runtime_state"] = state
+    quiz.run.clue_unlock_record = record
+    await quiz.db.flush()
+    await quiz.next()
+    assert quiz.stage()["index"] == 1
+
+
 def set_rules(quiz: Quiz, **rules: int) -> None:
     path = quiz.package / "definitions/0.1.0.json"
     definition = json.loads(path.read_text(encoding="utf-8"))

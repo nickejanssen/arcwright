@@ -415,7 +415,9 @@ class BattleOfWitsPlugin:
         floor, van_answers = _split(accepted_submissions, out_at)
         scores = self.score(snapshot, floor)["scores"]
         if stage["phase"] == "reveal":
-            if stage["last"]:
+            # A reveal saved before stages said whether they were the last.
+            last = stage.get("last", index + 1 == stage["total"] or _is_over(lives))
+            if last:
                 status = "completed" if accepted_submissions else "timed_out"
                 return MechanicProgress(finalize_status=status)
             return self._open_question(
