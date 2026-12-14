@@ -51,12 +51,12 @@ It builds on the candidate fun bar F1 to F14 in `party-game-benchmarks.md` and t
 
 | Mini-game | PR | Likely gaps |
 |---|---|---|
-| Battle of Wits | #662 | M1 (no 3-2-1 yet), M3 (no sound yet), M6 (players out of lives sit idle until the end), M8 (up to 14 questions), M10 (Vesper reacts only at the start and the end). |
+| Battle of Wits | #662 | M1 (no 3-2-1 yet), M3 (no sound yet), M6 (players out of lives sit idle until the end; now: "the van", see Founder decisions), M8 (up to 14 questions), M10 (Vesper reacts only at the start and the end). |
 | Search and Find | #663 | M1 (one-line "what to do" and a 3-2-1 not confirmed), M3 (sound to be added), M9 (no Lido painting, because the art is not committed). |
 | Steady Hands | #664 | M3 (sound partly done), M10 (Vesper lines are drafts awaiting the founder). |
 
 A live run on the TV and two phones replaces this table once the three PRs land.
 
-## Open questions for the founder
+## Founder decisions
 
-1. M6 for Battle of Wits: should players who are out keep answering as "ghosts" for a ghost score shown on the TV, with no prize? Recommended: yes. It is cheap, it changes no prize, and Trivia Murder Party shows it works.
+1. **M6 for Battle of Wits (founder, 14 December 2026): yes, out players keep answering, but not as ghosts.** In his words: "be more creative with the representation since theyre not dead". Out of lives means pulled off the floor, not killed. The working version is "the van". The agent is sent to the surveillance van with headphones on, and keeps answering for a van score shown on the TV and phone. It wins no prize and changes no ranking among the agents still in. Vesper sends each agent there with a line. The name and look go to the founder as drafts.
