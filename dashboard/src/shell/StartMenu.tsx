@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Controls } from "../api/controls";
 import { ApiError } from "../api/lobby";
 import type { SeatRole } from "../api/seam";
@@ -34,6 +34,7 @@ const MINI_GAME_PHASE = "mini_game";
 
 export default function StartMenu(props: StartMenuProps) {
   const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Confirming>(null);
 
@@ -45,7 +46,15 @@ export default function StartMenu(props: StartMenuProps) {
   const live = !notStarted && !ended;
   const enoughPlayers = props.playerCount >= props.minPlayers;
 
-  async function run(action: () => Promise<void>) {
+  // The room can show the game under way before the start call answers.
+  useEffect(() => {
+    if (starting && !notStarted) props.onClose();
+  }, [starting, notStarted]);
+
+  async function run(
+    action: () => Promise<void>,
+    failed: string = copy.menu.failed,
+  ) {
     setBusy(true);
     setMessage(null);
     setConfirming(null);
@@ -56,7 +65,8 @@ export default function StartMenu(props: StartMenuProps) {
       const denied =
         error instanceof ApiError &&
         (error.status === 401 || error.status === 403);
-      setMessage(denied ? copy.menu.notAllowed : copy.menu.failed);
+      setMessage(denied ? copy.menu.notAllowed : failed);
+      setStarting(false);
       setBusy(false);
     }
   }
@@ -111,8 +121,11 @@ export default function StartMenu(props: StartMenuProps) {
       {isHost && notStarted && (
         <>
           {item(
-            copy.menu.startGame,
-            () => void run(props.controls.start),
+            starting ? copy.menu.starting : copy.menu.startGame,
+            () => {
+              setStarting(true);
+              void run(props.controls.start, copy.menu.startFailed);
+            },
             !enoughPlayers,
           )}
           {!enoughPlayers && (
