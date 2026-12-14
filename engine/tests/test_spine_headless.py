@@ -395,6 +395,61 @@ class TestTheTickLoopBody:
         assert min(wall_timings) < TICK_WALL_BACKSTOP_SECONDS
 
 
+class TestASessionItsArcOutgrew:
+    """A saved position the arc no longer has is left alone, not crashed on."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("gone", ["phase", "beat"])
+    async def test_it_is_reported_once_and_left_alone(
+        self,
+        factory: async_sessionmaker[AsyncSession],
+        db: AsyncSession,
+        registered: Callable[[ArcDefinition], None],
+        caplog: pytest.LogCaptureFixture,
+        gone: str,
+    ) -> None:
+        arc = phased_arc()
+        registered(arc)
+        stale = await seat_session(db, arc)
+        await db.commit()
+        rec = Recorder()
+        await tick_active_sessions(factory, at(0), lambda _sid: rec)
+        # Move to the opening's second phase, then take it out of the arc.
+        await tick_active_sessions(factory, at(SCENE_SECONDS + 1), lambda _sid: rec)
+        async with factory() as fresh:
+            saved = await current_phase(fresh, stale.session_id)
+        assert saved is not None
+        assert (saved.beat_id, saved.phase_index) == ("opening", 1)
+
+        changed = arc.model_copy(deep=True)
+        if gone == "phase":
+            phases = changed.beats[0].phases
+            assert phases is not None
+            del phases[1:]
+        else:
+            changed.beats[0].beat_id = "renamed"
+        registered(changed)
+        sent = len(rec.events)
+        caplog.clear()
+        for second in range(3):
+            await tick_active_sessions(factory, at(1000 + second), lambda _sid: rec)
+
+        assert [r.levelname for r in caplog.records] == ["WARNING"]
+        assert str(stale.session_id) in caplog.text
+        assert len(rec.events) == sent
+        async with factory() as fresh:
+            assert await current_phase(fresh, stale.session_id) == saved
+        if gone == "phase":
+            healthy = await seat_session(db, changed)
+            await db.commit()
+            await tick_active_sessions(factory, at(2000), lambda _sid: rec)
+            async with factory() as fresh:
+                assert (await where(fresh, healthy.session_id))[:2] == (
+                    "opening",
+                    "scene",
+                )
+
+
 class TestEventsWaitForTheCommit:
     """AW-338: events leave the engine only after the transaction is saved."""
 

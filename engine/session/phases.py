@@ -95,6 +95,8 @@ _CLOSING_PHASES = frozenset(
 )
 _PUBLIC_AUDIENCES = frozenset({AudienceTarget.all, AudienceTarget.shared_display})
 _MAX_STEPS = 8
+# Sessions already reported as saved against a changed arc.
+_STALE: set[UUID] = set()
 
 
 MAX_PUBLISH_ATTEMPTS = 10
@@ -499,6 +501,28 @@ def _phases(beat: BeatDefinition) -> list[PhaseDefinition]:
     if not beat.phases:
         raise RoundError("not_phased", f"beat {beat.beat_id!r} has no phases")
     return beat.phases
+
+
+def _still_in_arc(arc: ArcDefinition, session_id: UUID, state: PhaseState) -> bool:
+    """Whether the saved beat and phase still exist. A session saved before its
+    arc changed cannot be moved: it is left as it is and reported once."""
+    for beat in arc.beats:
+        if beat.beat_id == state.beat_id:
+            if state.phase_index < len(beat.phases or ()):
+                _STALE.discard(session_id)
+                return True
+            break
+    if session_id not in _STALE:
+        _STALE.add(session_id)
+        logger.warning(
+            "session %s is saved at %s phase %s, which arc %s no longer has; "
+            "not ticking it",
+            session_id,
+            state.beat_id,
+            state.phase_index,
+            arc.arc_id,
+        )
+    return False
 
 
 def _mini_game_slot(beat: BeatDefinition, index: int) -> int:
@@ -1091,6 +1115,8 @@ async def _settle(
             await _enter(db, orm, arc, None, orm.current_beat_id, 0, now, publish)
             changes.append("entered")
             continue
+        if not _still_in_arc(arc, orm.session_id, state):
+            break
         if state.status == "paused":
             break
         if state.status == "running":
