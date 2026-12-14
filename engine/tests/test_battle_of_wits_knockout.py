@@ -12,7 +12,6 @@ import pytest
 
 from engine.events.bus import SessionEventBus
 from engine.mini_games.resolver import resolve_mini_game_package_snapshot
-from engine.mini_games.runtime import RunStateError
 from engine.tests.rounds_support import phased_arc, seat_session
 from engine.tests.test_battle_of_wits import PACKAGE, START, aware, db, runtime, view
 
@@ -137,17 +136,73 @@ async def test_the_quiz_ends_when_one_player_is_left(make_quiz, no_model_calls):
 
 
 @pytest.mark.asyncio
-async def test_a_player_who_is_out_watches(make_quiz, db, no_model_calls):
+async def test_a_player_with_no_lives_answers_from_the_van(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT, WRONG)
+    out = str(quiz.seated.characters[2])
+    assert quiz.stage()["van"] == {out: 0}
+    await quiz.next()
+    assert view(quiz.run, quiz.seated.characters[2])["player"][out] == {
+        "locked": False,
+        "out": True,
+    }
+    await quiz.ask(RIGHT, RIGHT, RIGHT)
+    stage = quiz.stage()
+    assert stage["van"] == {out: 4}
+    assert stage["van_correct"] == [out]
+    # The van wins nothing: not counted as right, and no points on the floor.
+    assert out not in stage["correct"]
+    assert stage["scores"][out] == 0
+
+
+@pytest.mark.asyncio
+async def test_the_van_changes_no_ranking(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1, max_questions=4)
+    await quiz.start()
+    await quiz.ask(RIGHT, WRONG, WRONG)
+    await quiz.next()
+    assert quiz.run.status == "completed"
+    first, second, third = quiz.people
+    assert quiz.run.outcome["standing"] == [[first], sorted([second, third])]
+
+
+@pytest.mark.asyncio
+async def test_a_van_score_does_not_break_a_tie_on_the_floor(make_quiz, no_model_calls):
+    quiz = await make_quiz(4, lives=1, max_questions=3)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT, WRONG, WRONG)
+    await quiz.next()
+    # Seat 2 answers well from the van; seat 3 does not.
+    await quiz.ask(RIGHT, RIGHT, RIGHT, WRONG)
+    await quiz.next()
+    await quiz.ask(RIGHT, RIGHT, RIGHT, WRONG)
+    await quiz.next()
+    first, second, third, fourth = quiz.people
+    assert quiz.run.outcome["standing"] == [
+        sorted([first, second]),
+        sorted([third, fourth]),
+    ]
+    seats = [str(c) for c in quiz.seated.characters]
+    assert quiz.run.outcome["van"] == {seats[2]: 8, seats[3]: 0}
+
+
+@pytest.mark.asyncio
+async def test_a_silent_van_stops_holding_questions_up(make_quiz, no_model_calls):
     quiz = await make_quiz(3, lives=1)
     await quiz.start()
     await quiz.ask(RIGHT, RIGHT, WRONG)
     await quiz.next()
-    out = quiz.seated.characters[2]
-    assert view(quiz.run, out)["player"][str(out)] == {"locked": True, "out": True}
-    async with db.begin_nested() as savepoint:
-        with pytest.raises(RunStateError, match="out of this round"):
-            await quiz.answer(2, {"action": "choice", "option_id": "a"})
-        await savepoint.rollback()
+    # The first van question waits for the van, up to its time.
+    await quiz.answer(0, {"action": "choice", "option_id": "a"})
+    await quiz.answer(1, {"action": "choice", "option_id": "a"})
+    assert quiz.stage()["phase"] == "question"
+    await quiz.next()
+    await quiz.next()
+    # Silent last time: the two still in close the next one themselves.
+    await quiz.answer(0, {"action": "choice", "option_id": "a"})
+    await quiz.answer(1, {"action": "choice", "option_id": "a"})
+    assert quiz.stage()["phase"] == "reveal"
 
 
 @pytest.mark.asyncio

@@ -219,14 +219,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const top = hold.standing[0] ?? [];
     const level = hold.standing.length < 2;
     if (phone) {
-      append(
-        parent,
-        "p",
-        "",
-        level
-          ? "A tie. Nobody gets the sleuth, so don't look at me."
-          : "Eyes on the TV for the standing.",
-      );
+      append(parent, "p", "", "Eyes on the TV for the standing.");
       if (readyRequested || hold.myReady === true) {
         append(parent, "p", "locked-in", "✓ You're ready.");
       } else if (ctx.markReady) {
@@ -249,7 +242,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "p",
       "snf-winner",
       level
-        ? "A tie. Nobody gets the sleuth, and I'm keeping it."
+        ? "Dead heat. Nobody gets the prize."
         : `${top.map(name).join(" and ")} found the most.`,
     );
     const ranking = append(parent, "ol", "snf-ranking");
@@ -281,7 +274,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const panel = append(
         root,
         "section",
-        `snf ${phone ? "snf-phone" : "snf-tv"}${hold ? " snf-result" : ""}`,
+        `snf ${phone ? "snf-phone" : "snf-tv"}`,
       );
       if (hold) renderResult(panel, hold);
       else if (floor.floor) paint = buildBoard(panel);

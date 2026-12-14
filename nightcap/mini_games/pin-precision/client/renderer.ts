@@ -127,7 +127,6 @@ function mount(
     setHidden(clock, !active || (!contender && !tv));
     setHidden(gauge, (!tv && !contender) || (!active && !result));
     setHidden(marker, Boolean(result));
-    panel.classList.toggle("precision-result", Boolean(result));
     for (const old of gauge.querySelectorAll(".precision-landing"))
       old.remove();
     roster.replaceChildren();
@@ -142,25 +141,13 @@ function mount(
 
     if (result) {
       const leaders = result.standing[0] ?? [];
-      // As a round, a run that separated nobody is won by nobody. The
-      // tie-break has its own way of settling a level result.
-      const nobody = wording.round && result.standing.length < 2;
-      const verdict = nobody
-        ? leaders.length > 1
-          ? "A tie. Nobody gets the sleuth"
-          : "No contest. Nobody gets the sleuth"
-        : leaders.length > 1
-          ? "Dead level."
-          : `${name(leaders[0] ?? "")} takes it.`;
       setText(
         status,
-        nobody
-          ? tv
-            ? `${verdict}, and I'm keeping it.`
-            : `${verdict}, so don't look at me.`
-          : tv
-            ? verdict
-            : "Eyes on the TV.",
+        !tv
+          ? "Eyes on the TV."
+          : leaders.length > 1
+            ? "Dead level."
+            : `${name(leaders[0] ?? "")} takes it.`,
       );
       if (tv) {
         for (const id of result.standing.flat()) {
