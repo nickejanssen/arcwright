@@ -325,3 +325,20 @@ test("a tap clicks and buzzes the phone, unless its player muted it", async () =
     phone.window.localStorage.clear();
   }
 });
+
+test("names that arrive late reach the lanes and the table", () => {
+  const tv = mount({ at: onGold(0) });
+  tv.view.update({ ...tv.state, playerNames: { a: "Ada", b: "Ben" } });
+  assert.match(tv.text(), /Ada/);
+  assert.doesNotMatch(tv.text(), /Name a/);
+  tv.view.unmount();
+  const result = mount({ resultHold: hold([["a"], ["b"]], {}) });
+  const row = result.root.querySelector(".lk-row");
+  result.view.update({ ...result.state, playerNames: { a: "Ada", b: "Ben" } });
+  assert.equal(result.root.querySelector(".lk-row"), row);
+  assert.match(
+    result.root.querySelector(".lk-reveal")?.textContent ?? "",
+    /Ada/,
+  );
+  result.view.unmount();
+});

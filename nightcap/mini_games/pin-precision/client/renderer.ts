@@ -351,6 +351,8 @@ function mount(
       lanes.set(id, row);
       board.append(row);
     }
+    // Names can arrive after the lane is drawn.
+    setText(row.querySelector<HTMLElement>(".lk-name")!, name(id));
     return row;
   }
 
@@ -549,7 +551,12 @@ function mount(
     setText(status, winnerLine(result.standing, order.length));
     setText(vesper, `Vesper: ${VESPER.reveal}`);
     // Drawn once, so a ready tap elsewhere never restarts the reveal.
-    if (revealedFor === result.phaseEntry) return;
+    if (revealedFor === result.phaseEntry) {
+      // Names that arrive late are written in without replaying the reveal.
+      for (const row of reveal.querySelectorAll<HTMLElement>(".lk-row-name"))
+        setText(row, name(row.dataset.id ?? ""));
+      return;
+    }
     revealedFor = result.phaseEntry;
     cue("reveal");
     const step = 900;
@@ -578,7 +585,9 @@ function mount(
           },
           [
             el(doc, "span", { class: "lk-place" }, [String(place + 1)]),
-            el(doc, "span", { class: "lk-row-name" }, [name(id)]),
+            el(doc, "span", { class: "lk-row-name", "data-id": id }, [
+              name(id),
+            ]),
             el(doc, "span", { class: "lk-row-pins" }, [
               mark === undefined
                 ? "No tap"
