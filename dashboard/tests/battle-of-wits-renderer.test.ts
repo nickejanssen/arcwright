@@ -360,3 +360,24 @@ test("the TV shows who is still in, their hearts and who just went out", async (
     await display.close();
   }
 });
+
+test("a quiz that separated nobody names no winner, on the TV and the phones", async () => {
+  for (const surface of ["shared_display", "phone"] as const) {
+    const display = mount(
+      surface,
+      {},
+      {
+        status: "completed",
+        deadlineAt: null,
+        resultHold: { phaseEntry: 4, standing: [["seat-1", "seat-2"]] },
+      },
+    );
+    try {
+      const text = display.root.textContent;
+      assert.match(text, /A tie\. Nobody gets the sleuth/);
+      assert.doesNotMatch(text, /Winners?:/);
+    } finally {
+      await display.close();
+    }
+  }
+});

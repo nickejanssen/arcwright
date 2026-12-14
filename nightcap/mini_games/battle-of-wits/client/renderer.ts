@@ -306,12 +306,18 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const item = append(options, "li", option.label);
       item.className = `bow-answer bow-c${index}`;
     }
+    // Who is in, locked and awaited share one strip under the answers.
+    const room = append(parent, "div");
+    room.className = "bow-room";
     const lives = Object.entries(current.lives ?? {});
     const stillIn = lives.filter(([, count]) => count > 0);
     const out = lives.filter(([, count]) => count <= 0);
-    if (stillIn.length) {
+    // Hearts are only news once somebody has lost one.
+    const uneven =
+      out.length > 0 || new Set(lives.map(([, count]) => count)).size > 1;
+    if (stillIn.length && uneven) {
       append(
-        parent,
+        room,
         "p",
         `Still in: ${stillIn
           .map(([id, count]) => `${names([id])} (${livesText(count)})`)
@@ -319,19 +325,19 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       );
     }
     if (out.length) {
-      append(parent, "p", `Out: ${names(out.map(([id]) => id))}`);
+      append(room, "p", `Out: ${names(out.map(([id]) => id))}`);
     }
     const locked = current.locked ?? [];
     if (locked.length) {
       append(
-        parent,
+        room,
         "p",
         `Locked in: ${locked.map((id) => `✓ ${names([id])}`).join("  ")}`,
       ).className = "bow-locks";
     }
     const waiting = stillThinking(current);
     if (waiting.length) {
-      append(parent, "p", `Waiting for ${fewNames(waiting)}`).className =
+      append(room, "p", `Waiting for ${fewNames(waiting)}`).className =
         "bow-waiting";
     }
   }
@@ -408,7 +414,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const labels = current.answer?.map(
       (id) => current.options.find((item) => item.id === id)?.label ?? id,
     );
-    append(parent, "p", `Correct answer: ${labels?.join(" → ") ?? ""}`);
+    append(
+      parent,
+      "p",
+      `Correct answer: ${labels?.join(" → ") ?? ""}`,
+    ).className = "bow-correct";
     if (phone) {
       const mine = current.lives?.[ctx.characterId];
       if (mine !== undefined) {
@@ -454,7 +464,17 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     hold: NonNullable<MiniGameContext["state"]["resultHold"]>,
   ): void {
     append(parent, "h3", phone ? "Quiz over" : "Final standing");
-    if (phone) append(parent, "p", "Eyes on the TV for the standing.");
+    // A run that separated nobody is won by nobody: one tier holds everyone.
+    const tie = hold.standing.length < 2;
+    if (phone) {
+      append(
+        parent,
+        "p",
+        tie
+          ? "A tie. Nobody gets the sleuth, so don't look at me."
+          : "Eyes on the TV for the standing.",
+      );
+    }
     if (!phone) {
       if (resultStart?.phaseEntry !== hold.phaseEntry) {
         resultStart = { phaseEntry: hold.phaseEntry, time: Date.now() };
@@ -485,8 +505,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         const winner = append(
           parent,
           "p",
-          `${firstTier.length === 1 ? "Winner" : "Winners"}: ${names(firstTier)}`,
+          tie
+            ? "A tie. Nobody gets the sleuth, and I'm keeping it."
+            : `${firstTier.length === 1 ? "Winner" : "Winners"}: ${names(firstTier)}`,
         );
+        winner.className = "bow-winner";
         revealAfter(winner, hold.standing.length);
       }
     }
@@ -544,6 +567,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     root.replaceChildren();
     const panel = append(root, "section");
     panel.className = phone ? "bow bow-phone" : "bow bow-tv";
+    if (state.resultHold) panel.classList.add("bow-result");
+    else if (stage?.phase === "reveal") panel.classList.add("bow-reveal");
     const head = append(panel, "header");
     head.className = "bow-head";
     append(head, "h2", "Battle of Wits");
