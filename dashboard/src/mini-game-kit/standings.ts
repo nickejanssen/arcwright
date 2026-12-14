@@ -58,6 +58,8 @@ export function showStandings(
       "mgk-row",
       `${tiers.length - index}. ${tier.map(options.name).join(", ")}`,
     );
+    // Built from last place up, shown from first place down.
+    row.style.order = String(tiers.length - index);
     after(
       index,
       () => (row.hidden = false),

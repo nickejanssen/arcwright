@@ -1824,24 +1824,94 @@ html:has(.tv-root) {
 .bow-sort li > span:first-child {
   flex: 1;
 }
-.bow-locks {
+/* The countdown before a question takes answers. */
+.bow-count {
+  display: flex;
+  gap: 2.5rem;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.bow-count p {
+  color: var(--accent);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.bow-digit {
   color: var(--gold);
-  font-weight: bold;
+  font-family: var(--font-disp);
+  font-size: 9rem;
+  line-height: 1;
 }
-.bow-waiting {
-  color: var(--gold);
+/* At the reveal the right answer is ringed and the rest step back. */
+.bow-answer.bow-right {
+  outline: 6px solid var(--gold);
+  outline-offset: 2px;
 }
-.bow-ranking {
-  list-style: none;
+.bow-answer.bow-dim {
+  background: var(--surface-2);
+  color: var(--text-muted);
 }
-.bow-tv .bow-ranking {
+.bow-players {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
 }
-/* The final standing counts down to the winner, so it is one list, top down. */
-.bow-tv .bow-ranking.bow-countdown {
-  grid-template-columns: minmax(0, 1fr);
+.bow-player {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 4px solid var(--border);
+  border-radius: 0.75rem;
+}
+.bow-player[data-state="locked"] {
+  border-color: var(--teal);
+}
+.bow-player[data-state="right"] {
+  border-color: var(--gold);
+}
+.bow-player[data-state="wrong"] {
+  border-color: var(--danger);
+}
+.bow-player[data-state="out"] {
+  border-style: dashed;
+}
+.bow-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bow-meta {
+  color: var(--gold);
+  white-space: nowrap;
+}
+/* The phone's verdict, seen across the room. */
+.bow-flash {
+  padding: 1.5rem 1rem;
+  border-radius: 1rem;
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+.bow-flash-right {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.bow-flash-kept {
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.bow-flash-wrong {
+  background: var(--danger);
+  color: var(--text);
 }
 
 .tv-shared-who {
@@ -2194,7 +2264,8 @@ html:has(.tv-root) {
   line-height: 1;
 }
 .tv-mini-game .mini-game-stage .bow-prompt {
-  font-size: 3.25rem !important;
+  padding-block: 0.25rem;
+  font-size: 2.75rem !important;
   line-height: 1.15;
 }
 .tv-mini-game .bow-tv .bow-answers {
@@ -2208,44 +2279,33 @@ html:has(.tv-root) {
   align-items: center;
   justify-content: center;
   padding-block: 0.25rem;
-  font-size: 2.75rem !important;
+  font-size: 2.5rem !important;
   line-height: 1.1;
 }
-.tv-mini-game .bow-room {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 2.5rem;
+/* The letter keeps to its side; only the answer wraps. */
+.tv-mini-game .bow-answer::before {
+  flex: none;
+  margin-inline-end: 1rem;
+  white-space: pre;
 }
-.tv-mini-game .mini-game-stage .bow-room p {
-  font-size: 2.25rem !important;
-}
-.tv-mini-game .mini-game-stage .bow-reveal .bow-prompt {
-  font-size: 2.5rem !important;
-}
-.tv-mini-game .mini-game-stage .bow-correct {
+.tv-mini-game .mini-game-stage .bow-count p {
   font-size: 4rem !important;
-  font-weight: bold;
-  line-height: 1.15;
+}
+.tv-mini-game .mini-game-stage .bow-digit {
+  font-size: 18rem !important;
+}
+.tv-mini-game .bow-players {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.tv-mini-game .mini-game-stage .bow-player > * {
+  line-height: 1.1;
 }
 /* The winner is called out above the standing that counts down to them. */
 .tv-mini-game .bow-result h3 {
   order: -2;
 }
-.tv-mini-game .mini-game-stage .bow-winner {
-  order: -1;
-  font-size: 6rem !important;
-  font-weight: bold;
-  line-height: 1.1;
-}
 .tv-mini-game .mini-game-stage .bow-result h3 {
   font-size: 3.5rem !important;
-}
-.tv-mini-game .bow-tv .bow-ranking.bow-countdown {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.tv-mini-game .mini-game-stage .bow-result .bow-ranking li {
-  font-size: 3rem !important;
 }
 
 .tv-mini-game .mini-game-stage .snf-left {
@@ -2302,7 +2362,6 @@ html:has(.tv-root) {
 }
 
 /* A tie is one row holding everyone, so it takes the whole width. */
-.tv-mini-game .bow-ranking li:only-child,
 .tv-mini-game .snf-ranking li:only-child {
   grid-column: 1 / -1;
 }

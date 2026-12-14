@@ -303,7 +303,18 @@ const GAMES: Screen[] = (
           },
         },
       },
-      [QUESTION.prompt, `Out: ${NAMES[3]}`],
+      [QUESTION.prompt, NAMES[3], "Out"],
+    ],
+    [
+      "quiz countdown",
+      quiz,
+      {
+        deadlineAt: new Date(Date.now() + 60_000).toISOString(),
+        runtimeState: {
+          stage: { ...QUESTION, phase: "question", answer_seconds: 1 },
+        },
+      },
+      ["Eyes up"],
     ],
     [
       "quiz reveal",
@@ -319,7 +330,7 @@ const GAMES: Screen[] = (
           },
         },
       },
-      [`Correct answer: ${QUESTION.options[1].label}`],
+      [`✓ ${QUESTION.options[1].label}`],
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
