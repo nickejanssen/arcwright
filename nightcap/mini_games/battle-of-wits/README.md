@@ -14,7 +14,10 @@ A choice question then gives 15 seconds, a sorting question 20, and 7 seconds
 show the answer. A question closes early as soon as every player still in has
 locked an answer; the screens see who has locked, never what. Players start with 2 lives (`lives` in the definition). A wrong
 or missing answer costs one; a sort keeps the life with 2 or more items in the
-right place. A player with no lives watches. If every player still in would go
+right place. A player with no lives goes to the van: they answer every question
+for a van score that wins nothing and changes no ranking, and the result names
+the best in the van. A question waits for a van player unless they sat the last
+one out. If every player still in would go
 out on the same question, nobody loses a life for it.
 
 The quiz ends when one player is left, after 14 questions (`max_questions`) or

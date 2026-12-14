@@ -1227,6 +1227,9 @@ html:has(.tv-root) {
 .precision-roster {
   list-style: none;
 }
+.tv-mini-game:has(.precision-panel) .mini-game-stage .precision-panel * {
+  font-size: clamp(1.35rem, 1.6vw, 2.25rem) !important;
+}
 .endgame-slots,
 .endgame-scores {
   list-style: none;
@@ -1886,8 +1889,39 @@ html:has(.tv-root) {
 .bow-player[data-state="wrong"] {
   border-color: var(--danger);
 }
-.bow-player[data-state="out"] {
+/* The floor on one side, the van on the other. */
+.bow-strip {
+  display: grid;
+  align-items: stretch;
+  gap: 1rem;
+}
+.bow-van {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0 0 0 1rem;
+  border-inline-start: 6px dashed var(--teal);
+}
+.bow-van .bow-player {
   border-style: dashed;
+  border-color: var(--teal);
+}
+.bow-van-note {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 3px dashed var(--teal);
+  border-radius: 1rem;
+  text-align: center;
+}
+.bow-verb {
+  color: var(--gold);
+  font-weight: 700;
+}
+.bow-van-best {
+  color: var(--gold);
+  text-align: center;
 }
 .bow-name {
   max-inline-size: 100%;
@@ -2245,6 +2279,15 @@ html:has(.tv-root) {
 .snf-race .snf-p1 {
   color: var(--accent);
 }
+.tv-mini-game .mini-game-stage .snf-glyph {
+  font-size: 3rem !important;
+}
+.tv-mini-game .mini-game-stage .snf-owner {
+  font-size: 1.25rem !important;
+}
+.tv-mini-game .snf-tile {
+  block-size: 4.5rem;
+}
 /* A game on the TV fills the whole panel, to be read from a sofa. A rem is a
    67th of the screen's height, so 720p and 1080p lay out alike. Text sizes
    need the class in the selector to beat the blanket floor above. */
@@ -2300,7 +2343,8 @@ html:has(.tv-root) {
 .tv-mini-game .mini-game-stage .bow-digit {
   font-size: 18rem !important;
 }
-.tv-mini-game .bow-players {
+.tv-mini-game .bow-players,
+.tv-mini-game .bow-van {
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
 }
 .tv-mini-game .mini-game-stage .bow-player > * {
@@ -2312,105 +2356,6 @@ html:has(.tv-root) {
 }
 .tv-mini-game .mini-game-stage .bow-result h3 {
   font-size: 3.5rem !important;
-}
-
-.tv-mini-game .mini-game-stage .snf-left {
-  font-size: 4rem !important;
-}
-.tv-mini-game .mini-game-stage .snf-timer {
-  font-size: 5rem !important;
-  line-height: 1.1;
-}
-.tv-mini-game .snf-tv .snf-floor {
-  flex: 1;
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 0.6rem;
-  min-height: 0;
-}
-.tv-mini-game .snf-tile {
-  block-size: auto;
-  min-block-size: 0;
-}
-.tv-mini-game .mini-game-stage .snf-glyph {
-  font-size: 6rem !important;
-  line-height: 1;
-}
-/* Nobody taps the TV's floor, so a claimed tile shows who has it, large. */
-.tv-mini-game .snf-taken .snf-glyph {
-  visibility: hidden;
-}
-.tv-mini-game .mini-game-stage .snf-taken .snf-owner {
-  align-self: center;
-  font-size: 4rem !important;
-}
-.tv-mini-game .mini-game-stage .snf-racer {
-  font-size: 3.5rem !important;
-}
-.tv-mini-game .snf-bar {
-  block-size: 1.25rem;
-  border-radius: 0.6rem;
-}
-.tv-mini-game .mini-game-stage .snf-result h3 {
-  font-size: 4.5rem !important;
-}
-.tv-mini-game .mini-game-stage .snf-winner {
-  font-size: 6rem !important;
-  font-weight: bold;
-  line-height: 1.1;
-}
-.tv-mini-game .snf-ranking {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 2rem;
-}
-.tv-mini-game .mini-game-stage .snf-ranking li {
-  font-size: 3.5rem !important;
-}
-
-/* A tie is one row holding everyone, so it takes the whole width. */
-.tv-mini-game .snf-ranking li:only-child {
-  grid-column: 1 / -1;
-}
-
-.tv-mini-game .mini-game-stage .precision-clock {
-  font-size: 7rem !important;
-  line-height: 1;
-}
-.tv-mini-game .mini-game-stage .precision-panel [role="status"] {
-  font-size: 5rem !important;
-  line-height: 1.15;
-}
-.tv-mini-game .precision-gauge {
-  flex: none;
-  inline-size: calc(100% - 3rem);
-  block-size: 11rem;
-  border-width: 4px;
-}
-.tv-mini-game .precision-centre {
-  border-inline-width: 6px;
-}
-.tv-mini-game .precision-marker {
-  inset-block: 0;
-  inline-size: 0;
-  block-size: auto;
-  border-width: 0 0.9rem;
-  border-radius: 0.9rem;
-}
-.tv-mini-game .precision-roster {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem 1.5rem;
-}
-.tv-mini-game .mini-game-stage .precision-roster li {
-  padding: 0.25rem 1.5rem;
-  border: 3px solid var(--border);
-  border-radius: 0.75rem;
-  font-size: 3rem !important;
-}
-.tv-mini-game .mini-game-stage .precision-result [role="status"] {
-  font-size: 7rem !important;
-  font-weight: bold;
 }
 
 /* The moment a mini-game begins: its name and what is at stake. */

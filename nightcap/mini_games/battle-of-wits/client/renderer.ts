@@ -35,6 +35,9 @@ type Stage = {
   answer_seconds?: number;
   // Whether the quiz ends when this reveal does.
   last?: boolean;
+  // Scores of the players answering from the van, and who there was right.
+  van?: Record<string, number>;
+  van_correct?: string[];
 };
 type PlayerView = {
   locked: boolean;
@@ -47,6 +50,55 @@ const GAME_ID = "battle-of-wits";
 // The reveal drum plays first, then right or wrong.
 const VERDICT_DELAY_MS = 800;
 const URGENT_SECONDS = 5;
+const STREAK = 3;
+
+// The host's reactions, DRAFT for the founder. None is said twice in a session;
+// when a kind runs out, the last line simply stays up.
+const LINES = {
+  idle: ["Nobody is even trying. We're stopping there."],
+  van: [
+    "To the van, {names}. Headphones on.",
+    "{names}, into the van. Mind the crisps.",
+    "Off the floor, {names}. The van is almost warm.",
+    "The van has room for {names}. Barely.",
+  ],
+  streak: [
+    "{names}: three in a row. Show-off.",
+    "{names} again. I suspect revision.",
+    "Somebody stop {names}.",
+  ],
+  none: [
+    "Not one of you. I'm delighted.",
+    "A clean sweep of wrong. Beautiful.",
+    "I shall pretend I didn't see that.",
+  ],
+  fromTheVan: [
+    "Only the van knew. {names}, stop gloating.",
+    "{names} got it from a parked vehicle. Think about that.",
+  ],
+  near: [
+    "{names}: half right. Heart kept, dignity less so.",
+    "Close, {names}. Close is a word I use loosely.",
+  ],
+  lastHeart: [
+    "{names}, one heart left. Do be careful.",
+    "A single heart for {names}. How thrilling.",
+    "{names}, I can see the van from here.",
+  ],
+  all: [
+    "Everybody got it. Insufferable.",
+    "All of you. My questions are too kind.",
+  ],
+  some: [
+    "{names} got it. The rest of you, look ashamed.",
+    "{names} knew. How unlike you.",
+    "Credit to {names}. The others are noted.",
+    "{names}, correct. I'm as surprised as you.",
+    "Only {names}. Take the hint, everyone else.",
+    "{names} read a book once.",
+  ],
+} as const;
+const SPOKEN = new Map<string, Set<string>>();
 
 function stageNumber(stage: Stage): number {
   return stage.index * 2 + Number(stage.phase === "reveal");
@@ -74,6 +126,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const done = new Set<string>();
   const fx = phoneFx(view);
   let counting = false;
+  // The TV holds the answer back for a beat after a question it showed.
+  let asked = -1;
+  let revealed = -1;
+  // Right answers in a row, from the reveals this screen has seen.
+  const streaks: Record<string, number> = {};
   // Kept apart from the drawing timers: a redraw must not swallow the verdict.
   let verdictTimer: ReturnType<typeof setTimeout> | undefined;
   // What the last reveal left behind: the scores, and hearts before this one.
@@ -110,13 +167,25 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     act();
   }
 
+  // The one thing to do, in a few words.
+  function verb(current: Stage): string {
+    if (holding(current)) return "And the answer is…";
+    if (current.phase === "reveal") return "";
+    if (current.kind === "sort") {
+      return phone
+        ? "Put them in order. Lock it."
+        : "Order them on your phone.";
+    }
+    return phone ? "Tap the right answer." : "Answer on your phone.";
+  }
+
   // The TV is the speaker: one cue for each moment.
   function cue(key: string, name: MiniGameCue): void {
     if (!phone) once(key, () => tvCue(root, name));
   }
 
-  function say(key: string, line: string): void {
-    if (!phone) once(`say ${key}`, () => hostSays(root, line));
+  function say(key: string, words: string): void {
+    if (!phone) once(`say ${key}`, () => hostSays(root, words));
   }
 
   function now(): number {
@@ -170,7 +239,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   function livesText(count: number): string {
-    if (count <= 0) return "out";
+    if (count <= 0) return "in the van";
     return count === 1 ? "1 heart" : `${count} hearts`;
   }
 
@@ -356,7 +425,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   function renderTiles(parent: HTMLElement, current: Stage): void {
     const list = append(parent, "ul");
     list.className = "bow-answers";
-    const answer = current.phase === "reveal" ? current.answer : undefined;
+    const answer =
+      current.phase === "reveal" && !holding(current)
+        ? current.answer
+        : undefined;
     const sorted = answer && current.kind === "sort";
     const ids = sorted ? answer : current.options.map((option) => option.id);
     for (const [place, id] of ids.entries()) {
@@ -375,40 +447,106 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
   }
 
-  // One card for each player: who is in, what they are doing, and the score.
+  function holding(current: Stage): boolean {
+    return (
+      current.phase === "reveal" &&
+      asked === current.index &&
+      revealed !== current.index &&
+      !prefersReducedMotion(view)
+    );
+  }
+
+  function card(
+    list: HTMLElement,
+    id: string,
+    mood: string,
+    word: string,
+    meta: string,
+    said: string,
+  ): HTMLElement {
+    const item = append(list, "li");
+    item.className = "bow-player";
+    item.dataset.state = mood;
+    item.dataset.id = id;
+    append(item, "strong", names([id])).className = "bow-name";
+    append(item, "span", word).className = "bow-pill";
+    const line = append(item, "span", meta);
+    line.className = "bow-meta";
+    line.setAttribute("aria-label", said);
+    return item;
+  }
+
+  // The floor: who is in, what they are doing, and the score.
   function renderPlayers(parent: HTMLElement, current: Stage): void {
     const lives = Object.entries(current.lives ?? {});
     if (!lives.length) return;
-    const list = append(parent, "ul");
+    const strip = append(parent, "div");
+    strip.className = "bow-strip";
+    const list = append(strip, "ul");
     list.className = "bow-players";
     const locked = new Set(current.locked ?? []);
     const points = current.scores ?? scores;
+    const open = current.phase === "question" || holding(current);
+    const vanned: string[] = [];
     for (const [id, hearts] of lives) {
-      const [mood, word] =
-        hearts <= 0
-          ? ["out", "Out"]
-          : current.phase === "reveal"
-            ? current.correct?.includes(id)
-              ? ["right", "✓ Right"]
-              : ["wrong", "✗ Missed"]
-            : locked.has(id)
-              ? ["locked", "✓ Locked in"]
-              : ["thinking", "Thinking"];
-      const card = append(list, "li");
-      card.className = "bow-player";
-      card.dataset.state = mood;
-      append(card, "strong", names([id])).className = "bow-name";
-      append(card, "span", word).className = "bow-pill";
-      const meta = append(
-        card,
-        "span",
+      // Sent off by this reveal: still on the floor until the answer lands.
+      const stillHere = holding(current) && current.out?.includes(id);
+      if (hearts <= 0 && !stillHere) {
+        vanned.push(id);
+        continue;
+      }
+      const [mood, word] = open
+        ? locked.has(id)
+          ? ["locked", "✓ Locked in"]
+          : ["thinking", "Thinking"]
+        : current.correct?.includes(id)
+          ? ["right", "✓ Right"]
+          : ["wrong", "✗ Missed"];
+      card(
+        list,
+        id,
+        mood,
+        word,
         `${"♥".repeat(Math.max(0, hearts))} ${points[id] ?? 0} pts`,
-      );
-      meta.className = "bow-meta";
-      meta.setAttribute(
-        "aria-label",
         `${livesText(hearts)}, ${points[id] ?? 0} points`,
       );
+    }
+    if (!vanned.length) return;
+    // Each side gets width in step with how many are on it.
+    strip.style.gridTemplateColumns = `${lives.length - vanned.length}fr ${vanned.length}fr`;
+    const van = append(strip, "ul");
+    van.className = "bow-van";
+    van.setAttribute("aria-label", "The van");
+    for (const id of vanned) {
+      const right = !open && current.van_correct?.includes(id) === true;
+      const word = right
+        ? "✓ Right"
+        : !open && current.out?.includes(id)
+          ? "To the van"
+          : open && locked.has(id)
+            ? "✓ Sent in"
+            : "In the van";
+      const total = current.van?.[id] ?? 0;
+      const item = card(
+        van,
+        id,
+        "van",
+        word,
+        `🎧 ${total} pts`,
+        `van score ${total}`,
+      );
+      // A right answer crackles through on the radio.
+      if (right) {
+        once(`crackle ${current.index} ${id}`, () => {
+          if (prefersReducedMotion(view)) return;
+          item.animate?.(
+            [0, -6, 6, -4, 4, 0].map((x) => ({
+              transform: `translateX(${x}px)`,
+            })),
+            { duration: 420, iterations: 2 },
+          );
+        });
+      }
     }
   }
 
@@ -438,10 +576,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
     const mine = current.lives?.[ctx.characterId];
     if (player?.out || mine === 0) {
-      append(parent, "p", "You're out. Watch the others suffer.");
-      return;
+      const van = append(parent, "div");
+      van.className = "bow-van-note";
+      append(van, "strong", "🎧 You're in the van.");
+      append(van, "p", "Keep feeding us answers.");
+      append(van, "p", `Van score: ${current.van?.[ctx.characterId] ?? 0}`);
+    } else if (mine !== undefined) {
+      append(parent, "p", `You have ${livesText(mine)}`);
     }
-    if (mine !== undefined) append(parent, "p", `You have ${livesText(mine)}`);
     if (player?.locked) {
       renderLocked(parent, current);
       return;
@@ -487,6 +629,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   // The phone's verdict, the moment the question closes.
   function verdict(current: Stage): ["right" | "kept" | "wrong", string] {
     const mine = current.lives?.[ctx.characterId] ?? 0;
+    if (before[ctx.characterId] === 0) {
+      return current.van_correct?.includes(ctx.characterId)
+        ? ["right", "Right. Radioed in."]
+        : ["wrong", "Wrong. Just static."];
+    }
     if (current.correct?.includes(ctx.characterId)) return ["right", "Right!"];
     if (current.kind === "sort" && mine > 0) {
       if (mine === before[ctx.characterId]) {
@@ -508,8 +655,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       return;
     }
     const mine = current.lives?.[ctx.characterId];
-    const spectator = (before[ctx.characterId] ?? mine) === 0;
-    if (mine !== undefined && !spectator) {
+    if (mine !== undefined) {
       const [kind, word] = verdict(current);
       const flash = append(parent, "p", word);
       flash.className = `bow-flash bow-flash-${kind}`;
@@ -529,7 +675,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       append(
         parent,
         "p",
-        mine > 0 ? `You have ${livesText(mine)}` : "You're out.",
+        mine > 0
+          ? `You have ${livesText(mine)}`
+          : current.out?.includes(ctx.characterId)
+            ? "To the van. Headphones on."
+            : `Van score: ${current.van?.[ctx.characterId] ?? 0}`,
       );
     }
     append(
@@ -570,6 +720,16 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         elapsedMs: Date.now() - resultStart.time,
         timers: revealTimers,
       });
+      const [best] = Object.entries(stage?.van ?? {}).sort(
+        (a, b) => b[1] - a[1],
+      );
+      if (best && best[1] > 0) {
+        append(
+          parent,
+          "p",
+          `Best in the van: ${names([best[0]])}, ${best[1]} pts. For pride.`,
+        ).className = "bow-van-best";
+      }
       say(
         "result",
         tie
@@ -601,42 +761,85 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
   }
 
-  // The host has a word for what just happened.
-  function hostLine(current: Stage): string {
-    const right = current.correct ?? [];
-    const alive = Object.values(current.lives ?? {}).filter((n) => n > 0);
-    if (current.last && !current.locked?.length) {
-      return "Nobody is even trying. We're stopping there.";
-    }
-    if (current.out?.length) {
-      return `${names(current.out)}: out. Do sit down.`;
-    }
-    if (!right.length) return "Not one of you. I'm delighted.";
-    if (right.length === alive.length && alive.length > 1) {
-      return "Everybody got it. Insufferable.";
-    }
-    return `${fewNames(right)} got it. The rest of you, look ashamed.`;
+  // The first line of a kind not yet said in this session.
+  function line(kind: keyof typeof LINES, ids: string[] = []): string {
+    let spoken = SPOKEN.get(ctx.sessionId);
+    if (!spoken) SPOKEN.set(ctx.sessionId, (spoken = new Set()));
+    const who = fewNames(ids);
+    const next = LINES[kind]
+      .map((text) => text.replace("{names}", who))
+      .find((text) => !spoken.has(text));
+    if (!next) return "";
+    spoken.add(next);
+    return next;
   }
 
-  // The sounds and lines of the moment on screen, each given once.
+  // The host reacts to the thing most worth remarking on.
+  function hostLine(current: Stage): string {
+    const right = current.correct ?? [];
+    const floor = Object.entries(current.lives ?? {}).filter(([, n]) => n > 0);
+    for (const id of Object.keys(current.lives ?? {})) {
+      streaks[id] = right.includes(id) ? (streaks[id] ?? 0) + 1 : 0;
+    }
+    if (current.last && !current.locked?.length) return line("idle");
+    if (current.out?.length) return line("van", current.out);
+    const running = right.filter((id) => streaks[id] === STREAK);
+    if (running.length) return line("streak", running);
+    if (!right.length) {
+      return current.van_correct?.length
+        ? line("fromTheVan", current.van_correct)
+        : line("none");
+    }
+    const down = floor
+      .filter(([id, n]) => n === 1 && (before[id] ?? 1) > 1)
+      .map(([id]) => id);
+    if (down.length) return line("lastHeart", down);
+    const near =
+      current.kind === "sort"
+        ? floor
+            .filter(([id, n]) => !right.includes(id) && n === before[id])
+            .map(([id]) => id)
+        : [];
+    if (near.length) return line("near", near);
+    if (right.length === floor.length && floor.length > 1) return line("all");
+    return line("some", right);
+  }
+
+  // The answer lands: right or wrong, and the host's word on it.
+  function land(current: Stage): void {
+    revealed = current.index;
+    render();
+    tvCue(root, current.correct?.length ? "right" : "wrong");
+    const words = hostLine(current);
+    if (words) hostSays(root, words);
+  }
+
+  // The sounds of the moment on screen, each given once.
   function announce(): void {
     if (phone || !stage || state.resultHold || counting) return;
     const at = stage.index;
     if (stage.phase === "question") {
+      asked = at;
       cue(`question ${at}`, "question");
-      say(`question ${at}`, "Answer on your telephone. Quietly.");
-      const locked = stage.locked?.length ?? 0;
-      for (let i = 1; i <= locked; i += 1) cue(`lock ${at} ${i}`, "lock");
+      for (const id of stage.locked ?? []) {
+        once(`lock ${at} ${id}`, () => {
+          tvCue(root, "lock");
+          if (prefersReducedMotion(view)) return;
+          root
+            .querySelector<HTMLElement>(`.bow-player[data-id="${id}"]`)
+            ?.animate?.([{ transform: "scale(1.15)" }, { transform: "none" }], {
+              duration: 250,
+              easing: "ease-out",
+            });
+        });
+      }
       return;
     }
     const current = stage;
-    say(`reveal ${at}`, hostLine(current));
     once(`reveal ${at}`, () => {
+      // A build-up, a beat, then the answer.
       tvCue(root, "reveal");
-      verdictTimer = setTimeout(
-        () => tvCue(root, current.correct?.length ? "right" : "wrong"),
-        VERDICT_DELAY_MS,
-      );
+      verdictTimer = setTimeout(() => land(current), VERDICT_DELAY_MS);
     });
   }
 
@@ -667,6 +870,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       player,
       order,
       counting,
+      revealed,
       state.status,
       state.deadlineAt,
       state.playerNames,
@@ -697,6 +901,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     append(head, "h2", "Battle of Wits");
     if (stage && !state.resultHold) {
       append(head, "p", `Question ${stage.index + 1} of ${stage.total}`);
+      const todo = verb(stage);
+      if (todo) append(head, "p", todo).className = "bow-verb";
     }
     let timer: HTMLElement | undefined;
     if (state.status === "paused" || state.resultHold?.paused) {
@@ -716,7 +922,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       append(count, "p", `Question ${stage.index + 1}. Eyes up.`);
       append(count, "strong", String(Math.ceil(leadMs() / 1000))).className =
         "bow-digit";
-      say(`count ${stage.index}`, "Eyes up.");
     } else if (stage) {
       append(panel, "h3", stage.prompt).className = "bow-prompt";
       if (stage.phase === "reveal") renderReveal(panel, stage);

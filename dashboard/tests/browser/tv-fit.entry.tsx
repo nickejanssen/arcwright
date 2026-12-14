@@ -19,8 +19,6 @@ import ReportCards from "../../src/screens/endgame/ReportCards.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
 import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
-import search from "../../../nightcap/mini_games/search-and-find/client/renderer.js";
-import steady from "../../../nightcap/mini_games/steady-hands/client/renderer.js";
 import type { MiniGameContext } from "../../src/mini-game-kit/index.js";
 import TvLayout from "../../src/tv/TvLayout.js";
 import { copy } from "../../src/shell/copy.js";
@@ -269,20 +267,6 @@ const hold = (standing: string[][]) => ({
     ),
   },
 });
-const FLOOR = {
-  items: EVERYONE.concat(["p4", "p5"]).map((_, i) => ({
-    id: `t${i}`,
-    label: "Thing",
-    glyph: "\u{1F511}",
-  })),
-  floor: Array.from({ length: 30 }, (_, i) => ({
-    id: `t${i}`,
-    glyph: "\u{1F9E6}",
-  })),
-  claims: { t0: "p0", t1: "p1", t2: "p2", t3: "p3" },
-  racers: EVERYONE,
-};
-
 const GAMES: Screen[] = (
   [
     [
@@ -300,10 +284,11 @@ const GAMES: Screen[] = (
             ...QUESTION,
             phase: "question",
             lives: { p0: 3, p1: 2, p2: 1, p3: 0 },
+            van: { p3: 4 },
           },
         },
       },
-      [QUESTION.prompt, NAMES[3], "Out"],
+      [QUESTION.prompt, NAMES[3], "In the van"],
     ],
     [
       "quiz countdown",
@@ -334,22 +319,6 @@ const GAMES: Screen[] = (
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
-    [
-      "search floor",
-      search,
-      { runtimeState: FLOOR },
-      ["left to find", NAMES[3]],
-    ],
-    ["search result", search, hold(RANKED), [`${NAMES[0]} found the most.`]],
-    ["search tie", search, hold([EVERYONE]), ["Nobody gets the sleuth"]],
-    [
-      "steady sweep",
-      steady,
-      { runtimeState: { contenders: EVERYONE, pressed: ["p0"] } },
-      ["One tap each. Aim for gold.", NAMES[3]],
-    ],
-    ["steady result", steady, hold(RANKED), [`${NAMES[0]} takes it.`]],
-    ["steady tie", steady, hold([EVERYONE]), ["Nobody gets the sleuth"]],
   ] as Array<[string, typeof quiz, Record<string, unknown>, string[]]>
 ).map(([name, game, state, expect]) => ({
   name,

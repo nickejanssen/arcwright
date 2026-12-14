@@ -266,6 +266,9 @@ test("TV ignores stale runs and shows correctness and ranking only at the curren
     assert.doesNotMatch(display.root.textContent, /Correct answer/);
     assert.equal(display.root.querySelectorAll("button").length, 0);
     display.lifecycle.handleEvent(stageEvent(reveal, "current-run"));
+    // The answer is held for a beat, then lands.
+    assert.equal(display.root.querySelector(".bow-right"), null);
+    await new Promise((done) => setTimeout(done, 900));
     assert.equal(
       display.root.querySelector(".bow-right")?.textContent,
       "✓ Four",
@@ -312,7 +315,7 @@ test("result hold reads the saved standing from last to first and names shared w
   }
 });
 
-test("a phone shows its hearts, and a player who is out only watches", async () => {
+test("a phone shows its hearts, and a player with none answers from the van", async () => {
   const phone = mount("phone", {
     stage: { ...question, lives: { "char-1": 1 } },
     player: { "char-1": { locked: false } },
@@ -323,18 +326,12 @@ test("a phone shows its hearts, and a player who is out only watches", async () 
       ...phone.state,
       runtimeState: {
         stage: { ...question, index: 1, lives: { "char-1": 0 } },
-        player: { "char-1": { locked: true, out: true } },
+        player: { "char-1": { locked: false, out: true } },
       },
     });
-    assert.match(
-      phone.root.textContent,
-      /You're out\. Watch the others suffer\./,
-    );
-    assert.equal(
-      phone.root.querySelectorAll("button:not(.mgk-mute)").length,
-      0,
-    );
-    assert.doesNotMatch(phone.root.textContent, /Locked in/);
+    assert.match(phone.root.textContent, /You're in the van\./);
+    assert.match(phone.root.textContent, /Keep feeding us answers\./);
+    assert.equal(phone.root.querySelectorAll("button.bow-answer").length, 4);
   } finally {
     await phone.close();
   }
@@ -351,7 +348,7 @@ test("the TV shows who is still in, their hearts and who just went out", async (
         .map((item) => (item as unknown as { textContent: string }).textContent)
         .find((text) => text.startsWith(name));
     assert.equal(card("River"), "RiverThinking♥♥ 0 pts");
-    assert.equal(card("Kit"), "KitOut 0 pts");
+    assert.equal(card("Kit"), "KitIn the van🎧 0 pts");
     display.lifecycle.handleEvent(
       stageEvent(
         {
@@ -367,8 +364,9 @@ test("the TV shows who is still in, their hearts and who just went out", async (
         "current-run",
       ),
     );
+    await new Promise((done) => setTimeout(done, 900));
     assert.equal(card("River"), "River✓ Right♥♥ 4 pts");
-    assert.equal(card("Kit"), "KitOut 0 pts");
+    assert.equal(card("Kit"), "KitTo the van🎧 0 pts");
   } finally {
     await display.close();
   }
@@ -449,7 +447,37 @@ test("the TV sounds each moment of a question once, with a line from the host", 
     show(reveal, 7_000);
     await wait(900);
     assert.deepEqual(cues, ["reveal", "right"]);
-    assert.equal(lines.at(-1), "River got it. The rest of you, look ashamed.");
+    // Any of the host's lines for this moment: none is said twice a session.
+    assert.match(lines.at(-1) ?? "", /River/);
+  } finally {
+    await tv.close();
+  }
+});
+
+test("the host says no line twice in a session", async () => {
+  const tv = mount("shared_display", {});
+  const { lines } = heard(tv.root);
+  try {
+    for (const index of [0, 1, 2]) {
+      tv.lifecycle.update({
+        ...tv.state,
+        runtimeState: {
+          stage: {
+            ...timed,
+            index,
+            phase: "reveal",
+            answer: ["four"],
+            correct: [],
+            lives: { "seat-1": 2 - Math.min(index, 1), "seat-2": 2 },
+          },
+        },
+        deadlineAt: inMs(7_000),
+      });
+      await wait(900);
+    }
+    const said = lines.filter(Boolean);
+    assert.equal(said.length, 3);
+    assert.equal(new Set(said).size, 3);
   } finally {
     await tv.close();
   }
