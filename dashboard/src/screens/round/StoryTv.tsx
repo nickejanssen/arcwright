@@ -61,12 +61,6 @@ export default function StoryTv({ round }: SlotProps) {
     preloadArt(shots.map((_, i) => shotArt(shots, i)));
     loadVoices(shots.flatMap((_, i) => shotVoice(shots, i) ?? []));
   }, [story, round.phaseEntry]);
-  // The written truth did not play: the culprit got away.
-  const gotAway = round.lines.some(
-    (line) =>
-      (line.hints as { animation_hint?: unknown } | undefined)
-        ?.animation_hint === "got_away",
-  );
   const truthScene =
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
   const waitingForReady =
@@ -83,11 +77,12 @@ export default function StoryTv({ round }: SlotProps) {
           />
         )
       }
+      // The written lines are his voice here; his box speaks only without them.
       vesper={
-        hostPaced
-          ? copy.vesper.truth
-          : gotAway
-            ? copy.vesper.gotAway
+        lines.length > 0
+          ? null
+          : hostPaced
+            ? copy.vesper.truth
             : truthScene
               ? copy.vesper.timedTruth
               : copy.vesper.story

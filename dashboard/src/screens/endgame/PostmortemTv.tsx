@@ -38,8 +38,13 @@ export default function PostmortemTv({ round }: SlotProps) {
     <TvLayout
       round={round}
       title={<TvTitle title={copy.endgame.postmortem} />}
+      // The recap lines are his voice here; his box speaks only without them.
       vesper={
-        round.hostPaced ? copy.vesper.postmortem : copy.vesper.timedPostmortem
+        lines.length > 0
+          ? null
+          : round.hostPaced
+            ? copy.vesper.postmortem
+            : copy.vesper.timedPostmortem
       }
       tune="lobby"
     >

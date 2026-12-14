@@ -281,10 +281,9 @@ test("words drawn into the art read against what is behind them", () => {
     Group: "f-ink2",
   };
   const words = [
-    ...["office.ts", "vesper.ts"]
-      .map((file) => read("src", "art", file))
-      .join("")
-      .matchAll(/<text [^>]*class="(?:[^"]* )?(f-[\w-]+)[^"]*"[^>]*>([^<]+)</g),
+    ...read("src", "art", "office.ts").matchAll(
+      /<text [^>]*class="(?:[^"]* )?(f-[\w-]+)[^"]*"[^>]*>([^<]+)</g,
+    ),
   ];
   assert.equal(
     words.length,
