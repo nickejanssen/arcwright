@@ -273,6 +273,12 @@ html:has(.tv-root) {
   border-radius: 50%;
   overflow: hidden;
 }
+.tv-host-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .tv-host-name {
   color: var(--venom);
   font-family: var(--font-disp);

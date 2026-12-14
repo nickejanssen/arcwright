@@ -172,10 +172,7 @@ for (const phase of ["scene", "bridge", "recap"] as const) {
       try {
         assert.ok(tv.text().includes(text));
         if (phase === "recap") {
-          assert.equal(
-            tv.container.querySelector(".tv-host-line")?.textContent,
-            "Your performance reviews. Take them like professionals.",
-          );
+          assert.ok(!tv.container.querySelector(".tv-host-line"));
         }
         assert.deepEqual(
           {
@@ -218,12 +215,6 @@ for (const [name, Screen, step] of [
           round: step({ hostPage }),
         });
       const page = await mount(tv(0));
-      if (Screen === PostmortemTv) {
-        assert.equal(
-          page.container.querySelector(".tv-host-line")?.textContent,
-          "Your performance reviews. Take them like professionals. Host, tap Next.",
-        );
-      }
       assert.ok(page.text().includes(`${firsts[0]}. The gulls`));
       assert.ok(page.text().includes(`Page 1 of ${firsts.length}`));
       assert.ok(!page.text().includes(`${firsts[1]}. The gulls`));
@@ -258,7 +249,7 @@ for (const [name, Screen, step] of [
   });
 }
 
-test("the timed Truth keeps its caption without asking the host to tap Next", async () => {
+test("the timed Truth is narrated once and does not ask the host to tap Next", async () => {
   const page = await mount(
     createElement(StoryTv, {
       sessionId: "game-uuid-1111",
@@ -273,10 +264,8 @@ test("the timed Truth keeps its caption without asking the host to tap Next", as
     }),
   );
   try {
-    assert.equal(
-      page.container.querySelector(".tv-host-line")?.textContent,
-      "And now, the truth.",
-    );
+    assert.ok(!page.container.querySelector(".tv-host-line"));
+    assert.doesNotMatch(page.text(), /tap Next/);
     assert.match(page.text(), /The gulls held their meeting/);
   } finally {
     await page.unmount();
@@ -649,7 +638,13 @@ test("the join code is drawn in the page, with no outside service", async () => 
   );
   const code = page.container.querySelector("svg.tv-qr");
   assert.equal(code?.getAttribute("data-qr-text"), url);
-  assert.equal(page.container.querySelector("img"), null);
+  // The only picture file is the host's own face, served by the app.
+  assert.deepEqual(
+    [...page.container.querySelectorAll("img")].map((i) =>
+      i.getAttribute("src"),
+    ),
+    ["/assets/images/vesper-head.jpg"],
+  );
   await act(async () => undefined);
   await page.unmount();
 

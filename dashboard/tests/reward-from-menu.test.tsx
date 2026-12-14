@@ -2,7 +2,7 @@
 // reads it from the authenticated menu route after phase changes.
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { act, createElement } from "react";
 
 import { defineRenderer } from "../src/mini-game-kit/index.js";
@@ -149,7 +149,7 @@ test("an unread reward leaves investigation, mini-game and Last Call controls us
       await page.rerender(screen(14, "mini_game", { slots }));
       await page.click("Submit fixture answer");
       assert.equal(submissions, 1);
-      assert.ok(page.text().includes(earned));
+      assert.ok(!page.text().includes(earned));
 
       engine.rewards.push({ ...grant, grant_id: "grant_internal_2" });
       await page.rerender(screen(15, "commit"));
@@ -158,11 +158,9 @@ test("an unread reward leaves investigation, mini-game and Last Call controls us
       assert.ok(page.text().includes(earned));
       await page.click("OK");
       assert.equal(page.button("Lock my report"), confirm);
-      assert.ok(page.text().includes(earned));
+      assert.ok(!page.text().includes(earned));
       await page.click("Lock my report");
       assert.equal(locks, 1);
-      await page.click("OK");
-      assert.ok(!page.text().includes(earned));
     } finally {
       await page.unmount();
     }
@@ -293,6 +291,55 @@ test("rewards arrive from menu reads, acknowledge once, persist across remounts,
     await secondGrant.click("OK");
     assert.ok(!secondGrant.text().includes(earned));
     await secondGrant.unmount();
+  });
+});
+
+test("the reward notice closes on its own after the reading time", async () => {
+  window.localStorage.clear();
+  const engine = fakeEngine({ budget: 5 });
+  engine.rewards = [grant];
+  mock.timers.enable({ apis: ["setTimeout"] });
+
+  try {
+    await withFetch(engine, async () => {
+      const tick = async (ms: number) => {
+        await act(async () => mock.timers.tick(ms));
+        await settle();
+      };
+      const page = await mount(screen(12));
+      await tick(7999);
+      assert.ok(page.text().includes(earned));
+      await tick(1);
+      assert.ok(!page.text().includes(earned));
+      await page.unmount();
+
+      const reloaded = await mount(screen(12));
+      assert.ok(!reloaded.text().includes(earned));
+      await reloaded.unmount();
+    });
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a new phase clears the reward notice, even if the phone was away", async () => {
+  window.localStorage.clear();
+  const engine = fakeEngine({ budget: 5 });
+  engine.rewards = [grant];
+
+  await withFetch(engine, async () => {
+    const page = await mount(screen(12));
+    assert.ok(page.text().includes(earned));
+    await page.rerender(screen(13, "commit"));
+    assert.ok(!page.text().includes(earned));
+    await page.unmount();
+
+    window.localStorage.clear();
+    const before = await mount(screen(12));
+    await before.unmount();
+    const after = await mount(screen(13, "commit"));
+    assert.ok(!after.text().includes(earned));
+    await after.unmount();
   });
 });
 

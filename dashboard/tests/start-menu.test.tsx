@@ -6,13 +6,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { createControls } from "../src/api/controls.js";
 import type { Controls } from "../src/api/controls.js";
 import { ApiError } from "../src/api/lobby.js";
 import StartMenu from "../src/shell/StartMenu.js";
 import type { StartMenuInfo } from "../src/shell/StartMenu.js";
-import { mount } from "./helpers/dom.js";
+import { mount, settle } from "./helpers/dom.js";
 
 function fakeControls() {
   const calls: string[] = [];
@@ -128,6 +128,54 @@ test("Start game waits for the route's minimum, then calls start once and closes
   assert.deepEqual(calls, ["start"]);
   assert.deepEqual(closed, ["close"]);
   await enough.unmount();
+});
+
+test("Start game says it is starting, and closes only once it has", async () => {
+  const { controls } = fakeControls();
+  let finish = () => {};
+  const slow: Controls = {
+    ...controls,
+    start: () => new Promise<void>((done) => (finish = done)),
+  };
+  const closed: string[] = [];
+  const waiting = { role: "host" as const, sessionStatus: "created" };
+
+  const page = await mount(menu(waiting, slow, closed));
+  await page.click("Start game");
+  assert.equal(page.button("Starting...").disabled, true);
+  assert.deepEqual(closed, []);
+  await act(async () => finish());
+  await settle();
+  assert.deepEqual(closed, ["close"]);
+  await page.unmount();
+
+  // The room can report the game under way before the call answers.
+  const early = await mount(menu(waiting, slow, closed));
+  await early.click("Start game");
+  await early.rerender(menu({ role: "host" }, slow, closed));
+  assert.deepEqual(closed, ["close", "close"]);
+  await early.unmount();
+});
+
+test("a failed start says so and offers Start game again", async () => {
+  const { controls } = fakeControls();
+  const closed: string[] = [];
+  const broken: Controls = {
+    ...controls,
+    start: async () => {
+      throw new ApiError("boom", 500);
+    },
+  };
+  const page = await mount(
+    menu({ role: "host", sessionStatus: "created" }, broken, closed),
+  );
+  await page.click("Start game");
+  assert.ok(
+    page.text().includes("The game won't budge. Tap Start game again."),
+  );
+  assert.equal(page.button("Start game").disabled, false);
+  assert.deepEqual(closed, []);
+  await page.unmount();
 });
 
 test("Move on in Last Call and End game ask first; saying no sends nothing", async () => {

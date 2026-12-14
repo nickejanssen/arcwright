@@ -141,9 +141,11 @@ function assertAllInZones(page: Mounted, screen: string): void {
   const frame = page.container.querySelector("main.tv-root > .tv-frame");
   assert.ok(frame, `${screen} draws in the TV frame`);
   const zones = [...frame.children];
+  // Where the stage narrates, Vesper's box stays away (one voice at a time).
+  const narrating = ["scene", "bridge", "game moved on"].includes(screen);
   assert.deepEqual(
     zones.map((zone) => zone.getAttribute("data-zone")),
-    names,
+    names.filter((name) => !(narrating && name === "host")),
     screen,
   );
   const root = page.container.querySelector("main.tv-root")!;
@@ -158,7 +160,10 @@ function assertAllInZones(page: Mounted, screen: string): void {
   };
   walk(root);
   assert.ok(
-    root.querySelector('[data-zone="host"] .tv-host-line')?.textContent?.trim(),
+    narrating ||
+      root
+        .querySelector('[data-zone="host"] .tv-host-line')
+        ?.textContent?.trim(),
     `${screen}: the host says something`,
   );
 }
