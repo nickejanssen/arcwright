@@ -158,6 +158,7 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                 "options": question["options"],
                 # Lives are public. The fixture gives 9; one was silent so far.
                 "lives": {leader: 9, catch_up: 8},
+                "answer_seconds": 20,
                 # Who has locked is public; what they answered is not.
                 "locked": [catch_up],
             }
@@ -166,6 +167,7 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                 "phase": "reveal",
                 "lives": {leader: 8, catch_up: 8},
                 "out": [],
+                "last": False,
                 "answer": question["answer"],
                 "correct": [],
                 "scores": {leader: 4, catch_up: 2},

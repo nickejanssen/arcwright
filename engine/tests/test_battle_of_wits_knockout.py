@@ -68,10 +68,10 @@ class Quiz:
     def lives(self) -> list[int]:
         return [self.stage()["lives"][str(c)] for c in self.seated.characters]
 
-    async def answer(self, seat: int, payload: dict) -> None:
+    async def answer(self, seat: int, payload: dict):
         self.count += 1
         index = self.stage()["index"]
-        await runtime(self.db, self.clock).submit_action(
+        return await runtime(self.db, self.clock).submit_action(
             self.run.run_id,
             f"s{self.count}",
             self.seated.characters[seat],
@@ -309,3 +309,45 @@ async def test_the_run_must_fit_its_duration_whatever_it_draws(
     path.write_text(json.dumps(definition), encoding="utf-8")
     with pytest.raises(ValueError, match="exceed its duration"):
         await quiz.start()
+
+
+def set_rules(quiz: Quiz, **rules: int) -> None:
+    path = quiz.package / "definitions/0.1.0.json"
+    definition = json.loads(path.read_text(encoding="utf-8"))
+    definition["rules"].update(rules)
+    path.write_text(json.dumps(definition), encoding="utf-8")
+
+
+@pytest.mark.asyncio
+async def test_no_answer_is_taken_during_the_countdown(make_quiz, db, no_model_calls):
+    quiz = await make_quiz(2)
+    set_rules(quiz, countdown_seconds=3)
+    await quiz.start()
+    stage = view(quiz.run)["stage"]
+    async with db.begin_nested() as savepoint:
+        early = await quiz.answer(0, {"action": "choice", "option_id": "a"})
+        assert not early.is_accepted
+        assert early.rejection_reason == "answers are not open yet"
+        await savepoint.rollback()
+    assert stage["answer_seconds"] == 12
+
+
+@pytest.mark.asyncio
+async def test_a_room_that_stops_answering_ends_the_quiz_early(
+    make_quiz, no_model_calls
+):
+    quiz = await make_quiz(2, lives=5)
+    set_rules(quiz, idle_limit=2)
+    await quiz.start()
+    await quiz.ask(RIGHT, WRONG)
+    await quiz.next()
+    # One silent question, then an answer, starts the count again.
+    for marks in ((None, None), (WRONG, None), (None, None)):
+        await quiz.ask(*marks)
+        assert quiz.stage()["last"] is False
+        await quiz.next()
+    await quiz.ask(None, None)
+    assert quiz.stage()["last"] is True
+    await quiz.next()
+    assert quiz.run.status == "completed"
+    assert quiz.stage()["index"] < quiz.stage()["total"] - 1

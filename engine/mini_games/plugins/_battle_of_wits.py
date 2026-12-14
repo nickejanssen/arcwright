@@ -2,15 +2,16 @@
 
 Players start with a set number of lives. A wrong or missing answer costs one,
 and a player with none left watches. A question closes when its time is up, or
-as soon as every player still in has locked an answer. The quiz ends when one
-player is left, or after its question limit, when most lives and then most
-points win.
+as soon as every player still in has locked an answer. A question may open with
+a countdown, during which no answer is taken. The quiz ends when one player is
+left, after its question limit, or after too many questions in a row that nobody
+answered; then most lives and then most points win.
 """
 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import UUID
 
@@ -28,6 +29,9 @@ from engine.mini_games.runtime import (
 )
 
 _QUESTION_POINTS = 4
+# Seconds counted down before an answer is taken, and how many questions in a row
+# may go unanswered before the quiz ends. Either left out or zero turns it off.
+_OPTIONAL_SETTINGS = ("countdown_seconds", "idle_limit")
 # A sorting answer keeps a life with at least this many items in place.
 _SORT_SAFE_PLACES = 2
 
@@ -187,10 +191,17 @@ class BattleOfWitsPlugin:
                 "Battle of Wits requires positive integer times, lives and "
                 "question limit"
             )
+        if any(
+            type(snapshot.rules.get(key, 0)) is not int
+            or snapshot.rules.get(key, 0) < 0
+            for key in _OPTIONAL_SETTINGS
+        ):
+            raise ValueError("Battle of Wits optional settings must be 0 or more")
         limit = snapshot.rules["max_questions"]
         longest = sorted(
             (
-                snapshot.rules[f"{question.kind}_seconds"]
+                snapshot.rules.get("countdown_seconds", 0)
+                + snapshot.rules[f"{question.kind}_seconds"]
                 + snapshot.rules["reveal_seconds"]
                 for question in questions
             ),
@@ -231,6 +242,27 @@ class BattleOfWitsPlugin:
             ):
                 return
         raise ValueError("answer requires one choice or four distinct sorting options")
+
+    def stamp_submission(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        payload: dict[str, Any],
+        received_at: datetime,
+        deadline: datetime | None,
+    ) -> dict[str, Any]:
+        """Refuses an answer sent while the question is still counting down. The
+        deadline is measured back from, so a pause moves both together."""
+        questions = snapshot.resolved_content["questions"]
+        if deadline is None or payload["question_index"] >= len(questions):
+            return payload
+        if deadline.tzinfo is None:  # SQLite drops the zone
+            deadline = deadline.replace(tzinfo=timezone.utc)
+        kind = questions[payload["question_index"]]["kind"]
+        window = timedelta(seconds=snapshot.rules[f"{kind}_seconds"])
+        if snapshot.rules.get("countdown_seconds") and deadline - received_at > window:
+            raise ValueError("answers are not open yet")
+        return payload
 
     def is_threshold_met(
         self,
@@ -282,7 +314,7 @@ class BattleOfWitsPlugin:
     ) -> MechanicProgress:
         scores = self.score(snapshot, [])["scores"]
         lives = dict.fromkeys(scores, snapshot.rules["lives"])
-        return self._open_question(snapshot, 0, scores, lives, {}, participants, now)
+        return self._open_question(snapshot, 0, scores, lives, {}, 0, participants, now)
 
     def on_submission(
         self,
@@ -368,11 +400,18 @@ class BattleOfWitsPlugin:
         scores = self.score(snapshot, accepted_submissions)["scores"]
         lives, out_at = state["lives"], state["out_at"]
         if stage["phase"] == "reveal":
-            if index + 1 == stage["total"] or _is_over(lives):
+            if stage["last"]:
                 status = "completed" if accepted_submissions else "timed_out"
                 return MechanicProgress(finalize_status=status)
             return self._open_question(
-                snapshot, index + 1, scores, lives, out_at, participants, now
+                snapshot,
+                index + 1,
+                scores,
+                lives,
+                out_at,
+                state.get("idle", 0),
+                participants,
+                now,
             )
 
         question = snapshot.resolved_content["questions"][index]
@@ -390,6 +429,12 @@ class BattleOfWitsPlugin:
         }
         lives, just_out = _after_question(lives, safe)
         out_at = {**out_at, **dict.fromkeys(just_out, index)}
+        answered = any(
+            submission.payload["question_index"] == index
+            for submission in accepted_submissions
+        )
+        idle = 0 if answered else state.get("idle", 0) + 1
+        idle_limit = snapshot.rules.get("idle_limit", 0)
         reveal = {
             **stage,
             "lives": lives,
@@ -399,10 +444,14 @@ class BattleOfWitsPlugin:
             "correct": correct,
             "scores": scores,
             "standing": _ranking(lives, out_at, scores),
+            # Whether the quiz ends when this reveal does.
+            "last": index + 1 == stage["total"]
+            or _is_over(lives)
+            or bool(idle_limit and idle >= idle_limit),
         }
         deadline = now + timedelta(seconds=snapshot.rules["reveal_seconds"])
         return self._stage_progress(
-            snapshot, reveal, {}, lives, out_at, participants, deadline
+            snapshot, reveal, {}, lives, out_at, idle, participants, deadline
         )
 
     def _open_question(
@@ -412,6 +461,7 @@ class BattleOfWitsPlugin:
         scores: dict[str, int],
         lives: dict[str, int],
         out_at: dict[str, int],
+        idle: int,
         participants: list[tuple[UUID, UUID]],
         now: datetime,
     ) -> MechanicProgress:
@@ -426,6 +476,8 @@ class BattleOfWitsPlugin:
             "prompt": question["prompt"],
             "options": question["options"],
             "lives": lives,
+            # A screen counts down while more than this remains.
+            "answer_seconds": snapshot.rules[f"{kind}_seconds"],
             # Who has locked an answer: the fact only, never the answer.
             "locked": [],
         }
@@ -450,9 +502,12 @@ class BattleOfWitsPlugin:
                         "id": question["answer"][0],
                         "position": 0,
                     }
-        deadline = now + timedelta(seconds=snapshot.rules[f"{kind}_seconds"])
+        deadline = now + timedelta(
+            seconds=snapshot.rules.get("countdown_seconds", 0)
+            + snapshot.rules[f"{kind}_seconds"]
+        )
         return self._stage_progress(
-            snapshot, stage, players, lives, out_at, participants, deadline
+            snapshot, stage, players, lives, out_at, idle, participants, deadline
         )
 
     @staticmethod
@@ -462,6 +517,7 @@ class BattleOfWitsPlugin:
         players: dict[str, Any],
         lives: dict[str, int],
         out_at: dict[str, int],
+        idle: int,
         participants: list[tuple[UUID, UUID]],
         deadline: datetime,
     ) -> MechanicProgress:
@@ -497,6 +553,7 @@ class BattleOfWitsPlugin:
                 "player": players,
                 "lives": lives,
                 "out_at": out_at,
+                "idle": idle,
             },
             deadline=deadline,
             events=tuple(events),
@@ -504,6 +561,7 @@ class BattleOfWitsPlugin:
             # against the question's answer time.
             step=MechanicStep(
                 key=f"{stage['index']}:{stage['phase']}",
-                seconds=snapshot.rules[f"{stage['kind']}_seconds"],
+                seconds=snapshot.rules.get("countdown_seconds", 0)
+                + snapshot.rules[f"{stage['kind']}_seconds"],
             ),
         )
