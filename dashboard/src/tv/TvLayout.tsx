@@ -4,8 +4,6 @@
 
 import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
-import Art from "../art/Art";
-import { VESPER_BADGE_SVG } from "../art/vesper";
 import type { RoundState } from "../api/round";
 import { copy } from "../shell/copy";
 import { hostName, shortNameList, waitingNames } from "../shell/waiting";
@@ -14,6 +12,9 @@ import type { Tune } from "./sfx";
 import TvControls from "./TvControls";
 import { zoneStyle } from "./zones";
 
+// Cut from the approved tutorial picture (T-01).
+const VESPER_FACE = "/assets/images/vesper-head.jpg";
+
 // Things the whole TV page needs to say, whatever screen is up.
 export const TvNotices = createContext<readonly string[]>([]);
 
@@ -21,8 +22,9 @@ interface Props {
   title?: ReactNode;
   // Sits at the right of the title band: the clock.
   aside?: ReactNode;
-  // What Vesper tells the room to do.
-  vesper: string;
+  // What Vesper tells the room to do. Null where the stage is already
+  // narrating: there is one Vesper voice at a time.
+  vesper: string | null;
   // Given for a screen of a running game, so it can name who is awaited.
   round?: RoundState;
   tune?: Tune;
@@ -64,19 +66,23 @@ export default function TvLayout(props: Props) {
       >
         {props.children}
       </div>
-      <div
-        className="tv-zone tv-host"
-        data-zone="host"
-        style={zoneStyle("host")}
-      >
-        <div className="tv-host-badge">
-          <Art svg={VESPER_BADGE_SVG} className="tv-host-face" />
-          <span className="tv-host-name">{copy.vesper.name}</span>
+      {props.vesper !== null && (
+        <div
+          className="tv-zone tv-host"
+          data-zone="host"
+          style={zoneStyle("host")}
+        >
+          <div className="tv-host-badge">
+            <div className="tv-host-face">
+              <img src={VESPER_FACE} alt="" />
+            </div>
+            <span className="tv-host-name">{copy.vesper.name}</span>
+          </div>
+          <p className="tv-host-line" aria-live="polite">
+            {props.vesper}
+          </p>
         </div>
-        <p className="tv-host-line" aria-live="polite">
-          {props.vesper}
-        </p>
-      </div>
+      )}
       <div
         className="tv-zone tv-controls"
         data-zone="controls"

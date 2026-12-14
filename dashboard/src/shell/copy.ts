@@ -55,7 +55,6 @@ export const copy = {
       "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
     timedTruth: "And now, the truth.",
-    gotAway: "Off they go. I'd take that personally, if I were you.",
     verdict:
       "My ruling is final. Host, tap Next when you have finished sulking.",
     postmortem:
