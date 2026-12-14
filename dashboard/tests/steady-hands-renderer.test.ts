@@ -1,0 +1,282 @@
+// Steady Hands and the tie-break (#658): the lock on the TV, a lane per
+// player, each tap landing where it was judged, and the phone's one big button.
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Window as HappyWindow } from "happy-dom";
+
+import steady from "../../nightcap/mini_games/steady-hands/client/renderer.ts";
+import duel, {
+  course,
+  moment,
+  needle,
+} from "../../nightcap/mini_games/pin-precision/client/renderer.ts";
+import steadyDefinition from "../../nightcap/mini_games/steady-hands/definitions/0.1.0.json";
+import duelDefinition from "../../nightcap/mini_games/pin-precision/definitions/0.1.0.json";
+import type {
+  MiniGameContext,
+  MiniGameDefinition,
+} from "../src/mini-game-kit/index.js";
+import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
+
+const PLAN = course(
+  steadyDefinition.rules,
+  steadyDefinition.duration_seconds * 1000,
+);
+const DURATION = steadyDefinition.duration_seconds * 1000;
+// The first moment a pin's needle is on its gold line.
+const onGold = (pin: number) =>
+  PLAN.pins[pin].start + (PLAN.pins[pin].period * PLAN.pins[pin].target) / 2000;
+
+interface Mount {
+  surface?: MiniGameContext["surface"];
+  players?: string[];
+  at?: number;
+  taps?: Record<string, (number | null)[]>;
+  resultHold?: MiniGameState["resultHold"];
+  duelGame?: boolean;
+  reply?: () => Promise<{ submissionId: string; isAccepted: boolean }>;
+}
+
+function mount(options: Mount = {}) {
+  const players = options.players ?? ["a", "b"];
+  const window = new HappyWindow();
+  const root = window.document.createElement("section");
+  window.document.body.append(root);
+  const sent: unknown[] = [];
+  const ids: (string | undefined)[] = [];
+  const cues: unknown[] = [];
+  root.addEventListener("mini-game-cue", (event) =>
+    cues.push((event as unknown as CustomEvent).detail),
+  );
+  const definition = options.duelGame ? duelDefinition : steadyDefinition;
+  const duration = definition.duration_seconds * 1000;
+  // The server's clock, set so the game is ``at`` ms in.
+  const serverMs = 1_700_000_000_000;
+  const state: MiniGameState = {
+    runId: "run",
+    gameId: definition.game_id,
+    status: options.resultHold ? "completed" : "active",
+    deadlineAt: new Date(serverMs - (options.at ?? 0) + duration).toISOString(),
+    clock: { serverMs, localMs: window.performance.now() },
+    runtimeState: {
+      contenders: players,
+      pressed: [],
+      eligible: { a: true },
+      ...(options.duelGame
+        ? {}
+        : {
+            taps:
+              options.taps ??
+              Object.fromEntries(players.map((id) => [id, [null, null, null]])),
+          }),
+    },
+    resultHold: options.resultHold,
+    mySubmissions: [],
+    playerNames: Object.fromEntries(players.map((id) => [id, `Name ${id}`])),
+  };
+  const ctx: MiniGameContext = {
+    surface: options.surface ?? "shared_display",
+    sessionId: "s",
+    participantId: "a",
+    characterId: "a",
+    state,
+    definition: definition as unknown as MiniGameDefinition,
+    submit: async (payload, id) => {
+      sent.push(payload);
+      ids.push(id);
+      return options.reply
+        ? options.reply()
+        : { submissionId: id ?? "x", isAccepted: true };
+    },
+    onEvent: () => () => {},
+    reportPerf: () => {},
+  };
+  const renderer = options.duelGame ? duel : steady;
+  const view = renderer.mount(root as unknown as HTMLElement, ctx);
+  const text = () => root.textContent ?? "";
+  const button = () =>
+    root.querySelector(".lk-tap") as unknown as HTMLButtonElement;
+  return { window, root, state, view, sent, ids, cues, text, button };
+}
+
+const flush = async () => {
+  for (let i = 0; i < 5; i += 1) await Promise.resolve();
+};
+
+test("the screen's sweep is the engine's sweep", () => {
+  const pin = PLAN.pins[0];
+  assert.equal(needle(pin, pin.start), 0);
+  assert.equal(needle(pin, pin.start + pin.period / 2), 1000);
+  assert.equal(needle(pin, pin.start + pin.period / 4), 500);
+  for (const [i, p] of PLAN.pins.entries()) {
+    assert.ok(Math.abs(needle(p, onGold(i)) - p.target) < 1);
+  }
+  assert.equal(PLAN.pins.length, 3);
+  assert.deepEqual(moment(PLAN, 0), { kind: "count", left: PLAN.lead });
+  assert.equal(moment(PLAN, PLAN.pins[0].end + 10).kind, "between");
+  assert.equal(moment(PLAN, DURATION).kind, "over");
+  // The tie-break is one pin with its gold on the middle, from the first ms.
+  const one = course(duelDefinition.rules, 8000);
+  assert.equal(one.pins.length, 1);
+  assert.equal(one.lead, 0);
+  assert.equal(one.pins[0].target, 500);
+});
+
+for (const players of [
+  ["a", "b"],
+  ["a", "b", "c", "d"],
+]) {
+  test(`the TV draws a lane for each of ${players.length} players`, () => {
+    const tv = mount({ players, at: onGold(0) });
+    assert.equal(tv.root.querySelectorAll(".lk-lane").length, players.length);
+    assert.equal(tv.root.querySelectorAll("button").length, 0);
+    assert.match(tv.text(), /Pin 1 of 3/);
+    assert.match(tv.text(), /Waiting on Name a, Name b/);
+    tv.view.unmount();
+  });
+}
+
+test("the TV counts in before the first pin", () => {
+  const tv = mount({ at: 500 });
+  assert.equal(tv.root.querySelector(".lk-count")?.textContent, "3");
+  assert.match(tv.text(), /Get ready/);
+  tv.view.unmount();
+});
+
+test("each tap lands on its lane with how close it was, and one sound", () => {
+  const tv = mount({ at: onGold(0) + 100 });
+  const taps = { a: [onGold(0), null, null], b: [onGold(0) + 400, null, null] };
+  const next = {
+    ...tv.state,
+    runtimeState: { ...tv.state.runtimeState, taps },
+  };
+  tv.view.update(next);
+  tv.view.update(next);
+  const labels = [...tv.root.querySelectorAll(".lk-drop-label")].map(
+    (label) => label.textContent,
+  );
+  assert.equal(labels[0], "Bullseye");
+  assert.match(labels[1] ?? "", /^(Close|Wide) \d+$/);
+  assert.deepEqual(tv.cues, ["lock", "lock"]);
+  assert.match(tv.text(), /Everyone's in/);
+  tv.view.unmount();
+});
+
+test("between pins the TV names who was closest and what comes next", () => {
+  const tv = mount({
+    at: PLAN.pins[0].end + 500,
+    taps: { a: [onGold(0) + 300, null, null], b: [onGold(0), null, null] },
+  });
+  assert.match(tv.text(), /Pin 1 to Name b\. Next pin in 2: faster/);
+  tv.view.unmount();
+});
+
+const hold = (standing: string[][], marks: Record<string, unknown>) => ({
+  phaseEntry: 4,
+  standing,
+  landingMarks: marks as Record<string, (number | null)[]>,
+});
+
+test("a lone tapper is shown taking the sleuth the engine gives them", () => {
+  const tv = mount({
+    players: ["a", "b", "c"],
+    resultHold: hold([["b"], ["a", "c"]], { b: [null, onGold(1), null] }),
+  });
+  assert.match(tv.text(), /Name b takes the extra sleuth\./);
+  const rows = [...tv.root.querySelectorAll(".lk-row")];
+  assert.equal(rows.length, 3);
+  assert.ok(rows[0].classList.contains("lk-winner"));
+  assert.match(rows[0].textContent ?? "", /miss · 0 · miss/);
+  assert.match(rows[0].textContent ?? "", /2000 off/);
+  assert.match(rows[1].textContent ?? "", /No tap/);
+  // A ready tap elsewhere updates the hold, and the table is not drawn again.
+  tv.view.update({
+    ...tv.state,
+    resultHold: { ...tv.state.resultHold!, readyCount: 1 },
+  });
+  assert.equal(tv.root.querySelector(".lk-row"), rows[0]);
+  tv.view.unmount();
+});
+
+test("the TV says what the engine pays when the top is shared or empty", () => {
+  const shared = mount({
+    players: ["a", "b", "c"],
+    resultHold: hold([["a", "b"], ["c"]], {}),
+  });
+  assert.match(shared.text(), /Name a and Name b share it\./);
+  shared.view.unmount();
+  const nobody = mount({ resultHold: hold([["a", "b"]], {}) });
+  assert.match(nobody.text(), /Nobody pulled ahead/);
+  assert.equal(nobody.root.querySelectorAll(".lk-winner").length, 0);
+  nobody.view.unmount();
+});
+
+test("the tie-break keeps its own words and its one-tap marks", () => {
+  const tv = mount({
+    duelGame: true,
+    resultHold: hold([["a"], ["b"]], { a: 500, b: 900 }),
+  });
+  assert.match(tv.text(), /Name a takes it\./);
+  assert.match(tv.text(), /The pin is in/);
+  tv.view.unmount();
+});
+
+test("the phone counts in, then takes one tap per pin", async () => {
+  const early = mount({ surface: "phone", at: 1200 });
+  assert.equal(early.button().disabled, true);
+  assert.equal(early.root.querySelector(".lk-count")?.textContent, "2");
+  early.button().click();
+  await flush();
+  assert.deepEqual(early.sent, []);
+  early.view.unmount();
+
+  const phone = mount({ surface: "phone", at: onGold(1) });
+  assert.match(phone.text(), /Pin 2 of 3/);
+  assert.equal(phone.button().disabled, false);
+  phone.button().click();
+  phone.button().click();
+  await flush();
+  assert.equal(phone.sent.length, 1);
+  const [payload] = phone.sent as Array<{ tap: boolean; offset_ms: number }>;
+  assert.equal(payload.tap, true);
+  assert.ok(Math.abs(payload.offset_ms - onGold(1)) < 50);
+  assert.equal(phone.button().textContent, "Locked in");
+  assert.match(phone.text(), /Locked in\. (Bullseye|Gold)\./);
+  phone.view.unmount();
+});
+
+test("a phone whose tap was lost sends the same tap again", async () => {
+  let calls = 0;
+  const phone = mount({
+    surface: "phone",
+    at: onGold(0),
+    reply: async () => {
+      calls += 1;
+      if (calls < 3) throw new Error("offline");
+      return { submissionId: "x", isAccepted: true };
+    },
+  });
+  phone.button().click();
+  await flush();
+  // One quiet retry, then the player is asked.
+  await new Promise((done) => setTimeout(done, 800));
+  await flush();
+  assert.equal(phone.button().textContent, "Send again");
+  phone.button().click();
+  await flush();
+  assert.equal(phone.sent.length, 3);
+  assert.equal(new Set(phone.sent.map((p) => JSON.stringify(p))).size, 1);
+  assert.equal(new Set(phone.ids).size, 1);
+  assert.equal(phone.button().textContent, "Locked in");
+  phone.view.unmount();
+});
+
+test("a phone not in the game is told to watch", () => {
+  const phone = mount({ surface: "phone", players: ["b", "c"], at: onGold(0) });
+  phone.state.runtimeState!.eligible = {};
+  phone.view.update({ ...phone.state });
+  assert.match(phone.text(), /Eyes on the TV\./);
+  assert.equal(phone.button().hidden, true);
+  phone.view.unmount();
+});

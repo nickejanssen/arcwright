@@ -1,24 +1,24 @@
 {
   "title": "Steady Hands",
-  "prize": "One extra sleuth for the closest tap",
-  "host_line": "One pin, one tap, no second chances. Exactly like your probation.",
+  "prize": "One extra sleuth for the steadiest hands",
+  "host_line": "Three pins, one tap each, no second chances. Exactly like your probation.",
   "rules": [
-    "A marker sweeps across the lock on the TV and your phone.",
-    "Tap once, when the marker is in the gold.",
-    "Closest to the middle wins one extra sleuth.",
-    "15 seconds. No tap counts as a miss."
+    "A needle sweeps across the lock on the TV and your phone.",
+    "Tap once per pin, when the needle crosses the gold line.",
+    "Three pins. Each one is faster, with less gold.",
+    "Closest over all three wins one extra sleuth. A missed pin counts as wide as it gets."
   ],
   "demo": {
-    "prompt": "Catch the middle",
+    "prompt": "Catch the gold line",
     "options": [
       "Outside the gold",
-      "Dead centre"
+      "On the gold line"
     ],
     "answer": 1,
     "steps": [
-      "The marker sweeps back and forth.",
-      "Wait for the gold.",
-      "Tap once. The pin clicks home."
+      "Three, two, one: the needle starts to sweep.",
+      "Wait for it to cross the gold line.",
+      "Tap once. The pin drops and locks in."
     ]
   }
 }

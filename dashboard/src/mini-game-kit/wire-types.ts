@@ -86,7 +86,8 @@ export interface MiniGameState {
   resultHold?: {
     phaseEntry: number;
     standing: string[][];
-    landingMarks?: Record<string, number>;
+    // One tap time, or one per pin with null for a pin missed.
+    landingMarks?: Record<string, number | (number | null)[]>;
     myReady?: boolean;
     readyCount?: number;
     playerCount?: number;

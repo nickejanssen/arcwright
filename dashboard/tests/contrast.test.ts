@@ -204,6 +204,8 @@ const GROUNDS: Record<string, string[]> = {
   ".endgame-mark": ["--bg", "--bg-2"],
   ".rd-finding .sh-heading, .rd-finding .sh-line": ["--paper"],
   ".rd-card .sh-title": ["--manila"],
+  ".lk-pin": ["--plum"],
+  ".lk-vesper": ["--plum"],
   ".bow-head h2": ["--bg", "--bg-2"],
   ".bow-timer": ["--bg", "--bg-2"],
   ".bow-count p": ["--bg", "--bg-2"],
