@@ -67,7 +67,9 @@ def _check_pins(rules: dict[str, Any], duration_ms: int) -> None:
     if (
         not isinstance(pins, list)
         or not 1 <= len(pins) <= MAX_PINS
-        or not (_is_int(lead) and _is_int(pin) and _is_int(live))
+        or type(lead) is not int
+        or type(pin) is not int
+        or type(live) is not int
         or lead < 0
         or not 0 < live <= pin
     ):
@@ -104,7 +106,8 @@ def pin_miss(rules: dict[str, Any], index: int, offset: int) -> int:
     """How far a tap on pin ``index`` at ``offset`` was from its gold line."""
     entry = rules["pins"][index]
     start = pin_windows(rules)[index][0]
-    return abs(pin_position(offset - start, entry["period_ms"]) - entry["target"])
+    target: int = entry["target"]
+    return abs(pin_position(offset - start, entry["period_ms"]) - target)
 
 
 class PrecisionTapPlugin:

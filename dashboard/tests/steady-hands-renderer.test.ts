@@ -18,6 +18,7 @@ import type {
   MiniGameDefinition,
 } from "../src/mini-game-kit/index.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
+import { SOUND_FILES } from "../src/tv/slots.js";
 
 const PLAN = course(
   steadyDefinition.rules,
@@ -141,10 +142,13 @@ test("the TV counts in before the first pin", () => {
   const tv = mount({ at: 500 });
   assert.equal(tv.root.querySelector(".lk-count")?.textContent, "3");
   assert.match(tv.text(), /Get ready/);
+  // One tick for the 3, not one per frame.
+  tv.view.update({ ...tv.state });
+  assert.deepEqual(tv.cues, ["tick"]);
   tv.view.unmount();
 });
 
-test("each tap lands on its lane with how close it was, and one sound", () => {
+test("each tap lands on its lane with how close it was, and its sound", () => {
   const tv = mount({ at: onGold(0) + 100 });
   const taps = { a: [onGold(0), null, null], b: [onGold(0) + 400, null, null] };
   const next = {
@@ -158,7 +162,8 @@ test("each tap lands on its lane with how close it was, and one sound", () => {
   );
   assert.equal(labels[0], "Bullseye");
   assert.match(labels[1] ?? "", /^(Close|Wide) \d+$/);
-  assert.deepEqual(tv.cues, ["lock", "lock"]);
+  // The sweep rises as the pin goes live; gold rings, a near miss clicks.
+  assert.deepEqual(tv.cues, ["sweep", "bullseye", "lock"]);
   assert.match(tv.text(), /Everyone's in/);
   tv.view.unmount();
 });
@@ -279,4 +284,44 @@ test("a phone not in the game is told to watch", () => {
   assert.match(phone.text(), /Eyes on the TV\./);
   assert.equal(phone.button().hidden, true);
   phone.view.unmount();
+});
+
+test("the reveal sounds, then one winner springs the lock", async () => {
+  const won = mount({
+    players: ["a", "b"],
+    resultHold: hold([["a"], ["b"]], { a: [onGold(0), null, null] }),
+  });
+  const level = mount({ resultHold: hold([["a", "b"]], {}) });
+  assert.deepEqual(won.cues, ["reveal"]);
+  assert.deepEqual(level.cues, ["reveal"]);
+  await new Promise((done) => setTimeout(done, 2 * 900 + 100));
+  assert.deepEqual(won.cues, ["reveal", "unlock"]);
+  assert.deepEqual(level.cues, ["reveal", "stamp"]);
+  won.view.unmount();
+  level.view.unmount();
+});
+
+test("each Steady Hands sound has a file slot that can replace it", () => {
+  for (const cue of ["tick", "sweep", "bullseye", "lock", "reveal", "unlock"])
+    assert.ok(cue in SOUND_FILES, cue);
+});
+
+test("a tap clicks and buzzes the phone, unless its player muted it", async () => {
+  for (const muted of [false, true]) {
+    const phone = mount({ surface: "phone", at: onGold(0) });
+    const buzzes: unknown[] = [];
+    const nav = phone.window.navigator as unknown as Record<string, unknown>;
+    nav.vibrate = (pattern: unknown) => buzzes.push(pattern) > 0;
+    const mute = phone.root.querySelector(
+      ".lk-mute",
+    ) as unknown as HTMLButtonElement;
+    assert.equal(mute.textContent, "Sound on");
+    if (muted) mute.click();
+    phone.button().click();
+    await flush();
+    assert.equal(phone.sent.length, 1);
+    assert.deepEqual(buzzes, muted ? [] : [15]);
+    phone.view.unmount();
+    phone.window.localStorage.clear();
+  }
 });

@@ -51,6 +51,8 @@ type Mark = number | (number | null)[];
 
 const TRACK = 1000;
 const CUE_EVENT = "mini-game-cue";
+// The same switch every mini-game phone screen reads.
+const MUTED_KEY = "mini-game-muted";
 // Vesper's reactions on the TV. Draft lines for the founder's review.
 const VESPER = {
   count: "Steady now. I've seen surgeons with worse hands. Not many.",
@@ -212,6 +214,44 @@ function mount(
         ],
   );
   root.append(panel);
+  // The phone clicks and buzzes on a tap unless its player muted it; the TV
+  // plays every other sound.
+  const muteSwitch = el(doc, "button", { type: "button", class: "lk-mute" });
+  if (!tv) panel.append(muteSwitch);
+  const muted = () => {
+    try {
+      return view.localStorage.getItem(MUTED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  };
+  const labelMute = () => {
+    setText(muteSwitch, muted() ? "Sound off" : "Sound on");
+    muteSwitch.setAttribute("aria-pressed", String(!muted()));
+  };
+  labelMute();
+  let audio: AudioContext | undefined;
+  function click(): void {
+    if (muted()) return;
+    view.navigator.vibrate?.(15);
+    try {
+      // Made on the first tap, which the browser counts as the player's own.
+      audio ??= view.AudioContext ? new view.AudioContext() : undefined;
+      if (!audio) return;
+      const start = audio.currentTime;
+      const source = audio.createOscillator();
+      const gain = audio.createGain();
+      source.frequency.value = 660;
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.06);
+      source.connect(gain);
+      gain.connect(audio.destination);
+      source.start(start);
+      source.stop(start + 0.06);
+    } catch {
+      // A phone that will not make a sound still plays the game.
+    }
+  }
 
   let state = ctx.state;
   let frame = 0;
@@ -229,8 +269,16 @@ function mount(
       submit: (id, payload) => ctx.submit(payload, (sent ??= id)),
     });
   });
+  // A course always has at least one pin; an index past the end is the last.
+  const last = plan.pins.length - 1;
+  const pinOf = (index: number) =>
+    plan.pins[Math.min(Math.max(index, 0), last)] as Pin;
+  const guardOf = (index: number) =>
+    guards[Math.min(Math.max(index, 0), last)] as SubmissionGuard;
   // Taps the TV has already landed, so each lands once, with one sound.
   const landed = new Set<string>();
+  // The pins whose sweep the TV has already scored.
+  const swept = new Set<number>();
   const drawn = new Map<string, string>();
   let revealedFor: number | undefined;
   let shownCount = "";
@@ -264,7 +312,7 @@ function mount(
     if (mine[index] !== undefined) return true;
     if (!many)
       return (
-        guards[0].hasSubmitted() ||
+        guardOf(0).hasSubmitted() ||
         state.mySubmissions.some((entry) => entry.isAccepted)
       );
     const row = taps()[ctx.participantId];
@@ -346,7 +394,7 @@ function mount(
         : now.kind === "count"
           ? 0
           : plan.pins.length - 1;
-    const pin = plan.pins[index];
+    const pin = pinOf(index);
     const contenders = ids(state.runtimeState?.contenders);
     const all = taps();
     const pressed = ids(state.runtimeState?.pressed);
@@ -367,6 +415,10 @@ function mount(
     const live = now.kind === "live";
     setHidden(hand, !live);
     if (live) hand.style.insetInlineStart = percent(needle(pin, ms));
+    if (live && !swept.has(index)) {
+      swept.add(index);
+      cue("sweep");
+    }
     countDown(now);
 
     let best: { id: string; off: number } | undefined;
@@ -399,11 +451,12 @@ function mount(
               { duration: 300, easing: "ease-out" },
             );
         }
+        const off = miss(plan, index, mark);
+        // Gold rings out; anything else is the dull click of a pin set.
         if (!landed.has(key)) {
           landed.add(key);
-          cue("lock");
+          cue(off <= pin.halfWidth ? "bullseye" : "lock");
         }
-        const off = miss(plan, index, mark);
         if (!best || off < best.off) best = { id, off };
         if (off > pin.halfWidth * 2) wide = true;
       } else if (done && fresh) {
@@ -455,6 +508,7 @@ function mount(
     if (shown === shownCount) return;
     shownCount = shown;
     setText(count, shown);
+    if (shown && tv) cue("tick");
     if (shown)
       motion(
         count,
@@ -475,7 +529,8 @@ function mount(
     if (standing.length < 2 || top.length >= everyone) {
       return "Nobody pulled ahead. No extra sleuth this time.";
     }
-    if (top.length === 1) return `${name(top[0])} takes the extra sleuth.`;
+    if (top.length === 1)
+      return `${name(top[0] ?? "")} takes the extra sleuth.`;
     const names = top.map(name);
     return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} share it.`;
   }
@@ -496,6 +551,7 @@ function mount(
     // Drawn once, so a ready tap elsewhere never restarts the reveal.
     if (revealedFor === result.phaseEntry) return;
     revealedFor = result.phaseEntry;
+    cue("reveal");
     const step = 900;
     const wipes: (Animation | null)[] = [];
     const wipe = (node: HTMLElement, delay: number) =>
@@ -543,8 +599,10 @@ function mount(
       }),
     );
     wipe(status, order.length * step);
+    // One winner springs the lock; a shared or empty top is only stamped.
+    const opened = top.size === 1 && !shared;
     view.setTimeout(
-      () => panel.isConnected && cue("stamp"),
+      () => panel.isConnected && cue(opened ? "unlock" : "stamp"),
       order.length * step,
     );
     // A browser that holds animations back (a hidden tab) still shows the
@@ -565,7 +623,7 @@ function mount(
         : now.kind === "count"
           ? 0
           : plan.pins.length - 1;
-    const pin = plan.pins[index];
+    const pin = pinOf(index);
     setHidden(head, !contender);
     setHidden(board, !contender);
     setHidden(tap, !contender || state.status !== "active");
@@ -586,13 +644,13 @@ function mount(
     hand.classList.toggle("lk-needle-set", sent !== undefined);
     countDown(now);
     tap.disabled =
-      !live || done || guards[index].isPending() || state.status !== "active";
+      !live || done || guardOf(index).isPending() || state.status !== "active";
     setText(
       tap,
       failed[index] ? "Send again" : done ? "Locked in" : live ? "Tap" : "Wait",
     );
     if (failed[index])
-      tap.disabled = guards[index].isPending() || state.status !== "active";
+      tap.disabled = guardOf(index).isPending() || state.status !== "active";
     tap.classList.toggle("lk-tap-locked", done && !failed[index]);
 
     let words: string;
@@ -665,7 +723,7 @@ function mount(
     // A failed send is sent again as it was, whatever the needle does now.
     if (!failed[index] && (now.kind !== "live" || tappedPin(index))) return;
     mine[index] ??= Math.floor(ms);
-    view.navigator.vibrate?.(30);
+    if (!failed[index]) click();
     await send(index);
   });
 
@@ -673,7 +731,7 @@ function mount(
     failed[index] = false;
     render();
     try {
-      const response = await guards[index].submit({
+      const response = await guardOf(index).submit({
         tap: true,
         offset_ms: mine[index]!,
       });
@@ -705,6 +763,15 @@ function mount(
     }
   });
 
+  const disconnectMute = on(muteSwitch, "click", () => {
+    try {
+      view.localStorage.setItem(MUTED_KEY, muted() ? "0" : "1");
+    } catch {
+      // Storage is closed to this page; the switch does nothing.
+    }
+    labelMute();
+  });
+
   render();
   return {
     update(next) {
@@ -716,6 +783,7 @@ function mount(
       view.cancelAnimationFrame(frame);
       disconnect();
       disconnectReady();
+      disconnectMute();
       panel.remove();
     },
   };

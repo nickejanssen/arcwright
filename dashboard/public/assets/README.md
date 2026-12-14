@@ -79,6 +79,9 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 | `urgent`   | `audio/urgent.mp3`   | Each of the last five seconds                               | synthesised      |
 | `reveal`   | `audio/reveal.mp3`   | The answer is revealed                                      | synthesised      |
 | `winner`   | `audio/winner.mp3`   | The winner lands                                            | synthesised      |
+| `sweep`    | `audio/sweep.mp3`    | Under each live pin of Steady Hands, rising for six seconds | synthesised      |
+| `bullseye` | `audio/bullseye.mp3` | A Steady Hands tap lands in the gold                        | synthesised      |
+| `unlock`   | `audio/unlock.mp3`   | The Steady Hands lock springs open for the winner           | synthesised      |
 
 ## Voices
 
