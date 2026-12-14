@@ -1,9 +1,10 @@
 // The moment a mini-game begins (AW-411): its name and what is at stake, on
 // the TV and every phone, before the rules card. It moves on by itself (D-191).
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { RoundState } from "../../api/round";
+import { prefersReducedMotion } from "../../mini-game-kit/dom";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import TvLayout from "../../tv/TvLayout";
@@ -37,8 +38,17 @@ function Card({
 }) {
   const card = useBriefingCard(round.briefing, load);
   const whole = typeof card === "object" ? card : null;
+  const box = useRef<HTMLElement>(null);
+  // The card lands with a punch, unless the player asked for less motion.
+  useEffect(() => {
+    if (prefersReducedMotion(window)) return;
+    box.current?.animate?.(
+      [{ transform: "scale(0.4)" }, { transform: "scale(1.08)" }, {}],
+      { duration: 500, easing: "ease-out" },
+    );
+  }, []);
   return (
-    <section className={`mg-intro ${className}`} role="status">
+    <section ref={box} className={`mg-intro ${className}`} role="status">
       <p className="mg-intro-kicker">{copy.miniGameIntro.kicker}</p>
       <h1 className="mg-intro-title">{whole?.title ?? round.beatName}</h1>
       {whole?.prize && (

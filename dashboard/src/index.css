@@ -739,11 +739,36 @@ html:has(.tv-root) {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  padding-left: 3rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
 }
 .tv-rule {
   font-size: 2.5rem;
   line-height: 1.2;
+}
+/* Each rule is a numbered card. */
+.tv-rule-list .tv-rule {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 0.75rem;
+  counter-increment: rule;
+}
+.tv-rule-list .tv-rule::before {
+  content: counter(rule);
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font-weight: 700;
 }
 .tv-demo-prompt {
   padding: 0.5rem 1rem;
@@ -2345,6 +2370,20 @@ html:has(.tv-root) {
   font-size: 2.5rem;
   line-height: 1.1;
 }
+.mg-intro {
+  background: var(--bg-2);
+  box-shadow:
+    0 0 0 6px var(--bg),
+    0 0 0 10px var(--accent),
+    0 0 3rem 0.5rem var(--gold);
+}
+.mg-intro-prize {
+  padding: 0.5rem 1.5rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 999px;
+  font-weight: 700;
+}
 .tv-mg-intro .mg-intro-kicker {
   font-size: 3rem;
 }
@@ -2353,4 +2392,91 @@ html:has(.tv-root) {
 }
 .tv-mg-intro .mg-intro-prize {
   font-size: 2.5rem;
+}
+
+/* The shared mini-game result (mini-game-kit/standings): the winner large and
+   celebrated above the standing that counts up to them. */
+.mgk-result {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+.mgk-ranking {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  list-style: none;
+  padding: 0;
+}
+.mgk-row {
+  padding: 0.25rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+}
+.mgk-row:only-child {
+  grid-column: 1 / -1;
+}
+.mgk-winner {
+  order: -1;
+  padding: 0.5rem 1.5rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+.mgk-nobody {
+  background: var(--surface);
+  color: var(--text);
+  border: 4px dashed var(--gold);
+}
+.mgk-result [hidden] {
+  display: none;
+}
+.mgk-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mgk-confetti span {
+  position: absolute;
+  inset-block-start: -1rem;
+  inline-size: 0.6rem;
+  block-size: 1rem;
+}
+.mini-game-stage button.mgk-mute {
+  align-self: flex-end;
+  min-block-size: 44px;
+  font-size: 0.95rem;
+}
+.tv-mini-game .mini-game-stage .mgk-winner {
+  font-size: 6rem !important;
+  line-height: 1.1;
+}
+.tv-mini-game .mini-game-stage .mgk-row {
+  font-size: 3rem !important;
+}
+
+/* The four answers wear one letter and shape on every screen. */
+.tv-demo-shapes .tv-demo-option:nth-child(1)::before,
+.bow-answer.bow-c0::before {
+  content: "\25B2  A  ";
+}
+.tv-demo-shapes .tv-demo-option:nth-child(2)::before,
+.bow-answer.bow-c1::before {
+  content: "\25C6  B  ";
+}
+.tv-demo-shapes .tv-demo-option:nth-child(3)::before,
+.bow-answer.bow-c2::before {
+  content: "\25CF  C  ";
+}
+.tv-demo-shapes .tv-demo-option:nth-child(4)::before,
+.bow-answer.bow-c3::before {
+  content: "\25A0  D  ";
 }

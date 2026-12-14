@@ -10,13 +10,9 @@
   ],
   "demo": {
     "prompt": "Which of these does a good butler polish?",
-    "options": [
-      "The silver",
-      "The truth",
-      "His alibi",
-      "The eels"
-    ],
+    "options": ["The silver", "The truth", "His alibi", "The eels"],
     "answer": 0,
+    "shapes": true,
     "steps": [
       "The question appears here.",
       "Tap an answer on your phone. It locks at once.",
