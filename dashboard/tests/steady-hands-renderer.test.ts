@@ -36,6 +36,7 @@ interface Mount {
   at?: number;
   taps?: Record<string, (number | null)[]>;
   resultHold?: MiniGameState["resultHold"];
+  status?: MiniGameState["status"];
   duelGame?: boolean;
   reply?: () => Promise<{ submissionId: string; isAccepted: boolean }>;
 }
@@ -63,7 +64,7 @@ function mount(options: Mount = {}) {
   const state: MiniGameState = {
     runId: "run",
     gameId: definition.game_id,
-    status: options.resultHold ? "completed" : "active",
+    status: options.status ?? (options.resultHold ? "completed" : "active"),
     deadlineAt: new Date(serverMs - (options.at ?? 0) + duration).toISOString(),
     clock: { serverMs, localMs: window.performance.now() },
     runtimeState: {
@@ -498,3 +499,28 @@ for (const order of [
     tv.view.unmount();
   });
 }
+
+test("a paused game holds where it was, and a screen opened mid-pause waits", () => {
+  // Shown on pin 1, then paused; the deadline stays put until the resume, so
+  // the clock 25 s on would put the game past its end.
+  const tv = mount({ at: onGold(0) });
+  const cues = tv.cues.length;
+  const serverMs = tv.state.clock!.serverMs;
+  const stale = new Date(
+    serverMs - onGold(0) - 25_000 + DURATION,
+  ).toISOString();
+  tv.view.update({ ...tv.state, status: "paused", deadlineAt: stale });
+  assert.match(tv.text(), /Pin 1 of 3/);
+  assert.match(tv.text(), /Paused\./);
+  assert.doesNotMatch(tv.text(), /Counting the pins/);
+  assert.equal(tv.cues.length, cues);
+  tv.view.unmount();
+
+  // A TV that reloads during the pause never reads the running clock.
+  const reloaded = mount({ at: DURATION + 5_000, status: "paused" });
+  assert.match(reloaded.text(), /Paused\./);
+  assert.doesNotMatch(reloaded.text(), /Counting the pins/);
+  assert.deepEqual(reloaded.cues, []);
+  assert.deepEqual(reloaded.says, []);
+  reloaded.view.unmount();
+});

@@ -560,6 +560,7 @@ function mount(
     } else {
       setText(status, "Time. Counting the pins.");
     }
+    if (state.status === "paused") setText(status, "Paused.");
   }
 
   // The 3-2-1, with a beat on each number.
@@ -783,6 +784,21 @@ function mount(
         setHidden(head, true);
         setHidden(tap, true);
         setText(status, "Eyes on the TV.");
+      }
+      return;
+    }
+    if (state.status === "paused") {
+      // The deadline only moves on at resume, so the clock is not read while
+      // paused: the screen holds where it was, or just says it is paused.
+      if (shownMs !== undefined) {
+        if (tv) drawTv(shownMs);
+        else drawPhone(shownMs);
+      } else {
+        setHidden(hand, true);
+        setHidden(count, true);
+        setHidden(tap, true);
+        setText(clock, "");
+        setText(status, "Paused.");
       }
       return;
     }
