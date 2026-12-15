@@ -210,6 +210,7 @@ const GROUNDS: Record<string, string[]> = {
   ".bow-digit": ["--bg", "--bg-2"],
   ".bow-meta": ["--surface"],
   ".bow-verb": ["--bg", "--bg-2"],
+  ".bow-place": ["--bg", "--bg-2"],
   ".bow-van-best": ["--bg", "--bg-2"],
   ".snf-hurry .snf-timer": ["--bg", "--bg-2"],
   ".snf-found": ["--bg", "--bg-2"],

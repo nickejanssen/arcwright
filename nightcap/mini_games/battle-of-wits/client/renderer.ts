@@ -58,7 +58,6 @@ const STREAK = 3;
 // The host's reactions, DRAFT for the founder. None is said twice in a session;
 // when a kind runs out, the last line simply stays up.
 const LINES = {
-  idle: ["Nobody is even trying. We're stopping there."],
   van: [
     "To the van, {names}. Headphones on.",
     "{names}, into the van. Mind the crisps.",
@@ -148,6 +147,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   // What the last reveal left behind: the scores.
   let scores: Record<string, number> = {};
   let countdown: ReturnType<typeof useCountdown> | undefined;
+  // The question as it stood before its reveal, shown until the answer lands.
+  let earlier: Stage | undefined;
 
   function append<K extends keyof HTMLElementTagNameMap>(
     parent: HTMLElement,
@@ -257,6 +258,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   function receiveStage(next: Stage): void {
     if (stage && stageNumber(next) <= stageNumber(stage)) return;
     scores = next.scores ?? stage?.scores ?? scores;
+    earlier = stage;
     stage = next;
     order = next.options.map((option) => option.id);
     player = undefined;
@@ -486,7 +488,23 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     return item;
   }
 
-  // The floor: who is in, what they are doing, and the score.
+  // Where the engine's standing puts a player; nobody is placed while all tie.
+  function placeOf(current: Stage, id: string): number | undefined {
+    const tiers = current.standing ?? [];
+    if (tiers.length < 2) return undefined;
+    let place = 1;
+    for (const tier of tiers) {
+      if (tier.includes(id)) return place;
+      place += tier.length;
+    }
+    return undefined;
+  }
+
+  function ordinal(place: number): string {
+    return `${place}${["st", "nd", "rd"][place - 1] ?? "th"}`;
+  }
+
+  // The floor: who is ahead, what each is doing, and the score.
   function renderPlayers(parent: HTMLElement, current: Stage): void {
     const lives = Object.entries(current.lives ?? {});
     if (!lives.length) return;
@@ -495,16 +513,21 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const list = append(strip, "ul");
     list.className = "bow-players";
     const locked = new Set(current.locked ?? []);
-    const points = current.scores ?? scores;
     const open = current.phase === "question" || holding(current);
-    const vanned: string[] = [];
-    for (const [id, hearts] of lives) {
-      // Sent off by this reveal: still on the floor until the answer lands.
-      const stillHere = holding(current) && current.out?.includes(id);
-      if (hearts <= 0 && !stillHere) {
-        vanned.push(id);
-        continue;
-      }
+    // Until the answer lands, hearts, points and places are the old ones.
+    const shown =
+      holding(current) && earlier?.index === current.index ? earlier : current;
+    const points = shown.scores ?? scores;
+    const vanned = lives
+      .map(([id]) => id)
+      .filter((id) => (shown.lives?.[id] ?? 0) <= 0);
+    const floor = lives
+      .map(([id]) => id)
+      .filter((id) => !vanned.includes(id))
+      .sort((a, b) => (placeOf(shown, a) ?? 0) - (placeOf(shown, b) ?? 0));
+    for (const id of floor) {
+      const hearts = shown.lives?.[id] ?? 0;
+      const place = placeOf(shown, id);
       const [mood, word] = open
         ? locked.has(id)
           ? ["locked", "✓ Locked in"]
@@ -512,14 +535,15 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         : current.correct?.includes(id)
           ? ["right", "✓ Right"]
           : ["wrong", "✗ Missed"];
-      card(
+      const item = card(
         list,
         id,
         mood,
         word,
-        `${"♥".repeat(Math.max(0, hearts))} ${points[id] ?? 0} pts`,
-        `${livesText(hearts)}, ${points[id] ?? 0} points`,
+        `${place ? `${ordinal(place)} ` : ""}${"♥".repeat(hearts)} ${points[id] ?? 0} pts`,
+        `${place ? `${ordinal(place)}, ` : ""}${livesText(hearts)}, ${points[id] ?? 0} points`,
       );
+      if (place === 1) item.classList.add("bow-leader");
     }
     if (!vanned.length) return;
     // Each side gets width in step with how many are on it.
@@ -577,6 +601,42 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         ? `Waiting for ${fewNames(waiting)}`
         : "Now sit still and look smug.",
     ).setAttribute("role", "status");
+  }
+
+  // The phone's own place in the race.
+  function renderPlace(parent: HTMLElement, current: Stage): void {
+    const place = placeOf(current, ctx.characterId);
+    const running = Object.values(current.lives ?? {}).filter((n) => n > 0);
+    if (!place || (current.lives?.[ctx.characterId] ?? 0) <= 0) return;
+    append(
+      parent,
+      "p",
+      `You're ${ordinal(place)} of ${running.length}.`,
+    ).className = "bow-place";
+  }
+
+  // Where each player's card sits now, so a change of place can be seen.
+  function cardPlaces(): Map<string, number> {
+    return new Map(
+      Array.from(
+        root.querySelectorAll<HTMLElement>(".bow-players .bow-player"),
+        (item) => [item.dataset.id ?? "", item.getBoundingClientRect?.().left],
+      ),
+    );
+  }
+
+  function overtake(was: Map<string, number>): void {
+    if (prefersReducedMotion(view)) return;
+    for (const [id, left] of cardPlaces()) {
+      const from = (was.get(id) ?? left) - left;
+      if (!from) continue;
+      root
+        .querySelector<HTMLElement>(`.bow-player[data-id="${id}"]`)
+        ?.animate?.(
+          [{ transform: `translateX(${from}px)` }, { transform: "none" }],
+          { duration: 500, easing: "ease-in-out" },
+        );
+    }
   }
 
   function renderQuestion(parent: HTMLElement, current: Stage): void {
@@ -697,6 +757,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "p",
       `Your score: ${current.scores?.[ctx.characterId] ?? 0} pts`,
     );
+    renderPlace(parent, current);
   }
 
   function renderResult(
@@ -795,7 +856,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const answered = (current.locked ?? []).filter(
       (id) => (current.lives?.[id] ?? 0) > 0 || current.out?.includes(id),
     );
-    if (current.last && !answered.length) return line("idle");
     if (current.out?.length) return line("van", current.out);
     const running = right.filter((id) => streaks[id] === STREAK);
     if (running.length) return line("streak", running);
@@ -859,6 +919,25 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     });
   }
 
+  // The last seconds: the screen changes, and anyone still thinking is told.
+  function hurry(second: string): void {
+    root.querySelector(".bow")?.classList.add("bow-urgent");
+    for (const pill of root.querySelectorAll(
+      '.bow-player[data-state="thinking"] .bow-pill',
+    )) {
+      pill.textContent = "Hurry!";
+    }
+    once(`pulse ${second}`, () => {
+      if (prefersReducedMotion(view)) return;
+      root
+        .querySelector<HTMLElement>(".bow-timer")
+        ?.animate?.([{ transform: "scale(1.5)" }, { transform: "none" }], {
+          duration: 300,
+          easing: "ease-out",
+        });
+    });
+  }
+
   // Each second of the clock: the 3, 2, 1, then the last five.
   function onSecond(remaining: number): void {
     if (!stage || stage.phase !== "question") return;
@@ -873,6 +952,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const seconds = Math.ceil(remaining / 1000);
     if (seconds > 0 && seconds <= URGENT_SECONDS) {
       cue(`urgent ${stage.index} ${seconds}`, "urgent");
+      hurry(`${stage.index} ${seconds}`);
     }
   }
 
@@ -907,6 +987,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     drawn = next;
     revealTimers.splice(0).forEach(clearTimeout);
     countdown?.cancel();
+    const was = phone ? new Map<string, number>() : cardPlaces();
     root.replaceChildren();
     const panel = append(root, "section");
     panel.className = phone ? "bow bow-phone" : "bow bow-tv";
@@ -941,12 +1022,21 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     } else if (stage) {
       append(panel, "h3", stage.prompt).className = "bow-prompt";
       if (stage.phase === "reveal") renderReveal(panel, stage);
-      else renderQuestion(panel, stage);
+      else {
+        // The time left, draining.
+        const fuse = append(panel, "div");
+        fuse.className = "bow-fuse";
+        fuse.setAttribute("aria-hidden", "true");
+        append(fuse, "span");
+        if (phone) renderPlace(panel, stage);
+        renderQuestion(panel, stage);
+      }
     } else {
       append(panel, "p", "Hold still. The quiz is coming.");
     }
     if (feedback) append(panel, "p", feedback).setAttribute("role", "status");
     if (phone) fx.muteButton(panel);
+    overtake(was);
     announce();
     if (timer) {
       const clock = timer;
@@ -956,6 +1046,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         now,
         onTick: (remaining) => {
           clock.textContent = formatRemaining(remaining);
+          const fuse = root.querySelector<HTMLElement>(".bow-fuse > span");
+          if (fuse && stage?.answer_seconds) {
+            const share = remaining / (stage.answer_seconds * 1000);
+            fuse.style.inlineSize = `${Math.min(1, share) * 100}%`;
+          }
           onSecond(remaining);
           // The countdown is over: draw the question.
           if (counting && leadMs() === 0) render();

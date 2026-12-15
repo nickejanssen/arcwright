@@ -32,7 +32,7 @@ from engine.mini_games.runtime import (
 _QUESTION_POINTS = 4
 # Seconds counted down before an answer is taken, and how many questions in a row
 # may go unanswered before the quiz ends. Either left out or zero turns it off.
-_OPTIONAL_SETTINGS = ("countdown_seconds", "idle_limit")
+_OPTIONAL_SETTINGS = ("countdown_seconds",)
 # A sorting answer keeps a life with at least this many items in place.
 _SORT_SAFE_PLACES = 2
 
@@ -444,10 +444,6 @@ class BattleOfWitsPlugin:
         before = lives
         lives, just_out = _after_question(lives, safe)
         out_at = {**out_at, **dict.fromkeys(just_out, index)}
-        # The van wins nothing, so it does not keep a silent quiz going.
-        answered = bool(here)
-        idle = 0 if answered else state.get("idle", 0) + 1
-        idle_limit = snapshot.rules.get("idle_limit", 0)
         van = {**van, **dict.fromkeys(just_out, 0)}
         reveal = {
             **stage,
@@ -465,12 +461,10 @@ class BattleOfWitsPlugin:
             "scores": scores,
             "standing": _ranking(lives, out_at, scores),
             # Whether the quiz ends when this reveal does.
-            "last": index + 1 == stage["total"]
-            or _is_over(lives)
-            or bool(idle_limit and idle >= idle_limit),
+            "last": index + 1 == stage["total"] or _is_over(lives),
         }
         deadline = now + timedelta(seconds=snapshot.rules["reveal_seconds"])
-        carried = {"idle": idle, "van": van, "van_quiet": van_quiet}
+        carried = {"van": van, "van_quiet": van_quiet}
         return self._stage_progress(
             snapshot, reveal, {}, lives, out_at, carried, participants, deadline
         )
@@ -490,7 +484,6 @@ class BattleOfWitsPlugin:
         question = questions[index]
         kind = question["kind"]
         carried = {
-            "idle": before.get("idle", 0),
             "van": before.get("van", {}),
             "van_quiet": before.get("van_quiet", []),
         }
@@ -502,6 +495,9 @@ class BattleOfWitsPlugin:
             "prompt": question["prompt"],
             "options": question["options"],
             "lives": lives,
+            # Who is ahead as this question opens, from closed questions only.
+            "scores": scores,
+            "standing": _ranking(lives, out_at, scores),
             # Van scores, shown to everyone.
             "van": carried["van"],
             # A screen counts down while more than this remains.

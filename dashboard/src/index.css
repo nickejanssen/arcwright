@@ -1907,6 +1907,37 @@ html:has(.tv-root) {
   border-style: dashed;
   border-color: var(--teal);
 }
+/* The race: whoever is in front, and the time draining away. */
+.bow-player.bow-leader {
+  border-width: 8px;
+  border-color: var(--gold);
+}
+.bow-place {
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
+}
+.bow-fuse {
+  block-size: 0.75rem;
+  flex: none;
+  background: var(--surface);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bow-fuse > span {
+  display: block;
+  inline-size: 100%;
+  border-block-start: 0.75rem solid var(--gold);
+}
+.bow-urgent .bow-fuse > span {
+  border-color: var(--danger);
+}
+.bow-urgent .bow-timer {
+  padding-inline: 0.5rem;
+  background: var(--danger);
+  color: var(--text);
+  border-radius: 0.5rem;
+}
 .bow-van-note {
   padding: 0.75rem 1rem;
   background: var(--surface);

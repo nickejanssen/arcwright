@@ -15,10 +15,10 @@ def questions() -> list[dict]:
 
 
 def test_every_sorting_question_is_inside_the_questions_a_run_asks():
-    """The rules card teaches sorting, so the first run has to reach one."""
+    """The rules card teaches sorting, so a run has to be able to reach it."""
     limit = read("definitions/0.1.0.json")["rules"]["max_questions"]
     kinds = [question["kind"] for question in questions()]
-    assert "sort" in kinds[:limit]
+    assert kinds[:limit].count("sort") == kinds.count("sort") > 0
 
 
 def test_no_sorting_question_can_be_kept_by_locking_it_untouched():
@@ -36,12 +36,12 @@ def test_the_rules_card_gives_the_numbers_and_the_prize_rule_in_force():
     briefing = read("client/briefing.json")
     card = " ".join([*briefing["rules"], briefing["prize"]])
     # A limit past the end of the bank would promise questions that never come.
-    assert rules["max_questions"] <= len(questions())
+    assert rules["max_questions"] == len(questions())
     for said in (
         f"{rules['choice_seconds']} seconds",
         f"{rules['sort_seconds']} seconds",
         f"{rules['lives']} hearts",
-        f"after {rules['max_questions']} questions",
+        f"after {len(questions())} questions",
         "Last one standing",
         "most hearts, then most points",
         "extra sleuth",

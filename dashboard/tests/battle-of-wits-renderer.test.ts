@@ -365,7 +365,7 @@ test("the TV shows who is still in, their hearts and who just went out", async (
       ),
     );
     await new Promise((done) => setTimeout(done, 900));
-    assert.equal(card("River"), "River✓ Right♥♥ 4 pts");
+    assert.equal(card("River"), "River✓ Right1st ♥♥ 4 pts");
     assert.equal(card("Kit"), "KitTo the van🎧 0 pts");
   } finally {
     await display.close();
@@ -449,6 +449,35 @@ test("the TV sounds each moment of a question once, with a line from the host", 
     assert.deepEqual(cues, ["reveal", "right"]);
     // Any of the host's lines for this moment: none is said twice a session.
     assert.match(lines.at(-1) ?? "", /River/);
+  } finally {
+    await tv.close();
+  }
+});
+
+test("the race shows who is ahead and hurries the last seconds", async () => {
+  const tv = mount("shared_display", {});
+  const stage = {
+    ...timed,
+    lives: { "seat-1": 2, "seat-2": 2 },
+    scores: { "seat-1": 0, "seat-2": 4 },
+    standing: [["seat-2"], ["seat-1"]],
+    locked: ["seat-2"],
+  };
+  const cards = () =>
+    [...tv.root.querySelectorAll(".bow-players .bow-player")].map(
+      (card) => card.textContent ?? "",
+    );
+  try {
+    tv.lifecycle.update({
+      ...tv.state,
+      runtimeState: { stage },
+      deadlineAt: inMs(4_500),
+    });
+    const [first, second] = cards();
+    assert.match(first, /1st/);
+    assert.match(second, /2nd/);
+    assert.match(second, /Hurry!/);
+    assert.ok(tv.root.querySelector(".bow.bow-urgent .bow-fuse"));
   } finally {
     await tv.close();
   }

@@ -160,6 +160,9 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                 "lives": {leader: 9, catch_up: 8},
                 "answer_seconds": 20,
                 "van": {},
+                # Who is ahead, from the questions already closed.
+                "scores": {leader: 4, catch_up: 0},
+                "standing": [[leader], [catch_up]],
                 # Who has locked is public; what they answered is not.
                 "locked": [catch_up],
             }

@@ -178,15 +178,13 @@ These are the original package defaults in `nightcap/mini_games/battle-of-wits/`
 | Time showing the answer | `definitions/0.1.0.json` | `reveal_seconds` | 7 |
 | Countdown before each question | `definitions/0.1.0.json` | `countdown_seconds` | 3 |
 | Lives each player starts with | `definitions/0.1.0.json` | `lives` | 2 |
-| Most questions in one quiz | `definitions/0.1.0.json` | `max_questions` | 5 |
-| Unanswered questions in a row that end it | `definitions/0.1.0.json` | `idle_limit` | 2 |
+| Most questions in one quiz | `definitions/0.1.0.json` | `max_questions` | 14 |
 | Time budget for one quiz | `definitions/0.1.0.json` | `duration_seconds` | 480 |
 | Questions | `server/questions-0.1.0.json` | `questions` | 14 |
 
 How a quiz ends: a wrong or missing answer costs a life, and a player with none
 left plays on from the van for pride only. The quiz ends when one player is
-left, after `max_questions` questions, when `idle_limit` questions in a row go
-unanswered, or when the questions run out. The
+left, after `max_questions` questions, or when the questions run out. The
 [package notes](../../nightcap/mini_games/battle-of-wits/README.md) give the
 full rules.
 
@@ -194,7 +192,7 @@ Limits:
 
 - Times, lives and the question limit are whole numbers above zero.
 - The time budget must cover the longest possible quiz: `max_questions` times
-  the countdown, the longer answer time and the reveal time. Today that is 150 of
+  the countdown, the longer answer time and the reveal time. Today that is 420 of
   480 seconds.
 - Keep the longest possible quiz well under the story's mini-game limit (900
   seconds). `play --check` does not test this; the test suite does.

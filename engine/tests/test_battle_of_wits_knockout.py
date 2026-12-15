@@ -396,17 +396,6 @@ async def test_the_reveal_says_who_paid_and_who_was_spared(make_quiz, no_model_c
     assert quiz.stage()["lost"] == [str(quiz.seated.characters[2])]
 
 
-@pytest.mark.asyncio
-async def test_the_van_does_not_keep_a_silent_quiz_going(make_quiz, no_model_calls):
-    quiz = await make_quiz(3, lives=1)
-    set_rules(quiz, idle_limit=1)
-    await quiz.start()
-    await quiz.ask(RIGHT, RIGHT, WRONG)
-    await quiz.next()
-    await quiz.ask(None, None, RIGHT)
-    assert quiz.stage()["last"] is True
-
-
 def set_rules(quiz: Quiz, **rules: int) -> None:
     path = quiz.package / "definitions/0.1.0.json"
     definition = json.loads(path.read_text(encoding="utf-8"))
@@ -426,27 +415,6 @@ async def test_no_answer_is_taken_during_the_countdown(make_quiz, db, no_model_c
         assert early.rejection_reason == "answers are not open yet"
         await savepoint.rollback()
     assert stage["answer_seconds"] == 12
-
-
-@pytest.mark.asyncio
-async def test_a_room_that_stops_answering_ends_the_quiz_early(
-    make_quiz, no_model_calls
-):
-    quiz = await make_quiz(2, lives=5)
-    set_rules(quiz, idle_limit=2)
-    await quiz.start()
-    await quiz.ask(RIGHT, WRONG)
-    await quiz.next()
-    # One silent question, then an answer, starts the count again.
-    for marks in ((None, None), (WRONG, None), (None, None)):
-        await quiz.ask(*marks)
-        assert quiz.stage()["last"] is False
-        await quiz.next()
-    await quiz.ask(None, None)
-    assert quiz.stage()["last"] is True
-    await quiz.next()
-    assert quiz.run.status == "completed"
-    assert quiz.stage()["index"] < quiz.stage()["total"] - 1
 
 
 @pytest.mark.asyncio

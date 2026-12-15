@@ -285,6 +285,8 @@ const GAMES: Screen[] = (
             phase: "question",
             lives: { p0: 3, p1: 2, p2: 1, p3: 0 },
             van: { p3: 4 },
+            scores: { p0: 12, p1: 12, p2: 8, p3: 4 },
+            standing: [["p0"], ["p1"], ["p2"], ["p3"]],
           },
         },
       },
