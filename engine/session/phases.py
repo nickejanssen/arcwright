@@ -1109,8 +1109,7 @@ async def public_mini_game_result(
                 public_details[public] = {
                     str(participant): marks[str(character)]
                     for character, participant in seats
-                    if str(participant) in eligible
-                    and valid(marks.get(str(character)))
+                    if str(participant) in eligible and valid(marks.get(str(character)))
                 }
         return {
             "run_id": str(run.run_id),
