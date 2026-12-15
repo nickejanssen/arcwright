@@ -56,6 +56,9 @@ Made by the founder in Gemini:
   belong to other speakers and are Vesper's impressions for now. The founder's
   own recording replaces them file by file.
 
+`images/vesper-head.jpg` is cut from `T-01.jpg`: the portrait in Vesper's box on
+the TV.
+
 B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 ## Sounds
