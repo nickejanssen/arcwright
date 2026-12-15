@@ -454,6 +454,40 @@ test("the TV sounds each moment of a question once, with a line from the host", 
   }
 });
 
+test("a phone's verdict is the engine's, also after a reload", () => {
+  const reveal = {
+    ...timed,
+    phase: "reveal",
+    kind: "sort",
+    answer: ["four"],
+    correct: [],
+    lives: { "char-1": 1, "seat-2": 1 },
+  };
+  for (const [fields, word] of [
+    [
+      { locked: ["char-1"], half: ["char-1"], lost: [] },
+      "Half right. Heart kept.",
+    ],
+    [{ locked: ["char-1"], half: [], lost: [] }, "Wrong. Nobody pays."],
+    [{ locked: [], half: [], lost: [] }, "No answer. Nobody pays."],
+    [{ locked: ["char-1"], half: [], lost: ["char-1"] }, "Wrong."],
+    [{ locked: [], half: [], lost: ["char-1"] }, "No answer."],
+  ] as const) {
+    // A fresh screen, as after a reload, knows nothing from before the reveal.
+    const phone = mount("phone", {});
+    phone.lifecycle.update({
+      ...phone.state,
+      runtimeState: {
+        stage: { ...reveal, ...fields },
+        player: { "char-1": { locked: false } },
+      },
+      deadlineAt: inMs(7_000),
+    });
+    assert.equal(phone.root.querySelector(".bow-flash")?.textContent, word);
+    void phone.close();
+  }
+});
+
 test("the host says no line twice in a session", async () => {
   const tv = mount("shared_display", {});
   const { lines } = heard(tv.root);
@@ -476,8 +510,9 @@ test("the host says no line twice in a session", async () => {
       await wait(900);
     }
     const said = lines.filter(Boolean);
-    assert.equal(said.length, 3);
-    assert.equal(new Set(said).size, 3);
+    // Earlier tests in this session may have used a line up; none comes back.
+    assert.ok(said.length >= 2);
+    assert.equal(new Set(said).size, said.length);
   } finally {
     await tv.close();
   }
@@ -510,7 +545,14 @@ test("a phone waits out the countdown, then flashes its verdict", async () => {
       const index = correct.length ? 1 : 2;
       show({ ...stage, index }, 14_000);
       show(
-        { ...stage, index, phase: "reveal", answer: ["four"], correct },
+        {
+          ...stage,
+          index,
+          phase: "reveal",
+          answer: ["four"],
+          correct,
+          locked: ["char-1"],
+        },
         7_000,
       );
       assert.equal(

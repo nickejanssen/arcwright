@@ -441,9 +441,11 @@ class BattleOfWitsPlugin:
         van_scores = self.score(snapshot, van_answers)["scores"]
         van = {c: van_scores.get(c, 0) for c, left in lives.items() if left <= 0}
         van_quiet = sorted(set(van) - answered_from_van)
+        before = lives
         lives, just_out = _after_question(lives, safe)
         out_at = {**out_at, **dict.fromkeys(just_out, index)}
-        answered = bool(here or van_here)
+        # The van wins nothing, so it does not keep a silent quiz going.
+        answered = bool(here)
         idle = 0 if answered else state.get("idle", 0) + 1
         idle_limit = snapshot.rules.get("idle_limit", 0)
         van = {**van, **dict.fromkeys(just_out, 0)}
@@ -454,6 +456,10 @@ class BattleOfWitsPlugin:
             "phase": "reveal",
             "answer": question["answer"],
             "correct": correct,
+            # Who kept a life on a partly right answer, and who paid one, so a
+            # screen never has to guess the verdict from the lives left.
+            "half": sorted(safe - set(correct)),
+            "lost": sorted(c for c, left in lives.items() if left < before[c]),
             "van": van,
             "van_correct": van_correct,
             "scores": scores,

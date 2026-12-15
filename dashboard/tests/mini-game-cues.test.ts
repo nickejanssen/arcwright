@@ -1,6 +1,7 @@
 // The sounds of a mini-game's moments: a screen asks for a cue by name, the TV
 // plays it, and a muted phone stays quiet.
 
+import { prefersReducedMotion } from "../src/mini-game-kit/dom.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Window } from "happy-dom";
@@ -165,4 +166,14 @@ test("every mini-game moment sounds without a file, and a file replaces it", asy
     globals.window = realWindow;
     globalThis.fetch = realFetch;
   }
+});
+
+test("the app's own Reduce motion setting stills a game, OS motion or not", () => {
+  const view = (set: string) =>
+    ({
+      matchMedia: () => ({ matches: false }),
+      document: { documentElement: { getAttribute: () => set } },
+    }) as unknown as Window;
+  assert.equal(prefersReducedMotion(view("always")), true);
+  assert.equal(prefersReducedMotion(view("system")), false);
 });

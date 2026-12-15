@@ -38,6 +38,9 @@ type Stage = {
   // Scores of the players answering from the van, and who there was right.
   van?: Record<string, number>;
   van_correct?: string[];
+  // Who kept a life on a partly right answer, and who paid one.
+  half?: string[];
+  lost?: string[];
 };
 type PlayerView = {
   locked: boolean;
@@ -75,6 +78,15 @@ const LINES = {
   fromTheVan: [
     "Only the van knew. {names}, stop gloating.",
     "{names} got it from a parked vehicle. Think about that.",
+  ],
+  silence: [
+    "Silence. How brave.",
+    "Nothing? I did ask nicely.",
+    "Not a peep. I can wait. I won't.",
+  ],
+  spared: [
+    "All wrong at once. Nobody pays. This time.",
+    "A group failure. I'll let that one go.",
   ],
   near: [
     "{names}: half right. Heart kept, dignity less so.",
@@ -135,7 +147,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let verdictTimer: ReturnType<typeof setTimeout> | undefined;
   // What the last reveal left behind: the scores, and hearts before this one.
   let scores: Record<string, number> = {};
-  let before: Record<string, number> = {};
   let countdown: ReturnType<typeof useCountdown> | undefined;
 
   function append<K extends keyof HTMLElementTagNameMap>(
@@ -245,7 +256,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
 
   function receiveStage(next: Stage): void {
     if (stage && stageNumber(next) <= stageNumber(stage)) return;
-    before = stage?.lives ?? next.lives ?? {};
     scores = next.scores ?? stage?.scores ?? scores;
     stage = next;
     order = next.options.map((option) => option.id);
@@ -628,19 +638,19 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
 
   // The phone's verdict, the moment the question closes.
   function verdict(current: Stage): ["right" | "kept" | "wrong", string] {
-    const mine = current.lives?.[ctx.characterId] ?? 0;
-    if (before[ctx.characterId] === 0) {
+    const me = ctx.characterId;
+    // No lives and not sent off by this question: answering from the van.
+    if (current.lives?.[me] === 0 && !current.out?.includes(me)) {
       return current.van_correct?.includes(ctx.characterId)
         ? ["right", "Right. Radioed in."]
         : ["wrong", "Wrong. Just static."];
     }
-    if (current.correct?.includes(ctx.characterId)) return ["right", "Right!"];
-    if (current.kind === "sort" && mine > 0) {
-      if (mine === before[ctx.characterId]) {
-        return ["kept", "Half right. Heart kept."];
-      }
-    }
-    return ["wrong", "Wrong."];
+    if (current.correct?.includes(me)) return ["right", "Right!"];
+    if (current.half?.includes(me)) return ["kept", "Half right. Heart kept."];
+    const missed = current.locked?.includes(me) ? "Wrong." : "No answer.";
+    // Everyone on their last heart missed together, so nobody paid.
+    const spared = current.lost !== undefined && !current.lost.includes(me);
+    return ["wrong", spared ? `${missed} Nobody pays.` : missed];
   }
 
   function renderReveal(parent: HTMLElement, current: Stage): void {
@@ -781,26 +791,27 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     for (const id of Object.keys(current.lives ?? {})) {
       streaks[id] = right.includes(id) ? (streaks[id] ?? 0) + 1 : 0;
     }
-    if (current.last && !current.locked?.length) return line("idle");
+    // Who answered from the floor. The van is heard from, but not counted.
+    const answered = (current.locked ?? []).filter(
+      (id) => (current.lives?.[id] ?? 0) > 0 || current.out?.includes(id),
+    );
+    if (current.last && !answered.length) return line("idle");
     if (current.out?.length) return line("van", current.out);
     const running = right.filter((id) => streaks[id] === STREAK);
     if (running.length) return line("streak", running);
-    if (!right.length) {
-      return current.van_correct?.length
-        ? line("fromTheVan", current.van_correct)
-        : line("none");
+    const half = current.half ?? [];
+    if (!right.length && current.van_correct?.length) {
+      return line("fromTheVan", current.van_correct);
     }
+    if (!answered.length) return line("silence");
     const down = floor
-      .filter(([id, n]) => n === 1 && (before[id] ?? 1) > 1)
+      .filter(([id, n]) => n === 1 && current.lost?.includes(id))
       .map(([id]) => id);
     if (down.length) return line("lastHeart", down);
-    const near =
-      current.kind === "sort"
-        ? floor
-            .filter(([id, n]) => !right.includes(id) && n === before[id])
-            .map(([id]) => id)
-        : [];
-    if (near.length) return line("near", near);
+    if (half.length) return line("near", half);
+    if (!right.length) {
+      return line(current.lost?.length === 0 ? "spared" : "none");
+    }
     if (right.length === floor.length && floor.length > 1) return line("all");
     return line("some", right);
   }
@@ -816,8 +827,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
 
   // The sounds of the moment on screen, each given once.
   function announce(): void {
-    if (phone || !stage || state.resultHold || counting) return;
+    if (phone || !stage || state.resultHold) return;
     const at = stage.index;
+    // A new question drops the reaction to the last one.
+    if (stage.phase === "question") {
+      once(`clear ${at}`, () => hostSays(root, ""));
+    }
+    if (counting) return;
     if (stage.phase === "question") {
       asked = at;
       cue(`question ${at}`, "question");

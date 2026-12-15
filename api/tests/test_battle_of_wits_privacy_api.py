@@ -170,6 +170,8 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                 "out": [],
                 "last": False,
                 "van_correct": [],
+                "half": [catch_up],
+                "lost": [leader],
                 "answer": question["answer"],
                 "correct": [],
                 "scores": {leader: 4, catch_up: 2},

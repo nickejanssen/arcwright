@@ -69,7 +69,11 @@ export function clearChildren(node: Element): void {
 }
 
 export function prefersReducedMotion(view: Window | undefined | null): boolean {
-  if (!view || typeof view.matchMedia !== "function") return false;
+  if (!view) return false;
+  // The app's own "Reduce motion" setting, set on the page's root element.
+  const set = view.document?.documentElement.getAttribute("data-reduce-motion");
+  if (set === "always") return true;
+  if (typeof view.matchMedia !== "function") return false;
   try {
     return view.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {

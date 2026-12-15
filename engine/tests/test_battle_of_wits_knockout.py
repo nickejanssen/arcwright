@@ -383,6 +383,30 @@ async def test_a_quiz_saved_mid_reveal_before_the_update_moves_on(
     assert quiz.stage()["index"] == 1
 
 
+@pytest.mark.asyncio
+async def test_the_reveal_says_who_paid_and_who_was_spared(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1)
+    await quiz.start()
+    # Everyone on a last heart misses together: nobody pays.
+    await quiz.ask(WRONG, WRONG, None)
+    assert quiz.stage()["lost"] == []
+    assert quiz.stage()["half"] == []
+    await quiz.next()
+    await quiz.ask(RIGHT, RIGHT, None)
+    assert quiz.stage()["lost"] == [str(quiz.seated.characters[2])]
+
+
+@pytest.mark.asyncio
+async def test_the_van_does_not_keep_a_silent_quiz_going(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1)
+    set_rules(quiz, idle_limit=1)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT, WRONG)
+    await quiz.next()
+    await quiz.ask(None, None, RIGHT)
+    assert quiz.stage()["last"] is True
+
+
 def set_rules(quiz: Quiz, **rules: int) -> None:
     path = quiz.package / "definitions/0.1.0.json"
     definition = json.loads(path.read_text(encoding="utf-8"))
