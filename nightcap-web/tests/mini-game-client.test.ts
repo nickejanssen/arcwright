@@ -473,3 +473,34 @@ test("client: submits action with generated submission id", async () => {
 
   controller.unmount();
 });
+
+test("client: a failed state read is not treated as the end, reconnect reads again", async () => {
+  const window = new HappyWindow();
+  const doc = window.document as unknown as Document;
+  const stage = doc.createElement("section");
+  let reads = 0;
+  const fetcher = makeFetcher({
+    "/mini-games/active": () => {
+      reads += 1;
+      return new Response("", { status: 503 });
+    },
+    "/events?since=": () => makeStreamingResponse(""),
+  });
+  const controller = await bootMiniGameStage(stage, {
+    registry: new RendererRegistry(),
+    baseUrl: "https://arcwright.test",
+    sessionId: "session-1",
+    token: "token-x",
+    surface: "phone",
+    participantId: "p-1",
+    characterId: "c-1",
+    loadDefinition: async () => makeDefinition("none"),
+    view: window as unknown as Window,
+    fetcher,
+    perfTransport: "none",
+    retry: { initialDelayMs: 5, maxRetries: 2 },
+  });
+  await new Promise((r) => setTimeout(r, 200));
+  controller.unmount();
+  assert.ok(reads >= 2, `expected re-reads after a 503, saw ${reads}`);
+});

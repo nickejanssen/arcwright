@@ -180,7 +180,10 @@ export async function bootMiniGameStage(
     };
   };
 
+  let readFailed = false;
+
   const fetchActiveState = async (): Promise<MiniGameState | null> => {
+    readFailed = false;
     const url = `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/active`;
     let res: Response;
     try {
@@ -188,10 +191,14 @@ export async function bootMiniGameStage(
         headers: { Authorization: `Bearer ${opts.token}` },
       });
     } catch {
+      readFailed = true;
       return null;
     }
     if (res.status === 404) return null;
-    if (!res.ok) return null;
+    if (!res.ok) {
+      readFailed = true;
+      return null;
+    }
     const data = (await res.json()) as {
       run_id: string;
       game_id: string;
@@ -362,7 +369,7 @@ export async function bootMiniGameStage(
     const mySeq = ++refreshSequence;
     const state = await fetchActiveState();
     if (mySeq !== refreshSequence) return;
-    confirmedDone = !state;
+    confirmedDone = !state && !readFailed;
     if (!state) {
       unmountActive();
       setStageState(stage, StageStates.Idle);
