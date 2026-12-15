@@ -12,7 +12,10 @@ export type MiniGameCue =
   | "reveal"
   | "winner"
   | "tension"
-  | "hit";
+  | "hit"
+  // A timed game: play opens after its count-in, and the clock runs out.
+  | "go"
+  | "time-up";
 
 function send(root: HTMLElement, type: string, detail: string): void {
   const view = root.ownerDocument.defaultView;

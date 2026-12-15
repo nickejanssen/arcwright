@@ -23,6 +23,8 @@ export type Cue =
   // A rising bed under a timed action, and a dead-on hit.
   | "tension"
   | "hit"
+  | "go"
+  | "time-up"
   // File only: silent until the file is there.
   | "flush"
   | "boss"
@@ -223,6 +225,18 @@ const CUES: Partial<Record<Cue, () => void>> = {
   reveal() {
     for (let i = 0; i < 8; i += 1) noise(i * 0.05, 0.05, 0.05 + i * 0.01, 1500);
     tone(220, 0.4, 0.5, "triangle", 0.1);
+  },
+  // A rising call to start: play is open.
+  go() {
+    [523, 659, 784].forEach((note, i) =>
+      tone(note, i * 0.11, 0.14, "square", 0.05),
+    );
+    tone(1046, 0.33, 0.6, "triangle", 0.08);
+  },
+  // A falling whistle: hands off.
+  "time-up"() {
+    tone(1400, 0, 0.5, "sine", 0.08, 700);
+    noise(0, 0.2, 0.04, 2500);
   },
   winner() {
     [523, 523, 523, 698, 880, 1047].forEach((note, i) => {

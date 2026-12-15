@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -20,6 +20,10 @@ from engine.tests.test_scene_sweep_runtime_integration import (
     load_snapshot,
     make_runtime,
 )
+
+
+def aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def race_snapshot():
@@ -64,6 +68,10 @@ async def test_the_floor_fits_the_table(db, players, wanted):  # noqa: F811
     assert len(state["items"]) == wanted
     assert len(state["floor"]) == 30
     assert {item["id"] for item in state["items"]} <= {t["id"] for t in state["floor"]}
+    # A 3-2-1 opens the floor, and sixty seconds of play follow it.
+    opens = datetime.fromisoformat(state["opens_at"])
+    assert opens == aware(run.started_at) + timedelta(seconds=3)
+    assert aware(run.deadline) - opens == timedelta(seconds=60)
 
 
 async def test_first_claim_wins_a_miss_freezes_and_most_claims_ranks(db):  # noqa: F811
@@ -72,11 +80,17 @@ async def test_first_claim_wins_a_miss_freezes_and_most_claims_ranks(db):  # noq
     run = await runtime.create_run(session_id, race_snapshot())
     await runtime.start_run(run.run_id)
 
+    # Seconds after the count-in, which the floor waits out before anything counts.
     async def press(who, key, payload, at=0.0):
-        clock = make_runtime(db, clock_time=T0 + timedelta(seconds=at))
+        clock = make_runtime(db, clock_time=T0 + timedelta(seconds=3 + at))
         await clock.submit_action(run.run_id, key, who, payload)
 
     claim = {"action": "claim", "object_id": "duck"}
+    # During the 3-2-1 neither a claim nor a miss counts.
+    with pytest.raises(RunStateError):
+        await press(ann, "a0", claim, at=-0.5)
+    with pytest.raises(RunStateError):
+        await press(bo, "b0", {"action": "miss"}, at=-0.5)
     await press(ann, "a1", claim)
     with pytest.raises(RunStateError):
         await press(bo, "b1", claim)
@@ -86,7 +100,10 @@ async def test_first_claim_wins_a_miss_freezes_and_most_claims_ranks(db):  # noq
     await press(bo, "b4", {"action": "claim", "object_id": "key"}, at=3)
     await press(ann, "a2", {"action": "claim", "object_id": "tooth"}, at=3)
 
-    late = make_runtime(db, clock_time=T0 + timedelta(seconds=61))
+    # The junk tap shows on every screen, so the TV can tease it.
+    assert make_runtime(db)._mechanic_state(run)["misses"] == {str(bo): 1}
+
+    late = make_runtime(db, clock_time=T0 + timedelta(seconds=64))
     ended = await late.check_timeout(run.run_id)
     assert ended is not None and ended.status == "timed_out"
     assert ended.outcome["claim-counts"] == {str(ann): 2, str(bo): 1}

@@ -213,10 +213,9 @@ const GROUNDS: Record<string, string[]> = {
   ".bow-verb": ["--bg", "--bg-2"],
   ".bow-place": ["--bg", "--bg-2"],
   ".bow-van-best": ["--bg", "--bg-2"],
-  ".snf-hurry .snf-timer": ["--bg", "--bg-2"],
-  ".snf-found": ["--bg", "--bg-2"],
-  ".snf-race .snf-p0": ["--bg", "--bg-2"],
-  ".snf-race .snf-p1": ["--bg", "--bg-2"],
+  ".snf-kicker": ["--bg", "--bg-2"],
+  '.snf-feedback[data-kind="hint"]': ["--bg"],
+  ".snf-list-head": ["--plum"],
   ".mg-intro-kicker": ["--bg", "--bg-2"],
 };
 

@@ -60,8 +60,25 @@ test("a ready player is shown by a word and a mark, not by colour alone", () => 
   assert.match(source, /aria-hidden/, "the mark is drawn beside the word");
 });
 
+// Spec 0095 (D-128): thinking time shows no animation but the clock. Motion
+// belongs to a mini-game's own screen (D-070), so a rule that animates must
+// name only mini-game parts; the story and thinking-time screens stay still.
 test("nothing on the thinking-time TV is animated", () => {
-  assert.ok(!/@keyframes/.test(css), "no keyframe animation in the stylesheet");
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  let animated = 0;
+  for (const rule of bare.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+    if (!/(?:^|;)\s*animation(?:-name)?\s*:/.test(rule[2])) continue;
+    if (/animation(?:-name)?\s*:\s*none/.test(rule[2])) continue;
+    animated += 1;
+    for (const selector of rule[1].split(",").map((part) => part.trim())) {
+      assert.match(
+        selector,
+        /^(?:\.snf-|\.snf\b|\.tv-mini-game \.mini-game-stage \.snf)/,
+        `${selector} animates outside a mini-game`,
+      );
+    }
+  }
+  assert.ok(animated > 0, "the check found the mini-game's motion");
   assert.ok(!/\.tv-clock[^{]*\{[^}]*animation/.test(css));
 });
 
