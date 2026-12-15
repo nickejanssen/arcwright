@@ -13,7 +13,7 @@
     "sort_seconds": 20,
     "reveal_seconds": 7,
     "lives": 2,
-    "max_questions": 14,
+    "max_questions": 5,
     "countdown_seconds": 3,
     "idle_limit": 2
   },

@@ -84,7 +84,8 @@ def _split(
 ) -> tuple[list[MiniGameSubmission], list[MiniGameSubmission]]:
     """Answers given from the floor, and answers given from the van. A player
     is in the van for every question after the one that put them out."""
-    floor, van = [], []
+    floor: list[MiniGameSubmission] = []
+    van: list[MiniGameSubmission] = []
     for submission in submissions:
         out = out_at.get(str(submission.character_id))
         late = out is not None and submission.payload["question_index"] > out

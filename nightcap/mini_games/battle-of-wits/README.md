@@ -20,7 +20,7 @@ the best in the van. A question waits for a van player unless they sat the last
 one out. If every player still in would go
 out on the same question, nobody loses a life for it.
 
-The quiz ends when one player is left, after 14 questions (`max_questions`) or
+The quiz ends when one player is left, after 5 questions (`max_questions`) or
 the end of the bank, or when two questions in a row go unanswered
 (`idle_limit`). Players still in rank by lives, then
 points, and share a place when both are level. There is no speed bonus. Players
@@ -35,6 +35,7 @@ A new quiz in the same session or room starts with questions not yet asked, in
 file order, then the ones asked longest ago. A repeat is recognised by its kind
 and prompt, so keep prompts different. The file holds 22 themed questions,
 three of them sorts, moved from the case 1a prototype; none is about the case.
+Five questions keeps the median quiz near 85 seconds with three or four players.
 Version 1a runs one quiz today.
 
 Before the quiz the screens show its rules (`client/briefing.json`); the timer
@@ -63,8 +64,8 @@ with a fixed clock; `validate` does not check the questions. The rules tests use
 a fixed copy in `engine/tests/fixtures/mini_games/`. Their two-, three-, and
 four-player story tests use an invented arc fixture with a 75-second phase cap,
 `result_public: true`, and `result_hold_seconds: 10`.
-The definition declares a 480-second run budget, enough for 14 sorting
-questions' worth of time (420 seconds). A story's mini-game limit should be well
+The definition declares a 480-second run budget, well above the longest
+five-question quiz (150 seconds). A story's mini-game limit should be well
 above it, because the limit is only a last resort.
 
 ## Play over Wi-Fi
