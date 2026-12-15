@@ -18,6 +18,7 @@ type Floor = {
   floor?: Tile[];
   claims?: Record<string, string>;
   racers?: string[];
+  seats?: Record<string, string>;
   freeze_ms?: number;
   frozen_until?: Record<string, string>;
   opens_at?: string;
@@ -81,6 +82,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let frozen = false;
   let frozenFor = 0;
   let thaw: ReturnType<typeof setTimeout> | undefined;
+  // When the freeze ends, on the server's clock, and when a pause began: a
+  // paused phone runs no clock of its own.
+  let thawAt: number | undefined;
+  let pausedAt: number | undefined;
   let countdown: ReturnType<typeof useCountdown> | undefined;
   let readyRequested = false;
   let live = true;
@@ -140,6 +145,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const claims = () => floor.claims ?? {};
   const count = (id: string) =>
     Object.values(claims()).filter((owner) => owner === id).length;
+  // The result's standing names seats; the floor's claims name racers.
+  const racerOf = (seat: string) => floor.seats?.[seat] ?? seat;
   const label = (id: string) =>
     (floor.items ?? []).find((item) => item.id === id)?.label ?? "thing";
 
@@ -173,14 +180,34 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     frozenFor = ms;
     feedback = { kind: "junk", text: "Junk! Your fingers are frozen." };
     clearTimeout(thaw);
+    thawAt = undefined;
+  }
+
+  function thawNow(): void {
+    clearTimeout(thaw);
+    thawAt = undefined;
+    frozen = false;
+    feedback = { kind: "", text: "" };
+  }
+
+  // Runs the thaw timer, never while paused: a pause stops the freeze.
+  function armThaw(): void {
+    clearTimeout(thaw);
+    if (!frozen || thawAt === undefined || state.status === "paused") return;
+    const left = thawAt - serverNow();
+    if (left <= 0) {
+      thawNow();
+      return;
+    }
+    thaw = setTimeout(() => {
+      thawNow();
+      render();
+    }, left);
   }
 
   function thawIn(ms: number): void {
-    thaw = setTimeout(() => {
-      frozen = false;
-      feedback = { kind: "", text: "" };
-      render();
-    }, ms);
+    thawAt = serverNow() + ms;
+    armThaw();
   }
 
   // A tile shakes when junk is tapped. It moves in place, never in the flow.
@@ -204,7 +231,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     render();
     await send({ action: "miss" });
     if (!live) return;
-    thawIn(freezeMs());
+    // The engine's own end, if its refresh came first, is the one to keep.
+    if (thawAt === undefined) thawIn(freezeMs());
   }
 
   async function claim(item: Item): Promise<void> {
@@ -568,7 +596,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     showStandings(parent, {
       standing: held.standing,
       // A TV reloaded during the result has no floor to count from.
-      name: (id) => (floor.floor ? `${name(id)}: ${count(id)}` : name(id)),
+      name: (id) =>
+        floor.floor ? `${name(id)}: ${count(racerOf(id))}` : name(id),
       headline: level
         ? "A tie. Nobody gets the sleuth, and I'm keeping it."
         : `${top.map(name).join(" and ")} found the most! +1 sleuth`,
@@ -619,7 +648,16 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   function update(next: MiniGameContext["state"]): void {
+    const wasPaused = state.status === "paused";
     state = next;
+    // A pause holds the freeze where it stood; the engine moves its own end
+    // on by the pause, and the phone does the same until it hears that end.
+    if (!wasPaused && state.status === "paused") pausedAt = serverNow();
+    if (wasPaused && state.status !== "paused") {
+      if (thawAt !== undefined && pausedAt !== undefined)
+        thawAt += serverNow() - pausedAt;
+      pausedAt = undefined;
+    }
     const incoming = next.runtimeState as Floor | undefined;
     if (incoming?.floor) {
       const before = claims();
@@ -627,13 +665,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const known = floor.floor !== undefined;
       // A claim is never undone, so a late reply cannot take one back.
       floor = { ...incoming, claims: { ...before, ...incoming.claims } };
-      // A reloaded phone picks up a freeze it is still serving.
+      // The engine's freeze end, while play runs: it picks up a freeze a
+      // reloaded phone is still serving, and the end a pause moved on.
       const until = incoming.frozen_until?.[ctx.characterId];
-      if (phone && !known && until) {
+      if (phone && until && state.status === "active") {
         const left = Math.min(Date.parse(until) - serverNow(), freezeMs());
-        if (left > 0) {
-          hold(left);
-          thawIn(left);
+        if (left > 0 && (frozen || !known)) {
+          if (!frozen) hold(left);
+          thawAt = serverNow() + left;
         }
       }
       const fresh = Object.keys(claims()).filter((id) => !(id in before));
@@ -660,6 +699,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         say(vesper("junk", name(fumbler)));
       }
     }
+    if (phone) armThaw();
     render();
   }
 

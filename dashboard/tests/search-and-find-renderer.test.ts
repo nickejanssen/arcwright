@@ -178,6 +178,75 @@ test("the TV crowns a clear winner, and a tie wins nothing", () => {
   tv.view.unmount();
 });
 
+test("the result's standing names seats, and each counts its racer's finds", () => {
+  // The runtime's standing lists participant IDs; claims list character IDs.
+  const tv = mount("shared_display", ["a", "b"], undefined, 60_000, {
+    seats: { "seat-a": "a", "seat-b": "b" },
+  });
+  tv.view.update({
+    ...tv.state,
+    runtimeState: {
+      ...tv.state.runtimeState,
+      seats: { "seat-a": "a", "seat-b": "b" },
+      claims: { duck: "b" },
+    },
+    playerNames: {
+      ...tv.state.playerNames,
+      "seat-a": "Name a",
+      "seat-b": "Name b",
+    },
+    resultHold: { phaseEntry: 1, standing: [["seat-b"], ["seat-a"]] },
+  });
+  const shown = tv.root.textContent ?? "";
+  assert.match(shown, /1\. Name b: 1/);
+  assert.match(shown, /2\. Name a: 0/);
+  tv.view.unmount();
+});
+
+test("a pause holds a phone's freeze, and the engine's end wins after it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const phone = mount("phone", ["a", "b"]);
+  const frozen = () =>
+    (
+      phone.root.querySelector(
+        '[data-tile="duck"]',
+      ) as unknown as HTMLButtonElement
+    ).disabled;
+  phone.click("junk-0");
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  t.mock.timers.tick(500);
+  assert.equal(frozen(), true);
+  // Paused well past the phone's own thaw time: the freeze does not run.
+  phone.view.update({ ...phone.state, status: "paused" });
+  t.mock.timers.tick(10_000);
+  assert.equal(frozen(), true);
+  // Resumed with no word from the engine yet: the second that was left.
+  phone.view.update({ ...phone.state, status: "active" });
+  t.mock.timers.tick(999);
+  assert.equal(frozen(), true);
+  t.mock.timers.tick(1);
+  assert.equal(frozen(), false);
+
+  // Again, but the engine's refresh says when its moved freeze ends.
+  phone.click("junk-0");
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  phone.view.update({ ...phone.state, status: "paused" });
+  t.mock.timers.tick(10_000);
+  phone.view.update({
+    ...phone.state,
+    status: "active",
+    runtimeState: {
+      ...phone.state.runtimeState,
+      frozen_until: { a: new Date(Date.now() + 800).toISOString() },
+    },
+  });
+  t.mock.timers.tick(799);
+  assert.equal(frozen(), true);
+  t.mock.timers.tick(1);
+  assert.equal(frozen(), false);
+  phone.view.unmount();
+});
+
 test("a phone claims a wanted tile, and junk freezes it", async () => {
   const phone = mount("phone", ["a", "b"]);
   const said = () =>

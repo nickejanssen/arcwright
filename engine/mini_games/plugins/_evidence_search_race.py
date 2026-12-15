@@ -56,6 +56,7 @@ class EvidenceSearchRacePlugin:
             "floor",
             "claims",
             "racers",
+            "seats",
             "freeze_ms",
             "opens_at",
             "misses",
@@ -313,6 +314,11 @@ class EvidenceSearchRacePlugin:
                 "floor": floor,
                 "claims": {},
                 "racers": [str(character) for character, _ in participants],
+                # Each seat's racer: the standing names seats, the floor racers.
+                "seats": {
+                    str(participant): str(character)
+                    for character, participant in participants
+                },
                 "freeze_ms": int(snapshot.rules.get("freeze_ms", 1500)),
                 "frozen_until": {},
                 "opens_at": (now + lead).isoformat(),

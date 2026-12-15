@@ -65,6 +65,9 @@ async def test_the_floor_fits_the_table(db, players, wanted):  # noqa: F811
     run = await runtime.start_run(run.run_id)
     state = runtime._mechanic_state(run)
     assert len(state["racers"]) == players
+    # The standing names participants; each seat says whose finds are whose.
+    roster = await runtime._run_roster(run, ranked=True)
+    assert state["seats"] == {str(part): str(char) for char, part in roster}
     assert len(state["items"]) == wanted
     assert len(state["floor"]) == 30
     assert {item["id"] for item in state["items"]} <= {t["id"] for t in state["floor"]}
