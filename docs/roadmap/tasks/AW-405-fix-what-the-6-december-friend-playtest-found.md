@@ -63,3 +63,9 @@ The order is a recommendation; the founder may change it. The playtest record's 
 - The founder approves writing samples before the full pass.
 - Every row of the record's table is done.
 - The founder plays it again and says it is clear.
+
+## Status audit (15 December 2026)
+
+**Group: Real build work left in its children, then a founder replay.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#627](https://github.com/nickejanssen/arcwright/issues/627).
+
+AW-407 and AW-408 are closed. AW-406 and AW-409 are built and wait on live checks and approvals. AW-410 (map), AW-411 (question bank) and AW-412 (writing pass) are not finished. AW-399 M5 is partly merged.

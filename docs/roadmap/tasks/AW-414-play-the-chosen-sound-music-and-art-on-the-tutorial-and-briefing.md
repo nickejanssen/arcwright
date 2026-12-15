@@ -46,3 +46,9 @@ The founder, 12 December 2026: "I want the new tutorial and some improved sounds
 - With the files in place, the tutorial and briefing show the chosen pictures and play the chosen sounds; without them, the current version runs unchanged.
 - Dropping the founder's images into the slots needs no code change.
 - No case 1a picture, name or text is committed.
+
+## Status audit (15 December 2026)
+
+**Group: Small build work left, plus founder checks.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#647](https://github.com/nickejanssen/arcwright/issues/647).
+
+Acceptance is met in code (#648, #649, #654, #656, #661). The 8 briefing voice lines are not rendered, his sound picks are open, and the B-05 pool picture needs his judgement.

@@ -4068,6 +4068,20 @@
       }
     },
     {
+      "id": "AW-404",
+      "title": "Routing Eval Test Hangs Locally By Scanning Worktrees And OneDrive",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "XS",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-404-routing-eval-test-hangs-locally-by-scanning-worktrees-and-onedrive.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 625,
+        "url": "https://github.com/nickejanssen/arcwright/issues/625"
+      }
+    },
+    {
       "id": "AW-405",
       "title": "Fix What The 6 December Friend Playtest Found",
       "milestone": "M7",
@@ -4197,6 +4211,22 @@
       }
     },
     {
+      "id": "AW-413",
+      "title": "Reduce GitHub Actions Wait Time And Verify PR Review Coverage",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "M",
+      "depends_on": [
+        "AW-404"
+      ],
+      "path": "docs/roadmap/tasks/AW-413-reduce-github-actions-wait-time-and-verify-pr-review-coverage.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 644,
+        "url": "https://github.com/nickejanssen/arcwright/issues/644"
+      }
+    },
+    {
       "id": "AW-414",
       "title": "Play The Chosen Sound, Music And Art On The Tutorial And Briefing",
       "milestone": "M7",
@@ -4210,6 +4240,22 @@
       "github": {
         "issue_number": 647,
         "url": "https://github.com/nickejanssen/arcwright/issues/647"
+      }
+    },
+    {
+      "id": "AW-415",
+      "title": "Port The Gemini Mini-Game Drafts Into Real Packages",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [
+        "AW-399"
+      ],
+      "path": "docs/roadmap/tasks/AW-415-port-the-gemini-mini-game-drafts-into-real-packages.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 657,
+        "url": "https://github.com/nickejanssen/arcwright/issues/657"
       }
     }
   ],

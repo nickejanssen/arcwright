@@ -51,3 +51,9 @@ Per D-180 the fixes go into the real build (engine and API in Python, screens in
 
 - Every item in the ranked list is done or explicitly deferred by the founder.
 - The founder plays case 1a again and says, in his own words, whether pace and readability are fixed.
+
+## Status audit (15 December 2026)
+
+**Group: Real build work left, then a founder replay.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#609](https://github.com/nickejanssen/arcwright/issues/609).
+
+Merged: M1 to M4 (#616, #621, #622, #624), M5a (#653), mini-game screens and sounds (#665, #664, #663). Not on main: Alibi Hour, the separate final lock race (Steady Hands stands in for round 3), the M6 look, small bugs. Then the founder replays.

@@ -40,3 +40,9 @@ Rewrite player-facing copy and Vesper's lines so nothing reads as generic AI wri
 
 - The founder approves the samples, then the full pass.
 - The voice script and audio checklist cover the new lines.
+
+## Status audit (15 December 2026)
+
+**Group: Real build work left.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#635](https://github.com/nickejanssen/arcwright/issues/635).
+
+No sample set for the founder yet. The voice script lacks briefing-room lines.

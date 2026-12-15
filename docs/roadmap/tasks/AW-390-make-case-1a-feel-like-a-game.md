@@ -89,3 +89,9 @@ On assets: "I worry we dont have the appropriate AI resources for art generation
 
 - Tests for rule changes; screen tests for each stage.
 - Founder replays with at least one other player.
+
+## Status audit (15 December 2026)
+
+**Group: Waiting on the founder and live playtests.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#570](https://github.com/nickejanssen/arcwright/issues/570).
+
+Two criteria have no evidence: other players can say what the story was, and the founder says in his own words that it is fun. Children open: AW-399, AW-405 and its children, AW-414, AW-415, #658.

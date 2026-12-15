@@ -43,3 +43,9 @@ Update `docs/design/the-host.md` to match D-171, D-173, D-177, D-181, D-188 and 
 
 - the-host.md matches the listed decisions and the voice script.
 - D-173's open point is shown as open, not decided.
+
+## Status audit (15 December 2026)
+
+**Group: Real build work left.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#618](https://github.com/nickejanssen/arcwright/issues/618).
+
+`docs/design/the-host.md` still says "she" and "never explains a rule"; only the D-173 banner was added.

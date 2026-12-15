@@ -50,3 +50,9 @@ Heavy proof applies (privacy).
 - The cause is named, with evidence.
 - A new game starts with only the case's shared starting entries, in a closed "Brief" section (founder, 13 December 2026, on #628; replaces the earlier empty-notebook line). Nothing is listed twice on the phone, and the newest find is easy to spot.
 - A test fails on the old behaviour and passes on the fix.
+
+## Status audit (15 December 2026)
+
+**Group: Waiting on a live run.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#628](https://github.com/nickejanssen/arcwright/issues/628).
+
+Cause named (#652), fix and tests merged (#637, #652, #655). The empty-notebook line was replaced by the founder's 13 Dec "Brief" decision. The two-game live check is still owed.

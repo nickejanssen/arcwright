@@ -43,3 +43,9 @@ Find the cause in the create and lobby-read path (`engine/session/`, `api/`), re
 
 - A test reproduces the race and passes after the fix.
 - The lobby never shows "Session not found" for a game that was just created.
+
+## Status audit (15 December 2026)
+
+**Group: Real build work left.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#617](https://github.com/nickejanssen/arcwright/issues/617).
+
+Nothing merged for it.

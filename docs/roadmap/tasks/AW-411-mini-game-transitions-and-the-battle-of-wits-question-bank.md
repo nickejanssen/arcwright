@@ -41,3 +41,9 @@ Make the move into each mini-game unmistakable (a clear transition and a short, 
 - Players can tell a mini-game is starting.
 - Battle of Wits uses only founder-written questions once the bank exists.
 - Each mini-game still shows the case's setting.
+
+## Status audit (15 December 2026)
+
+**Group: Waiting on the founder.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#634](https://github.com/nickejanssen/arcwright/issues/634).
+
+Transitions built (#653, #665). The Battle of Wits question bank is the founder's (D-193) and is not in the repo.

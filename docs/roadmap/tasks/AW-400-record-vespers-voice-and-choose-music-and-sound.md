@@ -51,3 +51,9 @@ Founder-facing: `docs/design/audio/vesper-voice-script.md` and `docs/design/audi
 
 - His recordings play in the game with captions.
 - Every music cue and effect has his reference or an agreed stand-in.
+
+## Status audit (15 December 2026)
+
+**Group: Waiting on the founder.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#613](https://github.com/nickejanssen/arcwright/issues/613).
+
+Vesper's tutorial voice is a designed voice (#654); his own recordings, his sound picks and the briefing-line voices are open.
