@@ -53,6 +53,14 @@ test("the manifest names only allowed slots", () => {
     "boss",
     "found",
     "tutorial",
+    "tick",
+    "question",
+    "lock",
+    "right",
+    "wrong",
+    "urgent",
+    "reveal",
+    "winner",
   ]);
 });
 

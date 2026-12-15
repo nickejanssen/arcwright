@@ -12,6 +12,14 @@ export type Cue =
   | "drum"
   | "stamp"
   | "sting"
+  // Mini-game moments, synthesised until a file replaces them.
+  | "tick"
+  | "question"
+  | "right"
+  | "wrong"
+  | "urgent"
+  | "reveal"
+  | "winner"
   // File only: silent until the file is there.
   | "flush"
   | "boss"
@@ -26,9 +34,15 @@ const BED_VOLUME = 0.22;
 const DUCKED_VOLUME = 0.06;
 const VOICE_VOLUME = 1.5;
 const DUCK_SECONDS = 0.25;
+// Effects and synthesised music sit under Vesper while he speaks.
+const DUCKED_EFFECTS = 0.3;
 
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
+// Effects go through this, so one level ducks them all; the voice does not.
+let effects: GainNode | null = null;
+// Sound files already loaded, so a cue plays with no wait.
+const ready = new Map<string, AudioBuffer>();
 let on = false;
 let tune: Tune | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -66,6 +80,7 @@ function loadSound(url: string): Promise<AudioBuffer | null> {
       }
     })().then((buffer) => {
       if (!buffer) sounds.delete(url);
+      else ready.set(url, buffer);
       return buffer;
     });
     sounds.set(url, found);
@@ -83,6 +98,7 @@ function playBuffer(
   volume: number,
   loop: boolean,
   from = 0,
+  into: GainNode | null = output,
 ): Playing | null {
   if (!context || !output || !on) return null;
   const source = context.createBufferSource();
@@ -91,13 +107,14 @@ function playBuffer(
   source.loop = loop;
   gain.gain.value = volume;
   source.connect(gain);
-  gain.connect(output);
+  gain.connect(into ?? output);
   source.start(0, from);
   return { source, gain };
 }
 
 // The music's level follows whether a line is being spoken.
 function levelBed(): void {
+  if (effects) effects.gain.value = voice ? DUCKED_EFFECTS : 1;
   if (!context || !bed) return;
   const now = context.currentTime;
   const gain = bed.gain.gain;
@@ -129,7 +146,7 @@ function tone(
   gain.gain.linearRampToValueAtTime(volume, start + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0008, start + length);
   source.connect(gain);
-  gain.connect(output);
+  gain.connect(effects ?? output);
   source.start(start);
   source.stop(start + length + 0.05);
 }
@@ -156,7 +173,7 @@ function noise(
   gain.gain.exponentialRampToValueAtTime(0.0008, start + length);
   source.connect(filter);
   filter.connect(gain);
-  gain.connect(output);
+  gain.connect(effects ?? output);
   source.start(start);
 }
 
@@ -179,6 +196,39 @@ const CUES: Partial<Record<Cue, () => void>> = {
   sting() {
     for (const note of [110, 131, 156]) tone(note, 0, 2.2, "sawtooth", 0.05);
     tone(55, 0, 2.4, "sine", 0.15);
+  },
+  tick() {
+    tone(880, 0, 0.09, "square", 0.08);
+  },
+  question() {
+    tone(330, 0, 0.3, "triangle", 0.09, 990);
+    noise(0, 0.12, 0.05, 2500);
+  },
+  right() {
+    [523, 659, 784, 1047].forEach((note, i) =>
+      tone(note, i * 0.07, 0.3, "triangle", 0.09),
+    );
+  },
+  wrong() {
+    tone(196, 0, 0.35, "sawtooth", 0.08, 130);
+    tone(147, 0.3, 0.55, "sawtooth", 0.08, 90);
+  },
+  urgent() {
+    tone(150, 0, 0.12, "sine", 0.18);
+    tone(1200, 0, 0.06, "square", 0.05);
+  },
+  reveal() {
+    for (let i = 0; i < 8; i += 1) noise(i * 0.05, 0.05, 0.05 + i * 0.01, 1500);
+    tone(220, 0.4, 0.5, "triangle", 0.1);
+  },
+  winner() {
+    [523, 523, 523, 698, 880, 1047].forEach((note, i) => {
+      const at = [0, 0.14, 0.28, 0.45, 0.75, 0.95][i]!;
+      const length = i > 3 ? 0.8 : 0.16;
+      tone(note, at, length, "sawtooth", 0.06);
+      tone(note / 2, at, length, "triangle", 0.08);
+    });
+    for (let i = 0; i < 24; i += 1) noise(0.95 + i * 0.04, 0.05, 0.03, 4000);
   },
 };
 
@@ -299,6 +349,8 @@ export function setSound(wanted: boolean): boolean {
       context = new window.AudioContext();
       output = context.createGain();
       output.connect(context.destination);
+      effects = context.createGain();
+      effects.connect(output);
     } catch {
       context = null;
     }
@@ -318,13 +370,17 @@ export function setSound(wanted: boolean): boolean {
 
 export function playCue(cue: Cue): void {
   if (!on) return;
-  if (cue !== "flush" && cue !== "boss" && cue !== "found") {
-    CUES[cue]?.();
+  if (cue === "flush" || cue === "boss" || cue === "found") {
+    void loadSound(SOUND_FILES[cue]).then((buffer) => {
+      if (buffer) playBuffer(buffer, 1, false, 0, effects);
+    });
     return;
   }
-  void loadSound(SOUND_FILES[cue]).then((buffer) => {
-    if (buffer) playBuffer(buffer, 1, false);
-  });
+  // A recorded file replaces the synthesised cue once it has loaded.
+  const url = (SOUND_FILES as Record<string, string>)[cue];
+  const recorded = url ? ready.get(url) : undefined;
+  if (recorded) playBuffer(recorded, 1, false, 0, effects);
+  else CUES[cue]?.();
 }
 
 export function playTune(next: Tune | null): void {

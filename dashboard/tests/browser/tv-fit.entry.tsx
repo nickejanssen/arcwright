@@ -6,7 +6,7 @@
 
 import "../../src/index.css";
 
-import { createElement } from "react";
+import { createElement, useEffect, useRef } from "react";
 import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -18,6 +18,9 @@ import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
 import ReportCards from "../../src/screens/endgame/ReportCards.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
+import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
+import type { MiniGameContext } from "../../src/mini-game-kit/index.js";
+import TvLayout from "../../src/tv/TvLayout.js";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
 import {
@@ -188,7 +191,145 @@ interface Screen {
   moving?: boolean;
 }
 
+// The mini-games' own TV screens, mounted inside the panel as the real stage
+// does, with long invented names and questions.
+function Game({
+  game,
+  state,
+}: {
+  game: typeof quiz;
+  state: Record<string, unknown>;
+}) {
+  const stage = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const mounted = game.mount(stage.current!, {
+      surface: "shared_display",
+      characterId: "",
+      participantId: "display",
+      definition: {
+        duration_seconds: 20,
+        rules: { period_ms: 2000, target_half_width_ms: 100 },
+      },
+      state: {
+        status: "active",
+        runId: "run",
+        runtimeState: {},
+        mySubmissions: [],
+        resultHold: null,
+        playerNames: Object.fromEntries(
+          PLAYERS.map((p, i) => [EVERYONE[i], p.name]),
+        ),
+        deadlineAt: new Date(Date.now() + 18_000).toISOString(),
+        ...state,
+      },
+      submit: async () => ({ isAccepted: false }),
+    } as unknown as MiniGameContext);
+    return () => mounted.unmount();
+  }, [game, state]);
+  return (
+    <main className="tv-root">
+      <TvLayout vesper="Eyes up here. I am watching your hands, all of them.">
+        <div className="tv-mini-game tv-panel">
+          <div>
+            <section ref={stage} className="mini-game-stage" />
+          </div>
+        </div>
+      </TvLayout>
+    </main>
+  );
+}
+
+const QUESTION = {
+  index: 0,
+  total: 14,
+  kind: "choice",
+  prompt:
+    "Which of these invented lighthouse keepers painted the whole tower purple while everybody else was out to lunch on a Tuesday ok?",
+  options: [
+    "The one with the very tall green hat",
+    "Somebody who only ever walked backwards",
+    "Her cousin from the umbrella factory",
+    "A goose that had the keys all along now",
+  ].map((label, i) => ({ id: `o${i}`, label })),
+  lives: Object.fromEntries(EVERYONE.map((id) => [id, 3])),
+  scores: Object.fromEntries(EVERYONE.map((id) => [id, 12])),
+  locked: EVERYONE.slice(0, 2),
+};
+const RANKED = EVERYONE.map((id) => [id]);
+const hold = (standing: string[][]) => ({
+  status: "completed",
+  deadlineAt: null,
+  resultHold: {
+    phaseEntry: 3,
+    standing,
+    landingMarks: Object.fromEntries(
+      EVERYONE.map((id, i) => [id, 300 + i * 200]),
+    ),
+  },
+});
+const GAMES: Screen[] = (
+  [
+    [
+      "quiz question",
+      quiz,
+      { runtimeState: { stage: { ...QUESTION, phase: "question" } } },
+      [QUESTION.prompt, ...QUESTION.options.map((o) => o.label)],
+    ],
+    [
+      "quiz question, late",
+      quiz,
+      {
+        runtimeState: {
+          stage: {
+            ...QUESTION,
+            phase: "question",
+            lives: { p0: 3, p1: 2, p2: 1, p3: 0 },
+            van: { p3: 4 },
+            scores: { p0: 12, p1: 12, p2: 8, p3: 4 },
+            standing: [["p0"], ["p1"], ["p2"], ["p3"]],
+          },
+        },
+      },
+      [QUESTION.prompt, NAMES[3], "In the van"],
+    ],
+    [
+      "quiz countdown",
+      quiz,
+      {
+        deadlineAt: new Date(Date.now() + 60_000).toISOString(),
+        runtimeState: {
+          stage: { ...QUESTION, phase: "question", answer_seconds: 1 },
+        },
+      },
+      ["Eyes up"],
+    ],
+    [
+      "quiz reveal",
+      quiz,
+      {
+        runtimeState: {
+          stage: {
+            ...QUESTION,
+            phase: "reveal",
+            answer: ["o1"],
+            correct: EVERYONE,
+            standing: RANKED,
+          },
+        },
+      },
+      [`✓ ${QUESTION.options[1].label}`],
+    ],
+    ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
+    ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
+  ] as Array<[string, typeof quiz, Record<string, unknown>, string[]]>
+).map(([name, game, state, expect]) => ({
+  name,
+  element: <Game key={name} game={game} state={state} />,
+  expect,
+}));
+
 const SCREENS: Screen[] = [
+  ...GAMES,
   { name: "lobby", element: view("created", null) },
   {
     name: "lobby, waiting for more",
@@ -857,6 +998,8 @@ function look(): { problems: string[]; whole: string[] } {
     const name = zone.dataset.zone!;
     const zoneBox = zone.getBoundingClientRect();
     for (const box of zone.querySelectorAll(".tv-panel, button, [role=img]")) {
+      // A hidden control takes no room, so there is nothing to spill.
+      if (box.getClientRects().length === 0) continue;
       if (outside(box.getBoundingClientRect(), zoneBox, 2, 2)) {
         problems.push(`${name}: ${box.className} spills out of the zone`);
       }

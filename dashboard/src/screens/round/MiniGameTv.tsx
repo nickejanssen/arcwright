@@ -37,12 +37,20 @@ function RunningGame(props: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const [failed, setFailed] = useState(false);
   const stage = useRef<HTMLDivElement | null>(null);
+  // A line a game gives the host to say about what just happened.
+  const [said, setSaid] = useState("");
   // A game's screen asks for its sounds; only the TV makes them.
   useEffect(() => {
     const panel = stage.current;
     const sound = (event: Event) => playCue((event as CustomEvent<Cue>).detail);
+    const say = (event: Event) =>
+      setSaid((event as CustomEvent<string>).detail);
     panel?.addEventListener("mini-game-cue", sound);
-    return () => panel?.removeEventListener("mini-game-cue", sound);
+    panel?.addEventListener("mini-game-say", say);
+    return () => {
+      panel?.removeEventListener("mini-game-cue", sound);
+      panel?.removeEventListener("mini-game-say", say);
+    };
   }, []);
   const stageStateChanged = useCallback((state: string) => {
     setLoading(false);
@@ -68,7 +76,7 @@ function RunningGame(props: Props) {
     <TvLayout
       round={props.round}
       title={<TvTitle title={props.round.beatName} />}
-      vesper={over ? copy.vesper.miniGameOver : copy.vesper.miniGame}
+      vesper={said || (over ? copy.vesper.miniGameOver : copy.vesper.miniGame)}
       tune="quiz"
     >
       <div ref={stage} className="tv-mini-game tv-panel">

@@ -12,7 +12,6 @@ import pytest
 
 from engine.events.bus import SessionEventBus
 from engine.mini_games.resolver import resolve_mini_game_package_snapshot
-from engine.mini_games.runtime import RunStateError
 from engine.tests.rounds_support import phased_arc, seat_session
 from engine.tests.test_battle_of_wits import PACKAGE, START, aware, db, runtime, view
 
@@ -68,10 +67,10 @@ class Quiz:
     def lives(self) -> list[int]:
         return [self.stage()["lives"][str(c)] for c in self.seated.characters]
 
-    async def answer(self, seat: int, payload: dict) -> None:
+    async def answer(self, seat: int, payload: dict):
         self.count += 1
         index = self.stage()["index"]
-        await runtime(self.db, self.clock).submit_action(
+        return await runtime(self.db, self.clock).submit_action(
             self.run.run_id,
             f"s{self.count}",
             self.seated.characters[seat],
@@ -137,17 +136,73 @@ async def test_the_quiz_ends_when_one_player_is_left(make_quiz, no_model_calls):
 
 
 @pytest.mark.asyncio
-async def test_a_player_who_is_out_watches(make_quiz, db, no_model_calls):
+async def test_a_player_with_no_lives_answers_from_the_van(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT, WRONG)
+    out = str(quiz.seated.characters[2])
+    assert quiz.stage()["van"] == {out: 0}
+    await quiz.next()
+    assert view(quiz.run, quiz.seated.characters[2])["player"][out] == {
+        "locked": False,
+        "out": True,
+    }
+    await quiz.ask(RIGHT, RIGHT, RIGHT)
+    stage = quiz.stage()
+    assert stage["van"] == {out: 4}
+    assert stage["van_correct"] == [out]
+    # The van wins nothing: not counted as right, and no points on the floor.
+    assert out not in stage["correct"]
+    assert stage["scores"][out] == 0
+
+
+@pytest.mark.asyncio
+async def test_the_van_changes_no_ranking(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1, max_questions=4)
+    await quiz.start()
+    await quiz.ask(RIGHT, WRONG, WRONG)
+    await quiz.next()
+    assert quiz.run.status == "completed"
+    first, second, third = quiz.people
+    assert quiz.run.outcome["standing"] == [[first], sorted([second, third])]
+
+
+@pytest.mark.asyncio
+async def test_a_van_score_does_not_break_a_tie_on_the_floor(make_quiz, no_model_calls):
+    quiz = await make_quiz(4, lives=1, max_questions=3)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT, WRONG, WRONG)
+    await quiz.next()
+    # Seat 2 answers well from the van; seat 3 does not.
+    await quiz.ask(RIGHT, RIGHT, RIGHT, WRONG)
+    await quiz.next()
+    await quiz.ask(RIGHT, RIGHT, RIGHT, WRONG)
+    await quiz.next()
+    first, second, third, fourth = quiz.people
+    assert quiz.run.outcome["standing"] == [
+        sorted([first, second]),
+        sorted([third, fourth]),
+    ]
+    seats = [str(c) for c in quiz.seated.characters]
+    assert quiz.run.outcome["van"] == {seats[2]: 8, seats[3]: 0}
+
+
+@pytest.mark.asyncio
+async def test_a_silent_van_stops_holding_questions_up(make_quiz, no_model_calls):
     quiz = await make_quiz(3, lives=1)
     await quiz.start()
     await quiz.ask(RIGHT, RIGHT, WRONG)
     await quiz.next()
-    out = quiz.seated.characters[2]
-    assert view(quiz.run, out)["player"][str(out)] == {"locked": True, "out": True}
-    async with db.begin_nested() as savepoint:
-        with pytest.raises(RunStateError, match="out of this round"):
-            await quiz.answer(2, {"action": "choice", "option_id": "a"})
-        await savepoint.rollback()
+    # The first van question waits for the van, up to its time.
+    await quiz.answer(0, {"action": "choice", "option_id": "a"})
+    await quiz.answer(1, {"action": "choice", "option_id": "a"})
+    assert quiz.stage()["phase"] == "question"
+    await quiz.next()
+    await quiz.next()
+    # Silent last time: the two still in close the next one themselves.
+    await quiz.answer(0, {"action": "choice", "option_id": "a"})
+    await quiz.answer(1, {"action": "choice", "option_id": "a"})
+    assert quiz.stage()["phase"] == "reveal"
 
 
 @pytest.mark.asyncio
@@ -309,3 +364,90 @@ async def test_the_run_must_fit_its_duration_whatever_it_draws(
     path.write_text(json.dumps(definition), encoding="utf-8")
     with pytest.raises(ValueError, match="exceed its duration"):
         await quiz.start()
+
+
+@pytest.mark.asyncio
+async def test_a_quiz_saved_mid_reveal_before_the_update_moves_on(
+    make_quiz, no_model_calls
+):
+    quiz = await make_quiz(2)
+    await quiz.start()
+    await quiz.ask(RIGHT, RIGHT)
+    record = dict(quiz.run.clue_unlock_record)
+    state = dict(record["runtime_state"])
+    state["stage"] = {k: v for k, v in state["stage"].items() if k != "last"}
+    record["runtime_state"] = state
+    quiz.run.clue_unlock_record = record
+    await quiz.db.flush()
+    await quiz.next()
+    assert quiz.stage()["index"] == 1
+
+
+@pytest.mark.asyncio
+async def test_the_reveal_says_who_paid_and_who_was_spared(make_quiz, no_model_calls):
+    quiz = await make_quiz(3, lives=1)
+    await quiz.start()
+    # Everyone on a last heart misses together: nobody pays.
+    await quiz.ask(WRONG, WRONG, None)
+    assert quiz.stage()["lost"] == []
+    assert quiz.stage()["half"] == []
+    await quiz.next()
+    await quiz.ask(RIGHT, RIGHT, None)
+    assert quiz.stage()["lost"] == [str(quiz.seated.characters[2])]
+
+
+def set_rules(quiz: Quiz, **rules: int) -> None:
+    path = quiz.package / "definitions/0.1.0.json"
+    definition = json.loads(path.read_text(encoding="utf-8"))
+    definition["rules"].update(rules)
+    path.write_text(json.dumps(definition), encoding="utf-8")
+
+
+@pytest.mark.asyncio
+async def test_no_answer_is_taken_during_the_countdown(make_quiz, db, no_model_calls):
+    quiz = await make_quiz(2)
+    set_rules(quiz, countdown_seconds=3)
+    await quiz.start()
+    stage = view(quiz.run)["stage"]
+    async with db.begin_nested() as savepoint:
+        early = await quiz.answer(0, {"action": "choice", "option_id": "a"})
+        assert not early.is_accepted
+        assert early.rejection_reason == "answers are not open yet"
+        await savepoint.rollback()
+    assert stage["answer_seconds"] == 12
+
+
+@pytest.mark.asyncio
+async def test_a_pause_keeps_the_rest_of_the_countdown_and_the_reveal(
+    make_quiz, db, no_model_calls
+):
+    quiz = await make_quiz(2)
+    set_rules(quiz, countdown_seconds=3)
+    await quiz.start()
+
+    async def pause_for_a_while(into: int) -> None:
+        opened = aware(quiz.run.deadline)
+        quiz.clock += timedelta(seconds=into)
+        await runtime(db, quiz.clock).pause_run(quiz.run.run_id)
+        quiz.clock += timedelta(minutes=5)
+        await runtime(db, quiz.clock).resume_run(quiz.run.run_id)
+        assert aware(quiz.run.deadline) - opened == timedelta(minutes=5)
+
+    # One second into the countdown: two are still to run.
+    await pause_for_a_while(1)
+    async with db.begin_nested() as savepoint:
+        early = await quiz.answer(0, {"action": "choice", "option_id": "a"})
+        assert early.rejection_reason == "answers are not open yet"
+        await savepoint.rollback()
+    await db.refresh(quiz.run)
+    quiz.clock += timedelta(seconds=2)
+    for seat in (0, 1):
+        assert (
+            await quiz.answer(seat, {"action": "choice", "option_id": "a"})
+        ).is_accepted
+    assert quiz.stage()["phase"] == "reveal"
+    # The reveal keeps what it had left, too.
+    await pause_for_a_while(2)
+    assert quiz.stage()["phase"] == "reveal"
+    await quiz.next()
+    assert quiz.stage()["index"] == 1

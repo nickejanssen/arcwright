@@ -609,7 +609,7 @@ html:has(.tv-root) {
 .tv-mini-game {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 0.5rem;
   overflow-y: auto;
   padding: 0.5rem 1.5rem;
@@ -745,11 +745,36 @@ html:has(.tv-root) {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  padding-left: 3rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
 }
 .tv-rule {
   font-size: 2.5rem;
   line-height: 1.2;
+}
+/* Each rule is a numbered card. */
+.tv-rule-list .tv-rule {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 0.75rem;
+  counter-increment: rule;
+}
+.tv-rule-list .tv-rule::before {
+  content: counter(rule);
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font-weight: 700;
 }
 .tv-demo-prompt {
   padding: 0.5rem 1rem;
@@ -1808,24 +1833,156 @@ html:has(.tv-root) {
 .bow-sort li > span:first-child {
   flex: 1;
 }
-.bow-locks {
+/* The countdown before a question takes answers. */
+.bow-count {
+  display: flex;
+  gap: 2.5rem;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.bow-count p {
+  color: var(--accent);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.bow-digit {
   color: var(--gold);
-  font-weight: bold;
+  font-family: var(--font-disp);
+  font-size: 9rem;
+  line-height: 1;
 }
-.bow-waiting {
-  color: var(--gold);
+/* At the reveal the right answer is ringed and the rest step back. */
+.bow-answer.bow-right {
+  outline: 6px solid var(--gold);
+  outline-offset: 2px;
 }
-.bow-ranking {
-  list-style: none;
+.bow-answer.bow-dim {
+  background: var(--surface-2);
+  color: var(--text-muted);
 }
-.bow-tv .bow-ranking {
+.bow-players {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
 }
-/* The final standing counts down to the winner, so it is one list, top down. */
-.bow-tv .bow-ranking.bow-countdown {
-  grid-template-columns: minmax(0, 1fr);
+.bow-player {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 4px solid var(--border);
+  border-radius: 0.75rem;
+}
+.bow-player[data-state="locked"] {
+  border-color: var(--teal);
+}
+.bow-player[data-state="right"] {
+  border-color: var(--gold);
+}
+.bow-player[data-state="wrong"] {
+  border-color: var(--danger);
+}
+/* The floor on one side, the van on the other. */
+.bow-strip {
+  display: grid;
+  align-items: stretch;
+  gap: 1rem;
+}
+.bow-van {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0 0 0 1rem;
+  border-inline-start: 6px dashed var(--teal);
+}
+.bow-van .bow-player {
+  border-style: dashed;
+  border-color: var(--teal);
+}
+/* The race: whoever is in front, and the time draining away. */
+.bow-player.bow-leader {
+  border-width: 8px;
+  border-color: var(--gold);
+}
+.bow-place {
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
+}
+.bow-fuse {
+  block-size: 0.75rem;
+  flex: none;
+  background: var(--surface);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bow-fuse > span {
+  display: block;
+  inline-size: 100%;
+  border-block-start: 0.75rem solid var(--gold);
+}
+.bow-urgent .bow-fuse > span {
+  border-color: var(--danger);
+}
+.bow-urgent .bow-timer {
+  padding-inline: 0.5rem;
+  background: var(--danger);
+  color: var(--text);
+  border-radius: 0.5rem;
+}
+.bow-van-note {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 3px dashed var(--teal);
+  border-radius: 1rem;
+  text-align: center;
+}
+.bow-verb {
+  color: var(--gold);
+  font-weight: 700;
+}
+.bow-van-best {
+  color: var(--gold);
+  text-align: center;
+}
+.bow-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bow-meta {
+  color: var(--gold);
+  white-space: nowrap;
+}
+/* The phone's verdict, seen across the room. */
+.bow-flash {
+  padding: 1.5rem 1rem;
+  border-radius: 1rem;
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+.bow-flash-right {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.bow-flash-kept {
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.bow-flash-wrong {
+  background: var(--danger);
+  color: var(--text);
 }
 
 .tv-shared-who {
@@ -2162,6 +2319,75 @@ html:has(.tv-root) {
 .tv-mini-game .snf-tile {
   block-size: 4.5rem;
 }
+/* A game on the TV fills the whole panel, to be read from a sofa. A rem is a
+   67th of the screen's height, so 720p and 1080p lay out alike. Text sizes
+   need the class in the selector to beat the blanket floor above. */
+.tv-mini-game > div,
+.tv-mini-game .mini-game-stage,
+.tv-mini-game .mini-game-stage > section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.tv-mini-game .mini-game-stage > section {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* The band above already names the round; the room goes to the question. */
+.tv-mini-game .bow-head h2 {
+  display: none;
+}
+.tv-mini-game .mini-game-stage .bow-timer {
+  font-size: 3.5rem !important;
+  line-height: 1;
+}
+.tv-mini-game .mini-game-stage .bow-prompt {
+  padding-block: 0.25rem;
+  font-size: 2.75rem !important;
+  line-height: 1.15;
+}
+.tv-mini-game .bow-tv .bow-answers {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+.tv-mini-game .mini-game-stage .bow-tv .bow-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0.25rem;
+  font-size: 2.5rem !important;
+  line-height: 1.1;
+}
+/* The letter keeps to its side; only the answer wraps. */
+.tv-mini-game .bow-answer::before {
+  flex: none;
+  margin-inline-end: 1rem;
+  white-space: pre;
+}
+.tv-mini-game .mini-game-stage .bow-count p {
+  font-size: 4rem !important;
+}
+.tv-mini-game .mini-game-stage .bow-digit {
+  font-size: 18rem !important;
+}
+.tv-mini-game .bow-players,
+.tv-mini-game .bow-van {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.tv-mini-game .mini-game-stage .bow-player > * {
+  line-height: 1.1;
+}
+/* The winner is called out above the standing that counts down to them. */
+.tv-mini-game .bow-result h3 {
+  order: -2;
+}
+.tv-mini-game .mini-game-stage .bow-result h3 {
+  font-size: 3.5rem !important;
+}
 
 /* The moment a mini-game begins: its name and what is at stake. */
 .mg-intro {
@@ -2185,6 +2411,20 @@ html:has(.tv-root) {
   font-size: 2.5rem;
   line-height: 1.1;
 }
+.mg-intro {
+  background: var(--bg-2);
+  box-shadow:
+    0 0 0 6px var(--bg),
+    0 0 0 10px var(--accent),
+    0 0 3rem 0.5rem var(--gold);
+}
+.mg-intro-prize {
+  padding: 0.5rem 1.5rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 999px;
+  font-weight: 700;
+}
 .tv-mg-intro .mg-intro-kicker {
   font-size: 3rem;
 }
@@ -2193,4 +2433,91 @@ html:has(.tv-root) {
 }
 .tv-mg-intro .mg-intro-prize {
   font-size: 2.5rem;
+}
+
+/* The shared mini-game result (mini-game-kit/standings): the winner large and
+   celebrated above the standing that counts up to them. */
+.mgk-result {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+.mgk-ranking {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  list-style: none;
+  padding: 0;
+}
+.mgk-row {
+  padding: 0.25rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+}
+.mgk-row:only-child {
+  grid-column: 1 / -1;
+}
+.mgk-winner {
+  order: -1;
+  padding: 0.5rem 1.5rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-radius: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+.mgk-nobody {
+  background: var(--surface);
+  color: var(--text);
+  border: 4px dashed var(--gold);
+}
+.mgk-result [hidden] {
+  display: none;
+}
+.mgk-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mgk-confetti span {
+  position: absolute;
+  inset-block-start: -1rem;
+  inline-size: 0.6rem;
+  block-size: 1rem;
+}
+.mini-game-stage button.mgk-mute {
+  align-self: flex-end;
+  min-block-size: 44px;
+  font-size: 0.95rem;
+}
+.tv-mini-game .mini-game-stage .mgk-winner {
+  font-size: 6rem !important;
+  line-height: 1.1;
+}
+.tv-mini-game .mini-game-stage .mgk-row {
+  font-size: 3rem !important;
+}
+
+/* The four answers wear one letter and shape on every screen. */
+.tv-demo-shapes .tv-demo-option:nth-child(1)::before,
+.bow-answer.bow-c0::before {
+  content: "\25B2  A  ";
+}
+.tv-demo-shapes .tv-demo-option:nth-child(2)::before,
+.bow-answer.bow-c1::before {
+  content: "\25C6  B  ";
+}
+.tv-demo-shapes .tv-demo-option:nth-child(3)::before,
+.bow-answer.bow-c2::before {
+  content: "\25CF  C  ";
+}
+.tv-demo-shapes .tv-demo-option:nth-child(4)::before,
+.bow-answer.bow-c3::before {
+  content: "\25A0  D  ";
 }

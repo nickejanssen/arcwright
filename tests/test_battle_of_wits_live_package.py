@@ -33,7 +33,9 @@ def questions() -> list[dict]:
 def longest_quiz_seconds() -> int:
     rules = load_mini_game_package(LIVE).definition.rules
     stage = max(rules["choice_seconds"], rules["sort_seconds"])
-    return rules["max_questions"] * (stage + rules["reveal_seconds"])
+    return rules["max_questions"] * (
+        rules["countdown_seconds"] + stage + rules["reveal_seconds"]
+    )
 
 
 async def play_to_the_end(db, seated, game_number: int = 0):
@@ -55,6 +57,9 @@ async def play_to_the_end(db, seated, game_number: int = 0):
                 payload["option_id"] = question["answer"][0]
             else:
                 payload["order"] = question["answer"]
+            # Answers open when the countdown ends.
+            countdown = load_mini_game_package(LIVE).definition.rules
+            now += timedelta(seconds=countdown["countdown_seconds"])
             result = await runtime(db, now).submit_action(
                 run.run_id,
                 f"{game_number}-{stage['index']}",

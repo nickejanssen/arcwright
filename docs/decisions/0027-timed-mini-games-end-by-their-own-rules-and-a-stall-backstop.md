@@ -52,7 +52,7 @@ A healthy game ends by its own rules. A stuck game is caught by the time given t
 ### Battle of Wits win rule (part 2, pull request #543)
 
 - Choice questions give 15 seconds and sorting questions 20, then 5 seconds show the answer.
-- Each player starts with 2 lives. A wrong or missing answer costs one. A sorting answer keeps the life with 2 or more items in the right place; points stay partial. A player with no lives watches.
+- Each player starts with 2 lives. A wrong or missing answer costs one. A sorting answer keeps the life with 2 or more items in the right place; points stay partial. A player with no lives goes to the van and keeps answering for a van score that wins nothing and changes no ranking (amended 14 December 2026 by D-197; originally they watched). A question waits for a van player unless they sat the last one out.
 - If every player still in would go out on the same question, nobody loses a life for it.
 - The quiz ends when one player is left, or after 15 questions or the end of the bank. A player alone plays until out of lives or questions.
 - Order: players still in rank above players who are out. Players still in rank by lives, then points. Players who are out rank by how long they lasted, then points. Players level on both share a place. There is no speed tie-break.
@@ -79,6 +79,6 @@ A healthy game ends by its own rules. A stuck game is caught by the time given t
 
 ## References
 
-- `docs/product/decisions-log.csv`: D-163
+- `docs/product/decisions-log.csv`: D-163, D-197
 - `docs/roadmap/tasks/AW-376-battle-of-wits-plays-until-there-is-a-winner.md`
 - Follow-ups: questions for the bank (issue #464); question kinds per round (issue #537)

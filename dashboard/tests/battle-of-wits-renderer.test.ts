@@ -226,7 +226,10 @@ test("a lost reply retries the same answer and ID on an HTTP phone", async () =>
   try {
     phone.button("Four").click();
     await new Promise<void>((resolve) => setImmediate(resolve));
-    assert.equal(phone.root.querySelectorAll("button").length, 1);
+    assert.equal(
+      phone.root.querySelectorAll("button:not(.mgk-mute)").length,
+      1,
+    );
     phone.button("Retry answer").click();
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.ok(ids[0]);
@@ -256,16 +259,23 @@ test("TV ignores stale runs and shows correctness and ranking only at the curren
     correct: ["char-1"],
     scores: { "char-1": 4 },
     standing: [["char-1"]],
+    lives: { "char-1": 2 },
   };
   try {
     display.lifecycle.handleEvent(stageEvent(reveal, "past-run"));
     assert.doesNotMatch(display.root.textContent, /Correct answer/);
     assert.equal(display.root.querySelectorAll("button").length, 0);
     display.lifecycle.handleEvent(stageEvent(reveal, "current-run"));
-    assert.match(display.root.textContent, /Correct answer.*Four/s);
+    // The answer is held for a beat, then lands.
+    assert.equal(display.root.querySelector(".bow-right"), null);
+    await new Promise((done) => setTimeout(done, 900));
+    assert.equal(
+      display.root.querySelector(".bow-right")?.textContent,
+      "✓ Four",
+    );
     assert.match(display.root.textContent, /River/);
     display.lifecycle.handleEvent(stageEvent(question, "current-run"));
-    assert.match(display.root.textContent, /Correct answer/);
+    assert.ok(display.root.querySelector(".bow-right"), "still the reveal");
   } finally {
     await display.close();
   }
@@ -305,7 +315,7 @@ test("result hold reads the saved standing from last to first and names shared w
   }
 });
 
-test("a phone shows its hearts, and a player who is out only watches", async () => {
+test("a phone shows its hearts, and a player with none answers from the van", async () => {
   const phone = mount("phone", {
     stage: { ...question, lives: { "char-1": 1 } },
     player: { "char-1": { locked: false } },
@@ -316,15 +326,12 @@ test("a phone shows its hearts, and a player who is out only watches", async () 
       ...phone.state,
       runtimeState: {
         stage: { ...question, index: 1, lives: { "char-1": 0 } },
-        player: { "char-1": { locked: true, out: true } },
+        player: { "char-1": { locked: false, out: true } },
       },
     });
-    assert.match(
-      phone.root.textContent,
-      /You're out\. Watch the others suffer\./,
-    );
-    assert.equal(phone.root.querySelectorAll("button").length, 0);
-    assert.doesNotMatch(phone.root.textContent, /Locked in/);
+    assert.match(phone.root.textContent, /You're in the van\./);
+    assert.match(phone.root.textContent, /Keep feeding us answers\./);
+    assert.equal(phone.root.querySelectorAll("button.bow-answer").length, 4);
   } finally {
     await phone.close();
   }
@@ -336,8 +343,12 @@ test("the TV shows who is still in, their hearts and who just went out", async (
     stage: { ...question, lives },
   });
   try {
-    assert.match(display.root.textContent, /Still in: River \(2 hearts\)/);
-    assert.match(display.root.textContent, /Out: Kit/);
+    const card = (name: string) =>
+      [...display.root.querySelectorAll<never>(".bow-player")]
+        .map((item) => (item as unknown as { textContent: string }).textContent)
+        .find((text) => text.startsWith(name));
+    assert.equal(card("River"), "RiverThinking♥♥ 0 pts");
+    assert.equal(card("Kit"), "KitIn the van🎧 0 pts");
     display.lifecycle.handleEvent(
       stageEvent(
         {
@@ -353,10 +364,259 @@ test("the TV shows who is still in, their hearts and who just went out", async (
         "current-run",
       ),
     );
-    assert.match(display.root.textContent, /Out this question: Kit/);
-    assert.match(display.root.textContent, /1\. River \(2 hearts, 4 pts\)/);
-    assert.match(display.root.textContent, /2\. Kit \(out, 0 pts\)/);
+    await new Promise((done) => setTimeout(done, 900));
+    assert.equal(card("River"), "River✓ Right1st ♥♥ 4 pts");
+    assert.equal(card("Kit"), "KitTo the van🎧 0 pts");
   } finally {
     await display.close();
+  }
+});
+
+test("a quiz that separated nobody names no winner, on the TV and the phones", async () => {
+  for (const surface of ["shared_display", "phone"] as const) {
+    const display = mount(
+      surface,
+      {},
+      {
+        status: "completed",
+        deadlineAt: null,
+        resultHold: { phaseEntry: 4, standing: [["seat-1", "seat-2"]] },
+      },
+    );
+    try {
+      const text = display.root.textContent;
+      assert.match(text, /A tie\. Nobody gets the sleuth/);
+      assert.doesNotMatch(text, /Winners?:/);
+    } finally {
+      await display.close();
+    }
+  }
+});
+
+function heard(root: unknown) {
+  const cues: string[] = [];
+  const lines: string[] = [];
+  const at = root as EventTarget;
+  at.addEventListener("mini-game-cue", (event) =>
+    cues.push((event as CustomEvent<string>).detail),
+  );
+  at.addEventListener("mini-game-say", (event) =>
+    lines.push((event as CustomEvent<string>).detail),
+  );
+  return { cues, lines };
+}
+
+const lives = { "seat-1": 2, "seat-2": 2 };
+const timed = { ...question, index: 1, lives, answer_seconds: 15 };
+const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+test("the TV sounds each moment of a question once, with a line from the host", async () => {
+  const tv = mount("shared_display", {});
+  const { cues, lines } = heard(tv.root);
+  const show = (stage: object, left: number) =>
+    tv.lifecycle.update({
+      ...tv.state,
+      runtimeState: { stage },
+      deadlineAt: inMs(left),
+    });
+  try {
+    // Three seconds to go before answers open: the question is not yet shown.
+    show(timed, 17_900);
+    assert.deepEqual(cues, ["tick"]);
+    assert.doesNotMatch(tv.root.textContent, /How many\?/);
+    assert.equal(tv.root.querySelector(".bow-digit")?.textContent, "3");
+    await wait(3000);
+    assert.deepEqual(cues, ["tick", "tick", "tick", "question"]);
+    assert.match(tv.root.textContent, /How many\?/);
+
+    cues.length = 0;
+    show({ ...timed, locked: ["seat-1"] }, 4_500);
+    assert.deepEqual(cues, ["lock", "urgent"]);
+
+    cues.length = 0;
+    const reveal = {
+      ...timed,
+      phase: "reveal",
+      answer: ["four"],
+      correct: ["seat-1"],
+      locked: ["seat-1"],
+      standing: [["seat-1"], ["seat-2"]],
+    };
+    show(reveal, 7_000);
+    show(reveal, 7_000);
+    await wait(900);
+    assert.deepEqual(cues, ["reveal", "right"]);
+    // Any of the host's lines for this moment: none is said twice a session.
+    assert.match(lines.at(-1) ?? "", /River/);
+  } finally {
+    await tv.close();
+  }
+});
+
+test("the race shows who is ahead and hurries the last seconds", async () => {
+  const tv = mount("shared_display", {});
+  const stage = {
+    ...timed,
+    lives: { "seat-1": 2, "seat-2": 2 },
+    scores: { "seat-1": 0, "seat-2": 4 },
+    standing: [["seat-2"], ["seat-1"]],
+    locked: ["seat-2"],
+  };
+  const cards = () =>
+    [...tv.root.querySelectorAll(".bow-players .bow-player")].map(
+      (card) => card.textContent ?? "",
+    );
+  try {
+    tv.lifecycle.update({
+      ...tv.state,
+      runtimeState: { stage },
+      deadlineAt: inMs(4_500),
+    });
+    const [first, second] = cards();
+    assert.match(first, /1st/);
+    assert.match(second, /2nd/);
+    assert.match(second, /Hurry!/);
+    assert.ok(tv.root.querySelector(".bow.bow-urgent .bow-fuse"));
+  } finally {
+    await tv.close();
+  }
+});
+
+test("a pause during the countdown resumes the countdown", async () => {
+  const tv = mount("shared_display", {});
+  const show = (status: string, left: number) =>
+    tv.lifecycle.update({
+      ...tv.state,
+      status: status as "active",
+      runtimeState: { stage: timed },
+      deadlineAt: inMs(left),
+    });
+  const digit = () => tv.root.querySelector(".bow-digit")?.textContent;
+  try {
+    show("active", 17_000);
+    assert.equal(digit(), "2");
+    show("paused", 17_000);
+    assert.equal(digit(), "2");
+    // The resume moves the deadline on, so the count picks up where it was.
+    show("active", 17_000);
+    assert.equal(digit(), "2");
+    assert.doesNotMatch(tv.root.textContent, /How many\?/);
+  } finally {
+    await tv.close();
+  }
+});
+
+test("a phone's verdict is the engine's, also after a reload", () => {
+  const reveal = {
+    ...timed,
+    phase: "reveal",
+    kind: "sort",
+    answer: ["four"],
+    correct: [],
+    lives: { "char-1": 1, "seat-2": 1 },
+  };
+  for (const [fields, word] of [
+    [
+      { locked: ["char-1"], half: ["char-1"], lost: [] },
+      "Half right. Heart kept.",
+    ],
+    [{ locked: ["char-1"], half: [], lost: [] }, "Wrong. Nobody pays."],
+    [{ locked: [], half: [], lost: [] }, "No answer. Nobody pays."],
+    [{ locked: ["char-1"], half: [], lost: ["char-1"] }, "Wrong."],
+    [{ locked: [], half: [], lost: ["char-1"] }, "No answer."],
+  ] as const) {
+    // A fresh screen, as after a reload, knows nothing from before the reveal.
+    const phone = mount("phone", {});
+    phone.lifecycle.update({
+      ...phone.state,
+      runtimeState: {
+        stage: { ...reveal, ...fields },
+        player: { "char-1": { locked: false } },
+      },
+      deadlineAt: inMs(7_000),
+    });
+    assert.equal(phone.root.querySelector(".bow-flash")?.textContent, word);
+    void phone.close();
+  }
+});
+
+test("the host says no line twice in a session", async () => {
+  const tv = mount("shared_display", {});
+  const { lines } = heard(tv.root);
+  try {
+    for (const index of [0, 1, 2]) {
+      tv.lifecycle.update({
+        ...tv.state,
+        runtimeState: {
+          stage: {
+            ...timed,
+            index,
+            phase: "reveal",
+            answer: ["four"],
+            correct: [],
+            lives: { "seat-1": 2 - Math.min(index, 1), "seat-2": 2 },
+          },
+        },
+        deadlineAt: inMs(7_000),
+      });
+      await wait(900);
+    }
+    const said = lines.filter(Boolean);
+    // Earlier tests in this session may have used a line up; none comes back.
+    assert.ok(said.length >= 2);
+    assert.equal(new Set(said).size, said.length);
+  } finally {
+    await tv.close();
+  }
+});
+
+test("a phone waits out the countdown, then flashes its verdict", async () => {
+  const phone = mount("phone", {});
+  const { cues } = heard(phone.root);
+  const mine = { "char-1": 2, "seat-2": 2 };
+  const stage = { ...timed, lives: mine };
+  const show = (next: object, left: number) =>
+    phone.lifecycle.update({
+      ...phone.state,
+      runtimeState: {
+        stage: next,
+        player: { "char-1": { locked: false } },
+      },
+      deadlineAt: inMs(left),
+    });
+  const answers = () => phone.root.querySelectorAll("button.bow-answer").length;
+  try {
+    show(stage, 17_000);
+    assert.equal(answers(), 0);
+    show(stage, 14_000);
+    assert.equal(answers(), 4);
+    for (const [correct, word] of [
+      [["char-1"], "Right!"],
+      [[], "Wrong."],
+    ] as const) {
+      const index = correct.length ? 1 : 2;
+      show({ ...stage, index }, 14_000);
+      show(
+        {
+          ...stage,
+          index,
+          phase: "reveal",
+          answer: ["four"],
+          correct,
+          locked: ["char-1"],
+        },
+        7_000,
+      );
+      assert.equal(
+        phone.root.querySelector(".bow-flash")?.textContent,
+        word,
+        "at the reveal",
+      );
+    }
+    // Only the TV is the speaker.
+    assert.deepEqual(cues, []);
+  } finally {
+    await phone.close();
   }
 });

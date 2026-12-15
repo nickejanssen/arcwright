@@ -11,9 +11,10 @@
   "rules": {
     "choice_seconds": 15,
     "sort_seconds": 20,
-    "reveal_seconds": 9,
+    "reveal_seconds": 7,
     "lives": 2,
-    "max_questions": 14
+    "max_questions": 14,
+    "countdown_seconds": 3
   },
   "authored_content": {
     "question_set": "invented-v1",
