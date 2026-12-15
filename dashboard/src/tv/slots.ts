@@ -28,6 +28,8 @@ export const SOUND_FILES = {
   urgent: `${AUDIO_FOLDER}/urgent.mp3`,
   reveal: `${AUDIO_FOLDER}/reveal.mp3`,
   winner: `${AUDIO_FOLDER}/winner.mp3`,
+  tension: `${AUDIO_FOLDER}/tension.mp3`,
+  hit: `${AUDIO_FOLDER}/hit.mp3`,
 } as const;
 
 // By the tutorial's shot number, with the scene that shot draws, so a re-cut

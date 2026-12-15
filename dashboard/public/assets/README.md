@@ -79,6 +79,8 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 | `urgent`   | `audio/urgent.mp3`   | Each of the last five seconds                               | synthesised      |
 | `reveal`   | `audio/reveal.mp3`   | The answer is revealed                                      | synthesised      |
 | `winner`   | `audio/winner.mp3`   | The winner lands                                            | synthesised      |
+| `tension`  | `audio/tension.mp3`  | Under a timed action, rising for about six seconds          | synthesised      |
+| `hit`      | `audio/hit.mp3`      | A dead-on hit, such as a Steady Hands tap in the gold       | synthesised      |
 
 ## Voices
 

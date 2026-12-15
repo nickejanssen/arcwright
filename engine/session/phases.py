@@ -443,6 +443,17 @@ async def _everyone_ready(
     return humans <= await _ready_ids(db, session_id, state.entry)
 
 
+def _landing_mark(mark: Any) -> bool:
+    """One tap's time, or one per round of taps with a gap for a miss."""
+    if type(mark) is int:
+        return True
+    return (
+        isinstance(mark, list)
+        and 0 < len(mark) <= 5
+        and all(type(entry) is int or entry is None for entry in mark)
+    )
+
+
 def valid_result_standing(standing: Any, eligible: set[str]) -> bool:
     if not eligible or not isinstance(standing, list) or not standing:
         return False
@@ -1082,7 +1093,7 @@ async def public_mini_game_result(
                 str(participant): marks[str(character)]
                 for character, participant in seats
                 if str(participant) in eligible
-                and type(marks.get(str(character))) is int
+                and _landing_mark(marks.get(str(character)))
             }
         return {
             "run_id": str(run.run_id),

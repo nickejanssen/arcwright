@@ -7,10 +7,18 @@
   "content_mode": "authored",
   "min_players": 2,
   "max_players": 4,
-  "duration_seconds": 15,
+  "duration_seconds": 25,
   "rules": {
     "period_ms": 1600,
-    "target_half_width_ms": 60
+    "target_half_width_ms": 60,
+    "lead_ms": 3000,
+    "pin_ms": 8000,
+    "live_ms": 6000,
+    "pins": [
+      { "period_ms": 2200, "target": 500, "half_width": 120 },
+      { "period_ms": 1800, "target": 320, "half_width": 85 },
+      { "period_ms": 1400, "target": 690, "half_width": 55 }
+    ]
   },
   "authored_content": {},
   "behavioral_outputs": [],

@@ -61,6 +61,8 @@ test("the manifest names only allowed slots", () => {
     "urgent",
     "reveal",
     "winner",
+    "tension",
+    "hit",
   ]);
 });
 

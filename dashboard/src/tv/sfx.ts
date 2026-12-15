@@ -20,6 +20,9 @@ export type Cue =
   | "urgent"
   | "reveal"
   | "winner"
+  // A rising bed under a timed action, and a dead-on hit.
+  | "tension"
+  | "hit"
   // File only: silent until the file is there.
   | "flush"
   | "boss"
@@ -229,6 +232,21 @@ const CUES: Partial<Record<Cue, () => void>> = {
       tone(note / 2, at, length, "triangle", 0.08);
     });
     for (let i = 0; i < 24; i += 1) noise(0.95 + i * 0.04, 0.05, 0.03, 4000);
+  },
+  tension() {
+    // About six seconds: a low swell climbs under ticks that come faster and
+    // higher, so the room feels the moment coming round.
+    tone(98, 0, 5.8, "sawtooth", 0.035, 196);
+    let at = 0;
+    for (let i = 0; at < 5.6; i += 1) {
+      tone(700 + i * 40, at, 0.05, "square", 0.04);
+      at += Math.max(0.12, 0.5 - i * 0.03);
+    }
+  },
+  hit() {
+    tone(1047, 0, 0.5, "triangle", 0.1);
+    tone(1568, 0.05, 0.6, "sine", 0.07);
+    noise(0, 0.05, 0.05, 5000);
   },
 };
 

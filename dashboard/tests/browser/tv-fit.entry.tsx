@@ -17,10 +17,17 @@ import { TvView } from "../../src/screens/DisplayScreen.js";
 import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
 import ReportCards from "../../src/screens/endgame/ReportCards.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
+import TvLayout from "../../src/tv/TvLayout.js";
+import { TvTitle } from "../../src/screens/round/TvParts.js";
+import steadyHands from "../../../nightcap/mini_games/steady-hands/client/renderer";
+import steadyDefinition from "../../../nightcap/mini_games/steady-hands/definitions/0.1.0.json";
+import type {
+  MiniGameContext,
+  MiniGameDefinition,
+} from "../../src/mini-game-kit/index.js";
+import type { MiniGameState } from "../../src/mini-game-kit/wire-types.js";
 import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
 import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
-import type { MiniGameContext } from "../../src/mini-game-kit/index.js";
-import TvLayout from "../../src/tv/TvLayout.js";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
 import {
@@ -327,6 +334,75 @@ const GAMES: Screen[] = (
   element: <Game key={name} game={game} state={state} />,
   expect,
 }));
+// Steady Hands on the TV (#658), drawn by its own package into the stage: four
+// long names, taps near both ends of the lock, and the reveal.
+const PIN = steadyDefinition.rules.pins;
+const LEAD = steadyDefinition.rules.lead_ms;
+const PIN_MS = steadyDefinition.rules.pin_ms;
+const pinAt = (pin: number, fraction: number) =>
+  LEAD + pin * PIN_MS + Math.round(PIN[pin].period_ms * fraction);
+
+function SteadyHandsTv(props: {
+  at: number;
+  taps?: Record<string, (number | null)[]>;
+  resultHold?: MiniGameState["resultHold"];
+}) {
+  const stage = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const duration = steadyDefinition.duration_seconds * 1000;
+    const serverMs = Date.now();
+    const view = steadyHands.mount(stage.current!, {
+      surface: "shared_display",
+      sessionId: "game-uuid-1111",
+      participantId: "display",
+      characterId: "",
+      definition: steadyDefinition as unknown as MiniGameDefinition,
+      submit: async () => ({ submissionId: "x", isAccepted: true }),
+      onEvent: () => () => {},
+      reportPerf: () => {},
+      state: {
+        runId: "run",
+        gameId: "steady-hands",
+        status: props.resultHold ? "completed" : "active",
+        deadlineAt: new Date(serverMs - props.at + duration).toISOString(),
+        runtimeState: {
+          contenders: EVERYONE,
+          pressed: [],
+          taps: props.taps ?? {},
+        },
+        resultHold: props.resultHold,
+        mySubmissions: [],
+        playerNames: Object.fromEntries(
+          PLAYERS.map((p) => [p.participantId, p.name]),
+        ),
+      },
+    });
+    return () => view.unmount();
+  }, [props]);
+  return createElement(
+    TvLayout,
+    {
+      round: playing({ phase: "mini_game" }),
+      title: createElement(TvTitle, { title: "Steady Hands" }),
+      vesper: copy.vesper.miniGame,
+    },
+    createElement(
+      "div",
+      { className: "tv-mini-game tv-panel" },
+      createElement("div", {
+        ref: stage,
+        className: "mini-game-stage",
+      }),
+    ),
+  );
+}
+
+const STEADY_TAPS = {
+  p0: [pinAt(0, 0.01), pinAt(1, 0.16), null],
+  p1: [pinAt(0, 0.49), null, null],
+  p2: [pinAt(0, 0.25), pinAt(1, 0.5), null],
+  p3: [null, pinAt(1, 0.08), null],
+};
 
 const SCREENS: Screen[] = [
   ...GAMES,
@@ -560,6 +636,28 @@ const SCREENS: Screen[] = [
         }),
       }),
     ),
+  },
+  {
+    name: "steady hands, pins landing",
+    element: createElement(SteadyHandsTv, {
+      at: pinAt(0, 0.2),
+      taps: STEADY_TAPS,
+    }),
+    expect: [...NAMES, "Pin 1 of 3"],
+    moving: true,
+  },
+  {
+    name: "steady hands, the reveal",
+    element: createElement(SteadyHandsTv, {
+      at: 25_000,
+      resultHold: {
+        phaseEntry: 4,
+        standing: [["p2"], ["p0", "p1"], ["p3"]],
+        landingMarks: STEADY_TAPS,
+      },
+    }),
+    expect: [...NAMES, "Wilhelmina Brown takes the extra sleuth."],
+    moving: true,
   },
 ];
 

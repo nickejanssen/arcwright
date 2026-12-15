@@ -14,6 +14,9 @@
    pair: --text on --teal-deep
    pair: --text on --venom-deep
    pair: --text on --danger
+   pair: --text on --plum
+   pair: --gold on --plum
+   pair: --text on --oxblood
    pair: --text-dim on --bg
    pair: --text-dim on --bg-2
    pair: --text-dim on --surface
@@ -61,6 +64,8 @@
   --danger: #7e2616;
   --teal: #8fd3c7;
   --teal-deep: #10494e;
+  --plum: #3a1f3d;
+  --oxblood: #7a2430;
   --cream: #f3e6c4;
   --paper: #f5eedb;
   --paper-ink: #2a2118;

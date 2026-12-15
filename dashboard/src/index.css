@@ -1177,58 +1177,344 @@ html:has(.tv-root) {
   line-height: 1.12;
   overflow-wrap: anywhere;
 }
-.precision-panel {
-  display: grid;
-  gap: 0.7rem;
+/* The lock (Steady Hands and the tie-break): a brass plate on plum, a lane per
+   player, a needle sweeping across a gold line, and each tap dropped as a pin
+   coloured by how close it landed. */
+.lk {
+  --lk-name: 24%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
   inline-size: 100%;
   min-inline-size: 0;
-  padding: 0.75rem 0.5rem;
+  padding: 0.75rem;
+  background: var(--plum);
+  color: var(--text);
+  border: 0.35rem double var(--accent);
+  border-radius: 1rem;
   overflow-wrap: anywhere;
 }
-.precision-panel [hidden] {
+.lk [hidden] {
   display: none;
 }
-.precision-clock {
-  font-variant-numeric: tabular-nums;
+.lk-title {
+  font-family: var(--font-disp);
+  font-weight: normal;
 }
-.precision-gauge {
-  position: relative;
+.lk-head {
+  display: flex;
   align-items: center;
-  justify-items: center;
-  display: grid;
-  inline-size: calc(100% - 0.9rem);
-  block-size: 2rem;
-  margin-inline: auto;
-  border: 2px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--bg);
+  justify-content: space-between;
+  gap: 0.75rem;
 }
-.precision-centre {
-  block-size: 100%;
-  border-inline: 2px solid var(--gold);
-  background: var(--surface-2);
+.lk-pin {
+  font-family: var(--font-disp);
+  font-weight: normal;
+  color: var(--gold);
 }
-.precision-marker {
-  position: absolute;
-  transform: translateX(-50%);
-  inline-size: 0.8rem;
-  block-size: 0.8rem;
-  border: 0.4rem solid var(--text);
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--bg);
+.lk-clock {
+  min-inline-size: 2ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: end;
 }
-.precision-landing {
-  border-color: var(--gold);
-}
-.precision-panel .precision-tap {
-  min-inline-size: 44px;
-  min-block-size: 64px;
-}
-.precision-roster {
+.lk-pips {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
-.tv-mini-game:has(.precision-panel) .mini-game-stage .precision-panel * {
-  font-size: clamp(1.35rem, 1.6vw, 2.25rem) !important;
+.lk-pip {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 0.2rem solid var(--accent);
+  border-radius: 50%;
+}
+.lk-pip-done {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.lk-pip-now {
+  background: var(--gold);
+  color: var(--on-accent);
+  transform: scale(1.35);
+}
+.lk-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+/* The band, needle and count, laid over the rails of every lane at once. */
+.lk-field {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: var(--lk-name) 0;
+  pointer-events: none;
+}
+.lk-gold {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  justify-content: center;
+  background: var(--teal-deep);
+  color: var(--text);
+  border-inline: 0.25rem solid var(--gold);
+}
+.lk-line {
+  inline-size: 0.3rem;
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.lk-needle {
+  position: absolute;
+  inset-block: -0.4rem;
+  z-index: 2;
+  inline-size: 0.5rem;
+  transform: translateX(-50%);
+  background: var(--cream);
+  color: var(--on-accent);
+  border-radius: 0.25rem;
+}
+.lk-needle-set {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.lk-count {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 4;
+  margin: 0;
+  padding: 0 1.25rem;
+  transform: translate(-50%, -50%);
+  background: var(--plum);
+  color: var(--gold);
+  border: 0.25rem solid var(--accent);
+  border-radius: 1rem;
+  font-family: var(--font-disp);
+  line-height: 1.1;
+}
+.lk-lane {
+  display: flex;
+  align-items: center;
+  block-size: 4rem;
+}
+.lk-name {
+  flex: 0 0 var(--lk-name);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.1rem 0.6rem;
+  background: var(--teal-deep);
+  color: var(--text);
+  border-inline-start: 0.6rem solid var(--accent);
+  border-radius: 0.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.lk-in .lk-name {
+  border-inline-end: 0.3rem solid var(--gold);
+}
+.lk-p0 .lk-name {
+  border-inline-start-color: var(--gold);
+}
+.lk-p1 .lk-name {
+  border-inline-start-color: var(--teal);
+}
+.lk-p2 .lk-name {
+  border-inline-start-color: var(--red);
+}
+.lk-p3 .lk-name {
+  border-inline-start-color: var(--cream);
+}
+.lk-rail {
+  position: relative;
+  flex: 1;
+  block-size: 0.6rem;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 0.3rem;
+}
+.lk-drop {
+  position: absolute;
+  inset-block-start: 50%;
+  z-index: 3;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border: 0.25rem solid var(--bg);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.lk-best {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.lk-gold-tap {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.lk-close {
+  background: var(--cream);
+  color: var(--on-accent);
+}
+.lk-wide {
+  background: var(--oxblood);
+  color: var(--text);
+}
+.lk-drop-label,
+.lk-waiting {
+  position: absolute;
+  inset-block-start: 50%;
+  padding: 0 0.4rem;
+  transform: translateY(-50%);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 0.3rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lk-right {
+  inset-inline-start: calc(100% + 0.4rem);
+}
+.lk-left {
+  inset-inline-end: calc(100% + 0.4rem);
+}
+.lk-waiting {
+  inset-inline-start: 0.5rem;
+}
+.lk-status {
+  margin: 0;
+  font-weight: 700;
+}
+.lk-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lk-row {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1.4fr) minmax(0, 1fr) 9ch;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.2rem 0.75rem;
+  background: var(--bg-2);
+  color: var(--text);
+  border-radius: 0.5rem;
+}
+.lk-winner {
+  background: var(--gold);
+  color: var(--on-accent);
+  outline: 0.3rem solid var(--cream);
+}
+.lk-place,
+.lk-row-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.lk-row-name {
+  font-weight: 700;
+}
+.lk-row-total {
+  text-align: end;
+}
+/* The phone: one plate, one rail, one very large button. */
+.lk-phone {
+  align-items: center;
+  text-align: center;
+}
+.lk-phone .lk-head,
+.lk-phone .lk-board,
+.lk-phone .lk-status {
+  align-self: stretch;
+}
+.lk-phone .lk-pin {
+  font-size: 1.6rem;
+}
+.lk-phone .lk-clock {
+  font-size: 2rem;
+}
+.lk-phone .lk-board {
+  block-size: 6rem;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 0.6rem;
+}
+.lk-phone .lk-field {
+  inset-inline: 0;
+}
+.lk-phone .lk-needle {
+  inline-size: 0.8rem;
+}
+.lk-phone .lk-count {
+  font-size: 3.5rem;
+}
+.lk-phone .lk-status {
+  min-block-size: 3em;
+  font-size: 1.3rem;
+}
+.mini-game-stage button.lk-tap {
+  inline-size: min(72vw, 20rem);
+  aspect-ratio: 1;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0.5rem double var(--on-accent);
+  border-radius: 50%;
+  font-family: var(--font-disp);
+  font-size: 3rem;
+  touch-action: manipulation;
+}
+.mini-game-stage button.lk-tap:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.mini-game-stage button.lk-tap-locked:disabled {
+  background: var(--teal-deep);
+  color: var(--text);
+  border-style: solid;
+  font-size: 2rem;
+}
+/* The TV: sized to the screen, so four lanes, the head and Vesper fit the
+   stage at 1280 by 720 and 1920 by 1080 alike. */
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv * {
+  font-size: 3.1vh !important;
+  line-height: 1.15;
+}
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv {
+  gap: 1.2vh;
+  padding: 1.2vh 2vh;
+  text-align: start;
+}
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv .lk-pin,
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv .lk-clock {
+  font-size: 5vh !important;
+  line-height: 1;
+}
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv .lk-count {
+  font-size: 13vh !important;
+  line-height: 1;
+}
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv .lk-drop-label,
+.tv-mini-game:has(.lk) .mini-game-stage .lk-tv .lk-waiting {
+  font-size: 2.6vh !important;
+}
+.lk-tv .lk-pip {
+  inline-size: 2.2vh;
+  block-size: 2.2vh;
+}
+.lk-tv .lk-lane {
+  block-size: 8.4vh;
+}
+.lk-tv .lk-rail {
+  block-size: 1.3vh;
+}
+.lk-tv .lk-drop {
+  inline-size: 3.6vh;
+  block-size: 3.6vh;
+}
+.lk-tv .lk-needle {
+  inline-size: 0.8vh;
 }
 .endgame-slots,
 .endgame-scores {
