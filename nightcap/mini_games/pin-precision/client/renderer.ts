@@ -414,8 +414,9 @@ function mount(
   }
 
   function landing(pin: Pin, mark: number, labelled: boolean): HTMLElement {
+    // Drawn where the smooth needle was; labelled as the engine judged it.
     const at = needle(pin, mark);
-    const off = Math.round(Math.abs(at - pin.target));
+    const off = Math.abs(judged(pin, mark) - pin.target);
     const { word, tone } = verdict(pin, off);
     const drop = el(doc, "span", { class: `lk-drop lk-${tone}` });
     drop.style.insetInlineStart = percent(at);
@@ -471,7 +472,8 @@ function mount(
     }
     countDown(now);
 
-    let best: { id: string; off: number } | undefined;
+    // The closest on this pin; everyone level with them shares it.
+    let best: { ids: string[]; off: number } | undefined;
     // This frame's newest landing worth a remark from Vesper.
     let remark: { kind: "bullseye" | "wide"; id: string } | undefined;
     for (const [i, id] of contenders.entries()) {
@@ -510,7 +512,8 @@ function mount(
           if (off <= pin.halfWidth / 3) remark = { kind: "bullseye", id };
           else if (off > pin.halfWidth * 2) remark = { kind: "wide", id };
         }
-        if (!best || off < best.off) best = { id, off };
+        if (!best || off < best.off) best = { ids: [id], off };
+        else if (off === best.off) best.ids.push(id);
       } else if (done && fresh) {
         rail.append(el(doc, "span", { class: "lk-waiting" }, ["Locked in"]));
       }
@@ -548,9 +551,11 @@ function mount(
     } else if (now.kind === "between") {
       setText(
         status,
-        best
-          ? `Pin ${index + 1} to ${name(best.id)}. Next pin in ${seconds(now.left)}: faster, smaller gold.`
-          : `Nobody tapped pin ${index + 1}. Next pin in ${seconds(now.left)}.`,
+        !best
+          ? `Nobody tapped pin ${index + 1}. Next pin in ${seconds(now.left)}.`
+          : best.ids.length > 1
+            ? `Pin ${index + 1}: dead heat, ${best.ids.map(name).join(" and ")}. Next pin in ${seconds(now.left)}.`
+            : `Pin ${index + 1} to ${name(best.ids[0] ?? "")}. Next pin in ${seconds(now.left)}: faster, smaller gold.`,
       );
     } else {
       setText(status, "Time. Counting the pins.");

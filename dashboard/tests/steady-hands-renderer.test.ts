@@ -455,3 +455,46 @@ test("Vesper reacts to a bullseye, a wide miss and a new leader, once each", () 
   assert.equal(new Set(tv.says).size, tv.says.length);
   tv.view.unmount();
 });
+
+// Marks on the first pin and how far off the engine's pin_miss judges them:
+// rising through the gold, and falling back through it.
+const JUDGED: Array<[number, number]> = [
+  [3551, 0],
+  [4649, 1],
+  [4651, 0],
+  [4652, 1],
+];
+
+test("the live TV and the table say what the engine judged, both ways", () => {
+  for (const [mark, off] of JUDGED) {
+    assert.equal(miss(PLAN, 0, mark), off, `table, ${mark}`);
+    const tv = mount({
+      players: ["a"],
+      at: mark + 50,
+      taps: { a: [mark, null, null] },
+    });
+    const label = tv.root.querySelector(".lk-drop-label")?.textContent;
+    assert.equal(
+      label,
+      off === 0 ? "Bullseye" : `Bullseye ${off}`,
+      `TV, ${mark}`,
+    );
+    tv.view.unmount();
+  }
+});
+
+for (const order of [
+  ["a", "b"],
+  ["b", "a"],
+]) {
+  test(`a pin two players hit equally is a dead heat, roster ${order.join(", ")}`, () => {
+    const tv = mount({
+      players: order,
+      at: PLAN.pins[0].end + 500,
+      taps: { a: [3550, null, null], b: [3550, null, null] },
+    });
+    assert.match(tv.text(), /Pin 1: dead heat, Name (a|b) and Name (a|b)\./);
+    assert.doesNotMatch(tv.text(), /Pin 1 to/);
+    tv.view.unmount();
+  });
+}
