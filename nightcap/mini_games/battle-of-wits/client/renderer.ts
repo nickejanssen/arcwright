@@ -145,7 +145,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const streaks: Record<string, number> = {};
   // Kept apart from the drawing timers: a redraw must not swallow the verdict.
   let verdictTimer: ReturnType<typeof setTimeout> | undefined;
-  // What the last reveal left behind: the scores, and hearts before this one.
+  // What the last reveal left behind: the scores.
   let scores: Record<string, number> = {};
   let countdown: ReturnType<typeof useCountdown> | undefined;
 
