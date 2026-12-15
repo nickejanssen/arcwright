@@ -38,6 +38,7 @@ interface Mount {
   resultHold?: MiniGameState["resultHold"];
   status?: MiniGameState["status"];
   duelGame?: boolean;
+  me?: string;
   reply?: () => Promise<{ submissionId: string; isAccepted: boolean }>;
 }
 
@@ -86,8 +87,8 @@ function mount(options: Mount = {}) {
   const ctx: MiniGameContext = {
     surface: options.surface ?? "shared_display",
     sessionId: "s",
-    participantId: "a",
-    characterId: "a",
+    participantId: options.me ?? "a",
+    characterId: options.me ?? "a",
     state,
     definition: definition as unknown as MiniGameDefinition,
     submit: async (payload, id) => {
@@ -213,18 +214,89 @@ test("a lone tapper is shown taking the sleuth the engine gives them", () => {
   tv.view.unmount();
 });
 
-test("the TV says what the engine pays when the top is shared or empty", () => {
-  const shared = mount({
-    players: ["a", "b", "c"],
-    resultHold: hold([["a", "b"], ["c"]], {}),
+// Every result the engine can pay, on the TV (words, gold rows, sound) and on
+// each phone (its own line). Rewarded players: the round's top tier unless it
+// holds everyone; the duel's lone leader.
+const RESULTS = [
+  {
+    what: "a shared first",
+    standing: [["a", "b"], ["c"]],
+    tv: /Name a and Name b each get an extra sleuth\./,
+    gold: ["a", "b"],
+    sound: "winner",
+    phones: {
+      a: /You get an extra sleuth\./,
+      b: /You get an extra sleuth\./,
+      c: /Name a and Name b each get an extra sleuth\./,
+    },
+  },
+  {
+    what: "a full tie",
+    standing: [["a", "b", "c"]],
+    tv: /Nobody pulled ahead\. No extra sleuth this time\./,
+    gold: [],
+    sound: "wrong",
+    phones: {
+      a: /Nobody pulled ahead\. No extra sleuth this time\./,
+      c: /Nobody pulled ahead\. No extra sleuth this time\./,
+    },
+  },
+  {
+    what: "a lone tapper",
+    standing: [["b"], ["a", "c"]],
+    tv: /Name b takes the extra sleuth\./,
+    gold: ["b"],
+    sound: "winner",
+    phones: {
+      b: /You get an extra sleuth\./,
+      a: /Name b takes the extra sleuth\./,
+    },
+  },
+  {
+    what: "a duel won",
+    duelGame: true,
+    standing: [["a"], ["b"]],
+    tv: /Name a takes it\./,
+    gold: ["a"],
+    sound: "winner",
+    phones: { a: /You take it\./, b: /Name a takes it\./ },
+  },
+  {
+    what: "a level duel",
+    duelGame: true,
+    standing: [["a", "b"]],
+    tv: /Dead level\./,
+    gold: [],
+    sound: "wrong",
+    phones: { a: /Dead level\./, b: /Dead level\./ },
+  },
+];
+
+for (const result of RESULTS) {
+  test(`${result.what}: the TV and each phone say what the engine pays`, async () => {
+    const players = result.standing.flat();
+    const shown = {
+      players,
+      duelGame: result.duelGame,
+      resultHold: hold(result.standing, {}),
+    };
+    const tv = mount(shown);
+    assert.match(tv.text(), result.tv);
+    const gold = [
+      ...tv.root.querySelectorAll(".lk-row.lk-winner .lk-row-name"),
+    ].map((row) => row.getAttribute("data-id"));
+    assert.deepEqual(gold.sort(), result.gold);
+    await new Promise((done) => setTimeout(done, players.length * 900 + 100));
+    assert.deepEqual(tv.cues, ["reveal", result.sound]);
+    tv.view.unmount();
+    for (const [me, line] of Object.entries(result.phones)) {
+      const phone = mount({ ...shown, surface: "phone", me });
+      assert.match(phone.text(), line, `${result.what}, phone ${me}`);
+      assert.doesNotMatch(phone.text(), /Eyes on the TV/);
+      phone.view.unmount();
+    }
   });
-  assert.match(shared.text(), /Name a and Name b share it\./);
-  shared.view.unmount();
-  const nobody = mount({ resultHold: hold([["a", "b"]], {}) });
-  assert.match(nobody.text(), /Nobody pulled ahead/);
-  assert.equal(nobody.root.querySelectorAll(".lk-winner").length, 0);
-  nobody.view.unmount();
-});
+}
 
 test("the tie-break keeps its own words and its one-tap marks", () => {
   const tv = mount({

@@ -582,19 +582,34 @@ function mount(
       );
   }
 
-  function winnerLine(standing: string[][], everyone: number): string {
+  // Who the result rewards, as the engine pays it. A round pays its top tier,
+  // each player in it, unless that tier holds everyone. A duel has a winner
+  // only when one player is alone on top; level, sudden death goes again.
+  function rewarded(standing: string[][], everyone: number): string[] {
     const top = standing[0] ?? [];
+    if (!wording.round) return top.length === 1 ? top : [];
+    return standing.length < 2 || top.length >= everyone ? [] : top;
+  }
+
+  function winnerLine(standing: string[][], everyone: number): string {
+    const paid = rewarded(standing, everyone);
     if (!wording.round) {
-      return top.length > 1 ? "Dead level." : `${name(top[0] ?? "")} takes it.`;
+      return paid.length ? `${name(paid[0] ?? "")} takes it.` : "Dead level.";
     }
-    // As the engine pays it: the top tier, unless it holds everyone.
-    if (standing.length < 2 || top.length >= everyone) {
-      return "Nobody pulled ahead. No extra sleuth this time.";
+    if (!paid.length) return "Nobody pulled ahead. No extra sleuth this time.";
+    if (paid.length === 1)
+      return `${name(paid[0] ?? "")} takes the extra sleuth.`;
+    const names = paid.map(name);
+    return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} each get an extra sleuth.`;
+  }
+
+  // The phone's own line: what this player won, or the room's result.
+  function phoneResultLine(standing: string[][]): string {
+    const everyone = standing.flat().length;
+    if (rewarded(standing, everyone).includes(ctx.participantId)) {
+      return wording.round ? "You get an extra sleuth." : "You take it.";
     }
-    if (top.length === 1)
-      return `${name(top[0] ?? "")} takes the extra sleuth.`;
-    const names = top.map(name);
-    return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} share it.`;
+    return winnerLine(standing, everyone);
   }
 
   // The result: worst first, one row at a time, the winner stamped last.
@@ -602,9 +617,7 @@ function mount(
     const result = state.resultHold!;
     const marks = result.landingMarks ?? {};
     const order = result.standing.flat();
-    const top = new Set(result.standing[0] ?? []);
-    const shared =
-      wording.round && (result.standing.length < 2 || top.size >= order.length);
+    const paid = new Set(rewarded(result.standing, order.length));
     setText(pinTitle, many ? "The pins are in" : "The pin is in");
     pips.replaceChildren();
     setText(clock, "");
@@ -646,7 +659,7 @@ function mount(
           doc,
           "li",
           {
-            class: `lk-row${top.has(id) && !shared ? " lk-winner" : ""}`,
+            class: `lk-row${paid.has(id) ? " lk-winner" : ""}`,
           },
           [
             el(doc, "span", { class: "lk-place" }, [String(place + 1)]),
@@ -673,8 +686,9 @@ function mount(
       }),
     );
     wipe(status, order.length * step);
-    // One winner gets the fanfare; a shared or empty top, the sorry sound.
-    const won = top.size === 1 && !shared;
+    // Anyone rewarded gets the fanfare; a result that pays nobody, the sorry
+    // sound.
+    const won = paid.size > 0;
     view.setTimeout(
       () => panel.isConnected && cue(won ? "winner" : "wrong"),
       order.length * step,
@@ -783,7 +797,7 @@ function mount(
       } else {
         setHidden(head, true);
         setHidden(tap, true);
-        setText(status, "Eyes on the TV.");
+        setText(status, phoneResultLine(result.standing));
       }
       return;
     }
