@@ -81,6 +81,8 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 | `winner`   | `audio/winner.mp3`   | The winner lands                                            | synthesised      |
 | `tension`  | `audio/tension.mp3`  | Under a timed action, rising for about six seconds          | synthesised      |
 | `hit`      | `audio/hit.mp3`      | A dead-on hit, such as a Steady Hands tap in the gold       | synthesised      |
+| `go`       | `audio/go.mp3`       | A timed mini-game opens after its 3, 2, 1                   | synthesised      |
+| `time-up`  | `audio/time-up.mp3`  | A timed mini-game's clock runs out                          | synthesised      |
 
 ## Voices
 

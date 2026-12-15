@@ -15,8 +15,9 @@ satisfies for its own mechanic.
 A package whose rules say ``"scoring": "most_claims"`` plays a second shape of
 the same race instead (AW-399 M5): every authored item counts, each goes to
 whoever claims it first, a miss freezes that player for ``freeze_ms``, and the
-most claims wins. That shape is scored from saved state, so a claim the game
-refused never counts.
+most claims wins. A ``lead_ms`` count-in comes first: until ``opens_at`` the
+floor is on every screen but nothing on it can be taken. That shape is scored
+from saved state, so a claim the game refused never counts.
 """
 
 from __future__ import annotations
@@ -50,7 +51,16 @@ class EvidenceSearchRacePlugin:
     players_only = True
     # The one-real-object shape saves neither key, so it still shows nothing.
     audience_rule = AudienceRule(
-        public_state=("items", "floor", "claims", "racers", "freeze_ms"),
+        public_state=(
+            "items",
+            "floor",
+            "claims",
+            "racers",
+            "seats",
+            "freeze_ms",
+            "opens_at",
+            "misses",
+        ),
         own_state=("frozen_until",),
     )
 
@@ -229,6 +239,31 @@ class EvidenceSearchRacePlugin:
             events=(claim_event,),
         )
 
+    def on_resumed(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        state: dict[str, Any],
+        paused_at: datetime,
+        resumed_at: datetime,
+    ) -> dict[str, Any]:
+        """A pause stops the count-in and any freeze where they stood: each
+        still running when the run paused ends that much later."""
+        pause = resumed_at - paused_at
+
+        def moved(stamp: str) -> str:
+            moment = datetime.fromisoformat(stamp)
+            return (moment + pause).isoformat() if moment > paused_at else stamp
+
+        next_state = dict(state)
+        if isinstance(state.get("opens_at"), str):
+            next_state["opens_at"] = moved(state["opens_at"])
+        if isinstance(state.get("frozen_until"), dict):
+            next_state["frozen_until"] = {
+                who: moved(until) for who, until in state["frozen_until"].items()
+            }
+        return next_state
+
     def on_deadline_expired(
         self,
         snapshot: ResolvedMiniGameSnapshot,
@@ -265,6 +300,9 @@ class EvidenceSearchRacePlugin:
             {"id": tile["id"], "glyph": tile["glyph"]}
             for tile in [*items, *content.get("clutter", [])[:junk]]
         ]
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        lead = timedelta(milliseconds=int(snapshot.rules.get("lead_ms", 0)))
         floor.sort(
             key=lambda tile: sha256(
                 f"{now.isoformat()}:{tile['id']}".encode("utf-8")
@@ -276,8 +314,16 @@ class EvidenceSearchRacePlugin:
                 "floor": floor,
                 "claims": {},
                 "racers": [str(character) for character, _ in participants],
+                # Each seat's racer: the standing names seats, the floor racers.
+                "seats": {
+                    str(participant): str(character)
+                    for character, participant in participants
+                },
                 "freeze_ms": int(snapshot.rules.get("freeze_ms", 1500)),
                 "frozen_until": {},
+                "opens_at": (now + lead).isoformat(),
+                # Each racer's junk taps, so every screen can tease a fumble.
+                "misses": {},
             }
         )
 
@@ -293,6 +339,9 @@ class EvidenceSearchRacePlugin:
             raise ValueError("player is not eligible for this run")
         if now.tzinfo is None:
             now = now.replace(tzinfo=timezone.utc)
+        opens = state.get("opens_at")
+        if opens is not None and now < datetime.fromisoformat(opens):
+            raise ValueError("the count-in is still running")
         frozen: dict[str, str] = dict(state.get("frozen_until", {}))
         until = frozen.get(character)
         if until is not None and now < datetime.fromisoformat(until):
@@ -302,7 +351,20 @@ class EvidenceSearchRacePlugin:
             frozen[character] = (
                 now + timedelta(milliseconds=state["freeze_ms"])
             ).isoformat()
-            return MechanicProgress(state={**state, "frozen_until": frozen})
+            misses: dict[str, int] = dict(state.get("misses", {}))
+            misses[character] = misses.get(character, 0) + 1
+            return MechanicProgress(
+                state={**state, "frozen_until": frozen, "misses": misses},
+                # Every screen refreshes on it, so the TV can tease the miss.
+                events=(
+                    MechanicEventDirective(
+                        category=EventCategory.state_transition,
+                        event_type="mini_game_miss",
+                        target_audience=AudienceTarget.all,
+                        payload={"character_id": character},
+                    ),
+                ),
+            )
 
         object_id = submission.payload.get("object_id")
         claims: dict[str, str] = dict(state.get("claims", {}))

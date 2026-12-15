@@ -311,6 +311,9 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             )
             if round_id == "round_3":
                 now += timedelta(milliseconds=3400)
+            if round_id == "round_2":
+                # Search and Find counts in for three seconds before the floor opens.
+                now += timedelta(seconds=3)
             await game.submit_action(
                 run.run_id, f"winner-{round_id}", seated.characters[0], press
             )

@@ -137,6 +137,8 @@ test("every mini-game moment sounds without a file, and a file replaces it", asy
     "urgent",
     "reveal",
     "winner",
+    "go",
+    "time-up",
   ] as const;
   try {
     serve("text/html");

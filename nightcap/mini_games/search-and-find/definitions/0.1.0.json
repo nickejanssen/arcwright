@@ -7,10 +7,11 @@
   "content_mode": "authored",
   "min_players": 2,
   "max_players": 4,
-  "duration_seconds": 60,
+  "duration_seconds": 63,
   "rules": {
     "scoring": "most_claims",
     "freeze_ms": 1500,
+    "lead_ms": 3000,
     "floor_tiles": 30
   },
   "authored_content": {

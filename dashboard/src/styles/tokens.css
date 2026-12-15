@@ -45,6 +45,14 @@
    pair: --paper-ink on --manila
    pair: --brown on --paper
    pair: --brown on --manila
+   pair: --text on --lido
+   pair: --bone on --plum
+   pair: --bone on --lido
+   pair: --bone on --oxblood
+   pair: --accent on --plum
+   pair: --on-accent on --bone
+   pair: --on-accent on --red
+   pair: --paper-ink on --bone
 */
 :root {
   color-scheme: dark;
@@ -74,6 +82,9 @@
   --venom: #d9e84a;
   --venom-deep: #0c2a1c;
   --focus: #ffd166;
+  /* The Lido at night, for the mini-games (the founder's mini-game palette). */
+  --lido: #1f4b4f;
+  --bone: #f3ece4;
 
   --font-disp: "Shrikhand", "Cooper Black", Georgia, serif;
   --font-voice: "Fraunces", Georgia, "Times New Roman", serif;

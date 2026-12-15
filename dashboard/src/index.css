@@ -2443,43 +2443,79 @@ html:has(.tv-root) {
   overflow-wrap: anywhere;
 }
 
-/* Search and Find: a floor of junk, claimed tile by tile. */
+/* Search and Find: Vesper's lost things tipped out on the drained pool floor
+   of the Lido. The TV is a framed board, a wanted list and a score strip; the
+   phone is the same floor, close up. Nothing here ever moves a tile: stamps,
+   the claim flash and the freeze are all laid over what is already there. */
 .snf {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.5rem;
+  gap: 0.6rem;
   inline-size: 100%;
 }
 .snf-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
-.snf-head h2 {
-  inline-size: 100%;
+.snf-kicker {
+  color: var(--accent);
+  font-family: var(--font-disp);
+  font-size: 1.4rem;
+  line-height: 1.1;
 }
-/* The frame is always there, so the last seconds never push the floor down. */
-.snf-timer {
-  padding: 0 0.5rem;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  font-variant-numeric: tabular-nums;
+.snf-left {
   font-weight: 700;
+  white-space: nowrap;
+}
+.snf-mine {
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* The frame is always there, so the last seconds never push anything. */
+.snf-timer {
+  min-inline-size: 4.5ch;
+  padding: 0.1rem 0.75rem;
+  background: var(--plum);
+  color: var(--bone);
+  border: 3px solid var(--accent);
+  border-radius: 999px;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: center;
 }
 .snf-hurry .snf-timer {
-  border-color: var(--gold);
-  color: var(--gold);
+  background: var(--oxblood);
+  color: var(--bone);
+  animation: snf-throb 1s ease-in-out infinite;
+}
+@keyframes snf-throb {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+/* The pool floor: teal tiles with dark grout, in a deco frame. */
+.snf-board {
+  position: relative;
+  padding: 0.5rem;
+  background-color: var(--lido);
+  background-image:
+    linear-gradient(var(--teal-deep) 2px, transparent 2px),
+    linear-gradient(90deg, var(--teal-deep) 2px, transparent 2px);
+  background-size: 1.5rem 1.5rem;
+  color: var(--text);
+  border: 4px double var(--accent);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 4px var(--plum);
 }
 .snf-floor {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.25rem;
-}
-.snf-tv .snf-floor {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.3rem;
 }
 /* A fixed size, with the stamp laid over the object: a claim never grows a row
    and moves a target under somebody's thumb. */
@@ -2487,124 +2523,545 @@ html:has(.tv-root) {
   display: grid;
   grid-template: 100% / 100%;
   place-items: center;
-  block-size: 4rem;
+  aspect-ratio: 1;
+  min-block-size: 3.5rem;
   min-inline-size: 0;
-  border: 2px solid var(--border);
-  border-radius: 6px;
+  background: var(--bone);
+  color: var(--paper-ink);
+  border: 3px solid var(--brown);
+  border-radius: 0.6rem;
   overflow: hidden;
+  transition: transform 0.08s;
 }
-.mini-game-stage .snf-floor button.snf-tile {
+.mini-game-stage .snf-floor button.snf-tile,
+.mini-game-stage .snf-floor button.snf-tile:disabled {
   padding: 0;
+  background: var(--bone);
+  color: var(--paper-ink);
+  border-style: solid;
+}
+.snf-floor button.snf-tile:active,
+.snf-pending {
+  transform: scale(0.9);
+}
+.snf-pending,
+.mini-game-stage .snf-floor button.snf-pending:disabled {
+  border-color: var(--accent);
+}
+.snf-shake {
+  animation: snf-shake 0.45s ease-in-out;
+}
+@keyframes snf-shake {
+  20%,
+  60% {
+    transform: translateX(-0.3rem) rotate(-4deg);
+  }
+  40%,
+  80% {
+    transform: translateX(0.3rem) rotate(4deg);
+  }
 }
 .snf-glyph,
 .snf-owner {
   grid-area: 1 / 1;
 }
 .snf-glyph {
-  font-size: 2rem;
+  font-size: 2.2rem;
   line-height: 1;
 }
 .snf-owner {
-  font-size: 0.75rem;
-  font-weight: 700;
+  max-inline-size: 100%;
+  font-size: 0.8rem;
+  font-weight: 800;
   line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .snf-owner:empty {
   display: none;
 }
-/* A claimed tile is stamped in its claimer's colour, never faded. */
-.snf-taken,
-.mini-game-stage .snf-taken:disabled {
-  border-width: 5px;
-}
-.snf-taken .snf-owner {
+/* A claimed thing is stamped in its claimer's colour, never faded. */
+.snf-taken .snf-owner,
+.snf-card .snf-owner {
   align-self: end;
-  background: var(--bg);
-  color: var(--text);
-  padding: 0 0.25rem;
-  border: 2px solid;
-  border-color: inherit;
+  padding: 0 0.3rem;
+  background: var(--bone);
+  color: var(--on-accent);
+  border: 2px solid var(--on-accent);
   border-radius: 4px;
   text-transform: uppercase;
   transform: rotate(-8deg);
+  animation: snf-stamp 0.25s ease-out;
 }
-.snf-frozen .snf-floor {
-  outline: 4px dashed var(--accent);
-  outline-offset: 2px;
+@keyframes snf-stamp {
+  from {
+    transform: rotate(-8deg) scale(2.2);
+  }
 }
-.snf-wanted,
-.snf-race,
-.snf-ranking {
-  list-style-position: inside;
-  padding: 0;
+.snf-p0 .snf-owner {
+  background: var(--gold);
+  color: var(--on-accent);
 }
-.snf-wanted {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  list-style: none;
+.snf-p1 .snf-owner {
+  background: var(--teal);
+  color: var(--on-accent);
 }
-.snf-found {
-  color: var(--text-muted);
+.snf-p2 .snf-owner {
+  background: var(--red);
+  color: var(--on-accent);
 }
-.snf-found::before {
-  content: "\2713  ";
-}
-.snf-race {
-  display: grid;
-  gap: 0.25rem;
-  list-style: none;
-}
-/* One row on the TV, so the floor stays in view. */
-.snf-tv .snf-race {
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
-/* Room is held on the phone so a message never moves the floor under a thumb. */
-.snf-feedback {
-  min-block-size: 3em;
-}
-.snf-tv .snf-feedback:empty {
-  display: none;
-}
-.snf-bar {
-  display: block;
-  block-size: 0.6rem;
-  border-radius: 0.3rem;
-  background: currentcolor;
-  transition: inline-size 0.3s;
+.snf-p3 .snf-owner {
+  background: var(--cream);
+  color: var(--on-accent);
 }
 .snf-p0,
-.mini-game-stage .snf-p0:disabled {
+.mini-game-stage .snf-floor button.snf-p0:disabled {
   border-color: var(--gold);
 }
 .snf-p1,
-.mini-game-stage .snf-p1:disabled {
-  border-color: var(--accent);
+.mini-game-stage .snf-floor button.snf-p1:disabled {
+  border-color: var(--teal);
 }
 .snf-p2,
-.mini-game-stage .snf-p2:disabled {
-  border-color: var(--text);
+.mini-game-stage .snf-floor button.snf-p2:disabled {
+  border-color: var(--red);
 }
 .snf-p3,
-.mini-game-stage .snf-p3:disabled {
-  border-color: var(--text-muted);
+.mini-game-stage .snf-floor button.snf-p3:disabled {
+  border-color: var(--cream);
 }
-.snf-race .snf-p0 {
-  color: var(--gold);
+.snf-wanted,
+.snf-race {
+  padding: 0;
+  list-style: none;
 }
-.snf-race .snf-p1 {
+.snf-wanted {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 0.4rem;
+}
+/* A card is one line: the picture, then its name. */
+.snf-card {
+  display: grid;
+  grid-template: 100% / 2.1rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  block-size: 2.1rem;
+  padding: 0 0.3rem;
+  background: var(--bone);
+  color: var(--paper-ink);
+  border: 2px solid var(--brown);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.snf-card-glyph {
+  grid-area: 1 / 1;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.snf-card-label {
+  grid-area: 1 / 2;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A found thing keeps its name: the stamp sits over the picture only. */
+.snf-card .snf-owner {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  padding: 0 0.1rem;
+  font-size: 0.65rem;
+}
+.snf-found.snf-p0 {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.snf-found.snf-p1 {
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.snf-found.snf-p2 {
+  background: var(--red);
+  color: var(--on-accent);
+}
+.snf-found.snf-p3 {
+  background: var(--cream);
+  color: var(--on-accent);
+}
+/* Always two lines tall, at any text size, so a message that wraps on a
+   narrow phone and one that does not take the same room. */
+.snf-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: calc(2.4em + 0.4rem);
+  padding: 0 0.75rem;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+.snf-feedback[data-kind="found"] {
+  background: var(--teal);
+  color: var(--on-accent);
+  animation: snf-pop 0.3s ease-out;
+}
+.snf-feedback[data-kind="junk"] {
+  background: var(--oxblood);
+  color: var(--bone);
+  animation: snf-pop 0.3s ease-out;
+}
+.snf-feedback[data-kind="hint"] {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.snf-feedback[data-kind="slow"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.snf-tv .snf-feedback {
+  display: none;
+}
+@keyframes snf-pop {
+  from {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+}
+
+/* The freeze: oxblood bars across the floor and a draining clock. */
+.snf-ice {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 0.6rem;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--oxblood) 0 0.9rem,
+    transparent 0.9rem 1.6rem
+  );
+}
+.snf-frozen .snf-ice {
+  display: flex;
+}
+.snf-ice-word {
+  padding: 0.2rem 1rem;
+  background: var(--oxblood);
+  color: var(--bone);
+  border: 3px solid var(--bone);
+  border-radius: 0.5rem;
+  font-family: var(--font-disp);
+  font-size: 2.2rem;
+  text-transform: uppercase;
+}
+.snf-ice-bar {
+  inline-size: 60%;
+  block-size: 0.6rem;
+  background: var(--bone);
+  color: var(--on-accent);
+  border-radius: 0.3rem;
+  transform-origin: left;
+}
+.snf-frozen .snf-ice-bar {
+  animation: snf-drain var(--snf-freeze, 1500ms) linear forwards;
+}
+@keyframes snf-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* The TV's head line: what to do, or for a moment who got what. It sits in
+   the head, so nothing ever covers the floor. */
+.snf-flash {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.snf-flash-card {
+  display: inline-block;
+  padding: 0 1rem;
+  background: var(--plum);
+  color: var(--bone);
+  border: 0.3rem solid var(--accent);
+  border-radius: 0.6rem;
+  white-space: nowrap;
+  animation: snf-slam 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes snf-slam {
+  from {
+    transform: scale(0.3) rotate(-6deg);
+  }
+}
+.snf-flash-line {
+  font-family: var(--font-disp);
+  line-height: 1.1;
+}
+/* A junk tap, teased: oxblood, like the freeze it earns. */
+.snf-flash-card.snf-junk {
+  background: var(--oxblood);
+  color: var(--bone);
+  border-color: var(--bone);
+}
+
+/* The 3-2-1: over the floor until it opens, so nobody aims early. */
+.snf-go {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: 0.6rem;
+  background: var(--plum);
+  color: var(--bone);
+  text-align: center;
+}
+.snf-counting .snf-go {
+  display: flex;
+}
+/* Nothing to aim at until it opens. */
+.snf-counting .snf-floor {
+  visibility: hidden;
+}
+.snf-go-count {
+  background: var(--plum);
   color: var(--accent);
+  font-family: var(--font-disp);
+  font-size: 5rem;
+  line-height: 1;
 }
-.tv-mini-game .mini-game-stage .snf-glyph {
-  font-size: 3rem !important;
+.snf-go-num {
+  display: inline-block;
+  animation: snf-slam 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.tv-mini-game .mini-game-stage .snf-owner {
-  font-size: 1.25rem !important;
+.snf-go-verb {
+  font-size: 1.3rem;
+  font-weight: 800;
 }
-.tv-mini-game .snf-tile {
+.snf-race {
+  display: flex;
+  gap: 1rem;
+}
+.snf-chip {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding: 0.1rem 1.25rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border: 4px solid var(--plum);
+  border-radius: 999px;
+}
+.snf-chip.snf-p1 {
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.snf-chip.snf-p2 {
+  background: var(--red);
+  color: var(--on-accent);
+}
+.snf-chip.snf-p3 {
+  background: var(--cream);
+  color: var(--on-accent);
+}
+.snf-chip.snf-lead {
+  border-color: var(--bone);
+  box-shadow: 0 0 0 4px var(--accent);
+}
+.snf-racer {
+  min-inline-size: 0;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.snf-score {
+  font-family: var(--font-disp);
+  font-variant-numeric: tabular-nums;
+}
+.snf-chip.snf-lead .snf-racer::before {
+  content: "\2605  ";
+}
+/* The phone's strip: small, one row, so the floor keeps its room. */
+.snf-phone .snf-race {
+  gap: 0.3rem;
+}
+.snf-phone .snf-chip {
+  gap: 0.3rem;
+  padding: 0 0.5rem;
+  border-width: 2px;
+  font-size: 0.95rem;
+}
+.snf-tally {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* The TV: sizes follow the screen's height (1rem is a 67.5th of it), so
+   1280 by 720 is laid out as 1920 by 1080 is. Words stay at 2.5rem or more. */
+.snf-tv {
+  gap: 0.75rem;
+}
+.snf-tv .snf-head {
   block-size: 4.5rem;
 }
+.tv-mini-game .mini-game-stage .snf-tv .snf-kicker {
+  font-size: 3.5rem !important;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-timer {
+  font-size: 4rem !important;
+  line-height: 1.05;
+  padding: 0 1.5rem;
+  border-width: 0.3rem;
+}
+.snf-stage {
+  position: relative;
+}
+.snf-tv .snf-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54rem;
+  gap: 1.25rem;
+  block-size: 22rem;
+}
+.snf-tv .snf-board {
+  display: grid;
+  padding: 0.75rem;
+  border-width: 0.5rem;
+  box-shadow: 0 0 0 0.4rem var(--plum);
+  background-size: 2.5rem 2.5rem;
+}
+.snf-tv .snf-floor {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+/* Cards lying on the pool floor: taller than wide, filling the frame. */
+.snf-tv .snf-tile {
+  aspect-ratio: auto;
+  min-block-size: 0;
+  border-width: 0.2rem;
+}
+/* From the sofa a claim reads by colour: the whole card turns the claimer's. */
+.snf-tv .snf-taken.snf-p0 {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+.snf-tv .snf-taken.snf-p1 {
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.snf-tv .snf-taken.snf-p2 {
+  background: var(--red);
+  color: var(--on-accent);
+}
+.snf-tv .snf-taken.snf-p3 {
+  background: var(--cream);
+  color: var(--on-accent);
+}
+/* On the TV a claimed card shows its stamp alone, in the picture's place:
+   from the sofa, words laid over a picture read as neither. */
+.snf-tv .snf-owner {
+  max-inline-size: none;
+  padding: 0 0.15rem;
+  border-width: 0.15rem;
+  overflow: visible;
+  text-overflow: clip;
+  transform: none;
+}
+.snf-tv .snf-taken .snf-glyph,
+.snf-tv .snf-found .snf-card-glyph {
+  visibility: hidden;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-glyph {
+  font-size: 3.4rem !important;
+  line-height: 1;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-flash-line {
+  font-size: 3rem !important;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-go-count,
+.tv-mini-game .mini-game-stage .snf-tv .snf-go-num {
+  font-size: 11rem !important;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-go-verb {
+  font-size: 3.5rem !important;
+}
+.snf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--plum);
+  color: var(--bone);
+  border: 0.3rem solid var(--accent);
+  border-radius: 0.75rem;
+  text-align: start;
+}
+.snf-list-head {
+  color: var(--accent);
+  font-family: var(--font-disp);
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.snf-tv .snf-wanted {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.5rem;
+}
+.snf-tv .snf-card {
+  grid-template: 100% / 4.25rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  block-size: 3.6rem;
+  padding: 0 0.25rem;
+  border-width: 0.2rem;
+}
+.snf-tv .snf-card .snf-owner {
+  line-height: 1.05;
+}
+.snf-tv .snf-race {
+  block-size: 4.5rem;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-score {
+  font-size: 3.25rem !important;
+}
+.snf-tv .snf-racer {
+  text-overflow: clip;
+}
+.snf-tv .snf-race-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+  block-size: auto;
+}
+.snf-tv .snf-race-grid .snf-chip {
+  block-size: 3.4rem;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-race-grid .snf-score {
+  font-size: 2.75rem !important;
+  line-height: 1;
+}
+
 /* A game on the TV fills the whole panel, to be read from a sofa. A rem is a
    67th of the screen's height, so 720p and 1080p lay out alike. Text sizes
    need the class in the selector to beat the blanket floor above. */

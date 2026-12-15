@@ -94,6 +94,7 @@ const STATE_TRANSITION_EVENT_TYPES = new Set([
   "mini_game_result_ready_changed",
   "mini_game_precision_press",
   "mini_game_claim",
+  "mini_game_miss",
   "phase_changed",
 ]);
 
@@ -306,6 +307,7 @@ export async function bootMiniGameStage(
           deadline_at: string | null;
           standing: string[][];
           landing_marks?: Record<string, number | (number | null)[]>;
+          claim_counts?: Record<string, number>;
         };
         let myReady = false;
         let readyCount: number | undefined;
@@ -364,6 +366,7 @@ export async function bootMiniGameStage(
             phaseEntry: data.phase_entry,
             standing: data.standing,
             landingMarks: data.landing_marks,
+            claimCounts: data.claim_counts,
             myReady,
             readyCount,
             playerCount,

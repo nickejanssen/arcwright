@@ -28,6 +28,7 @@ import type {
 import type { MiniGameState } from "../../src/mini-game-kit/wire-types.js";
 import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
 import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
+import search from "../../../nightcap/mini_games/search-and-find/client/renderer.js";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
 import {
@@ -274,6 +275,20 @@ const hold = (standing: string[][]) => ({
     ),
   },
 });
+const FLOOR = {
+  items: EVERYONE.concat(["p4", "p5"]).map((_, i) => ({
+    id: `t${i}`,
+    label: "Thing",
+    glyph: "\u{1F511}",
+  })),
+  floor: Array.from({ length: 30 }, (_, i) => ({
+    id: `t${i}`,
+    glyph: "\u{1F9E6}",
+  })),
+  claims: { t0: "p0", t1: "p1", t2: "p2", t3: "p3" },
+  racers: EVERYONE,
+};
+
 const GAMES: Screen[] = (
   [
     [
@@ -328,6 +343,19 @@ const GAMES: Screen[] = (
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
+    [
+      "search floor",
+      search,
+      { runtimeState: FLOOR },
+      ["left to find", NAMES[3]],
+    ],
+    [
+      "search result",
+      search,
+      hold(RANKED),
+      [`${NAMES[0]} found the most! +1 sleuth`],
+    ],
+    ["search tie", search, hold([EVERYONE]), ["Nobody gets the sleuth"]],
   ] as Array<[string, typeof quiz, Record<string, unknown>, string[]]>
 ).map(([name, game, state, expect]) => ({
   name,
