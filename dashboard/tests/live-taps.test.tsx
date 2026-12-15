@@ -192,15 +192,18 @@ test("another player's lock does not redraw a phone that is still choosing", asy
 test("the TV shows who has locked and who is still awaited, never an answer", async () => {
   const tv = quiz("shared_display");
   try {
-    assert.match(tv.root.textContent, /Waiting for River and 2 more/);
+    const pills = () =>
+      [...tv.root.querySelectorAll(".bow-pill")].map(
+        (pill) => (pill as unknown as { textContent: string }).textContent,
+      );
+    assert.deepEqual(pills(), ["Thinking", "Thinking", "Thinking"]);
     tv.lifecycle.handleEvent(
       tv.event("battle_of_wits_locked", {
         index: 0,
         locked: ["char-2", "char-3"],
       }),
     );
-    assert.match(tv.root.textContent, /Locked in: ✓ Kit\s+✓ Pat/);
-    assert.match(tv.root.textContent, /Waiting for River/);
+    assert.deepEqual(pills(), ["Thinking", "✓ Locked in", "✓ Locked in"]);
     assert.doesNotMatch(tv.root.textContent, /Correct answer/);
     assert.equal(tv.root.querySelectorAll("button").length, 0);
 
@@ -209,13 +212,13 @@ test("the TV shows who has locked and who is still awaited, never an answer", as
       ...tv.state,
       runtimeState: { stage: { ...question, locked: ["char-2"] } },
     });
-    assert.match(tv.root.textContent, /✓ Pat/);
+    assert.match(tv.root.textContent, /Pat✓ Locked in/);
 
     // A lock for another question is ignored.
     tv.lifecycle.handleEvent(
       tv.event("battle_of_wits_locked", { index: 2, locked: ["char-1"] }),
     );
-    assert.doesNotMatch(tv.root.textContent, /✓ River/);
+    assert.doesNotMatch(tv.root.textContent, /River✓/);
   } finally {
     tv.lifecycle.unmount();
     await tv.window.happyDOM.close();

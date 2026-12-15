@@ -10,6 +10,18 @@ export {
   withAudienceGuard,
   type AudienceGuardContext,
 } from "./audience.js";
+export {
+  tvCue,
+  hostSays,
+  phoneFx,
+  type MiniGameCue,
+  type PhoneFx,
+} from "./fx.js";
+export {
+  showStandings,
+  STANDING_STEP_MS,
+  type StandingsOptions,
+} from "./standings.js";
 export { createPerfReporter, type PerfReporter } from "./perf.js";
 export {
   createHostStatusCard,

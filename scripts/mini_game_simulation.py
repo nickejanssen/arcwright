@@ -98,7 +98,14 @@ async def simulate(package: Path, players: int) -> dict[str, Any]:
                     }
                 if not game["deadlineAt"] or game.get("stalled"):
                     break
-                if game["runtimeState"]["stage"]["phase"] == "question":
+                stage = game["runtimeState"]["stage"]
+                if stage["phase"] == "question":
+                    # Pretend players wait out the countdown like real ones.
+                    now = max(
+                        now,
+                        datetime.fromisoformat(game["deadlineAt"])
+                        - timedelta(seconds=stage["answer_seconds"]),
+                    )
                     for index, seat in enumerate(seats):
                         headers = auth(seat)
                         view = checked(await client.get("/api/room", headers=headers))[

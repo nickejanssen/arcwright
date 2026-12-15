@@ -19,6 +19,15 @@ export const SOUND_FILES = {
   boss: `${AUDIO_FOLDER}/boss.mp3`,
   found: `${AUDIO_FOLDER}/found.mp3`,
   tutorial: `${AUDIO_FOLDER}/tutorial.mp3`,
+  // Mini-game moments: each has a synthesised stand-in until a file is there.
+  tick: `${AUDIO_FOLDER}/tick.mp3`,
+  question: `${AUDIO_FOLDER}/question.mp3`,
+  lock: `${AUDIO_FOLDER}/lock.mp3`,
+  right: `${AUDIO_FOLDER}/right.mp3`,
+  wrong: `${AUDIO_FOLDER}/wrong.mp3`,
+  urgent: `${AUDIO_FOLDER}/urgent.mp3`,
+  reveal: `${AUDIO_FOLDER}/reveal.mp3`,
+  winner: `${AUDIO_FOLDER}/winner.mp3`,
 } as const;
 
 // By the tutorial's shot number, with the scene that shot draws, so a re-cut

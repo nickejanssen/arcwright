@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { RoundState } from "../../api/round";
 import { copy } from "../../shell/copy";
+import { playCue } from "../../tv/sfx";
 import TvLayout from "../../tv/TvLayout";
 import { prefersReducedMotion } from "../round/staging";
 import { TvTitle } from "../round/TvParts";
@@ -35,6 +36,7 @@ export default function BriefingTv({
       : eligible.length > 2
         ? original.replace("both of you", "all of you")
         : original;
+  useEffect(() => playCue("question"), []);
   return (
     <TvLayout
       round={round}
@@ -92,11 +94,15 @@ function Demo({ demo }: { demo: BriefingCard["demo"] }) {
     return () => clearInterval(timer);
   }, [still, last]);
 
+  useEffect(() => {
+    if (!still && step === last) playCue("right");
+  }, [still, step, last]);
+
   return (
     <section className="tv-panel tv-demo" aria-label={copy.briefing.demo}>
       <h2 className="tv-subhead">{copy.briefing.demo}</h2>
       <p className="tv-demo-prompt">{demo.prompt}</p>
-      <ul className="tv-demo-options">
+      <ul className={`tv-demo-options${demo.shapes ? " tv-demo-shapes" : ""}`}>
         {demo.options.map((option, i) => {
           const chosen = step === last && i === demo.answer;
           return (

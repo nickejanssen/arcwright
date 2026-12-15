@@ -18,6 +18,8 @@ export interface BriefingCard {
     // The option the demonstration ends on.
     answer: number;
     steps: readonly string[];
+    // Draw the options as the lettered, shaped tiles the game itself uses.
+    shapes?: boolean;
   };
 }
 
@@ -62,6 +64,7 @@ export function readCard(raw: unknown): BriefingCard | null {
       options: demo.options,
       answer: demo.answer,
       steps: demo.steps,
+      ...(demo.shapes === true ? { shapes: true } : {}),
     },
   };
 }

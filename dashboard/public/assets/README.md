@@ -71,6 +71,14 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 | `boss`     | `audio/boss.mp3`     | Once as the tutorial starts and once as the briefing starts | silent           |
 | `found`    | `audio/found.mp3`    | A finding is newly shown to everyone on the TV              | silent           |
 | `tutorial` | `audio/tutorial.mp3` | Looping quiet bed under the tutorial and briefing           | the lobby tune   |
+| `tick`     | `audio/tick.mp3`     | Each of 3, 2, 1 before a mini-game question                 | synthesised      |
+| `question` | `audio/question.mp3` | A question appears                                          | synthesised      |
+| `lock`     | `audio/lock.mp3`     | A player locks an answer                                    | synthesised      |
+| `right`    | `audio/right.mp3`    | At the reveal, somebody was right                           | synthesised      |
+| `wrong`    | `audio/wrong.mp3`    | At the reveal, nobody was right; a result nobody wins       | synthesised      |
+| `urgent`   | `audio/urgent.mp3`   | Each of the last five seconds                               | synthesised      |
+| `reveal`   | `audio/reveal.mp3`   | The answer is revealed                                      | synthesised      |
+| `winner`   | `audio/winner.mp3`   | The winner lands                                            | synthesised      |
 
 ## Voices
 

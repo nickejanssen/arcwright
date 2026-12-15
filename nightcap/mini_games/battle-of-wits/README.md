@@ -9,15 +9,19 @@ can continue from the same questions.
 
 ## Rules
 
-Each choice question gives 15 seconds, a sorting question 20, then 9 seconds
+Each question opens with a 3-second countdown, during which no answer is taken.
+A choice question then gives 15 seconds, a sorting question 20, and 7 seconds
 show the answer. A question closes early as soon as every player still in has
 locked an answer; the screens see who has locked, never what. Players start with 2 lives (`lives` in the definition). A wrong
 or missing answer costs one; a sort keeps the life with 2 or more items in the
-right place. A player with no lives watches. If every player still in would go
+right place. A player with no lives goes to the van: they answer every question
+for a van score that wins nothing and changes no ranking, and the result names
+the best in the van. A question waits for a van player unless they sat the last
+one out. If every player still in would go
 out on the same question, nobody loses a life for it.
 
-The quiz ends when one player is left, or after 15 questions
-(`max_questions`) or the end of the bank. Players still in rank by lives, then
+The quiz ends when one player is left, after 14 questions (`max_questions`) or
+at the end of the bank. Players still in rank by lives, then
 points, and share a place when both are level. There is no speed bonus. Players
 who went out rank by how long they lasted, then points. A player alone plays
 until out of lives or out of questions.
@@ -58,8 +62,8 @@ with a fixed clock; `validate` does not check the questions. The rules tests use
 a fixed copy in `engine/tests/fixtures/mini_games/`. Their two-, three-, and
 four-player story tests use an invented arc fixture with a 75-second phase cap,
 `result_public: true`, and `result_hold_seconds: 10`.
-The definition declares a 480-second run budget, enough for 15 sorting
-questions' worth of time (435 seconds). A story's mini-game limit should be well
+The definition declares a 480-second run budget, enough for 14 sorting
+questions' worth of time (420 seconds). A story's mini-game limit should be well
 above it, because the limit is only a last resort.
 
 ## Play over Wi-Fi
