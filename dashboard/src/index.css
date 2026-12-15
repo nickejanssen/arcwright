@@ -3062,6 +3062,76 @@ html:has(.tv-root) {
   line-height: 1;
 }
 
+/* A game on the TV fills the whole panel, to be read from a sofa. A rem is a
+   67th of the screen's height, so 720p and 1080p lay out alike. Text sizes
+   need the class in the selector to beat the blanket floor above. */
+.tv-mini-game > div,
+.tv-mini-game .mini-game-stage,
+.tv-mini-game .mini-game-stage > section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.tv-mini-game .mini-game-stage > section {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* The band above already names the round; the room goes to the question. */
+.tv-mini-game .bow-head h2 {
+  display: none;
+}
+.tv-mini-game .mini-game-stage .bow-timer {
+  font-size: 3.5rem !important;
+  line-height: 1;
+}
+.tv-mini-game .mini-game-stage .bow-prompt {
+  padding-block: 0.25rem;
+  font-size: 2.75rem !important;
+  line-height: 1.15;
+}
+.tv-mini-game .bow-tv .bow-answers {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+.tv-mini-game .mini-game-stage .bow-tv .bow-answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0.25rem;
+  font-size: 2.5rem !important;
+  line-height: 1.1;
+}
+/* The letter keeps to its side; only the answer wraps. */
+.tv-mini-game .bow-answer::before {
+  flex: none;
+  margin-inline-end: 1rem;
+  white-space: pre;
+}
+.tv-mini-game .mini-game-stage .bow-count p {
+  font-size: 4rem !important;
+}
+.tv-mini-game .mini-game-stage .bow-digit {
+  font-size: 18rem !important;
+}
+.tv-mini-game .bow-players,
+.tv-mini-game .bow-van {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.tv-mini-game .mini-game-stage .bow-player > * {
+  line-height: 1.1;
+}
+/* The winner is called out above the standing that counts down to them. */
+.tv-mini-game .bow-result h3 {
+  order: -2;
+}
+.tv-mini-game .mini-game-stage .bow-result h3 {
+  font-size: 3.5rem !important;
+}
+
 /* The moment a mini-game begins: its name and what is at stake. */
 .mg-intro {
   display: flex;

@@ -87,3 +87,26 @@ test("story lines keep their own height, so what does not fit can be paged", () 
   assert.match(ruleBody(".tv-lines > .tv-line"), /flex:\s*none/);
   assert.match(ruleBody(".tv-ready"), /flex:\s*none/);
 });
+
+test("each Battle of Wits TV text keeps its own size over the mini-game floor", () => {
+  // `.tv-mini-game .mini-game-stage *` sets one size for everything in a game
+  // on the TV; a rule that is lost shrinks its text to that floor.
+  assert.match(
+    ruleBody(".tv-mini-game .mini-game-stage *"),
+    /font-size:[^;]*!important/,
+  );
+  for (const [selector, least] of [
+    [".tv-mini-game .mini-game-stage .bow-digit", 10],
+    [".tv-mini-game .mini-game-stage .bow-count p", 3],
+    [".tv-mini-game .mini-game-stage .bow-timer", 3],
+    [".tv-mini-game .mini-game-stage .bow-prompt", 2.5],
+    [".tv-mini-game .mini-game-stage .bow-tv .bow-answer", 2.5],
+    [".tv-mini-game .mini-game-stage .bow-result h3", 3],
+  ] as const) {
+    const size = /font-size:\s*([\d.]+)rem\s*!important/.exec(
+      ruleBody(selector),
+    );
+    assert.ok(size, `${selector} sets its size over the floor`);
+    assert.ok(Number(size[1]) >= least, `${selector} is ${size[1]}rem`);
+  }
+});
