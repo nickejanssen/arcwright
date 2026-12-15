@@ -160,6 +160,9 @@ export async function bootMiniGameStage(
   let namesAbort: AbortController | undefined;
   let resultPoll: ReturnType<typeof setTimeout> | undefined;
   let readFailed = false;
+  // Both reads answered 404: no run is live and no result is held. Nothing to
+  // poll for until the live stream announces a new run.
+  let confirmedDone = false;
   const isStale = (seq: number): boolean =>
     seq !== refreshSequence || opts.signal?.aborted === true;
 
@@ -589,6 +592,7 @@ export async function bootMiniGameStage(
       namesAbort?.abort();
     }
     lastState = state;
+    confirmedDone = !state && !readFailed;
     if (resultPoll !== undefined) clearTimeout(resultPoll);
     resultPoll = state?.resultHold
       ? setTimeout(() => {
@@ -649,7 +653,7 @@ export async function bootMiniGameStage(
         continue;
       }
       retries = 0;
-      await refresh();
+      if (!confirmedDone) await refresh();
       stream.reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = "";
@@ -680,8 +684,11 @@ export async function bootMiniGameStage(
         stream.reader = null;
       }
       if (stream.cancelled) return;
-      // Stream ended unexpectedly; re-fetch state then reconnect.
-      await refresh();
+      // Stream ended unexpectedly: wait, re-fetch state unless the run is
+      // known to be over, then reconnect.
+      await delay(initialDelayMs, view);
+      if (stream.cancelled) return;
+      if (!confirmedDone) await refresh();
     }
   };
 

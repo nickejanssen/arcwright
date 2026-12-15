@@ -81,6 +81,7 @@ export default function ReportCards({
                 type="button"
                 key={option.value}
                 className="sh-button sh-button-quiet report-option"
+                aria-label={`${slot.label}: ${option.label}`}
                 aria-pressed={option.value === picked?.value}
                 onClick={() =>
                   void save({ ...answers, [slot.slot_id]: option.value }, null)
@@ -99,7 +100,7 @@ export default function ReportCards({
       {!locked &&
         (confirm ? (
           <div
-            className="report-actions"
+            className="report-actions report-actions-sticky"
             role="dialog"
             aria-label={copy.endgame.confirmFile}
           >
@@ -122,14 +123,16 @@ export default function ReportCards({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="sh-button"
-            disabled={!complete || busy}
-            onClick={() => setConfirm(true)}
-          >
-            {copy.endgame.fileReport}
-          </button>
+          <div className="report-actions report-actions-sticky">
+            <button
+              type="button"
+              className="sh-button"
+              disabled={!complete || busy}
+              onClick={() => setConfirm(true)}
+            >
+              {copy.endgame.fileReport}
+            </button>
+          </div>
         ))}
     </section>
   );

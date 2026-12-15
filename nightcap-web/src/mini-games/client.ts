@@ -180,7 +180,10 @@ export async function bootMiniGameStage(
     };
   };
 
+  let readFailed = false;
+
   const fetchActiveState = async (): Promise<MiniGameState | null> => {
+    readFailed = false;
     const url = `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/active`;
     let res: Response;
     try {
@@ -188,10 +191,14 @@ export async function bootMiniGameStage(
         headers: { Authorization: `Bearer ${opts.token}` },
       });
     } catch {
+      readFailed = true;
       return null;
     }
     if (res.status === 404) return null;
-    if (!res.ok) return null;
+    if (!res.ok) {
+      readFailed = true;
+      return null;
+    }
     const data = (await res.json()) as {
       run_id: string;
       game_id: string;
@@ -355,10 +362,14 @@ export async function bootMiniGameStage(
     };
   };
 
+  // The last read answered 404: no run is live, so there is nothing to poll.
+  let confirmedDone = false;
+
   const refresh = async (): Promise<void> => {
     const mySeq = ++refreshSequence;
     const state = await fetchActiveState();
     if (mySeq !== refreshSequence) return;
+    confirmedDone = !state && !readFailed;
     if (!state) {
       unmountActive();
       setStageState(stage, StageStates.Idle);
@@ -404,7 +415,7 @@ export async function bootMiniGameStage(
         continue;
       }
       retries = 0;
-      await refresh();
+      if (!confirmedDone) await refresh();
       stream.reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = "";
@@ -435,8 +446,11 @@ export async function bootMiniGameStage(
         stream.reader = null;
       }
       if (stream.cancelled) return;
-      // Stream ended unexpectedly; re-fetch state then reconnect.
-      await refresh();
+      // Stream ended unexpectedly: wait, re-fetch state unless the run is
+      // known to be over, then reconnect.
+      await delay(initialDelayMs, view);
+      if (stream.cancelled) return;
+      if (!confirmedDone) await refresh();
     }
   };
 
