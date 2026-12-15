@@ -208,3 +208,37 @@ async def test_a_late_arrival_is_judged_at_the_time_the_phone_saw(db, registered
     # A phone cannot claim a moment that had not come.
     ahead = await tap(1, on_gold(2), arrives=WINDOWS[0][0] + 100)
     assert ahead.payload["pin"] == 0
+
+
+PAUSE_MS = 30_000
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "paused_at",
+    [1500, on_gold(0) - 500, WINDOWS[0][1] + 500],
+    ids=["count-in", "a pin", "a gap"],
+)
+async def test_a_host_pause_freezes_the_count_in_pins_and_gaps(
+    db, registered, paused_at
+):
+    """Every pin time comes from the deadline, which a resume moves on by the
+    pause; nothing else is stored to fall out of step."""
+    _, run, runtime, tap = await pins_run(db, registered)
+    taps_clock = runtime._clock
+    runtime._clock = lambda: at(0) + timedelta(milliseconds=paused_at)
+    await runtime.pause_run(run.run_id)
+    runtime._clock = lambda: at(0) + timedelta(milliseconds=paused_at + PAUSE_MS)
+    await runtime.resume_run(run.run_id)
+    runtime._clock = taps_clock
+
+    # The count-in still holds after the pause: a tap is still too early.
+    if paused_at < WINDOWS[0][0]:
+        early = await tap(0, paused_at + 100, arrives=paused_at + PAUSE_MS + 100)
+        assert not early.is_accepted
+    # Pin two's gold, reported by the phone in game time and arriving that much
+    # later in real time, is judged on the gold, not capped by the pause.
+    reply = await tap(1, on_gold(1), arrives=on_gold(1) + PAUSE_MS + 50)
+    assert reply.is_accepted
+    assert reply.payload == {"elapsed_ms": on_gold(1), "pin": 1}
+    assert pin_miss(RULES, 1, reply.payload["elapsed_ms"]) == 0
