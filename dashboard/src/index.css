@@ -3264,3 +3264,12 @@ html:has(.tv-root) {
 .bow-answer.bow-c3::before {
   content: "\25A0  D  ";
 }
+
+/* Seal report stays on screen however long the evidence list runs (#658). */
+.report-actions-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 0.6rem 0;
+  background: inherit;
+}
