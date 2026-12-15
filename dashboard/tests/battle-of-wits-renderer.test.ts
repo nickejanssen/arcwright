@@ -454,6 +454,30 @@ test("the TV sounds each moment of a question once, with a line from the host", 
   }
 });
 
+test("a pause during the countdown resumes the countdown", async () => {
+  const tv = mount("shared_display", {});
+  const show = (status: string, left: number) =>
+    tv.lifecycle.update({
+      ...tv.state,
+      status: status as "active",
+      runtimeState: { stage: timed },
+      deadlineAt: inMs(left),
+    });
+  const digit = () => tv.root.querySelector(".bow-digit")?.textContent;
+  try {
+    show("active", 17_000);
+    assert.equal(digit(), "2");
+    show("paused", 17_000);
+    assert.equal(digit(), "2");
+    // The resume moves the deadline on, so the count picks up where it was.
+    show("active", 17_000);
+    assert.equal(digit(), "2");
+    assert.doesNotMatch(tv.root.textContent, /How many\?/);
+  } finally {
+    await tv.close();
+  }
+});
+
 test("a phone's verdict is the engine's, also after a reload", () => {
   const reveal = {
     ...timed,

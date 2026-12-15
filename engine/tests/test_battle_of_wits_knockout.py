@@ -447,3 +447,39 @@ async def test_a_room_that_stops_answering_ends_the_quiz_early(
     await quiz.next()
     assert quiz.run.status == "completed"
     assert quiz.stage()["index"] < quiz.stage()["total"] - 1
+
+
+@pytest.mark.asyncio
+async def test_a_pause_keeps_the_rest_of_the_countdown_and_the_reveal(
+    make_quiz, db, no_model_calls
+):
+    quiz = await make_quiz(2)
+    set_rules(quiz, countdown_seconds=3)
+    await quiz.start()
+
+    async def pause_for_a_while(into: int) -> None:
+        opened = aware(quiz.run.deadline)
+        quiz.clock += timedelta(seconds=into)
+        await runtime(db, quiz.clock).pause_run(quiz.run.run_id)
+        quiz.clock += timedelta(minutes=5)
+        await runtime(db, quiz.clock).resume_run(quiz.run.run_id)
+        assert aware(quiz.run.deadline) - opened == timedelta(minutes=5)
+
+    # One second into the countdown: two are still to run.
+    await pause_for_a_while(1)
+    async with db.begin_nested() as savepoint:
+        early = await quiz.answer(0, {"action": "choice", "option_id": "a"})
+        assert early.rejection_reason == "answers are not open yet"
+        await savepoint.rollback()
+    await db.refresh(quiz.run)
+    quiz.clock += timedelta(seconds=2)
+    for seat in (0, 1):
+        assert (
+            await quiz.answer(seat, {"action": "choice", "option_id": "a"})
+        ).is_accepted
+    assert quiz.stage()["phase"] == "reveal"
+    # The reveal keeps what it had left, too.
+    await pause_for_a_while(2)
+    assert quiz.stage()["phase"] == "reveal"
+    await quiz.next()
+    assert quiz.stage()["index"] == 1
