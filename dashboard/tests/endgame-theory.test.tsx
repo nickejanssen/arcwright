@@ -86,7 +86,22 @@ test("M4 files a four-card report with a visit key and shows confirmation", asyn
   try {
     for (const label of labels) assert.match(page.text(), new RegExp(label));
     assert.equal(page.container.querySelectorAll("select").length, 0);
+    const named = [...page.container.querySelectorAll("button.report-option")];
+    assert.ok(named.length > 0);
+    for (const b of named) {
+      assert.match(b.getAttribute("aria-label") ?? "", /^\w+: Choice \d$/);
+    }
+    assert.ok(
+      page.container.querySelector(".report-actions-sticky"),
+      "the file button sits in the sticky footer",
+    );
     await page.click("File my report");
+    assert.ok(
+      page.container.querySelector(
+        ".report-actions-sticky [role='dialog'], [role='dialog'].report-actions-sticky",
+      ),
+      "Seal report stays in the sticky footer",
+    );
     await page.click("Seal report");
     assert.deepEqual(sent, { phase_entry: 7 });
     assert.match(page.text(), /Report filed/);
