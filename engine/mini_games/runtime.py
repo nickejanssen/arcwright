@@ -261,6 +261,24 @@ class HistoryAwareMechanic(Protocol):
 
 
 @runtime_checkable
+class PauseAwareMechanic(Protocol):
+    """Opt-in: a game that keeps its own clock times in saved state, such as
+    when a count-in ends, and moves them on when a paused run resumes, as the
+    runtime moves the deadline."""
+
+    def on_resumed(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        state: dict[str, Any],
+        paused_at: datetime,
+        resumed_at: datetime,
+    ) -> dict[str, Any]:
+        """Return the saved state with its clock times moved past the pause."""
+        ...
+
+
+@runtime_checkable
 class StateScoredMechanic(Protocol):
     """Opt-in: a game whose outcome depends on more than the submissions, such
     as who stayed silent. Used instead of ``score`` when the run ends."""
@@ -746,6 +764,20 @@ class MiniGameRuntime:
             _keep_record(
                 run, {**record, _STEP: {**record[_STEP], "since": since.isoformat()}}
             )
+        snapshot = self._decode_snapshot(run)
+        plugin = self._registry.get(snapshot.mechanic_type)
+        if isinstance(plugin, PauseAwareMechanic) and run.paused_at is not None:
+            paused_at = run.paused_at
+            if paused_at.tzinfo is None:  # SQLite drops the zone
+                paused_at = paused_at.replace(tzinfo=timezone.utc)
+            moved = _record(run)
+            moved["runtime_state"] = plugin.on_resumed(
+                snapshot,
+                state=self._mechanic_state(run),
+                paused_at=paused_at,
+                resumed_at=now,
+            )
+            _keep_record(run, moved)
         remaining = run.pause_deadline_remaining_seconds or 0.0
         new_deadline = now + timedelta(seconds=remaining)
 
@@ -756,7 +788,6 @@ class MiniGameRuntime:
         run.pause_deadline_remaining_seconds = None
         await self._db.flush()
 
-        snapshot = self._decode_snapshot(run)
         await self._publish(
             run,
             category=EventCategory.state_transition,

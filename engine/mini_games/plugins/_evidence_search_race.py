@@ -238,6 +238,31 @@ class EvidenceSearchRacePlugin:
             events=(claim_event,),
         )
 
+    def on_resumed(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        state: dict[str, Any],
+        paused_at: datetime,
+        resumed_at: datetime,
+    ) -> dict[str, Any]:
+        """A pause stops the count-in and any freeze where they stood: each
+        still running when the run paused ends that much later."""
+        pause = resumed_at - paused_at
+
+        def moved(stamp: str) -> str:
+            moment = datetime.fromisoformat(stamp)
+            return (moment + pause).isoformat() if moment > paused_at else stamp
+
+        next_state = dict(state)
+        if isinstance(state.get("opens_at"), str):
+            next_state["opens_at"] = moved(state["opens_at"])
+        if isinstance(state.get("frozen_until"), dict):
+            next_state["frozen_until"] = {
+                who: moved(until) for who, until in state["frozen_until"].items()
+            }
+        return next_state
+
     def on_deadline_expired(
         self,
         snapshot: ResolvedMiniGameSnapshot,
@@ -323,7 +348,16 @@ class EvidenceSearchRacePlugin:
             misses: dict[str, int] = dict(state.get("misses", {}))
             misses[character] = misses.get(character, 0) + 1
             return MechanicProgress(
-                state={**state, "frozen_until": frozen, "misses": misses}
+                state={**state, "frozen_until": frozen, "misses": misses},
+                # Every screen refreshes on it, so the TV can tease the miss.
+                events=(
+                    MechanicEventDirective(
+                        category=EventCategory.state_transition,
+                        event_type="mini_game_miss",
+                        target_audience=AudienceTarget.all,
+                        payload={"character_id": character},
+                    ),
+                ),
             )
 
         object_id = submission.payload.get("object_id")

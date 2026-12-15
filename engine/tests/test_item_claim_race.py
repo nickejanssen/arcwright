@@ -148,3 +148,48 @@ def test_the_one_real_object_shape_refuses_a_miss():
             accepted_submissions=[],
             now=T0,
         )
+
+
+async def test_a_pause_in_the_count_in_keeps_what_is_left_of_it(db):  # noqa: F811
+    session_id, (ann, _) = await _setup_session_with_participants(db, 2)
+    runtime = make_runtime(db)
+    run = await runtime.create_run(session_id, race_snapshot())
+    await runtime.start_run(run.run_id)
+
+    def at(seconds: float):
+        return make_runtime(db, clock_time=T0 + timedelta(seconds=seconds))
+
+    # Paused a second into the 3-2-1, resumed ten seconds later: two are left.
+    await at(1).pause_run(run.run_id)
+    run = await at(11).resume_run(run.run_id)
+    state = at(11)._mechanic_state(run)
+    assert datetime.fromisoformat(state["opens_at"]) == aware(T0) + timedelta(
+        seconds=13
+    )
+    claim = {"action": "claim", "object_id": "duck"}
+    with pytest.raises(RunStateError):
+        await at(12.5).submit_action(run.run_id, "a1", ann, claim)
+    await at(13.1).submit_action(run.run_id, "a2", ann, claim)
+    # Sixty seconds of play still follow the count-in.
+    assert aware(run.deadline) - datetime.fromisoformat(state["opens_at"]) == timedelta(
+        seconds=60
+    )
+
+
+async def test_a_junk_tap_tells_every_screen(db):  # noqa: F811
+    session_id, (_, bo) = await _setup_session_with_participants(db, 2)
+    runtime = make_runtime(db)
+    run = await runtime.create_run(session_id, race_snapshot())
+    await runtime.start_run(run.run_id)
+    state = runtime._mechanic_state(run)
+    submission = type("S", (), {"payload": {"action": "miss"}, "character_id": bo})()
+    progress = EvidenceSearchRacePlugin().on_submission(
+        race_snapshot(),
+        state=state,
+        participants=[],
+        submission=submission,
+        accepted_submissions=[],
+        now=aware(T0) + timedelta(seconds=4),
+    )
+    assert [event.event_type for event in progress.events] == ["mini_game_miss"]
+    assert progress.state["misses"] == {str(bo): 1}
