@@ -43,6 +43,7 @@ Every session, agent and build brief works to this. If a task's result would not
     1. One orchestrator rehearsal on main, then fixes for what it finds.
     2. AW-401 and AW-403.
     3. The founder's picks: the sound effect takes, the van and Vesper lines, the Battle of Wits questions, and the voice route for the 8 briefing lines.
+    4. Under D-194, the AW-410 map redesign and the AW-412 writing pass.
   - Merge rule, founder 14 December: no PR merges until Codex has reviewed its exact head commit and every comment is resolved.
 - **2026-12-09 Pause for Claude at AW-408's rough animation review.** The founder approved the "Who Pooped the Toilet?" tutorial text. A 24-shot TV and phone preview is ready, and the founder said it was looking much better. Confirm animation approval separately and prepare the real case briefing before planning a build. AW-407 is merged and closed (#638). Both reproduced AW-406 wrong-room paths are fixed (#637). #628 remains open for combined playtest evidence. AW-408 through AW-412 remain open. D-194 puts that live run after the fix pass. See [the current Claude handoff](docs/roadmap/operations/orchestrator-handoff.md#codex-to-claude-pause-point-9-december-2026) for files, gates, and the resume prompt.
 - **2026-12-06 Top priority: the friend playtest found the game unclear (AW-405, #627, the parent of AW-406 to AW-412, #628 and #630 to #635).** Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word, and D-189 to D-193:

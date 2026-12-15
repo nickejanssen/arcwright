@@ -49,15 +49,18 @@ Read this section first. It supersedes the 9 December pause point and prompt bel
 | 5 | Approve, or change, the draft van copy and the Vesper mini-game lines. | Founder | 10 minutes |
 | 6 | Battle of Wits questions (D-193, AW-411 #634): his question bank, or his yes to play the drafted set this once. | Founder | His choice |
 | 7 | The 8 briefing voice lines (AW-414 #647), after he confirms the voice route (AW-400 #613). | Founder, then orchestrator | Small |
+| 8 | **AW-410 (#633) map redesign:** mock-up directions, his approval, then the build, plus the narrow-phone and TV run. D-194 requires it before the next live test. | Founder approves mock-ups, then a builder | Medium |
+| 9 | **AW-412 (#635) writing pass:** a sample set for his yes, then the full pass, including the briefing-room lines. D-194 requires it too. | Founder approves samples, then a builder | Medium |
+
+**D-194 gate.** The founder decided on 7 December that "AW-406 to AW-412 are completed before the next live test". So items 8 and 9 come before the friend playtest unless he changes D-194 in his own words, recorded in the decisions log. The orchestrator rehearsal (item 1) is not a live test with players, and it can run first. Recommend that he keeps the gate: the map was named as "still not intuitive", and the writing pass is what keeps Vesper from reading as AI.
 
 **After the next playtest, unless the founder says otherwise:**
-- the map redesign (AW-410, #633);
-- Alibi Hour and the harder final lock race (AW-399 M5 and M6, #609; Alibi Hour's typed text is a safety hard rule);
-- the full writing pass (AW-412, #635);
-- the Gemini mini-game ports (AW-415, #657);
-- CI wait time (AW-413, #644);
-- the routing eval hang (AW-404, #625);
-- the host guide text (AW-402, #618).
+- Alibi Hour and the harder final lock race (AW-399 M5 and M6, #609). Alibi Hour's typed text is a safety hard rule.
+- The Gemini mini-game ports (AW-415, #657).
+- CI wait time (AW-413, #644).
+- The routing eval hang (AW-404, #625).
+- The host guide text (AW-402, #618).
+
 The auditor also flagged that round 3 uses Steady Hands as a stand-in for the lock race. Ask the founder whether that meets D-185 for this playtest.
 
 ### The prompt for the new orchestrator
@@ -69,7 +72,7 @@ The auditor also flagged that round 3 uses Steady Hands as a stand-in for the lo
 > Read first, in this order:
 > 1. AGENTS.md.
 > 2. HANDOVER.md, above all "North star, bar and expectations" and "Where things stand".
-> 3. This file's section "Claude orchestrator handoff (15 December 2026)". Its "Before the next playtest" table is your checklist.
+> 3. This file's section "Claude orchestrator handoff (15 December 2026)". Its "Before the next playtest" table is your checklist, and the D-194 gate means AW-406 to AW-412 finish before any live test with players.
 > 4. docs/design/fun-redesign/mini-game-bar.md. Every mini-game PR is judged against M1 to M11.
 > 5. docs/roadmap/operations/nightcap-playtest-guide.md, which you will test by following it.
 > 6. D-189 to D-198 in docs/product/decisions-log.csv, and docs/conventions/approved-tools.md.
