@@ -2,7 +2,7 @@
 
 > Read `AGENTS.md` first, then this file, before touching code. It is the short start-of-session brief for every agent (Claude, Codex, Copilot) and for the founder. If it disagrees with a current source, investigate before acting, then fix this file. Keep it short and link to the owner of each detail.
 
-Last updated: 2026-12-09. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
+Last updated: 2026-12-15. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
 
 ## System map
 
@@ -34,6 +34,16 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
+- **2026-12-15 Handoff to a new orchestrator. Next: get case 1a ready for the next friend playtest.**
+  - All three mini-game rebuilds and every item from the 14 December rehearsal are merged, items 1 to 9 of #658. The PRs are #659 to #668.
+  - PR #667 audited all 17 open fun-redesign issues and closed none, because none had full evidence. Each one now has a comment saying what is left.
+  - Nothing merged since the 14 December rehearsal has been seen on a real TV and phones.
+  - The playtest guide anyone can follow is [docs/roadmap/operations/nightcap-playtest-guide.md](docs/roadmap/operations/nightcap-playtest-guide.md).
+  - The checklist before the next playtest is in [the 15 December orchestrator handoff](docs/roadmap/operations/orchestrator-handoff.md#claude-orchestrator-handoff-15-december-2026), along with the new orchestrator's prompt. In short:
+    1. One orchestrator rehearsal on main, then fixes for what it finds.
+    2. AW-401 and AW-403.
+    3. The founder's picks: the sound effect takes, the van and Vesper lines, the Battle of Wits questions, and the voice route for the 8 briefing lines.
+  - Merge rule, founder 14 December: no PR merges until Codex has reviewed its exact head commit and every comment is resolved.
 - **2026-12-09 Pause for Claude at AW-408's rough animation review.** The founder approved the "Who Pooped the Toilet?" tutorial text. A 24-shot TV and phone preview is ready, and the founder said it was looking much better. Confirm animation approval separately and prepare the real case briefing before planning a build. AW-407 is merged and closed (#638). Both reproduced AW-406 wrong-room paths are fixed (#637). #628 remains open for combined playtest evidence. AW-408 through AW-412 remain open. D-194 puts that live run after the fix pass. See [the current Claude handoff](docs/roadmap/operations/orchestrator-handoff.md#codex-to-claude-pause-point-9-december-2026) for files, gates, and the resume prompt.
 - **2026-12-06 Top priority: the friend playtest found the game unclear (AW-405, #627, the parent of AW-406 to AW-412, #628 and #630 to #635).** Read `docs/design/fun-redesign/playtest-2026-12-06.md` word for word, and D-189 to D-193:
   - teach the game first, then a briefing room;
@@ -140,7 +150,7 @@ These were learned the hard way and used to live only in one tool's private note
 
 ## Next safe action
 
-Open the task you were given on GitHub. Confirm its prerequisites against main. Write a plan and stop for founder approval, unless the task says it is a break-fix or documentation-only.
+Orchestrators: start from [the 15 December handoff](docs/roadmap/operations/orchestrator-handoff.md#claude-orchestrator-handoff-15-december-2026); the run order below is historical (2026-11-16). Builders: open the task you were given on GitHub. Confirm its prerequisites against main. Write a plan and stop for founder approval, unless the task says it is a break-fix or documentation-only.
 
 ### Run order from 2026-11-16
 
@@ -354,3 +364,4 @@ Add one dated entry per merged pull request: what changed, why, which checks cov
 - **2026-12-14** Added `docs/design/fun-redesign/mini-game-bar.md`: eleven pass or fail checks (M1 to M11) every mini-game PR is judged against before merge, from GameGene records (WarioWare, Fall Guys, Trivia Murder Party, Keep Talking, Overcooked, Mario Party) and the earlier fun bar. Documents only.
 - **2026-12-15** #658 items 7 and 9: Last Call option buttons now carry accessible names and "File my report" / "Seal report" sit in a sticky footer; phones stop reading `mini-games/active` and `result/display` once a 404 says the run is over, and a closed event stream reconnects after a delay instead of looping (dashboard and nightcap-web).
 - **2026-12-15** Status audit of 17 open issues against `origin/main` 4d1e1bfb (documents only): none closed, because no issue had evidence for every criterion. Waiting on the founder or a live run: #570, #613, #628, #632, #634. Real build work left: #609 (Alibi Hour, final race, look), #617, #618, #619 (Scunthorpe reproduced), #625, #627, #633 (map), #635, #644, #647 (briefing voice), #657 and #658 (items 7 and 9 merged in #668, item 10 is #633). New task records: AW-404, AW-413, and AW-415 for #657 (was "AW-NNN"). Each task file has a dated status section, and each issue has the criterion-by-criterion comment.
+- **2026-12-15** Orchestrator handoff: added `docs/roadmap/operations/nightcap-playtest-guide.md` (a one-page guide anyone can run a playtest from, no case content) and the 15 December section of the orchestrator handoff (state, pre-playtest checklist, new orchestrator prompt); "Where things stand" updated. Documents only.

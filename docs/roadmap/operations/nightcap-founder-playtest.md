@@ -14,7 +14,9 @@ supersedes: []
 
 # Nightcap Case 1a Founder Playtest Checklist
 
-> Last updated: 2026-12-09
+> Last updated: 2026-12-15
+
+To run a playtest without you, hand people the [playtest guide](nightcap-playtest-guide.md). This page is what the founder watches for.
 
 ## When to run
 

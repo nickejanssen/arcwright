@@ -4,7 +4,7 @@ namespace: product-roadmap
 title: Orchestrator Handoff Prompt
 owner: Nico Janssen
 status: active
-review_by: "2026-12-18"
+review_by: "2027-01-15"
 sensitivity: internal
 source: authored
 x-scope-evidence: none
@@ -16,7 +16,86 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-09. Read the current Codex to Claude pause point first, then "Friend playtest held (6 December 2026)" for the founder's feedback and sequencing. `HANDOVER.md` and live checks take precedence over older snapshots.
+Last updated: 2026-12-15. Read "Claude orchestrator handoff (15 December 2026)" first. Older sections below are history; `HANDOVER.md` and live checks take precedence.
+
+## Claude orchestrator handoff (15 December 2026)
+
+Read this section first. It supersedes the 9 December pause point and prompt below, which stay for history.
+
+**Where things stand on main (verified 15 December).**
+- **Merged, 13 to 15 December:**
+  - All three mini-game rebuilds against the mini-game bar (`docs/design/fun-redesign/mini-game-bar.md`, M1 to M11, #666):
+    - Battle of Wits plus the shared mini-game kit: sounds, a 3-2-1 count-in, standings, a winner screen and the van (D-197), in #665;
+    - Steady Hands as three pins (D-198), in #664;
+    - Search and Find polish, in #663.
+  - Every item from the 14 December rehearsal (#658, items 1 to 9). Item 10, the map, is AW-410.
+- **The merge rule held for each of these PRs.** On the final head commit:
+  - all CI checks were green;
+  - Codex had reviewed that exact commit and found nothing;
+  - zero review threads were unresolved;
+  - each fix was answered on its own thread.
+  The founder's rule, from 14 December: "make sure all comments are resolved before merging PRs. We need excellence."
+- **Issue audit, PR #667.** All 17 open fun-redesign issues were checked criterion by criterion. None could be closed with full evidence. Each issue now has a comment saying exactly what is left and who must do it.
+- **Not seen on a real TV and phones:** everything merged since the 14 December rehearsal. Nobody has listened to the mini-game sounds yet.
+
+**Before the next playtest.** The playtest guide is [`nightcap-playtest-guide.md`](nightcap-playtest-guide.md), and anyone can run a game from it. The orchestrator recommends this order:
+
+| # | Item | Who | Size |
+|---|---|---|---|
+| 1 | One orchestrator rehearsal on main, with the TV and two phones in the built-in browser. Score each mini-game against M1 to M11, with screenshots. See #658 items 1 to 9 working. Follow the playtest guide word for word, to test the guide too. | Orchestrator, with the founder's yes for the local run (Docker) | 1 hour |
+| 2 | Fix what that rehearsal finds, through the same merge rule. | Sonnet builders | As found |
+| 3 | AW-401 (#617): the lobby briefly says "session not found". AW-403 (#619): the name check refuses innocent names such as Scunthorpe. Friends will hit both. | Sonnet builders | Small |
+| 4 | Pick the sound effect takes on ElevenLabs flow "Nightcap mini-game SFX samples", then make the full set in one batch (#658 comment). | Founder picks, then orchestrator | 10 minutes |
+| 5 | Approve, or change, the draft van copy and the Vesper mini-game lines. | Founder | 10 minutes |
+| 6 | Battle of Wits questions (D-193, AW-411 #634): his question bank, or his yes to play the drafted set this once. | Founder | His choice |
+| 7 | The 8 briefing voice lines (AW-414 #647), after he confirms the voice route (AW-400 #613). | Founder, then orchestrator | Small |
+
+**After the next playtest, unless the founder says otherwise:**
+- the map redesign (AW-410, #633);
+- Alibi Hour and the harder final lock race (AW-399 M5 and M6, #609; Alibi Hour's typed text is a safety hard rule);
+- the full writing pass (AW-412, #635);
+- the Gemini mini-game ports (AW-415, #657);
+- CI wait time (AW-413, #644);
+- the routing eval hang (AW-404, #625);
+- the host guide text (AW-402, #618).
+The auditor also flagged that round 3 uses Steady Hands as a stand-in for the lock race. Ask the founder whether that meets D-185 for this playtest.
+
+### The prompt for the new orchestrator
+
+**The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, with Opus. Turn on Remote Control. Paste this:
+
+> You are the orchestrator for Arcwright and Nightcap. Your goal is to get case 1a ready for the next friend playtest, run it, and fix what it finds, until the founder and his friends call it fun. The bar is his: "a billion dollar game value and a world class best selling game". Never ship "okay". You plan, sequence, brief, verify and merge. You do not build.
+>
+> Read first, in this order:
+> 1. AGENTS.md.
+> 2. HANDOVER.md, above all "North star, bar and expectations" and "Where things stand".
+> 3. This file's section "Claude orchestrator handoff (15 December 2026)". Its "Before the next playtest" table is your checklist.
+> 4. docs/design/fun-redesign/mini-game-bar.md. Every mini-game PR is judged against M1 to M11.
+> 5. docs/roadmap/operations/nightcap-playtest-guide.md, which you will test by following it.
+> 6. D-189 to D-198 in docs/product/decisions-log.csv, and docs/conventions/approved-tools.md.
+>
+> Then run `git fetch origin`, `gh pr list --state open` and `python scripts/roadmap_status.py --milestone M7`. Read the audit comment on each open issue from #609 to #658. Trust GitHub and the code over any summary, this one included.
+>
+> Rules that are not negotiable:
+> - **Merging.** Merge only when all of these hold on the exact head commit:
+>   - every CI check is green;
+>   - Codex has reviewed that commit;
+>   - every Codex finding is fixed, answered on its thread with the fix commit, and resolved, with zero unresolved threads;
+>   - for an important non-doc PR, an independent review has passed;
+>   - the branch is up to date with main.
+>
+>   Check all of it yourself with the GraphQL `reviewThreads` field and Codex's "Reviewed commit" comment. Never take a builder's word for it. Merge with `gh pr merge N --squash --match-head-commit <sha>`. Never turn on auto-merge. When a PR goes stale behind main, the builder merges main in and asks Codex to review the new head again.
+> - **Merge order.** PRs that share files merge one at a time. The next builder rebases and keeps both sides of every conflict.
+> - **Builders.** Sonnet builders, one per task, each in its own worktree, with Remote Control on. Resume the same builder for its review findings. Every brief quotes the north star, names the screens and tests involved, and says what done means (the merge rule above).
+> - **Heavy work stays off the founder's PC.** Suites run on GitHub CI. Ask him before any local rehearsal, full suite or install.
+> - **Secrets and spoilers.** D-153: no case solution, suspect name or clue wording in git, PRs or anything players read. Never print the `.env` keys.
+> - **His yes, quoted on the task's issue, before:** spending, new tools, dependencies, deploys (they are off) or any AGENTS.md hard rule. Silence is never approval.
+> - **ElevenLabs and Gemini (D-195, D-196).** Samples first, then one batch. Never retry a generation call. Log the credits used on the issue. No calls during a session.
+> - **Capture everything (D-119).** Every finding becomes an issue the same turn.
+>
+> Talking to the founder: conclusion first, in plain words. Label evidence as verified or inferred. Ask one question at a time, always with a recommendation. Don't relay child reports to him.
+>
+> In your first reply, cover what you verified, what is open, and your plan. Then ask your first question: the founder's yes to run the orchestrator rehearsal (item 1) on his PC.
 
 ## Codex to Claude pause point (9 December 2026)
 
@@ -29,7 +108,7 @@ Last updated: 2026-12-09. Read the current Codex to Claude pause point first, th
 
 > Take over Arcwright and Nightcap orchestration at AW-408 (#631). Read AGENTS.md, HANDOVER.md, this pause point, and the December 6 feedback map. Fetch origin and verify current issues and PRs. The founder approved the tutorial text. Confirm the rough animation and real case briefing gates separately. Do not start an implementation session until its plan is approved. Keep case content private and heavy verification off the founder's PC. Carry the December 7 usage rules and D-194 live-test deferral forward.
 
-## Starting a new Claude orchestrator
+## Starting a new Claude orchestrator (9 December 2026, superseded)
 
 **The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, using Opus. Paste the prompt below. It was written on 9 December 2026 for the hand-back from Codex. It supersedes the shorter "Resume prompt for Claude" in the pause point above, and adds the parallel path, the M5 gap and the map redesign. Refresh it at the next handoff.
 
