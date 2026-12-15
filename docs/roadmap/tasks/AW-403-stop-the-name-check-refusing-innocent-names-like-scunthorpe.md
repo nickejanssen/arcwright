@@ -44,3 +44,9 @@ Allow innocent names and places with blocked substrings while keeping M1's bypas
 - Innocent names with blocked substrings are allowed.
 - M1's bypass tests still refuse.
 - Tests cover both.
+
+## Status audit (15 December 2026)
+
+**Group: Real build work left.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#619](https://github.com/nickejanssen/arcwright/issues/619).
+
+Reproduced on main 4d1e1bfb: `check_display_name` refuses "Scunthorpe" and "Penistone".

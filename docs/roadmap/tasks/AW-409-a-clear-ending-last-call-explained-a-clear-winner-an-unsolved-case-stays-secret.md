@@ -42,3 +42,9 @@ Before Last Call, Vesper explains building the case: what to do, how scoring wor
 - Every player can say who won and why.
 - On an unsolved case, no TV or phone screen and no API response reveals the solution; a test proves it.
 - A solved case still plays The Truth.
+
+## Status audit (15 December 2026)
+
+**Group: Waiting on the founder and a live run.** Checked against `origin/main` 4d1e1bfb; criterion-by-criterion evidence is on [#632](https://github.com/nickejanssen/arcwright/issues/632).
+
+Built in #651 with tests that the solution stays sealed. The founder's yes to the explainer wording is not recorded, and nobody has checked that players can say who won and why.
