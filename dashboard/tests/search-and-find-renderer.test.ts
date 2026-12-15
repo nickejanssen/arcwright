@@ -26,6 +26,7 @@ function mount(
   reply: () => Promise<void> = async () => {},
   leftMs = 60_000,
   extra: Record<string, unknown> = {},
+  status: MiniGameState["status"] = "active",
 ) {
   const window = new HappyWindow();
   const root = window.document.createElement("section");
@@ -43,7 +44,7 @@ function mount(
   const state: MiniGameState = {
     runId: "current-run",
     gameId: "search-and-find",
-    status: "active",
+    status,
     deadlineAt: new Date(Date.now() + leftMs).toISOString(),
     runtimeState: {
       items,
@@ -201,6 +202,105 @@ test("the result's standing names seats, and each counts its racer's finds", () 
   assert.match(shown, /1\. Name b: 1/);
   assert.match(shown, /2\. Name a: 0/);
   tv.view.unmount();
+});
+
+test("the last find ends the run, and the result counts what the engine scored", () => {
+  // The final claim completes the run in the same move, so no screen ever
+  // sees the floor with it; the result read carries the engine's count.
+  const result = {
+    status: "completed" as const,
+    runtimeState: undefined,
+    resultHold: {
+      phaseEntry: 1,
+      standing: [["seat-a"], ["seat-b"]],
+      claimCounts: { "seat-a": 1, "seat-b": 0, p: 2 },
+    },
+  };
+  const tv = mount("shared_display", ["a", "b"], undefined, 60_000, {
+    seats: { "seat-a": "a", "seat-b": "b" },
+  });
+  tv.view.update({
+    ...tv.state,
+    ...result,
+    playerNames: { "seat-a": "Name a", "seat-b": "Name b" },
+  });
+  const shown = tv.root.textContent ?? "";
+  assert.equal(
+    tv.root.querySelector(".mgk-winner")?.textContent,
+    "Name a found the most! +1 sleuth",
+  );
+  assert.match(shown, /1\. Name a: 1/);
+  assert.match(shown, /2\. Name b: 0/);
+  tv.view.unmount();
+  // The phone counts by its own seat, not by the floor it last saw.
+  const phone = mount("phone", ["a", "b"]);
+  phone.view.update({ ...phone.state, ...result });
+  assert.match(phone.root.textContent ?? "", /You found 2 things\./);
+  phone.view.unmount();
+});
+
+test("a phone reloaded during a pause keeps its freeze, and the engine's end decides", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
+  const frozen = (phone: ReturnType<typeof mount>) =>
+    (
+      phone.root.querySelector(
+        '[data-tile="duck"]',
+      ) as unknown as HTMLButtonElement
+    ).disabled;
+  const resume = (phone: ReturnType<typeof mount>, ms: number) =>
+    phone.view.update({
+      ...phone.state,
+      status: "active",
+      runtimeState: {
+        ...phone.state.runtimeState,
+        frozen_until: { a: new Date(Date.now() + ms).toISOString() },
+      },
+    });
+  // Frozen when the pause began, with a second still to serve.
+  const left = mount(
+    "phone",
+    ["a", "b"],
+    undefined,
+    60_000,
+    { frozen_until: { a: new Date(Date.now() + 1_000).toISOString() } },
+    "paused",
+  );
+  assert.match(left.root.textContent ?? "", /Paused/);
+  t.mock.timers.tick(10_000);
+  resume(left, 700);
+  t.mock.timers.tick(699);
+  assert.equal(frozen(left), true);
+  t.mock.timers.tick(1);
+  assert.equal(frozen(left), false);
+  left.view.unmount();
+  // Reloaded so late in the pause that the old end has passed: the engine
+  // still moved it on, so the freeze comes back with the resume.
+  const late = mount(
+    "phone",
+    ["a", "b"],
+    undefined,
+    60_000,
+    { frozen_until: { a: new Date(Date.now() - 100).toISOString() } },
+    "paused",
+  );
+  resume(late, 600);
+  t.mock.timers.tick(599);
+  assert.equal(frozen(late), true);
+  t.mock.timers.tick(1);
+  assert.equal(frozen(late), false);
+  late.view.unmount();
+  // A freeze that ended before the pause stays ended after it.
+  const done = mount(
+    "phone",
+    ["a", "b"],
+    undefined,
+    60_000,
+    { frozen_until: { a: new Date(Date.now() - 100).toISOString() } },
+    "paused",
+  );
+  resume(done, -100);
+  assert.equal(frozen(done), false);
+  done.view.unmount();
 });
 
 test("a pause holds a phone's freeze, and the engine's end wins after it", async (t) => {

@@ -71,6 +71,7 @@ export interface MiniGameState {
     phaseEntry: number;
     standing: string[][];
     landingMarks?: Record<string, number>;
+    claimCounts?: Record<string, number>;
     myReady?: boolean;
     readyCount?: number;
     playerCount?: number;

@@ -443,6 +443,10 @@ async def _everyone_ready(
     return humans <= await _ready_ids(db, session_id, state.entry)
 
 
+def _whole_number(mark: Any) -> bool:
+    return type(mark) is int
+
+
 def _landing_mark(mark: Any) -> bool:
     """One tap's time, or one per round of taps with a gap for a miss."""
     if type(mark) is int:
@@ -1082,19 +1086,32 @@ async def public_mini_game_result(
         ):
             return None
         public_details: dict[str, Any] = {}
-        marks = outcome.get("landing_marks")
-        if isinstance(marks, dict):
-            seats = await db.execute(
-                select(
-                    SessionParticipant.character_id, SessionParticipant.participant_id
-                ).where(SessionParticipant.session_id == session_id)
+        # Per-player marks a result may show beside the standing, keyed like
+        # the standing: by seat, not by character. Each has its own shape.
+        per_player = {
+            public: (outcome[key], valid)
+            for key, public, valid in (
+                ("landing_marks", "landing_marks", _landing_mark),
+                ("claim-counts", "claim_counts", _whole_number),
             )
-            public_details["landing_marks"] = {
-                str(participant): marks[str(character)]
-                for character, participant in seats
-                if str(participant) in eligible
-                and _landing_mark(marks.get(str(character)))
-            }
+            if isinstance(outcome.get(key), dict)
+        }
+        if per_player:
+            seats = (
+                await db.execute(
+                    select(
+                        SessionParticipant.character_id,
+                        SessionParticipant.participant_id,
+                    ).where(SessionParticipant.session_id == session_id)
+                )
+            ).all()
+            for public, (marks, valid) in per_player.items():
+                public_details[public] = {
+                    str(participant): marks[str(character)]
+                    for character, participant in seats
+                    if str(participant) in eligible
+                    and valid(marks.get(str(character)))
+                }
         return {
             "run_id": str(run.run_id),
             "game_id": run.game_id,

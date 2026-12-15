@@ -307,6 +307,7 @@ export async function bootMiniGameStage(
           deadline_at: string | null;
           standing: string[][];
           landing_marks?: Record<string, number | (number | null)[]>;
+          claim_counts?: Record<string, number>;
         };
         let myReady = false;
         let readyCount: number | undefined;
@@ -365,6 +366,7 @@ export async function bootMiniGameStage(
             phaseEntry: data.phase_entry,
             standing: data.standing,
             landingMarks: data.landing_marks,
+            claimCounts: data.claim_counts,
             myReady,
             readyCount,
             playerCount,

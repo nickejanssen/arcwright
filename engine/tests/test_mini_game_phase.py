@@ -139,6 +139,36 @@ async def test_public_result_hold_survives_tick_and_ends_on_ready(
 
 
 @pytest.mark.asyncio
+async def test_public_result_counts_each_seats_claims(
+    db: AsyncSession, registered: Callable[[ArcDefinition], None], no_model_calls: None
+) -> None:
+    data = phased_arc().model_dump(mode="json")
+    beat = next(b for b in data["beats"] if b["beat_id"] == "beat_one")
+    phase = next(p for p in beat["phases"] if p["kind"] == "mini_game")
+    phase.update(result_hold_seconds=15, result_public=True)
+    seated, rec = await in_mini_game(
+        db, registered, arc=ArcDefinition.model_validate(data)
+    )
+    run = await the_run(db, seated.session_id)
+    run.status = "completed"
+    first, second = seated.participants[:2]
+    run.outcome = {
+        "standing": [[str(first)], [str(second)]],
+        "claim-counts": {
+            str(seated.characters[0]): 3,
+            str(seated.characters[1]): 1,
+            "outsider": 9,
+        },
+    }
+    await db.flush()
+    await tick(db, seated.session_id, at(ENTERED + 1), rec)
+    result = await public_mini_game_result(db, seated.session_id)
+    assert result is not None
+    assert result["claim_counts"] == {str(first): 3, str(second): 1}
+    assert "landing_marks" not in result
+
+
+@pytest.mark.asyncio
 async def test_result_hold_clock_pauses_and_expires(
     db: AsyncSession, registered: Callable[[ArcDefinition], None], no_model_calls: None
 ) -> None:

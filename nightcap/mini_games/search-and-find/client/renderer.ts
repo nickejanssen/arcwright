@@ -86,6 +86,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   // paused phone runs no clock of its own.
   let thawAt: number | undefined;
   let pausedAt: number | undefined;
+  // Set when a phone mounts during a pause: the engine moves its freeze end
+  // only on resume, so the first end it sends after that is the one to keep.
+  let resumeFreeze = false;
   let countdown: ReturnType<typeof useCountdown> | undefined;
   let readyRequested = false;
   let live = true;
@@ -547,11 +550,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     append(parent, "p", "snf-kicker", "Time. Hands off.");
     const top = held.standing[0] ?? [];
     const level = held.standing.length < 2;
+    // The engine's final count, by seat. The last find can end the run in
+    // the same move, so the floor this screen last saw may be one short.
+    // Without it, a screen reloaded during the result has nothing to count.
+    const finds = (seat: string, racer: string): number | undefined =>
+      held.claimCounts?.[seat] ?? (floor.floor ? count(racer) : undefined);
     if (phone) {
-      // A phone reloaded during the result has no claims to count from, and
-      // "You found 0" would be wrong; the TV has the standing.
-      if (floor.floor) {
-        const mark = count(ctx.characterId);
+      const mark = finds(ctx.participantId, ctx.characterId);
+      if (mark !== undefined) {
         append(
           parent,
           "p",
@@ -595,9 +601,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
     showStandings(parent, {
       standing: held.standing,
-      // A TV reloaded during the result has no floor to count from.
-      name: (id) =>
-        floor.floor ? `${name(id)}: ${count(racerOf(id))}` : name(id),
+      name: (id) => {
+        const mark = finds(id, racerOf(id));
+        return mark === undefined ? name(id) : `${name(id)}: ${mark}`;
+      },
       headline: level
         ? "A tie. Nobody gets the sleuth, and I'm keeping it."
         : `${top.map(name).join(" and ")} found the most! +1 sleuth`,
@@ -614,6 +621,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       ? JSON.stringify([
           "result",
           held.standing,
+          held.claimCounts,
           held.myReady,
           held.paused,
           state.playerNames,
@@ -668,12 +676,23 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       // The engine's freeze end, while play runs: it picks up a freeze a
       // reloaded phone is still serving, and the end a pause moved on.
       const until = incoming.frozen_until?.[ctx.characterId];
-      if (phone && until && state.status === "active") {
-        const left = Math.min(Date.parse(until) - serverNow(), freezeMs());
-        if (left > 0 && (frozen || !known)) {
+      const left =
+        until === undefined
+          ? 0
+          : Math.min(Date.parse(until) - serverNow(), freezeMs());
+      if (phone && !known && state.status === "paused") {
+        // Reloaded mid-pause: hold a freeze that is plainly still on, run no
+        // clock, and take the engine's end when play resumes.
+        if (left > 0) hold(left);
+        resumeFreeze = until !== undefined;
+      } else if (phone && state.status === "active") {
+        if (left > 0 && (frozen || !known || resumeFreeze)) {
           if (!frozen) hold(left);
           thawAt = serverNow() + left;
+        } else if (resumeFreeze && frozen) {
+          thawNow();
         }
+        resumeFreeze = false;
       }
       const fresh = Object.keys(claims()).filter((id) => !(id in before));
       if (!phone && known && fresh.length > 0) {
