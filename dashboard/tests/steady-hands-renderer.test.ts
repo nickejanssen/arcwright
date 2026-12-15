@@ -51,6 +51,11 @@ function mount(options: Mount = {}) {
   root.addEventListener("mini-game-cue", (event) =>
     cues.push((event as unknown as CustomEvent).detail),
   );
+  // What Vesper is given to say in the host's box.
+  const says: string[] = [];
+  root.addEventListener("mini-game-say", (event) =>
+    says.push((event as unknown as CustomEvent<string>).detail),
+  );
   const definition = options.duelGame ? duelDefinition : steadyDefinition;
   const duration = definition.duration_seconds * 1000;
   // The server's clock, set so the game is ``at`` ms in.
@@ -99,7 +104,7 @@ function mount(options: Mount = {}) {
   const text = () => root.textContent ?? "";
   const button = () =>
     root.querySelector(".lk-tap") as unknown as HTMLButtonElement;
-  return { window, root, state, view, sent, ids, cues, text, button };
+  return { window, root, state, view, sent, ids, cues, says, text, button };
 }
 
 const flush = async () => {
@@ -142,7 +147,9 @@ for (const players of [
 test("the TV counts in before the first pin", () => {
   const tv = mount({ at: 500 });
   assert.equal(tv.root.querySelector(".lk-count")?.textContent, "3");
-  assert.match(tv.text(), /Get ready/);
+  // The one verb, in eight words or fewer.
+  assert.match(tv.text(), /Tap when the needle hits gold\./);
+  assert.ok("Tap when the needle hits gold.".split(" ").length <= 8);
   // One tick for the 3, not one per frame.
   tv.view.update({ ...tv.state });
   assert.deepEqual(tv.cues, ["tick"]);
@@ -164,7 +171,7 @@ test("each tap lands on its lane with how close it was, and its sound", () => {
   assert.equal(labels[0], "Bullseye");
   assert.match(labels[1] ?? "", /^(Close|Wide) \d+$/);
   // The sweep rises as the pin goes live; gold rings, a near miss clicks.
-  assert.deepEqual(tv.cues, ["sweep", "bullseye", "lock"]);
+  assert.deepEqual(tv.cues, ["tension", "hit", "lock"]);
   assert.match(tv.text(), /Everyone's in/);
   tv.view.unmount();
 });
@@ -287,7 +294,7 @@ test("a phone not in the game is told to watch", () => {
   phone.view.unmount();
 });
 
-test("the reveal sounds, then one winner springs the lock", async () => {
+test("the reveal sounds, then the winner's fanfare or the sorry sound", async () => {
   const won = mount({
     players: ["a", "b"],
     resultHold: hold([["a"], ["b"]], { a: [onGold(0), null, null] }),
@@ -296,14 +303,22 @@ test("the reveal sounds, then one winner springs the lock", async () => {
   assert.deepEqual(won.cues, ["reveal"]);
   assert.deepEqual(level.cues, ["reveal"]);
   await new Promise((done) => setTimeout(done, 2 * 900 + 100));
-  assert.deepEqual(won.cues, ["reveal", "unlock"]);
-  assert.deepEqual(level.cues, ["reveal", "stamp"]);
+  assert.deepEqual(won.cues, ["reveal", "winner"]);
+  assert.deepEqual(level.cues, ["reveal", "wrong"]);
   won.view.unmount();
   level.view.unmount();
 });
 
 test("each Steady Hands sound has a file slot that can replace it", () => {
-  for (const cue of ["tick", "sweep", "bullseye", "lock", "reveal", "unlock"])
+  for (const cue of [
+    "tick",
+    "tension",
+    "hit",
+    "lock",
+    "reveal",
+    "winner",
+    "wrong",
+  ])
     assert.ok(cue in SOUND_FILES, cue);
 });
 
@@ -314,14 +329,15 @@ test("a tap clicks and buzzes the phone, unless its player muted it", async () =
     const nav = phone.window.navigator as unknown as Record<string, unknown>;
     nav.vibrate = (pattern: unknown) => buzzes.push(pattern) > 0;
     const mute = phone.root.querySelector(
-      ".lk-mute",
+      ".mgk-mute",
     ) as unknown as HTMLButtonElement;
     assert.equal(mute.textContent, "Sound on");
     if (muted) mute.click();
     phone.button().click();
     await flush();
     assert.equal(phone.sent.length, 1);
-    assert.deepEqual(buzzes, muted ? [] : [15]);
+    // A click and buzz on the tap, then a chime and buzz for the gold.
+    assert.deepEqual(buzzes, muted ? [] : [15, [30, 60, 30]]);
     phone.view.unmount();
     phone.window.localStorage.clear();
   }
@@ -400,5 +416,42 @@ test("players level with each other share a place in the table", () => {
     (place) => place.textContent,
   );
   assert.deepEqual(places, ["1", "1", "3"]);
+  tv.view.unmount();
+});
+
+test("Vesper reacts to a bullseye, a wide miss and a new leader, once each", () => {
+  const players = ["a", "b"];
+  const tv = mount({ players, at: onGold(0) + 100 });
+  const at = (ms: number, taps: Record<string, (number | null)[]>) => {
+    const serverMs = tv.state.clock!.serverMs;
+    tv.view.update({
+      ...tv.state,
+      deadlineAt: new Date(serverMs - ms + DURATION).toISOString(),
+      runtimeState: { ...tv.state.runtimeState, taps },
+    });
+  };
+  // Pin 1: a dead-centre tap from a, a wide one from b.
+  // A quarter sweep past the gold is half the track away.
+  const wideOf = (pin: number) => onGold(pin) + PLAN.pins[pin].period / 4;
+  const pin1 = { a: [onGold(0), null, null], b: [wideOf(0), null, null] };
+  at(onGold(0) + 100, { a: pin1.a, b: [null, null, null] });
+  at(onGold(0) + 200, pin1);
+  assert.ok(
+    tv.says.some(
+      (line) => /Name a/.test(line) && /centre|surgical|Bullseye/i.test(line),
+    ),
+  );
+  assert.ok(tv.says.some((line) => /Name b/.test(line)));
+  // After pin 1 a leads; after pin 2 b has overtaken.
+  at(PLAN.pins[0].end + 100, pin1);
+  // a misses pin 2 and b hits it: b now leads.
+  const pin2 = { a: [onGold(0), null, null], b: [wideOf(0), onGold(1), null] };
+  at(onGold(1) + 100, pin2);
+  at(PLAN.pins[1].end + 100, pin2);
+  assert.ok(
+    tv.says.some((line) => /Name b/.test(line) && /lead|ahead/i.test(line)),
+  );
+  // Nothing he says repeats.
+  assert.equal(new Set(tv.says).size, tv.says.length);
   tv.view.unmount();
 });

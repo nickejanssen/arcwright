@@ -10,7 +10,9 @@ export type MiniGameCue =
   | "wrong"
   | "urgent"
   | "reveal"
-  | "winner";
+  | "winner"
+  | "tension"
+  | "hit";
 
 function send(root: HTMLElement, type: string, detail: string): void {
   const view = root.ownerDocument.defaultView;

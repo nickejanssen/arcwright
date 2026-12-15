@@ -8,11 +8,15 @@ import {
   createSubmissionGuard,
   defineRenderer,
   el,
+  hostSays,
   on,
+  phoneFx,
   prefersReducedMotion,
   setHidden,
   setText,
+  tvCue,
   type MiniGameContext,
+  type MiniGameCue,
   type SubmissionGuard,
   type SurfaceLifecycle,
 } from "@arcwright/mini-game-kit";
@@ -50,17 +54,41 @@ type Moment =
 type Mark = number | (number | null)[];
 
 const TRACK = 1000;
-const CUE_EVENT = "mini-game-cue";
-// The same switch every mini-game phone screen reads.
-const MUTED_KEY = "mini-game-muted";
-// Vesper's reactions on the TV. Draft lines for the founder's review.
-const VESPER = {
-  count: "Steady now. I've seen surgeons with worse hands. Not many.",
-  live: "Gold line. Not near it. On it.",
-  bullseye: "Dead centre. Show-off.",
-  wide: "That pin is in another postcode.",
-  between: "Next one's faster. Obviously.",
-  reveal: "Let's see whose hands are steady and whose are merely present.",
+// The one thing to do, on the TV and the phone alike.
+const VERB = "Tap when the needle hits gold.";
+// Vesper's reactions, said in the host's box on the TV. Each line is said at
+// most once a game, so nothing repeats. DRAFT lines for the founder's review.
+type Line = (who: string) => string;
+const VESPER: Record<"count" | "bullseye" | "wide" | "lead", Line[]> & {
+  pins: Line[];
+  duel: Line[];
+  reveal: Line[];
+} = {
+  count: [() => "Steady now. I've seen surgeons with worse hands. Not many."],
+  pins: [
+    () => "Pin one. Gold line. Not near it. On it.",
+    () => "Pin two. Faster, and the gold got smaller. Sorry.",
+    () => "Last pin. Breathe, agents. Or don't.",
+  ],
+  duel: [() => "One pin. One tap. No pressure. Well, some."],
+  bullseye: [
+    (who) => `Dead centre, ${who}. Show-off.`,
+    (who) => `${who}, that's surgical. I'm almost proud.`,
+    (who) => `Bullseye from ${who}. Somebody's been practising.`,
+  ],
+  wide: [
+    (who) => `${who}, that pin is in another postcode.`,
+    (who) => `Bold choice, ${who}. Wrong, but bold.`,
+    (who) => `${who} found the one bit of lock that isn't gold.`,
+  ],
+  lead: [
+    (who) => `${who} takes the lead. Hands like a safecracker.`,
+    (who) => `New leader: ${who}. Don't get comfortable.`,
+    (who) => `And ${who} slips ahead. Quietly. Professionally.`,
+  ],
+  reveal: [
+    () => "Let's see whose hands are steady and whose are merely present.",
+  ],
 };
 
 function ids(value: unknown): string[] {
@@ -198,7 +226,6 @@ function mount(
   ]);
   const board = el(doc, "div", { class: "lk-board" }, [field]);
   const status = el(doc, "p", { class: "lk-status", role: "status" });
-  const vesper = el(doc, "p", { class: "lk-vesper" });
   const reveal = el(doc, "ol", { class: "lk-reveal" });
   const tap = el(doc, "button", { type: "button", class: "sh-button lk-tap" }, [
     "Tap",
@@ -214,7 +241,7 @@ function mount(
       "aria-label": wording.title,
     },
     tv
-      ? [head, board, reveal, status, vesper]
+      ? [head, board, reveal, status]
       : [
           el(doc, "h2", { class: "lk-title" }, [wording.title]),
           head,
@@ -227,42 +254,8 @@ function mount(
   root.append(panel);
   // The phone clicks and buzzes on a tap unless its player muted it; the TV
   // plays every other sound.
-  const muteSwitch = el(doc, "button", { type: "button", class: "lk-mute" });
-  if (!tv) panel.append(muteSwitch);
-  const muted = () => {
-    try {
-      return view.localStorage.getItem(MUTED_KEY) === "1";
-    } catch {
-      return false;
-    }
-  };
-  const labelMute = () => {
-    setText(muteSwitch, muted() ? "Sound off" : "Sound on");
-    muteSwitch.setAttribute("aria-pressed", String(!muted()));
-  };
-  labelMute();
-  let audio: AudioContext | undefined;
-  function click(): void {
-    if (muted()) return;
-    view.navigator.vibrate?.(15);
-    try {
-      // Made on the first tap, which the browser counts as the player's own.
-      audio ??= view.AudioContext ? new view.AudioContext() : undefined;
-      if (!audio) return;
-      const start = audio.currentTime;
-      const source = audio.createOscillator();
-      const gain = audio.createGain();
-      source.frequency.value = 660;
-      gain.gain.setValueAtTime(0.08, start);
-      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.06);
-      source.connect(gain);
-      gain.connect(audio.destination);
-      source.start(start);
-      source.stop(start + 0.06);
-    } catch {
-      // A phone that will not make a sound still plays the game.
-    }
-  }
+  const fx = phoneFx(view);
+  if (!tv) fx.muteButton(panel);
 
   let state = ctx.state;
   let frame = 0;
@@ -305,7 +298,10 @@ function mount(
   const drawn = new Map<string, string>();
   let revealedFor: number | undefined;
   let shownCount = "";
-  let lastVesper = VESPER.count;
+  // Vesper: what he last said, and which of his lines are used up.
+  let saying = "";
+  const used = new Set<string>();
+  let leader: string | undefined;
   const name = (id: string) => state.playerNames?.[id] ?? "Detective";
 
   function elapsed(): number {
@@ -357,10 +353,37 @@ function mount(
       : null;
   }
 
-  function cue(kind: string): void {
-    root.dispatchEvent(
-      new view.CustomEvent(CUE_EVENT, { bubbles: true, detail: kind }),
-    );
+  function cue(kind: MiniGameCue): void {
+    tvCue(root, kind);
+  }
+
+  // The first of a kind's lines not yet said this game, about ``who``.
+  function vesperSays(kind: keyof typeof VESPER, who = "", at = 0): void {
+    if (!tv) return;
+    const lines = VESPER[kind];
+    for (let i = 0; i < lines.length; i += 1) {
+      const n = (at + i) % lines.length;
+      const key = `${kind}:${n}`;
+      if (used.has(key)) continue;
+      used.add(key);
+      saying = lines[n]!(who);
+      hostSays(root, saying);
+      return;
+    }
+  }
+
+  // Who leads on the pins already over: the lowest total, missed pins counted
+  // as the whole track. Level at the top means nobody leads.
+  function leaderAfter(pinsOver: number, contenders: string[]) {
+    const all = taps();
+    const totals = contenders.map((id) => {
+      let sum = 0;
+      for (let i = 0; i < pinsOver; i += 1) sum += miss(plan, i, all[id]?.[i]);
+      return { id, sum };
+    });
+    totals.sort((a, b) => a.sum - b.sum);
+    const [first, second] = totals;
+    return first && (!second || first.sum < second.sum) ? first.id : undefined;
   }
 
   const lanes = new Map<string, HTMLElement>();
@@ -442,12 +465,15 @@ function mount(
     if (live) hand.style.insetInlineStart = percent(needle(pin, ms));
     if (live && !swept.has(index)) {
       swept.add(index);
-      cue("sweep");
+      cue("tension");
+      if (many) vesperSays("pins", "", index);
+      else vesperSays("duel");
     }
     countDown(now);
 
     let best: { id: string; off: number } | undefined;
-    let wide = false;
+    // This frame's newest landing worth a remark from Vesper.
+    let remark: { kind: "bullseye" | "wide"; id: string } | undefined;
     for (const [i, id] of contenders.entries()) {
       const row = lane(id, i);
       const rail = row.querySelector(".lk-rail")!;
@@ -480,10 +506,11 @@ function mount(
         // Gold rings out; anything else is the dull click of a pin set.
         if (!landed.has(key)) {
           landed.add(key);
-          cue(off <= pin.halfWidth ? "bullseye" : "lock");
+          cue(off <= pin.halfWidth ? "hit" : "lock");
+          if (off <= pin.halfWidth / 3) remark = { kind: "bullseye", id };
+          else if (off > pin.halfWidth * 2) remark = { kind: "wide", id };
         }
         if (!best || off < best.off) best = { id, off };
-        if (off > pin.halfWidth * 2) wide = true;
       } else if (done && fresh) {
         rail.append(el(doc, "span", { class: "lk-waiting" }, ["Locked in"]));
       }
@@ -496,9 +523,18 @@ function mount(
       }
     }
 
+    if (remark) vesperSays(remark.kind, name(remark.id));
+    if (now.kind === "between" || now.kind === "over") {
+      // A pin has just finished: a new leader gets a line of his own.
+      const over = now.kind === "over" ? plan.pins.length : index + 1;
+      const next = many ? leaderAfter(over, contenders) : undefined;
+      if (next && leader && next !== leader) vesperSays("lead", name(next));
+      if (next) leader = next;
+    }
+
     if (now.kind === "count") {
-      setText(status, "Get ready. Tap when the needle crosses the gold line.");
-      lastVesper = VESPER.count;
+      setText(status, VERB);
+      if (!saying) vesperSays("count");
     } else if (now.kind === "live") {
       const waiting = contenders.filter((id) =>
         many ? typeof all[id]?.[index] !== "number" : !pressed.includes(id),
@@ -509,9 +545,6 @@ function mount(
           ? "Everyone's in."
           : `Waiting on ${waiting.map(name).join(", ")}.`,
       );
-      if (best && best.off <= pin.halfWidth / 3) lastVesper = VESPER.bullseye;
-      else if (wide) lastVesper = VESPER.wide;
-      else if (!best) lastVesper = VESPER.live;
     } else if (now.kind === "between") {
       setText(
         status,
@@ -519,11 +552,9 @@ function mount(
           ? `Pin ${index + 1} to ${name(best.id)}. Next pin in ${seconds(now.left)}: faster, smaller gold.`
           : `Nobody tapped pin ${index + 1}. Next pin in ${seconds(now.left)}.`,
       );
-      lastVesper = VESPER.between;
     } else {
       setText(status, "Time. Counting the pins.");
     }
-    setText(vesper, `Vesper: ${lastVesper}`);
   }
 
   // The 3-2-1, with a beat on each number.
@@ -572,7 +603,6 @@ function mount(
     pips.replaceChildren();
     setText(clock, "");
     setText(status, winnerLine(result.standing, order.length));
-    setText(vesper, `Vesper: ${VESPER.reveal}`);
     // Drawn once, so a ready tap elsewhere never restarts the reveal.
     if (revealedFor === result.phaseEntry) {
       // Names that arrive late are written in without replaying the reveal.
@@ -582,6 +612,7 @@ function mount(
     }
     revealedFor = result.phaseEntry;
     cue("reveal");
+    vesperSays("reveal");
     const step = 900;
     const wipes: (Animation | null)[] = [];
     const wipe = (node: HTMLElement, delay: number) =>
@@ -636,10 +667,10 @@ function mount(
       }),
     );
     wipe(status, order.length * step);
-    // One winner springs the lock; a shared or empty top is only stamped.
-    const opened = top.size === 1 && !shared;
+    // One winner gets the fanfare; a shared or empty top, the sorry sound.
+    const won = top.size === 1 && !shared;
     view.setTimeout(
-      () => panel.isConnected && cue(opened ? "unlock" : "stamp"),
+      () => panel.isConnected && cue(won ? "winner" : "wrong"),
       order.length * step,
     );
     // A browser that holds animations back (a hidden tab) still shows the
@@ -712,7 +743,7 @@ function mount(
     } else if (done) words = "Locked in.";
     else if (now.kind === "between")
       words = `Missed that one. Next pin in ${seconds(now.left)}.`;
-    else words = "Tap when the needle crosses the gold line.";
+    else words = VERB;
     setText(status, words);
   }
 
@@ -765,7 +796,7 @@ function mount(
     // A failed send is sent again as it was, whatever the needle does now.
     if (!failed[index] && (now.kind !== "live" || tappedPin(index))) return;
     mine[index] ??= Math.floor(ms);
-    if (!failed[index]) click();
+    if (!failed[index]) fx.tap();
     await send(index);
   });
 
@@ -779,6 +810,13 @@ function mount(
       });
       // The engine refused it (it came too early): that is final.
       refused[index] = response !== null && response.isAccepted !== true;
+      // A tap in the gold chimes on the phone too.
+      const pin = pinOf(index);
+      if (
+        response?.isAccepted === true &&
+        Math.abs(judged(pin, mine[index]!) - pin.target) <= pin.halfWidth
+      )
+        fx.right();
     } catch {
       failed[index] = true;
       // One quiet second try, so a dropped packet does not cost the pin.
@@ -805,15 +843,6 @@ function mount(
     }
   });
 
-  const disconnectMute = on(muteSwitch, "click", () => {
-    try {
-      view.localStorage.setItem(MUTED_KEY, muted() ? "0" : "1");
-    } catch {
-      // Storage is closed to this page; the switch does nothing.
-    }
-    labelMute();
-  });
-
   render();
   return {
     update(next) {
@@ -825,7 +854,6 @@ function mount(
       view.cancelAnimationFrame(frame);
       disconnect();
       disconnectReady();
-      disconnectMute();
       panel.remove();
     },
   };

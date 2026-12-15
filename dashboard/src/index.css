@@ -1386,12 +1386,6 @@ html:has(.tv-root) {
   margin: 0;
   font-weight: 700;
 }
-.lk-vesper {
-  margin: 0;
-  color: var(--text-dim);
-  font-family: var(--font-voice);
-  font-style: italic;
-}
 .lk-reveal {
   display: flex;
   flex-direction: column;
@@ -1460,11 +1454,6 @@ html:has(.tv-root) {
 .lk-phone .lk-status {
   min-block-size: 3em;
   font-size: 1.3rem;
-}
-.mini-game-stage button.lk-mute {
-  align-self: flex-end;
-  min-block-size: 44px;
-  font-size: 0.95rem;
 }
 .mini-game-stage button.lk-tap {
   inline-size: min(72vw, 20rem);

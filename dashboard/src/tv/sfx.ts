@@ -20,10 +20,9 @@ export type Cue =
   | "urgent"
   | "reveal"
   | "winner"
-  // Steady Hands: the rising sweep, a gold landing, the lock springing open.
-  | "sweep"
-  | "bullseye"
-  | "unlock"
+  // A rising bed under a timed action, and a dead-on hit.
+  | "tension"
+  | "hit"
   // File only: silent until the file is there.
   | "flush"
   | "boss"
@@ -234,9 +233,9 @@ const CUES: Partial<Record<Cue, () => void>> = {
     });
     for (let i = 0; i < 24; i += 1) noise(0.95 + i * 0.04, 0.05, 0.03, 4000);
   },
-  sweep() {
-    // A pin is live for six seconds: a low swell climbs under ticks that
-    // come faster and higher, so the room feels the gold coming round.
+  tension() {
+    // About six seconds: a low swell climbs under ticks that come faster and
+    // higher, so the room feels the moment coming round.
     tone(98, 0, 5.8, "sawtooth", 0.035, 196);
     let at = 0;
     for (let i = 0; at < 5.6; i += 1) {
@@ -244,16 +243,10 @@ const CUES: Partial<Record<Cue, () => void>> = {
       at += Math.max(0.12, 0.5 - i * 0.03);
     }
   },
-  bullseye() {
+  hit() {
     tone(1047, 0, 0.5, "triangle", 0.1);
     tone(1568, 0.05, 0.6, "sine", 0.07);
     noise(0, 0.05, 0.05, 5000);
-  },
-  unlock() {
-    // Tumblers falling, then the shackle springing open.
-    [0, 0.09, 0.18].forEach((at) => tone(1400, at, 0.04, "square", 0.06));
-    noise(0.3, 0.12, 0.08, 2000);
-    tone(392, 0.32, 0.5, "triangle", 0.1, 784);
   },
 };
 
