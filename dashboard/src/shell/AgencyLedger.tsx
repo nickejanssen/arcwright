@@ -9,7 +9,11 @@ export interface LedgerPlayer {
 
 interface AgencyLedgerProps {
   players: LedgerPlayer[];
-  labels: { sleuths: string; wins: string };
+  // The word for a count, so the caller can say "1 win" and "2 wins".
+  labels: {
+    sleuths: (count: number) => string;
+    wins: (count: number) => string;
+  };
 }
 
 // One card per player: seat number and name as well as the seat's colour.
@@ -32,10 +36,11 @@ export default function AgencyLedger({ players, labels }: AgencyLedgerProps) {
             </span>
             <span className="cf-ledger-counts">
               <span>
-                <strong>{player.sleuths}</strong> {labels.sleuths}
+                <strong>{player.sleuths}</strong>{" "}
+                {labels.sleuths(player.sleuths)}
               </span>
               <span>
-                <strong>{player.wins}</strong> {labels.wins}
+                <strong>{player.wins}</strong> {labels.wins(player.wins)}
               </span>
             </span>
           </span>

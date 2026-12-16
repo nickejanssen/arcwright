@@ -206,7 +206,32 @@ const players = (count: number): LedgerPlayer[] =>
     sleuths: i + 2,
     wins: i,
   }));
-const labels = { sleuths: "sleuths", wins: "wins" };
+const labels = {
+  sleuths: (n: number) => (n === 1 ? "sleuth" : "sleuths"),
+  wins: (n: number) => (n === 1 ? "win" : "wins"),
+};
+
+for (const [count, sleuths, wins] of [
+  [0, "0 sleuths", "0 wins"],
+  [1, "1 sleuth", "1 win"],
+  [2, "2 sleuths", "2 wins"],
+] as const) {
+  test(`AgencyLedger says "${sleuths}" and "${wins}"`, async () => {
+    const page = await mount(
+      h(AgencyLedger, {
+        players: [
+          { id: "a", name: "Ada", seat: 1, sleuths: count, wins: count },
+        ],
+        labels,
+      }),
+    );
+    const counts = [
+      ...page.container.querySelectorAll(".cf-ledger-counts > span"),
+    ].map((span) => span.textContent);
+    assert.deepEqual(counts, [sleuths, wins]);
+    await page.unmount();
+  });
+}
 
 for (const count of [2, 3, 4]) {
   test(`AgencyLedger, ${count} players: each shows seat, name and counts`, async () => {
@@ -226,7 +251,7 @@ for (const count of [2, 3, 4]) {
         NAMES[i],
       );
       assert.ok(card.textContent?.includes(`${i + 2} sleuths`));
-      assert.ok(card.textContent?.includes(`${i} wins`));
+      assert.ok(card.textContent?.includes(`${i} ${labels.wins(i)}`));
     });
     await page.unmount();
   });

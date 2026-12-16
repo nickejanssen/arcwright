@@ -445,7 +445,10 @@ const SCREENS: Screen[] = [
           vesper={copy.vesper.miniGame}
           players={
             <AgencyLedger
-              labels={{ sleuths: "sleuths", wins: "wins" }}
+              labels={{
+                sleuths: (n) => (n === 1 ? "sleuth" : "sleuths"),
+                wins: (n) => (n === 1 ? "win" : "wins"),
+              }}
               players={NAMES.map((name, i) => ({
                 id: `p${i}`,
                 name,

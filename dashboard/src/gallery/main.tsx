@@ -20,12 +20,15 @@ import TvLayout from "../tv/TvLayout";
 
 const TITLE = "The case of the missing trifle";
 const LINE = "Somebody at this party has custard on their conscience, pets.";
-const labels = { sleuths: "sleuths", wins: "wins" };
+const labels = {
+  sleuths: (n: number) => (n === 1 ? "sleuth" : "sleuths"),
+  wins: (n: number) => (n === 1 ? "win" : "wins"),
+};
 const players: LedgerPlayer[] = [
   { id: "a", name: "Ada", seat: 1, sleuths: 5, wins: 2, note: "In front" },
   { id: "b", name: "Ben", seat: 2, sleuths: 3, wins: 1 },
   { id: "c", name: "Cy", seat: 3, sleuths: 4, wins: 0 },
-  { id: "d", name: "Dot", seat: 4, sleuths: 2, wins: 1 },
+  { id: "d", name: "Dot", seat: 4, sleuths: 1, wins: 1 },
 ];
 
 const brief = (
