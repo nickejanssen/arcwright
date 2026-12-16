@@ -13,7 +13,7 @@ supersedes: []
 
 # L5 Reliability and Joining Implementation Plan
 
-**Status:** Draft, 16 December 2026. Waiting for the founder's yes. No code or tests have been written.
+**Status:** Approved by the founder on 16 December 2026 ("Yes", with the three recommended choices; quoted on #681 and #682). L5a is built in PR #709; L5b follows after it merges.
 
 ## The one-minute version
 
@@ -286,9 +286,9 @@ No schema change, no migration, no new dependency, no prompt change. These are t
 
 ## Out of scope, noted so nobody assumes it is covered
 
-- Commit-after-response on the other write routes (task and issue filed in the L5a PR).
-- 11 `telemetry/mini-game-perf` 404s in the same rehearsal log. Separate from item 9; filed with the L5b PR.
-- `engine.log` is never rotated (35 MB). Noted on #658 on 15 December; filed with the L5b PR.
+- Commit-after-response on the other write routes (AW-443, #712).
+- 11 `telemetry/mini-game-perf` 404s in the same rehearsal log. Separate from item 9; already tracked as AW-371 (#517).
+- `engine.log` is never rotated (35 MB). Noted on #658 on 15 December (AW-444, #713).
 - `nightcap-web/` has its own copy of the mini-game client. Case 1a runs on `dashboard/`, so only that copy changes.
 - "Play again" after a finished game (#684).
 
