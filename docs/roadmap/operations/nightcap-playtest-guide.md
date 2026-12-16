@@ -286,7 +286,7 @@ Or type `py scripts/arcwright.py start` and choose **Game**, **Nightcap**, **age
    Phones:   http://.../join?code=...  (or scan the QR code on the TV)
    ```
 
-   If you instead see **"[X] No game was created."**, the Google sign-in is usually missing. The game window only takes game commands, so open a **second** PowerShell window, run `gcloud auth application-default login` there ([2.2](#22-sign-in-to-google-once)), then go back to the game window and type `new` twice.
+   If you instead see **"[X] No game was created."**, the Google sign-in is usually missing. The game window only takes game commands, so open a **second** PowerShell window, run `gcloud auth application-default login` there ([2.2](#22-sign-in-to-google-once)), then go back to the game window and type `new`.
 
 **If Windows asks** about Node.js or Python, tick **Private networks** and click **Allow access**. If you clicked Cancel by mistake, phones can't connect. Open **Windows Security > Firewall & network protection > Allow an app through firewall**, and tick **Private** for Python and Node.js.
 
