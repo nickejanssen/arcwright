@@ -1,6 +1,6 @@
 ---
-id: engineeringpractice.toolkit.arcwright-command
-namespace: engineering-practice
+id: playtestops.toolkit.arcwright-command
+namespace: playtest-ops
 title: The Arcwright command
 owner: Nico Janssen
 status: active
@@ -30,6 +30,19 @@ verify the Wi-Fi and firewall path.
 
 The command uses the worktree you run it in. You can pass `--root` to choose
 a different checkout. `python scripts/arcwright.py` is still available.
+
+## Host a Nightcap case 1a playtest from a new PC: which commands help
+
+The full walkthrough is the [Nightcap playtest guide](../roadmap/operations/nightcap-playtest-guide.md).
+When a game night goes wrong, use the
+[host cheat sheet](../roadmap/operations/session-1-host-cheat-sheet.md).
+These are the commands that help the host:
+
+- `python -m pip install --no-deps -e .` installs the `arcwright` command once.
+- `arcwright doctor --phones` checks this new PC's tools and the phone connection.
+- `arcwright start --sample` opens a sample room to prove phones can join.
+- `arcwright start` asks which game or mini-game to host. Pick Nightcap, case 1a.
+- `arcwright help` lists the other command groups.
 
 ## Try a room and check your work
 

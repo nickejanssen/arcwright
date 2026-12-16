@@ -210,6 +210,39 @@
   generated_on: "2026-09-20"
   answer_evidence: The `events` table is append-only.
 
+- id: eval.playtest.host-from-new-pc
+  question: How do I host a Nightcap case 1a playtest from a new PC, and which commands help?
+  expect_namespace: playtest-ops
+  expect_paths: [roadmap/operations/nightcap-playtest-guide.md, toolkit/arcwright-command.md]
+  expect_route: playtest-ops-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: toolkit/arcwright-command.md
+  generated_on: "2026-12-15"
+  answer_evidence: arcwright doctor --phones
+
+- id: eval.playtest.host-from-new-pc-unscoped
+  question: how do I host a Nightcap playtest from a new PC
+  expect_namespace: playtest-ops
+  expect_paths: [roadmap/operations/nightcap-playtest-guide.md, roadmap/operations/session-1-host-cheat-sheet.md, toolkit/arcwright-command.md]
+  expect_route: playtest-ops-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: toolkit/arcwright-command.md
+  generated_on: "2026-12-15"
+  answer_evidence: arcwright start --sample
+
+- id: eval.playtest.one-mini-game-pretend-players
+  question: How do I test one mini-game with pretend players?
+  expect_namespace: playtest-ops
+  expect_paths: [toolkit/play-a-mini-game.md]
+  expect_route: playtest-ops-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: toolkit/play-a-mini-game.md
+  generated_on: "2026-12-15"
+  answer_evidence: Test one mini-game with pretend players
+
 - id: eval.product-roadmap.authority
   question: What should happen when an old delivery plan conflicts with current game design?
   expect_namespace: product-roadmap

@@ -1,6 +1,6 @@
 ---
-id: productroadmap.roadmap.operations.session-1-host-cheat-sheet
-namespace: product-roadmap
+id: playtestops.roadmap.operations.session-1-host-cheat-sheet
+namespace: playtest-ops
 title: Session 1 Host Cheat Sheet
 owner: Nico Janssen
 status: active

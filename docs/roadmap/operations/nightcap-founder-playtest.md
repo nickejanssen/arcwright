@@ -1,6 +1,6 @@
 ---
-id: productroadmap.roadmap.operations.nightcap-founder-playtest
-namespace: product-roadmap
+id: playtestops.roadmap.operations.nightcap-founder-playtest
+namespace: playtest-ops
 title: Nightcap Case 1a Founder Playtest Checklist
 owner: Nico Janssen
 status: active
