@@ -108,6 +108,31 @@ These five constraints are non-negotiable and may not be bypassed by arc configu
 - Treat an answer from a knowledge-base subagent as a lead, not a finding. Before acting on one, check it against the source that owns the claim: task status on GitHub (`python scripts/roadmap_status.py`), whether code exists in the code, what merged or when in git. When looking for the code behind an architecture component, follow its `**Implemented by:**` line or search for the state it changes, not only the architecture's name for it.
 - If canonical docs conflict, state the conflict with file paths and ask for direction before implementing.
 
+## Use the Knowledge Base First, and Improve It Every Time
+
+The founder, 15 December 2026 (D-199): "there should be an arcwright sme and overall AI harness and knowledge base we spent a lot of time and effort building up that you should be using. All of that should be getting better each time we use it." These rules apply to every session and every AI: Claude Code, Codex, Copilot and any other.
+
+1. **Ask the harness before you write.** Before you answer a question, write a guide, brief a builder or plan work, ask the harness and check what it says:
+   - **The knowledge base.**
+     - In Claude Code, dispatch the owning domain SME. The SessionStart hook lists them, for example `playtest-ops-sme` and `product-roadmap-sme`.
+     - Anywhere else, Codex included, run `python scripts/team_ai_cli.py search --root team-ai "<question>"`, and use the `arcwright-sme` skill in `.agents/skills/`.
+   - **What the tooling actually does:** `python scripts/arcwright.py help`, `docs/toolkit/`, and the scripts themselves.
+   - **The owning source.** Treat the harness's answer as a lead, and confirm it in the code, the tests, GitHub or the decisions log before you rely on it.
+2. **Fix every miss.** When an SME or the search can't answer, answers wrongly, or misses a document that exists, fix the knowledge base in the same session:
+   - the namespace routing, front matter or index in `team-ai/`;
+   - plus an eval probe in `team-ai/evals/` that would have caught the miss.
+
+   If it can't be fixed in that session, open a task record and an issue in the same turn (D-119). Never just work around a gap in silence.
+3. **Write to the reader's goal, not the literal ask.** Every guide or instruction a person will follow needs:
+   - a "start here" that routes each kind of reader, including people who already have things set up;
+   - what you need before you start, and where to get it;
+   - which folder and which window each command runs in;
+   - what "it worked" looks like after each step;
+   - the common failures, with their fixes.
+
+   Check it against the code, have an independent reviewer read it as a beginner, and follow it once yourself before you call it done.
+4. **Don't waste usage (D-196).** The cheapest route is to look first and get it right the first time. Rework after the founder catches a gap is the expensive path.
+
 ## Product Scope Approval Rules
 
 - Product-scope additions are not approved just because they appear in a story bible, PR description, chat summary, or branch diff.
