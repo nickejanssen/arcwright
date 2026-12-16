@@ -3295,10 +3295,12 @@ html:has(.tv-root) {
   min-height: 48px;
   margin-bottom: 0;
 }
-/* Room to scroll the last choice clear of the sheet. */
-.report:has([role="dialog"]),
-.endgame-theory:has([role="dialog"]) {
-  padding-bottom: 15rem;
+/* Room to scroll clear of the sheet. It goes on the frame, below the tabs,
+   because a refused seal draws its error and Retry after the report. In rem,
+   so it grows with the sheet at the larger text sizes. */
+.rd-frame:has(.report-actions-sticky[role="dialog"]),
+.rd-frame:has(.endgame-theory [role="dialog"]) {
+  padding-bottom: 16rem;
 }
 
 /* Seal report stays on screen however long the evidence list runs (#658). */

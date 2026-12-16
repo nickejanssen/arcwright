@@ -121,6 +121,21 @@ for (const [width, height, mode] of [
   });
 }
 
+test("a false or true player strip is no strip at all", async () => {
+  for (const players of [false, true]) {
+    const page = await mount(
+      createElement(TvLayout, { vesper: "Hello.", players }, "Stage"),
+    );
+    assert.ok(!page.container.querySelector('[data-zone="players"]'));
+    assert.equal(
+      page.container.querySelector<HTMLElement>('[data-zone="stage"]')?.style
+        .height,
+      zoneStyle("stage").height,
+    );
+    await page.unmount();
+  }
+});
+
 test("a screen that gives a player strip gets the fifth zone; one that does not, keeps the space", async () => {
   const layout = (players?: string) =>
     createElement(
@@ -409,7 +424,7 @@ function measure(browser: string, page: string, size: string) {
         "--no-first-run",
         ...(process.env.CI ? ["--no-sandbox"] : []),
         `--user-data-dir=${profile}`,
-        `--window-size=${/^[pcr]/.test(size) ? `${size.slice(1)},900` : "1920,1200"}`,
+        `--window-size=${/^[pcrs]/.test(size) ? `${size.slice(1)},900` : "1920,1200"}`,
         // The page's own clock runs as fast as it can.
         "--virtual-time-budget=3000000",
         "--dump-dom",
@@ -482,6 +497,18 @@ test("the four-card phone report wraps and keeps every card readable at 360px an
     assert.equal(report.length, 1);
     assert.deepEqual(report[0].problems, []);
   }
+});
+
+test("in a real browser, a refused seal leaves the error and Retry reachable above the sheet, at both text sizes", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const report = measure(browser, await fitPage(), "s375");
+  assert.equal(report.length, 1);
+  assert.deepEqual(report[0].problems, []);
 });
 
 test("in a real browser, a conversation on a phone is readable: nothing cut off or overlapping, the reply and the catch on screen", async (t) => {

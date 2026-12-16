@@ -13,7 +13,7 @@ supersedes: []
 
 # L1a: the case-file design system and TV zones. Build plan
 
-**Status:** Waiting for the founder's approval. No code is written.
+**Status:** Approved by the founder on 16 December 2026 ([#696 comment](https://github.com/nickejanssen/arcwright/issues/696#issuecomment-7782291280)) and built in [#708](https://github.com/nickejanssen/arcwright/pull/708). Approval of the plan is not approval of the look, which he judges from the screenshots on #708.
 **Issue:** part of [#696](https://github.com/nickejanssen/arcwright/issues/696) (AW-436). Touches [#633](https://github.com/nickejanssen/arcwright/issues/633) (AW-410) and [#677](https://github.com/nickejanssen/arcwright/issues/677) (AW-418).
 **Design it builds:** [evening-design.md](../../design/fun-redesign/evening-design.md), "One look and feel". Direction approved (D-208). Slice L1a in the [build plan](../../design/fun-redesign/evening-design-build-plan.md).
 **Interaction profile:** creative collaboration (the look is his taste) plus a decision interview (the font files). The gallery screenshots are the cheap artifact he reviews before merge.

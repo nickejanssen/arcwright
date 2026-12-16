@@ -189,7 +189,7 @@
   answer_evidence: Your Gemini drafts are in the art inbox on your computer
 
 - id: eval.nightcap.mini-game-bar
-  question: The mini-game bar - eleven checks a person can answer after one play of a mini-game, pass or fail.
+  question: What must a Nightcap mini-game pass before it ships?
   expect_namespace: nightcap
   expect_paths: [design/fun-redesign/mini-game-bar.md]
   expect_route: nightcap-sme

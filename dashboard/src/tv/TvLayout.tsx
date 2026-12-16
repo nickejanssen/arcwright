@@ -41,7 +41,11 @@ export default function TvLayout(props: Props) {
   const tune = props.tune ?? null;
   useEffect(() => playTune(tune), [tune]);
 
-  const withPlayers = props.players !== undefined && props.players !== null;
+  // `players={condition && <Ledger />}` hands over a boolean: no strip.
+  const withPlayers =
+    props.players !== undefined &&
+    props.players !== null &&
+    typeof props.players !== "boolean";
   const round = props.round;
   let waiting: string | null = null;
   if (round && round.status === "running") {
