@@ -113,6 +113,14 @@ def _free_name(name: str, taken: set[str]) -> str | None:
     return None
 
 
+_OVER_STATUSES = (SessionStatus.completed.value, SessionStatus.abandoned.value)
+
+
+def _api_key_host_uid(account_id: UUID) -> str:
+    """The identity given to the host account of a session made with the API key."""
+    return f"session-host:{account_id}"
+
+
 def _generate_join_code() -> str:
     return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
@@ -364,6 +372,80 @@ class SessionService:
         )
         await db.flush()
         return _orm_session_to_pydantic(orm)
+
+    async def supersede_session(
+        self, db: AsyncSession, session_id: UUID, successor_id: UUID
+    ) -> None:
+        """Close ``session_id`` because ``successor_id`` has replaced it, and keep
+        which session that was. A session that is already over is left alone.
+
+        Both sessions must have been made on the developer API-key path. One
+        owned by a signed-in host answers as if it did not exist, so holding
+        the key cannot close that host's session or point its players elsewhere.
+        """
+        from engine.session.phases import session_lock
+
+        successor = await db.get(OrmSession, successor_id)
+        if successor is None or not await self._made_with_api_key(db, successor):
+            raise SessionNotFoundError(successor_id)
+        # The same lock as ``lobby_join`` and ``start_session``.
+        async with session_lock(db, session_id) as orm:
+            if orm is None or not await self._made_with_api_key(db, orm):
+                raise SessionNotFoundError(session_id)
+            if orm.status in _OVER_STATUSES:
+                return
+            if (
+                successor_id == session_id
+                or successor.arc_id != orm.arc_id
+                or successor.status != SessionStatus.created.value
+            ):
+                raise SessionStateError(
+                    "A session can only be replaced by another session of the "
+                    "same arc that has not started"
+                )
+            orm.status = SessionStatus.abandoned.value
+            orm.completed_at = datetime.now(tz=timezone.utc)
+            db.add(
+                Event(
+                    session_id=session_id,
+                    event_type="session_superseded",
+                    payload={"successor_session_id": str(successor_id)},
+                )
+            )
+            await db.flush()
+
+    async def successor_join_code(
+        self, db: AsyncSession, session_id: UUID
+    ) -> str | None:
+        """The join code of the open session that replaced ``session_id``,
+        following later replacements, or None."""
+        current = session_id
+        seen = {session_id}
+        while True:
+            payload = await db.scalar(
+                select(Event.payload).where(
+                    Event.session_id == current,
+                    Event.event_type == "session_superseded",
+                )
+            )
+            if payload is None:
+                break
+            current = UUID(str(payload["successor_session_id"]))
+            if current in seen:
+                return None
+            seen.add(current)
+        if current == session_id:
+            return None
+        newest = await db.get(OrmSession, current)
+        if newest is None or newest.status in _OVER_STATUSES:
+            return None
+        return newest.join_code
+
+    async def _made_with_api_key(self, db: AsyncSession, orm: OrmSession) -> bool:
+        account = await db.get(Account, orm.host_account_id)
+        return account is not None and account.firebase_uid == _api_key_host_uid(
+            account.account_id
+        )
 
     async def record_beat_transition(
         self,
@@ -813,7 +895,7 @@ class SessionService:
         db.add(
             Account(
                 account_id=account_id,
-                firebase_uid=f"session-host:{account_id}",
+                firebase_uid=_api_key_host_uid(account_id),
             )
         )
         await db.flush()

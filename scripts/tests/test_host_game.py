@@ -644,3 +644,71 @@ def test_a_garbled_web_answer_is_not_a_crash(monkeypatch, function):
     else:
         with pytest.raises(host_game.HostError):
             host_game.http_json("GET", "http://127.0.0.1:1/")
+
+
+# AW-426: phones left in the old room are told where the new one is.
+
+
+def superseded_calls(server):
+    return [
+        (url.split("8000", 1)[1], sent)
+        for _, url, sent in server.calls
+        if url.endswith("/superseded-by")
+    ]
+
+
+def test_new_tells_the_engine_the_old_room_was_replaced(tmp_path):
+    server = FakeServer()
+    host, _, _ = make_host(tmp_path, server)
+
+    host.new_game()
+    assert superseded_calls(server) == [], "a first game replaces nothing"
+
+    host.new_game()
+    assert superseded_calls(server) == [
+        (
+            "/v1/sessions/game-1/superseded-by",
+            {
+                "headers": {"X-Api-Key": "invented-api-key"},
+                "body": {"session_id": "game-2"},
+            },
+        )
+    ]
+
+
+def test_a_new_launcher_finds_the_old_room_in_the_saved_file(tmp_path):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+
+    fresh, _, _ = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert [path for path, _ in superseded_calls(server)] == [
+        "/v1/sessions/game-1/superseded-by"
+    ]
+
+
+def test_a_failure_to_close_the_old_room_does_not_block_the_new_game(tmp_path):
+    server = FakeServer()
+    host, said, opened = make_host(tmp_path, server)
+    host.new_game()
+    server.fail_on = "/superseded-by"
+
+    host.new_game()
+
+    assert "/display/game-2?" in opened[-1]
+    warnings = [line for line in said if line.startswith("[!]")]
+    assert len(warnings) == 1 and "\n" not in warnings[0]
+    assert "old room" in warnings[0]
+
+
+def test_no_new_game_leaves_the_old_room_open(tmp_path):
+    server = FakeServer()
+    host, _, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.fail_on = "signInWithCustomToken"
+
+    host.new_game()
+
+    assert superseded_calls(server) == []

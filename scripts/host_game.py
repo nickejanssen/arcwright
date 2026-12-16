@@ -368,6 +368,25 @@ class Game:
             encoding="utf-8",
         )
 
+    def last_session_id(self) -> str | None:
+        """The game this one would replace: the open one, or the saved one."""
+        if self.session_id:
+            return self.session_id
+        try:
+            saved = json.loads(self._state_file.read_text(encoding="utf-8"))
+            return str(saved["session_id"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def supersede(self, previous: str) -> None:
+        """Tell the engine the game just created has replaced ``previous``."""
+        self._http(
+            "POST",
+            f"{API}/v1/sessions/{previous}/superseded-by",
+            headers={"X-Api-Key": self._env["ARCWRIGHT_API_KEY"]},
+            body={"session_id": self.session_id},
+        )
+
     def reconnect(self) -> None:
         try:
             saved = json.loads(self._state_file.read_text(encoding="utf-8"))
@@ -451,11 +470,20 @@ class Host:
 
     def new_game(self) -> None:
         self._say("[..] Creating the game.")
+        previous = self.game.last_session_id()
         try:
             self.game.create()
         except HostError as error:
             self._say(f"[X] No game was created. {error}\nType new to try again.")
             return
+        if previous:
+            try:
+                self.game.supersede(previous)
+            except HostError:
+                self._say(
+                    "[!] Could not tell phones in the old room about this one. "
+                    "They can join with the code on the TV."
+                )
         self._show_game()
 
     def continue_game(self) -> None:

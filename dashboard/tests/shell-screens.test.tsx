@@ -493,3 +493,33 @@ test("a phone that became host from the room view gets Start in the Menu", async
   assert.ok(page.button("Start game"));
   await page.unmount();
 });
+
+// AW-426: a phone still in a room that a new one replaced.
+test("a closed room shows the new code and a Join link", async () => {
+  const page = await mount(
+    phone(lobby({ status: "abandoned", successor_join_code: "N3WC" }), null),
+  );
+  assert.ok(
+    page.text().includes("This room has closed. The new code is N3WC."),
+    page.text(),
+  );
+  const link = page.container.querySelector("a");
+  assert.equal(link?.textContent, "Join");
+  assert.equal(link?.getAttribute("href"), "/join?code=N3WC");
+  assert.ok(!page.text().includes("You're hired"));
+  assertNoSecrets(page.text(), page.container.innerHTML);
+  await page.unmount();
+});
+
+test("a closed room with no new code says to look at the TV", async () => {
+  const page = await mount(phone(lobby({ status: "abandoned" }), null));
+  assert.ok(
+    page.text().includes("This room has closed. The new code is on the TV."),
+    page.text(),
+  );
+  assert.equal(
+    page.container.querySelector("a")?.getAttribute("href"),
+    "/join",
+  );
+  await page.unmount();
+});

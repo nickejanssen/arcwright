@@ -1103,3 +1103,124 @@ async def test_joined_seat_is_committed_before_the_response_is_sent(
     )
     assert status == 201
     assert rows == [("Ada",)]
+
+
+class TestSupersededRooms:
+    """AW-426: phones in a room that was replaced are told the new room's code."""
+
+    ARC = "nightcap-couch-race-v1"
+
+    def _room(self, client: TestClient, path: str = "/v1/sessions") -> tuple[str, str]:
+        created = client.post(path, json={"arc_id": self.ARC})
+        assert created.status_code == 201, created.text
+        session_id = created.json()["session_id"]
+        code = client.get(f"/v1/sessions/{session_id}/lobby").json()["join_code"]
+        return session_id, code
+
+    @staticmethod
+    def _replace(client: TestClient, old: str, new: str):
+        return client.post(
+            f"/v1/sessions/{old}/superseded-by", json={"session_id": new}
+        )
+
+    @staticmethod
+    def _lobby(client: TestClient, session_id: str) -> dict:
+        return client.get(f"/v1/sessions/{session_id}/lobby").json()
+
+    def test_a_superseded_room_reports_the_new_join_code(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        new, new_code = self._room(client)
+        before = self._lobby(client, old)
+        assert before["successor_join_code"] is None
+
+        replaced = self._replace(client, old, new)
+        assert replaced.status_code == 204, replaced.text
+
+        after = self._lobby(client, old)
+        assert after == {
+            **before,
+            "status": "abandoned",
+            "successor_join_code": new_code,
+        }
+        assert new not in json.dumps(after), "only the code is given out"
+        assert self._lobby(client, new)["status"] == "created"
+
+    def test_a_room_replaced_twice_points_at_the_newest(
+        self, client: TestClient
+    ) -> None:
+        first, _ = self._room(client)
+        second, _ = self._room(client)
+        third, third_code = self._room(client)
+        assert self._replace(client, first, second).status_code == 204
+        assert self._replace(client, second, third).status_code == 204
+        assert self._lobby(client, first)["successor_join_code"] == third_code
+
+    def test_no_code_is_given_once_the_new_room_is_over(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        new, _ = self._room(client)
+        assert self._replace(client, old, new).status_code == 204
+        assert client.post(f"/v1/sessions/{new}/end").status_code == 200
+        assert self._lobby(client, old)["successor_join_code"] is None
+
+    def test_a_finished_game_is_left_alone(self, client: TestClient) -> None:
+        old, _ = self._room(client)
+        new, _ = self._room(client)
+        assert client.post(f"/v1/sessions/{old}/end").status_code == 200
+        assert self._replace(client, old, new).status_code == 204
+        after = self._lobby(client, old)
+        assert after["status"] == "completed"
+        assert after["successor_join_code"] is None
+
+    def test_a_room_cannot_replace_itself_or_be_replaced_by_one_under_way(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        running, _ = self._room(client)
+        assert client.post(f"/v1/sessions/{running}/start").status_code == 200
+        assert self._replace(client, old, old).status_code == 409
+        assert self._replace(client, old, running).status_code == 409
+        assert self._lobby(client, old)["status"] == "created"
+
+    def test_an_unknown_room_is_404(self, client: TestClient) -> None:
+        room, _ = self._room(client)
+        assert self._replace(client, room, str(uuid4())).status_code == 404
+        assert self._replace(client, str(uuid4()), room).status_code == 404
+        assert self._lobby(client, room)["status"] == "created"
+
+    def test_a_room_owned_by_a_signed_in_host_cannot_be_touched(
+        self, client: TestClient
+    ) -> None:
+        mine, _ = self._room(client)
+        theirs, _ = self._room(client, "/v1/sessions/host")
+        assert self._replace(client, theirs, mine).status_code == 404
+        assert self._replace(client, mine, theirs).status_code == 404
+        for room in (mine, theirs):
+            after = self._lobby(client, room)
+            assert after["status"] == "created"
+            assert after["successor_join_code"] is None
+
+
+def test_supersede_needs_the_api_key(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = _create_session(client)
+    new = _create_session(client)
+    monkeypatch.setenv("ARCWRIGHT_API_KEY", "the-real-key")
+    app.dependency_overrides.pop(require_api_key)
+    path = f"/v1/sessions/{old}/superseded-by"
+    body = {"session_id": str(new)}
+
+    no_key = client.post(path, json=body)
+    assert no_key.status_code in (401, 422)
+    wrong = client.post(path, json=body, headers={"X-Api-Key": "guess"})
+    assert wrong.status_code == 401
+    host_phone = client.post(path, json=body, headers={"Authorization": "Bearer t"})
+    assert host_phone.status_code in (401, 422)
+    assert client.get(f"/v1/sessions/{old}/lobby").json()["status"] == "created"
+
+    right = client.post(path, json=body, headers={"X-Api-Key": "the-real-key"})
+    assert right.status_code == 204, right.text

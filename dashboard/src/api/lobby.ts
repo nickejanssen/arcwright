@@ -15,6 +15,8 @@ export interface LobbyState {
   min_players: number;
   player_count: number;
   players: LobbyPlayer[];
+  // In a room that a new one replaced, the new room's code.
+  successor_join_code?: string | null;
 }
 
 export interface LobbyJoinResult {

@@ -149,6 +149,29 @@ export function PhoneView(props: PhoneViewProps) {
     );
   }
 
+  if (lobby?.status === "abandoned") {
+    const code = lobby.successor_join_code;
+    return (
+      <PhoneFrame
+        menu={null}
+        settings={props.settings}
+        onSettingsChange={props.onSettingsChange}
+        roomCode={null}
+        joinUrl={null}
+      >
+        <p className="sh-line">
+          {code ? copy.seated.roomClosedNewCode(code) : copy.seated.roomClosed}
+        </p>
+        <a
+          className="sh-button"
+          href={code ? `/join?code=${encodeURIComponent(code)}` : "/join"}
+        >
+          {copy.join.submit}
+        </a>
+      </PhoneFrame>
+    );
+  }
+
   // The room itself says who is host, so a hand-over is picked up. Until it
   // has said, this is what the seat's own sign-in was told.
   const isHost =

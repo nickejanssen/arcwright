@@ -76,6 +76,11 @@ async def get_lobby_state(
             )
             for p in participants
         ],
+        successor_join_code=(
+            await _session_service.successor_join_code(db, session_id)
+            if orm.status == "abandoned"
+            else None
+        ),
     )
 
 

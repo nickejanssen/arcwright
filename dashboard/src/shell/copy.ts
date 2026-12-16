@@ -170,6 +170,9 @@ export const copy = {
     cannotRestoreSeat:
       "This tab could not open your seat. Reload this page to try again.",
     joinAgain: "Join another game",
+    roomClosedNewCode: (code: string) =>
+      `This room has closed. The new code is ${code}.`,
+    roomClosed: "This room has closed. The new code is on the TV.",
   },
 
   paused: {
