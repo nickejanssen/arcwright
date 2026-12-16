@@ -1,6 +1,6 @@
 ---
-id: productroadmap.roadmap.operations.rehearsal-quickstart
-namespace: product-roadmap
+id: playtestops.roadmap.operations.rehearsal-quickstart
+namespace: playtest-ops
 title: Rehearsal Quickstart
 owner: Nico Janssen
 status: active

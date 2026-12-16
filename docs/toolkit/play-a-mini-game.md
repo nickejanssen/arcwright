@@ -1,6 +1,6 @@
 ---
-id: engineeringpractice.toolkit.play-a-mini-game
-namespace: engineering-practice
+id: playtestops.toolkit.play-a-mini-game
+namespace: playtest-ops
 title: Change A Mini-Game And Play It On Phones
 owner: Nico Janssen
 status: active
@@ -71,9 +71,9 @@ limit who can join.
 If the browser address starts with `file:`, use the HTTP address from PowerShell.
 Opening `dashboard/standalone/index.html` directly only shows setup directions.
 
-## Try it with pretend players
+## Test one mini-game with pretend players
 
-Run this in PowerShell.
+To test one mini-game without phones or other people, run this in PowerShell.
 
 ```powershell
 python scripts/arcwright.py minigame play battle-of-wits --simulate 4
