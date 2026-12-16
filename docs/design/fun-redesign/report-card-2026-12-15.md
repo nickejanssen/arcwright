@@ -32,3 +32,8 @@ Run: 15 December 2026 | main `8384341c` | AI rehearsal (blind) | Sonnet 5.5 in C
 | 21:48:52 to 21:50:13 | Tutorial teaches map, sleuths, Notebook, sharing, mini-game bonus, Last Call. It plays by itself on the phones; the player taps nothing. |
 | 21:50:19 | Briefing room starts. Phones back to "Eyes on the TV.". |
 | 21:50:30 | Late join attempt refused: "This game has started. Use the phone you joined with." |
+| 21:51:29 to 21:54:13 | Round 1 search. Two help pop-ups stack before a first-timer can tap the map. Finding, sharing to the TV, questioning a person, Pause (host) and Resume (second phone) all worked. TV checked at 1280x720, one phone at 320 px: nothing clipped. |
+| 21:54:22 | Mini-game 1: Battle of Wits. Card, then rules with a demo, 3-2-1 before each question. "Could not reach the mini-game." flashed on the TV at 21:54:42. |
+| 21:55:06 | One phone reloaded mid-quiz: back in its seat within 4 s. |
+| 21:55:59 | When both players missed, nobody lost a heart ("All wrong at once. Nobody pays."), which the rules card does not say. The trailing player had two wrong answers ruled out with no explanation. |
+| 21:56:57 | A player went to the van; winner screen at 21:57:05. |
