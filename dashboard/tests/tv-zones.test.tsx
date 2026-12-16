@@ -28,7 +28,8 @@ import type { LobbyState } from "../src/api/lobby.js";
 import type { RoundState } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import BriefingTv from "../src/screens/briefing/BriefingTv.js";
-import { TV_ZONES, zoneStyle } from "../src/tv/zones.js";
+import TvLayout from "../src/tv/TvLayout.js";
+import { TV_ZONES, TV_ZONES_WITH_PLAYERS, zoneStyle } from "../src/tv/zones.js";
 import type { ZoneName } from "../src/tv/zones.js";
 import { mount } from "./helpers/dom.js";
 import type { Mounted } from "./helpers/dom.js";
@@ -42,13 +43,47 @@ import {
 const dashboard = process.env.DASHBOARD_DIR ?? process.cwd();
 const names = Object.keys(TV_ZONES) as ZoneName[];
 
-for (const [width, height] of [
-  [1280, 720],
-  [1920, 1080],
-]) {
-  test(`the TV zones fit and never overlap at ${width} by ${height}`, () => {
-    const boxes = names.map((name) => {
-      const style = zoneStyle(name);
+// The plan's zones in pixels at 1920 by 1080: left, top, width, height. Vesper's
+// bar and the controls took 45 from the stage, as the plan allowed for, so the
+// longest notice still fits.
+const PLAN: Record<"plain" | "players", Record<string, number[]>> = {
+  plain: {
+    title: [48, 30, 1824, 90],
+    stage: [48, 135, 1824, 669],
+    host: [48, 819, 1329, 231],
+    controls: [1392, 819, 480, 231],
+  },
+  players: {
+    title: [48, 30, 1824, 90],
+    stage: [48, 135, 1824, 549],
+    players: [48, 699, 1824, 105],
+    host: [48, 819, 1329, 231],
+    controls: [1392, 819, 480, 231],
+  },
+};
+
+for (const [width, height, mode] of [
+  [1280, 720, "plain"],
+  [1920, 1080, "plain"],
+  [1280, 720, "players"],
+  [1920, 1080, "players"],
+] as const) {
+  test(`the TV zones fit and never overlap at ${width} by ${height}, ${mode}`, () => {
+    const withPlayers = mode === "players";
+    const set = Object.keys(
+      withPlayers ? TV_ZONES_WITH_PLAYERS : TV_ZONES,
+    ) as ZoneName[];
+    assert.deepEqual(set, Object.keys(PLAN[mode]));
+    const scale = width / 1920;
+    const boxes = set.map((name) => {
+      const style = zoneStyle(name, withPlayers);
+      const [x, y, w, h] = PLAN[mode][name].map((value) => value * scale);
+      const near = (got: number, want: number, what: string) =>
+        assert.ok(Math.abs(got - want) < 0.05, `${name} ${what}: ${got}`);
+      near((parseFloat(style.left) / 100) * width, x, "left");
+      near((parseFloat(style.top) / 100) * height, y, "top");
+      near((parseFloat(style.width) / 100) * width, w, "width");
+      near((parseFloat(style.height) / 100) * height, h, "height");
       const px = (value: string, of: number) => (parseFloat(value) / 100) * of;
       return {
         name,
@@ -58,9 +93,12 @@ for (const [width, height] of [
         bottom: px(style.top, height) + px(style.height, height),
       };
     });
+    // Inside the safe margin, to within the rounding of a percentage.
     for (const box of boxes) {
-      assert.ok(box.left >= 0 && box.top >= 0, box.name);
-      assert.ok(box.right <= width && box.bottom <= height, box.name);
+      assert.ok(box.left >= 48 * scale - 0.05, box.name);
+      assert.ok(box.top >= 30 * scale - 0.05, box.name);
+      assert.ok(box.right <= width - 48 * scale + 0.05, box.name);
+      assert.ok(box.bottom <= height - 30 * scale + 0.05, box.name);
     }
     for (const [i, a] of boxes.entries()) {
       for (const b of boxes.slice(i + 1)) {
@@ -76,8 +114,30 @@ for (const [width, height] of [
     assert.ok(place.title.bottom <= place.stage.top, "title band on top");
     assert.ok(place.host.top >= place.stage.bottom, "host box below the stage");
     assert.ok(place.host.right <= place.controls.left, "host box to the left");
+    if (withPlayers) {
+      assert.ok(place.players.top >= place.stage.bottom, "strip below stage");
+      assert.ok(place.players.bottom <= place.host.top, "strip above the host");
+    }
   });
 }
+
+test("a screen that gives a player strip gets the fifth zone; one that does not, keeps the space", async () => {
+  const layout = (players?: string) =>
+    createElement(
+      TvLayout,
+      { vesper: "Hello.", players },
+      createElement("p", null, "Stage"),
+    );
+  const page = await mount(layout("Ada, Ben"));
+  const zone = (name: string) =>
+    page.container.querySelector<HTMLElement>(`[data-zone="${name}"]`);
+  assert.equal(zone("players")?.textContent, "Ada, Ben");
+  assert.equal(zone("stage")?.style.height, zoneStyle("stage", true).height);
+  await page.rerender(layout());
+  assert.equal(zone("players"), null);
+  assert.equal(zone("stage")?.style.height, zoneStyle("stage").height);
+  await page.unmount();
+});
 
 test("the stylesheet places nothing on the TV outside the zones", () => {
   const css = readFileSync(join(dashboard, "src", "index.css"), "utf8").replace(
@@ -162,7 +222,7 @@ function assertAllInZones(page: Mounted, screen: string): void {
   assert.ok(
     narrating ||
       root
-        .querySelector('[data-zone="host"] .tv-host-line')
+        .querySelector('[data-zone="host"] .cf-vesper-line')
         ?.textContent?.trim(),
     `${screen}: the host says something`,
   );

@@ -18,6 +18,7 @@ import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
 import ReportCards from "../../src/screens/endgame/ReportCards.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import TvLayout from "../../src/tv/TvLayout.js";
+import AgencyLedger from "../../src/shell/AgencyLedger.js";
 import { TvTitle } from "../../src/screens/round/TvParts.js";
 import steadyHands from "../../../nightcap/mini_games/steady-hands/client/renderer";
 import steadyDefinition from "../../../nightcap/mini_games/steady-hands/definitions/0.1.0.json";
@@ -434,6 +435,34 @@ const STEADY_TAPS = {
 
 const SCREENS: Screen[] = [
   ...GAMES,
+  {
+    // No game draws the strip yet; four long names are the most it must hold.
+    name: "the Agency Ledger, four players",
+    element: (
+      <main className="tv-root">
+        <TvLayout
+          vesper={copy.vesper.miniGame}
+          players={
+            <AgencyLedger
+              labels={{ sleuths: "sleuths", wins: "wins" }}
+              players={NAMES.map((name, i) => ({
+                id: `p${i}`,
+                name,
+                seat: (i + 1) as 1 | 2 | 3 | 4,
+                sleuths: 10 + i,
+                wins: i,
+              }))}
+            />
+          }
+        >
+          <div className="tv-panel">
+            <p className="tv-text">Invented words for the stage.</p>
+          </div>
+        </TvLayout>
+      </main>
+    ),
+    expect: NAMES,
+  },
   { name: "lobby", element: view("created", null) },
   {
     name: "lobby, waiting for more",

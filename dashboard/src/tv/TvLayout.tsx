@@ -1,18 +1,20 @@
-// The frame every TV screen draws in: a title band, the centre stage, Vesper's
-// box bottom left and the controls bottom right. All text sits on a solid
-// panel in one of these zones.
+// The frame every TV screen draws in: a title band, the centre stage, the
+// players' strip where a screen gives one, Vesper's bar bottom left and the
+// controls bottom right. All text sits on a solid panel in one of these zones.
 
 import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { RoundState } from "../api/round";
 import { copy } from "../shell/copy";
+import VesperBar from "../shell/VesperBar";
 import { hostName, shortNameList, waitingNames } from "../shell/waiting";
 import { playTune } from "./sfx";
 import type { Tune } from "./sfx";
 import TvControls from "./TvControls";
 import { zoneStyle } from "./zones";
 
-// Cut from the approved tutorial picture (T-01).
+// Cut from the approved tutorial picture (T-01). Stands in until his portraits
+// from the character sheet arrive (D-209).
 const VESPER_FACE = "/assets/images/vesper-head.jpg";
 
 // Things the whole TV page needs to say, whatever screen is up.
@@ -29,6 +31,8 @@ interface Props {
   round?: RoundState;
   tune?: Tune;
   className?: string;
+  // The Agency Ledger. Without it the stage takes the strip's space.
+  players?: ReactNode;
   children: ReactNode;
 }
 
@@ -37,6 +41,7 @@ export default function TvLayout(props: Props) {
   const tune = props.tune ?? null;
   useEffect(() => playTune(tune), [tune]);
 
+  const withPlayers = props.players !== undefined && props.players !== null;
   const round = props.round;
   let waiting: string | null = null;
   if (round && round.status === "running") {
@@ -62,25 +67,30 @@ export default function TvLayout(props: Props) {
       <div
         className="tv-zone tv-stage"
         data-zone="stage"
-        style={zoneStyle("stage")}
+        style={zoneStyle("stage", withPlayers)}
       >
         {props.children}
       </div>
+      {withPlayers && (
+        <div
+          className="tv-zone tv-players"
+          data-zone="players"
+          style={zoneStyle("players")}
+        >
+          {props.players}
+        </div>
+      )}
       {props.vesper !== null && (
         <div
           className="tv-zone tv-host"
           data-zone="host"
           style={zoneStyle("host")}
         >
-          <div className="tv-host-badge">
-            <div className="tv-host-face">
-              <img src={VESPER_FACE} alt="" />
-            </div>
-            <span className="tv-host-name">{copy.vesper.name}</span>
-          </div>
-          <p className="tv-host-line" aria-live="polite">
-            {props.vesper}
-          </p>
+          <VesperBar
+            name={copy.vesper.name}
+            line={props.vesper}
+            portraitSrc={VESPER_FACE}
+          />
         </div>
       )}
       <div
