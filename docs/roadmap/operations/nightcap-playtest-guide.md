@@ -14,7 +14,7 @@ supersedes: []
 
 # Nightcap Playtest Guide
 
-> Version 3.1. Last updated: 2026-12-15.
+> Version 3.2. Last updated: 2026-12-15.
 > Status: Current for case 1a on `main`.
 > - **Checked against the code:** the commands, messages and paths, in `scripts/host_game.py`, `scripts/arcwright.py`, `scripts/toolkit_command.py`, `api/auth/__init__.py`, `.env.example`, `.gitignore`, `config/arcs.json` and `docs/toolkit/`.
 > - **Checked against the engine:** the mini-game rules in Part 3.5.
@@ -36,6 +36,10 @@ supersedes: []
 | **Stuck right now** | [If something goes wrong](#36-if-something-goes-wrong) | |
 | **Done playing** | [Part 5: Record how it went](#part-5-record-how-it-went) | 10 minutes |
 
+### How to use this guide
+
+Type only the lines inside the grey command boxes, one box at a time, and press Enter after each. Text in `this style` inside a sentence is something you'll see or click, not something to type. Every command uses `py`, which works whether or not you have Anaconda installed.
+
 ### Words this guide uses
 
 - **Arcwright:** the engine that runs the game: the story, the rules, the timers and who knows what. Nightcap is the game built on it. There's no app or website yet, so the engine runs on one computer. That's why the host needs the Arcwright project, and players don't.
@@ -49,26 +53,43 @@ supersedes: []
 
 ## Quick start (you have the project already)
 
-Use this if the project folder is on this PC and the game has run here before.
+Use this if the project folder is on this PC and the game has run here before. Only type what's inside the grey boxes; each has a **Copy** button on the shared page.
 
 1. Open **Docker Desktop** and wait until it says "Engine running".
-2. Open the project folder in File Explorer. Click the address bar, type `powershell` and press Enter. (`pwsh` also works if you have PowerShell 7.) **Check:** the prompt ends with your project folder, for example `...\arcwright>`.
-3. Run these one at a time:
+2. Press the **Windows key**, type `PowerShell` and press Enter.
+3. Go to the project folder. Copy the line for your PC:
+
+   On the founder's PC:
+
+   ```powershell
+   cd C:\Users\nicke\OneDrive\Desktop\arcwright
+   ```
+
+   On a PC set up with [Part 2](#part-2-one-time-setup-on-a-new-pc):
+
+   ```powershell
+   cd $HOME\arcwright
+   ```
+
+   **It worked if** the text before your cursor now ends in `arcwright>`. If it says "Cannot find path", the folder is somewhere else: find it in File Explorer, click its address bar, type `powershell` and press Enter.
+4. Get the latest version, then start:
 
    ```powershell
    git pull --ff-only origin main
    ```
 
    ```powershell
-   arcwright start --game nightcap --case agency-race-1a
+   py scripts/arcwright.py start --game nightcap --case agency-race-1a
    ```
 
-4. The browser opens the TV page. Drag it to the TV, press **F11**, then click **Sound on**.
-5. Players scan the QR code. When every name shows on the TV, the host player taps **Menu > Start game**.
+5. The browser opens the TV page. Drag it to the TV, press **F11**, then click **Sound on**.
+6. Players scan the QR code. When every name shows on the TV, the host player taps **Menu > Start game**.
 
-If it lists problems instead, do the fix printed beside each one and run step 3 again. Every message and its fix is in [3.2](#32-start-the-game). If PowerShell says `arcwright` isn't recognised, type `python scripts/arcwright.py` in its place. It's the same tool.
+If it lists problems instead, do the fix printed beside each one and run the start line again. Every message and its fix is in [3.2](#32-start-the-game).
 
-**Founder's PC:** if `git pull` refuses, run `git status -sb`. The first line should read `## main...origin/main`. If it names another branch, you're in a work branch: switch to main, or ask Claude Code to. If nothing changed on main since your last game, the pull is optional.
+**Why `py` and not `python`?** `py` is the Python launcher that comes with Python from python.org. It always finds that Python. Plain `python` can open a different one, such as Anaconda's: if your prompt starts with `(base)`, Anaconda is on, and its Python doesn't have the game's parts. `py` goes around it, so you have nothing to change.
+
+**If `git pull` refuses:** run `git status -sb`. The first line should read `## main...origin/main`. If it names another branch, you're in a work branch: switch to main, or ask Claude Code to. If it says local changes would be overwritten, don't delete anything. Ask Claude Code in the project folder, or tell the founder.
 
 ---
 
@@ -114,7 +135,7 @@ Then **restart the PC**, open Docker Desktop and wait until it says "Engine runn
 | Type | It worked if you see |
 |---|---|
 | `git --version` | `git version 2...` |
-| `python --version` | `Python 3.11` or higher. If the Microsoft Store opens instead, reinstall Python with **Add python.exe to PATH** ticked. |
+| `py --version` | `Python 3.11` or higher. If it says `py` isn't recognised, reinstall Python from python.org with the default options. |
 | `node --version` | `v20...` or higher |
 | `docker --version` | `Docker version ...` |
 | `gcloud --version` | `Google Cloud SDK ...` |
@@ -148,7 +169,7 @@ cd arcwright
 Run these one at a time. Each can take a few minutes, so wait for the prompt to come back before you run the next one:
 
 ```powershell
-python -m pip install -r requirements.txt
+py -m pip install -r requirements.txt
 ```
 
 ```powershell
@@ -159,21 +180,17 @@ npm ci --prefix sdk
 npm ci --prefix dashboard
 ```
 
-```powershell
-python -m pip install --no-deps -e .
-```
-
-The last one installs the **`arcwright` command**. Check it:
+Then check the PC:
 
 ```powershell
-arcwright doctor --phones
+py scripts/arcwright.py doctor --phones
 ```
 
 **It worked if:**
 - it prints "Computer checks complete";
 - the `lan:` line shows a number like `192.168.x.x`. If it doesn't, connect the PC to Wi-Fi.
 
-`gh: missing` is fine, because hosting doesn't need it. If PowerShell says `arcwright` isn't recognised, use `python scripts/arcwright.py` wherever this guide says `arcwright`.
+`gh: missing` is fine, because hosting doesn't need it.
 
 ### 2.5 Add the two private files
 
@@ -197,7 +214,7 @@ arcwright doctor --phones
 ### 2.6 Test it once
 
 ```powershell
-arcwright start --sample
+py scripts/arcwright.py start --sample
 ```
 
 It prints a **host link** and a **player link** with a join code.
@@ -229,7 +246,7 @@ It prints a **host link** and a **player link** with a join code.
 
 1. Open **Docker Desktop** and wait until it says "Engine running".
 2. In File Explorer, open the project folder: `C:\Users\<your name>\arcwright`, or `C:\Users\nicke\OneDrive\Desktop\arcwright` on the founder's PC. **Check:** you can see a file called `.env`.
-3. Click the address bar at the top, type `powershell` and press Enter (or `pwsh` if you have PowerShell 7). PowerShell opens already in that folder.
+3. Click the address bar at the top, type `powershell` and press Enter. PowerShell opens already in that folder: the text before your cursor ends in `arcwright>`. (Or open PowerShell from the Start menu and paste the `cd` line from the [Quick start](#quick-start-you-have-the-project-already).)
 
 ### 3.2 Start the game
 
@@ -244,10 +261,10 @@ If it says local changes would be overwritten, don't delete anything. Ask Claude
 Then start:
 
 ```powershell
-arcwright start --game nightcap --case agency-race-1a
+py scripts/arcwright.py start --game nightcap --case agency-race-1a
 ```
 
-Or type `arcwright start` and choose **Game**, **Nightcap**, **agency-race-1a**.
+Or type `py scripts/arcwright.py start` and choose **Game**, **Nightcap**, **agency-race-1a**.
 
 **What you'll see:**
 1. First, `[..] Checking this PC.` If something is wrong, it prints **"Nothing was started. Fix these, then run the command again:"** and a numbered list. Each item says its fix:
@@ -269,7 +286,7 @@ Or type `arcwright start` and choose **Game**, **Nightcap**, **agency-race-1a**.
    Phones:   http://.../join?code=...  (or scan the QR code on the TV)
    ```
 
-   If you instead see **"[X] No game was created."**, the Google sign-in is usually missing. Run `gcloud auth application-default login` again ([2.2](#22-sign-in-to-google-once)), then type `new` twice.
+   If you instead see **"[X] No game was created."**, the Google sign-in is usually missing. The game window only takes game commands, so open a **second** PowerShell window, run `gcloud auth application-default login` there ([2.2](#22-sign-in-to-google-once)), then go back to the game window and type `new` twice.
 
 **If Windows asks** about Node.js or Python, tick **Private networks** and click **Allow access**. If you clicked Cancel by mistake, phones can't connect. Open **Windows Security > Firewall & network protection > Allow an app through firewall**, and tick **Private** for Python and Node.js.
 
@@ -328,7 +345,7 @@ It takes about an hour in all.
 | The TV is frozen or can't reach the game | Click the TV and press F5. Then try `restart screens`, then `restart engine`. |
 | No QR code on the TV | The PC has lost internet. Type the Phones address by hand, and check the PC's connection. |
 | No sound | Click **Sound on** on the TV, then check the TV's volume. |
-| A phone can't load the page | Check it's on the same Wi-Fi, with VPNs off on the phone and the PC. Check the firewall (3.2). Run `arcwright doctor --phones` in a second PowerShell window. |
+| A phone can't load the page | Check it's on the same Wi-Fi, with VPNs off on the phone and the PC. Check the firewall (3.2). Run `py scripts/arcwright.py doctor --phones` in a second PowerShell window. |
 | A mini-game is stuck for everyone | Wait about 30 seconds, because a stuck quiz cancels itself. Or use Menu > **Finish mini-game now**. |
 | Anything else | Type `help`, or see the [host cheat sheet](session-1-host-cheat-sheet.md). |
 
@@ -336,7 +353,7 @@ It takes about an hour in all.
 
 1. Players do the short survey on their phones. Then the host player taps **Menu > End game**.
 2. In PowerShell, press **Ctrl+C** and wait for "Everything has stopped. Saved games are kept."
-3. To go back to a game you stopped by accident, run `python scripts/host_game.py --continue`.
+3. To go back to a game you stopped by accident, run `py scripts/host_game.py --continue`.
 
 The project folder now has a `.host-game` folder, which holds the game's sign-in and logs. Don't share it. If something broke, the founder may ask for the logs in it.
 
@@ -350,14 +367,14 @@ The same tools by hand, run in PowerShell in the project folder:
 
 | Command | What it does |
 |---|---|
-| `arcwright doctor --phones` | Checks this PC's tools and prints the Wi-Fi address phones need |
-| `arcwright start` | The menu: a full game (**Game**) or one mini-game on its own (**Mini-game**) |
-| `arcwright start --sample` | A small sample room, to check that phones can join |
-| `arcwright minigame play battle-of-wits` | One mini-game room: a **Host only** page on this PC and a **Players** address for phones |
-| `arcwright minigame play battle-of-wits --simulate 4` | Plays it with four pretend players and prints the standings. Pretend runs never count as a real playtest. It works for packages that use the Battle of Wits quiz rules. |
-| `arcwright minigame play battle-of-wits --reload` | Keeps seats while you edit the mini-game and reloads it on each save |
-| `arcwright minigame check --all` | Checks every mini-game package |
-| `arcwright status` | Shows unfinished local work and the next safe step |
+| `py scripts/arcwright.py doctor --phones` | Checks this PC's tools and prints the Wi-Fi address phones need |
+| `py scripts/arcwright.py start` | The menu: a full game (**Game**) or one mini-game on its own (**Mini-game**) |
+| `py scripts/arcwright.py start --sample` | A small sample room, to check that phones can join |
+| `py scripts/arcwright.py minigame play battle-of-wits` | One mini-game room: a **Host only** page on this PC and a **Players** address for phones |
+| `py scripts/arcwright.py minigame play battle-of-wits --simulate 4` | Plays it with four pretend players and prints the standings. Pretend runs never count as a real playtest. It works for packages that use the Battle of Wits quiz rules. |
+| `py scripts/arcwright.py minigame play battle-of-wits --reload` | Keeps seats while you edit the mini-game and reloads it on each save |
+| `py scripts/arcwright.py minigame check --all` | Checks every mini-game package |
+| `py scripts/arcwright.py status` | Shows unfinished local work and the next safe step |
 
 More detail: [play a mini-game](../../toolkit/play-a-mini-game.md), [mini-game readiness](../../toolkit/mini-game-readiness.md), [the Arcwright command](../../toolkit/arcwright-command.md). The full-game playtest board (AW-384) and the visual testing tool (AW-391) are planned but not built yet.
 
@@ -389,4 +406,4 @@ Never post case details, suspect names or photos of phone screens.
 
 **For the founder or an AI session:**
 - The night's notes go in `docs/design/fun-redesign/playtest-YYYY-MM-DD.md`, like the 4 and 6 December files.
-- A mini-game played for real can be recorded with `arcwright minigame record <mini-game> --played --players <n> --verdict pass` (or `needs-work`). See [mini-game readiness](../../toolkit/mini-game-readiness.md).
+- A mini-game played for real can be recorded with `py scripts/arcwright.py minigame record <mini-game> --played --players <n> --verdict pass` (or `needs-work`). See [mini-game readiness](../../toolkit/mini-game-readiness.md).
