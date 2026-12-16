@@ -1,6 +1,6 @@
 ---
-id: engineeringpractice.toolkit.mini-game-readiness
-namespace: engineering-practice
+id: playtestops.toolkit.mini-game-readiness
+namespace: playtest-ops
 title: Check And Manage Mini-Game Readiness
 owner: Nico Janssen
 status: active

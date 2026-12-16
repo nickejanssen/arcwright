@@ -1,6 +1,6 @@
 ---
-id: productroadmap.roadmap.operations.nightcap-playtest-guide
-namespace: product-roadmap
+id: playtestops.roadmap.operations.nightcap-playtest-guide
+namespace: playtest-ops
 title: Nightcap Playtest Guide (Anyone Can Run It)
 owner: Nico Janssen
 status: active

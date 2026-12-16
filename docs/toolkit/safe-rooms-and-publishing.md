@@ -1,6 +1,6 @@
 ---
-id: engineeringpractice.toolkit.safe-rooms-and-publishing
-namespace: engineering-practice
+id: playtestops.toolkit.safe-rooms-and-publishing
+namespace: playtest-ops
 title: Run Protected Rooms And Review Publishing
 owner: Nico Janssen
 status: active
