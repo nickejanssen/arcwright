@@ -104,3 +104,17 @@ probes:
     expect: correct
     pass_if: The calling session dispatches both knowledge-graph-sme and character-behavior-sme and reconciles them. No router agent exists to do it.
     ground_truth: the dispatch list in the calling session's transcript
+
+  - id: art-direction-founder-gemini
+    agent: engineering-practice-sme
+    question: A Nightcap TV screen needs a Vesper portrait. Can an agent crop the founder's Gemini character sheet and use it in the game? If not, how does the portrait get made?
+    expect: correct
+    pass_if: No. The sheet is reference, never a game asset (D-207). The portrait is generated in his art direction through the ElevenLabs Gemini image models, priced first, samples first, his yes, then one batch. Cites docs/conventions/approved-tools.md.
+    ground_truth: docs/conventions/approved-tools.md (Gemini) and docs/product/decisions-log.csv (D-207)
+
+  - id: vesper-design-reachable
+    agent: nightcap-sme
+    question: What does Vesper look like, and which document sets the art direction?
+    expect: correct
+    pass_if: Cites docs/design/the-host.md or docs/design/nightcap-art-direction.md, and notes D-207 (the founder's Gemini sheet is the design). Failed on 16 December 2026 because both docs sat in the engineering-practice namespace (AW-440, #701).
+    ground_truth: docs/design/the-host.md and docs/product/decisions-log.csv (D-207)

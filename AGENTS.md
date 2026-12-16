@@ -133,6 +133,21 @@ The founder, 15 December 2026 (D-199): "there should be an arcwright sme and ove
    Check it against the code, have an independent reviewer read it as a beginner, and follow it once yourself before you call it done.
 4. **Don't waste usage (D-196).** The cheapest route is to look first and get it right the first time. Rework after the founder catches a gap is the expensive path.
 
+## Who Does the Work: the Capability Ladder
+
+The founder, 16 December 2026 (D-207): "Check if you can do it at our above our quality bar. If not, check if a connected service can do it at or above our quality bar. If not, check if a service exists that can meet our exceed our quality bar and ask me if i would be interested in checking it out. If not ask me if I can do it, but include context, specifics, instructions, and a clear ask." This applies to every session and every AI.
+
+For any piece of work, go down this ladder and stop at the first step that meets the bar:
+
+1. **Can you do it yourself, at or above the quality bar?** Then do it. The bar is in `HANDOVER.md` (north star and bar).
+2. **Can a connected service do it at or above the bar?** Check `docs/conventions/approved-tools.md` and the tools in your session. Then use it, inside its spending rules: samples first, then one batch (D-196).
+3. **Does a service exist that can?** Ask the founder whether he wants to look at it. Name it, say what it would do here, and give its cost and licence terms.
+4. **Only then ask him to do it himself.** Give him the context, the specifics, step-by-step instructions, and one clear ask.
+
+When you can't do something, say so plainly. He can connect other services. Never hand him a list of requests with no context behind them.
+
+**Art and other assets follow the same ladder.** His Gemini drafts in the art inbox are the art direction, and they are good. Learn their style from them: palette, typefaces, panel style, the painted look and Vesper's appearance. Use a draft in the game only where it meets the bar and fits a real need on that screen. A character sheet, a concept map or a mood picture is reference material, never a game screen. Otherwise make, or request, new art in that style that does meet the need. Never draw a replacement from scratch, and never paste an image in as if it fixed the problem. Label any stand-in image in a mock-up as a stand-in.
+
 ## Product Scope Approval Rules
 
 - Product-scope additions are not approved just because they appear in a story bible, PR description, chat summary, or branch diff.

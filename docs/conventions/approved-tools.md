@@ -44,7 +44,7 @@ Read it before you pick a tool for a job, and before you brief a builder. When a
 | Codex | Approved | Orchestrating or building when Claude is out of usage; independent review | Two AIs editing the same files |
 | GitHub and GitHub Actions | Approved | Issues, PRs, required checks, heavy test runs | Polling CI in a loop |
 | ElevenLabs | Approved (D-195, D-196); connected for Claude Code | Voice, voice acting cleanup and re-voicing, sound effects, music, timing; also image and video generation and editing | Live calls during play; Vesper's signature art |
-| Gemini | Approved (D-195); not connected to any agent yet | Images: map art, tutorial frames, backgrounds, mood | Vesper's signature character art; final voice |
+| Gemini | Approved (D-195); the app is not connected, but its image models are reachable through ElevenLabs | Images: map art, tutorial frames, backgrounds, mood | Vesper's signature character art; final voice |
 | Kokoro | Option in the tech stack (2.11), not installed | Free placeholder voice lines | Vesper's final voice |
 | Firecrawl, Notion, Google Drive, Hugging Face, GameGene connectors | Connected to the founder's Claude account; no project decision recorded | Research and reading | Writing or spending without asking |
 
@@ -127,7 +127,12 @@ Read it before you pick a tool for a job, and before you brief a builder. When a
 
 ## Gemini
 
-- **Status:** approved (D-195). It is not connected to any agent yet. For images an agent must make itself, ElevenLabs' image generation is already connected; compare the two on the first samples and keep the one that looks better for the credits.
+- **Status:** approved (D-195). The Gemini app is not connected to any agent. Agents can still reach Google's Gemini image models through the connected ElevenLabs MCP server, checked 16 December 2026 with `creative_get_model_guide`:
+  - `gemini-3-pro-image` (Nano Banana Pro): the best text rendering, and it keeps one character the same across many images;
+  - `gemini-nano-banana-3`: precise edits of one object, recolouring to a hex code, and transparent backgrounds.
+
+  Both take the founder's art-inbox images as style and character references through `creative_upload_flow_reference` or `creative_attach_reference_file`. So an agent can make art samples in his art direction itself (capability ladder, step 2, D-207). Price each batch with `estimate_only` first, show samples first, and get his yes before spending.
+- **His Gemini drafts are the art direction (D-207).** The drafts in `C:\Users\nicke\OneDrive\Desktop\arcwright-art-inbox\`, including `minigames/MG-1.html` to `mg-4.html`, set the look: plum and gold panels, Cinzel titles, Cormorant Garamond for Vesper's voice, DM Sans for text people read, and the painted style. Use a draft in the game only where it meets the bar and fits a real need. A character sheet or a concept map is reference, never a game screen.
 - **How to reach it:** today, the founder runs it himself in the Gemini app, using prompts the agent writes. The agent then reviews the results he saves into the repo. Connecting it to agents needs his yes first: either an API key in the git-ignored `.env`, or the Gemini CLI.
 - **Best for:**
   - image generation and editing in the D-176 art direction;
