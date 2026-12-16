@@ -203,7 +203,9 @@ One set of colours, three typefaces, eight components and fixed screen zones, us
 
 **Colour.** Plum and ink for backgrounds, bone and paper for text and cards, manila for the case file, amber for actions and prizes, venom green for Vesper only, oxblood for danger and the stamp. Colour is never the only signal (mini-game bar M9).
 
-**Type.** Your mini-game drafts already chose the faces, and they work: Cinzel for titles and stamps, Cormorant Garamond italic for Vesper's lines, DM Sans for anything people read. That is three faces with three jobs. The four faces loaded today (`--font-disp`, `--font-voice`, `--font-type`, `--font-ui`) are replaced by these. Fonts are bundled with the game, with no network calls.
+**Where the drafts live.** Your Gemini drafts are in the art inbox on your computer, outside this repository: `arcwright-art-inbox` on the Desktop, with the four mini-game mock-ups in its `minigames` folder. The path, what is in it and how to use it are in [approved tools](../../conventions/approved-tools.md).
+
+**Type.** Your first mini-game draft (MG-1) already chose the faces, and they work: Cinzel for titles and stamps, Cormorant Garamond italic for Vesper's lines, DM Sans for anything people read. That is three faces with three jobs. The four faces loaded today (`--font-disp`, `--font-voice`, `--font-type`, `--font-ui`) are replaced by these. Fonts are bundled with the game, with no network calls.
 
 **Panels.** Also from your drafts: plum panels with a thin gold border, gold pill buttons, and a coloured border per player (gold, teal, coral and violet).
 

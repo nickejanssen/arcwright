@@ -1,6 +1,6 @@
 ---
-id: engineeringpractice.design.mini-game-bar
-namespace: engineering-practice
+id: nightcap.design.fun-redesign.mini-game-bar
+namespace: nightcap
 title: The Mini-Game Bar
 owner: Nico Janssen
 status: draft
