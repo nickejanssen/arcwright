@@ -33,8 +33,7 @@ a different checkout. `python scripts/arcwright.py` is still available.
 
 ## Host a Nightcap case 1a playtest from a new PC: which commands help
 
-The full walkthrough, including the one-time installs and the private case
-files, is the [Nightcap playtest guide](../roadmap/operations/nightcap-playtest-guide.md).
+The full walkthrough is the [Nightcap playtest guide](../roadmap/operations/nightcap-playtest-guide.md).
 When a game night goes wrong, use the
 [host cheat sheet](../roadmap/operations/session-1-host-cheat-sheet.md).
 These are the commands that help the host:
