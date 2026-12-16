@@ -37,6 +37,7 @@ No case solution, suspect name or clue wording goes into this file or into any f
 | O4 | **One world:** art, sound, words and screens feel like one made thing, never a template or "AI slop". | P12, P24, P25, P26 |
 | O5 | **Every improvement is there:** each merged fix and feature shows up and works on real screens. | P10, P17, P20 |
 | O6 | **Sound and ready:** no crash, no stuck screen, rules in the engine, and a clear go or no-go for the friend playtest. | P15, P16, P17, P22, P23 |
+| O7 | **Easy and immersive:** intuitive with no cognitive overload, it pulls you into the world, and it never shows AI slop. The founder, 15 Dec: "AI slop is always the enemy", "easy", "no cognitive overload", "intuitive, immersive, world class and fun". | P6, P7, P12, P24, P25, P26, P27 |
 
 ## 2. The persona panel
 
@@ -95,6 +96,45 @@ The player personas (P1 to P7) mean player types, not real people. Two lenses ar
 - **S3:** polish, fix later.
 
 **Evidence rule (P19).** Every grade cites a screenshot, a timestamp or a measurement, and says *verified* (seen or measured) or *inferred* (our judgement).
+
+**Blind run, then compare.** The founder played on 15 December and found many problems, which he has not shared yet. The rehearsal must not read his notes first. Afterwards the report card lists:
+- which of his problems it found and which it missed;
+- what it found that he did not.
+
+Every miss becomes a new check in this plan, so the next run cannot miss it.
+
+### What bad looks like
+
+These are the signs a tester looks for on every screen. Each one is a finding, at S2 unless it blocks play. The patterns come from GameGene's records of problems makers hit (*struggles*) and recurring design judgements (*joseki*), as linked. Applying them to Nightcap is our reading (inferred).
+
+| Sign of bad | What it looks like in Nightcap | GameGene source |
+|---|---|---|
+| **Boring: watching and waiting** | A phone with nothing to do during narration, another player's turn or after a player is out. | struggle "Idle while the game plays" |
+| **Boring: time taken for nothing** | Repeated waits, the same screen twice, a timer that runs on after everyone is done. | [Value the player's time](https://gamegene.app/en/joseki/value-the-players-time) |
+| **Boring: flat tension** | The same pace all night, with no peak and no breather after a peak. | [Shape tension and release into waves](https://gamegene.app/en/joseki/shape-tension-and-release-into-waves) |
+| **Boring: a decided ending played out** | Last Call or the verdict drags once the result is obvious. | struggle "Endgame is a formality" |
+| **Boring: too long** | The session overruns, with no natural stopping point. | struggle "Session too long" |
+| **Not fun: choices that don't matter** | A search, share or theory where every option feels the same, or the player lacks the information to choose. | [Interesting decisions](https://gamegene.app/en/joseki/interesting-decisions) |
+| **Not fun: chores** | Taps that decide nothing: confirm, OK, next, dismiss. | [Automate the chores, keep the decisions](https://gamegene.app/en/joseki/automate-chores-keep-decisions) |
+| **Not fun: an unexplained result** | A player cannot say why they won, lost or scored. | struggle "Cannot read cause and effect", [Put causes where players can see](https://gamegene.app/en/joseki/put-causes-where-players-can-see) |
+| **Not fun: unfair or random** | A loss caused by lag, luck after the choice, or a rule never shown. | [No unfair loss](https://gamegene.app/en/joseki/no-unfair-loss), [Reduce output randomness](https://gamegene.app/en/joseki/reduce-output-randomness) |
+| **Not fun: dead controls** | A tap with no sound, motion or change. | [Build in game feel](https://gamegene.app/en/joseki/build-in-game-feel) |
+| **Not fun: one player runs away** | The leader is untouchable by round 2, and the others give up. | [The sting of losing](https://gamegene.app/en/joseki/the-sting-of-losing) |
+| **Overload: a wall at the start** | Several new rules or words on one screen, or a reading wall before play. | struggle "Learning curve wall", [Teach through play](https://gamegene.app/en/joseki/teach-through-play) |
+| **Overload: complexity without depth** | A rule, term or button that adds learning but no interesting choice. | [Depth with least complexity](https://gamegene.app/en/joseki/depth-with-least-complexity) |
+| **Overload: stuck with no way on** | A player does not know where to go next, and nothing nudges them. | struggle "Players get stuck and quit", [Let players get stuck without stopping them](https://gamegene.app/en/joseki/let-players-get-stuck-without-stopping-them) |
+| **Not immersive: a passive cinematic** | A long scene where every phone goes dead. | [Keep hands on during cinematic moments](https://gamegene.app/en/joseki/keep-hands-on-during-cinematic-moments) |
+| **Not immersive: a skin over a form** | Mechanics that could be any app, with the detective theme only in the words. | [Theme through mechanics](https://gamegene.app/en/joseki/theme-through-mechanics) |
+| **Not immersive: the fiction breaks** | System text, error codes, developer words ("session", "payload", "phase") or a debug screen in front of players. | Our rule (D-171, D-188) |
+
+**AI slop: the enemy.** Each sighting is a finding:
+- **Words:** stock phrases ("dive in", "the game is afoot", "mystery awaits", "buckle up"), three adjectives in a row, every line the same shape, explained jokes, lines anyone could have said, filler, emoji, praise for nothing ("Great job!").
+- **Pictures:** mismatched styles, odd hands or faces, mangled lettering, a glossy stock look, the same picture reused for different things.
+- **Screens and sound:** a generic template look, default fonts and icons, the same sting for every event, a voice that reads instead of acts.
+
+## 3a. GameGene in this plan
+
+GameGene was checked on 15 December 2026 for problems that match "boring", "confusing" and "not fun". The struggles and joseki above are the ones that apply to a party mystery on a TV and phones. The mini-game bar (M1 to M11) already uses GameGene claims. Before each run, the orchestrator searches GameGene again for any new problem the last run found, and adds what fits.
 
 ## 4. The test plan
 
@@ -251,6 +291,21 @@ Score Battle of Wits, Search and Find and Steady Hands, each pass or fail on M1 
 | B4 | Replay: does an unsolved or a lost case make players want to play again (D-192)? | P23 |
 | B5 | What this run proved about the engine, apart from the game: rules, knowledge state, pacing. | P23 |
 
+### L. Easy, intuitive and immersive (O7)
+
+| ID | Check | Personas |
+|---|---|---|
+| L1 | At most one new idea per screen, and it is used straight away (teach through play). | P7, P6, P27 |
+| L2 | A player never has to remember something from an earlier screen to act on this one. | P6, P27 |
+| L3 | Every term, rule and button leads to an interesting choice. Each one that doesn't is listed for cutting. | P8, P7 |
+| L4 | Taps that decide nothing (OK, next, dismiss) are counted, and each one is a finding. | P27, P3 |
+| L5 | During narration and scenes, the phone shows something worth looking at, never a dead screen. | P14, P3 |
+| L6 | Nothing breaks the fiction: no system text, error codes, developer words or debug screens. | P12, P25, P27 |
+| L7 | The detective theme is in what players do, not only in the words. | P8, P11 |
+| L8 | Every screen is free of AI slop in words, pictures, screens and sound (the "What bad looks like" list). The worst examples are quoted by screen. | P12, P24, P25 |
+| L9 | A stuck player gets a nudge on where to look, without the answer. | P7, P4 |
+| L10 | The night has peaks and breathers, not one flat pace. | P11, P3 |
+
 ### Measurements
 
 | ID | Measure | Target | Personas |
@@ -268,6 +323,9 @@ Score Battle of Wits, Search and Find and Steady Hands, each pass or fail on M1 
 | X11 | Console errors and failed requests | 0 | P15 |
 | X12 | Model calls in the session (count and estimated cost) | Recorded (baseline) | P23 |
 | X13 | Whole session length | About 60 min (recorded) | P10 |
+| X14 | New ideas on one screen | ≤ 1 | P7 |
+| X15 | Taps that decide nothing, across the whole game | Recorded; each one is a finding | P27 |
+| X16 | AI slop sightings | 0 | P12, P25 |
 
 ## 5. The report card (fill in after each run)
 
@@ -285,6 +343,10 @@ O3 A real mystery
 O4 One world
 O5 Every improvement is there
 O6 Sound and ready
+O7 Easy and immersive
+
+BAD SIGNS TALLY   Each row of "What bad looks like": seen or not, where, screenshot.
+AI SLOP           Every sighting, quoted by screen.
 
 PERSONA PANEL     Grade   Their question answered in one line   Checks cited
 P1 to P27, one line each.
@@ -292,9 +354,12 @@ P1 to P27, one line each.
 SECTIONS          Pass / fail count, with the fails listed
 A Setup and guide | B Flow | C Improvements I1 to I20 | D Fixes R1 to R9
 E Mini-games (an 11 x 3 grid) | F Story | G Art | H UI and UX
-I Engineering | J QA | K Business
+I Engineering | J QA | K Business | L Easy and immersive
 
-MEASUREMENTS      X1 to X13: value, target, met or not
+MEASUREMENTS      X1 to X16: value, target, met or not
+
+BLIND COMPARISON  The founder's own findings: found by this run / missed.
+                  Found only by this run. Each miss becomes a new check here.
 
 FINDINGS          Severity (S1/S2/S3) | what | where | screenshot | issue link
                   Every finding has an issue, opened the same day (D-119).
@@ -308,7 +373,7 @@ WHAT THIS RUN COULD NOT TELL US   For example, fun in a rehearsal, or sofa dista
 
 ## 6. Coverage check
 
-- All 27 personas have at least one check and a line on the report card (section 2).
+- All 27 personas have at least one check and a line on the report card (section 2). GameGene adds the "What bad looks like" list and section L (O7).
 - Every check names at least one persona (sections 4A to 4K).
 - The personas that changed this plan most:
   - **P3, P6 and P7**: the timed waits, words-per-screen and "look away" checks;
