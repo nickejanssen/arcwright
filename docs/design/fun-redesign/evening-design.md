@@ -7,7 +7,7 @@ status: draft
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
-x-scope-evidence: "D-200, D-201, D-202, D-203, D-204, D-205, D-206, D-207"
+x-scope-evidence: "D-200, D-201, D-202, D-203, D-204, D-205, D-206, D-207, D-208"
 tags: [nightcap, case-1a, evening, redesign, vesper, mini-games, onboarding, design-system]
 supersedes: []
 ---
@@ -67,6 +67,7 @@ The evening runs as tension waves, like a TV episode. Each round climbs from a q
 | 6 | Invite friends straight after the build? | "After one rehearsal (Recommended)" | D-205 |
 | 7 | The mock-ups (first version) | "what did you do with all of the graphics I put together with gemini? Thos were good. Use them, adapt them, learn from them, and stop making more stuff that wastes my time and money when you are duplicating work without justification" | D-207 |
 | 8 | The mock-ups (second version) | "The gemini graphics are for art direction and some use in the game when it meets our quality bar and fits a need. Otherwise, you must adapt and use the art direction, style, etc. to create or request graphics that DO meet the need and quality bar." | D-207 |
+| 9 | Do you approve the evening design direction in PR #702? (after the persona gaps were closed) | "Approve direction" | D-208 |
 
 The brief as a one-page summary is your 15 December direction (#693, row 3), recorded as D-206 because it replaces the 13 December "Brief (15)" bar.
 
@@ -504,7 +505,7 @@ The next blind rehearsal scores each target below with its evidence label, and t
 
 Each is a separate approval. Your yes is quoted on the issue named.
 
-1. **The direction of this whole design** (#693). Approve it, or say what to change.
+1. **The direction of this whole design** (#693). Approved on 16 December 2026: "Approve direction" (D-208).
 2. **Vesper's look** (#694): keep your Gemini sheet and update D-173 to match it (recommended), or one viper-nod edit of the same image.
 3. **The 2-sleuth finale prize** for Battle of Wits (#699), and the starting economy (6 sleuths, 1 per mini-game, Tip-offs), all tuned by the simulation (AW-442).
 4. **The mini-game order** (#699, D-204): Search and Find, Alibi Hour, the lock race, Battle of Wits.
