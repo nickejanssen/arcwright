@@ -323,8 +323,25 @@ html:has(.tv-root) {
   line-height: 1.15;
   text-align: center;
 }
+.tv-sound-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-basis: 100%;
+}
+.tv-sound-ask-text {
+  flex-basis: 100%;
+  padding: 0.5rem 0.75rem;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 8px;
+}
 .tv-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
 }

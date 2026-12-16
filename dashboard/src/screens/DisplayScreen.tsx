@@ -190,6 +190,7 @@ function Lobby({
       aside={<span className="tv-agency">{copy.agency}</span>}
       vesper={enough ? copy.vesper.lobbyReady : copy.vesper.lobby}
       tune="lobby"
+      lobby
     >
       <div className="tv-lobby">
         <Art svg={OFFICE_SVG} className="tv-office" />
