@@ -14,10 +14,12 @@ supersedes: []
 
 # Nightcap Test Plan And Report Card
 
-> Last updated: 2026-12-15
+> Last updated: 2026-12-16
 > Status: Draft for the founder's approval. It was written at his request of 15 December 2026, with his 27 personas.
 > Canonical path: docs/roadmap/operations/nightcap-test-plan-and-report-card.md
 > Task: #673 (orchestrator rehearsal on main). Goes with: [playtest guide](nightcap-playtest-guide.md), [mini-game bar](../../design/fun-redesign/mini-game-bar.md)
+
+**Scope of the retest:** the master list, [#700](https://github.com/nickejanssen/arcwright/issues/700). The next run happens when its items are done, and it checks every row on that list as well as every check below.
 
 One plan for every rehearsal and friend playtest of case 1a. Part 1 says what we test and why. Part 2 is the report card, which is filled in after each run. Every check carries the IDs of the personas that asked for it, and section 3 shows that each persona shaped the plan.
 
@@ -81,6 +83,8 @@ The player personas (P1 to P7) mean player types, not real people. Two lenses ar
 
 **What each kind of run can tell us.**
 - *AI rehearsal (orchestrator or a Sonnet session):* it measures clarity, friction, timing, correctness and completeness. It cannot measure fun or laughter. Player personas P1 to P7 are graded **inferred** in a rehearsal.
+- *Audio is required in both kinds of run.* If the tester cannot hear the game, a person who can listens alongside. A run in which nobody listened is incomplete and cannot give a Go.
+- *Taste* (section M) is graded **inferred** in a rehearsal and is not passed until the founder or real players agree. The 15 December rehearsal passed screens one by one and missed most of what the founder found ([#693](https://github.com/nickejanssen/arcwright/issues/693)).
 - *Friend playtest:* the same card, filled in with real players' timed reactions and exact words. That is the only fun verdict.
 
 **Grades.**
@@ -306,6 +310,39 @@ Score Battle of Wits, Search and Find and Steady Hands, each pass or fail on M1 
 | L9 | A stuck player gets a nudge on where to look, without the answer. | P7, P4 |
 | L10 | The night has peaks and breathers, not one flat pace. | P11, P3 |
 
+### M. Taste, voice and cohesion
+
+These come from the founder's playtest of 15 December, which the blind rehearsal mostly missed ([#693](https://github.com/nickejanssen/arcwright/issues/693)). Do T1 first, before grading any single screen.
+
+| ID | Check | Passes when | Owner | Personas |
+|---|---|---|---|---|
+| T1 | Whole-evening cohesion read | Watched from lobby to survey without stopping, it feels like one designed evening. Name every place where it feels bolted on. A list of passing screens does not pass this check. | [#693](https://github.com/nickejanssen/arcwright/issues/693) | P1, P11, P14 |
+| T2 | Every joke, on the comedy rule | Each joke in the night is listed by screen and marked pass or fail against the comedy rule sheet. Until the sheet exists, the rule is: it makes sense on first hearing, without explanation, and it follows from what just happened or from who is speaking. One nonsense joke is a fail (X17). | [#695](https://github.com/nickejanssen/arcwright/issues/695), [#635](https://github.com/nickejanssen/arcwright/issues/635) | P12, P2 |
+| T3 | Vesper's look matches the voice | With the voice playing and the picture on screen, the two are believably the same character. A consistent picture is not enough. | [#694](https://github.com/nickejanssen/arcwright/issues/694) | P24, P25 |
+| T4 | The brief is a one-page summary | A player opens the brief and reads, on one short page, what we know so far. A list of journal items fails. | [#628](https://github.com/nickejanssen/arcwright/issues/628) | P7, P4, P27 |
+| T5 | One map | The map is the approved design (the one made with Gemini), on the TV and the phones, and it never changes shape during the night. Compare a screenshot from every round. | [#696](https://github.com/nickejanssen/arcwright/issues/696), [#633](https://github.com/nickejanssen/arcwright/issues/633) | P25, P26, P7 |
+| T6 | Vesper's voice across the night | The voice does not stop after the tutorial. It delivers at least the brief and returns at the main turns of the evening. Log where it plays and where it goes silent. | [#697](https://github.com/nickejanssen/arcwright/issues/697) | P11, P25 |
+| T7 | Delivery of every voiced line | Every voiced line is listened to and marked pass or fail for timing, emphasis and acting. A line that sounds read, or sounds generated, fails. | [#698](https://github.com/nickejanssen/arcwright/issues/698) | P12, P25 |
+| T8 | Mini-games are headline events | Each mini-game is announced, built up and paid off as something players look forward to for the sleuths. One that feels like a rushed interruption fails, even if it passes M1 to M11. | [#699](https://github.com/nickejanssen/arcwright/issues/699) | P5, P14, P8 |
+| T9 | Audio was listened to | Voice, music and sound effects were heard from start to end, and silences and wrong or missing sounds are logged. | [#697](https://github.com/nickejanssen/arcwright/issues/697) | P25, P17 |
+
+### Required coverage for the next run
+
+The 15 December rehearsal could not test these. The next run covers each one, with a person or a second run where an AI rehearsal cannot. Anything still untested is named on the card and counts against a Go.
+
+- [ ] Whether it is fun, funny and worth a rematch, with real players.
+- [ ] All audio: Vesper's voice, music, stings and silences.
+- [ ] Real phones on Wi-Fi: scanning the QR code, locking the phone, touch timing, signal loss.
+- [ ] TV text read from a sofa 3 m away.
+- [ ] Whether the case can be solved fairly by players who try.
+- [ ] A solved ending, a win on points and sudden death.
+- [ ] Three or more players.
+- [ ] A tie in a mini-game.
+- [ ] A second full game in the same sitting.
+- [ ] A whole evening at its natural length, with nothing skipped by `move-on`.
+- [ ] Cancel mini-game, and the typed command `restart engine`.
+- [ ] The shared guide page matches the markdown file.
+
 ### Measurements
 
 | ID | Measure | Target | Personas |
@@ -326,6 +363,7 @@ Score Battle of Wits, Search and Find and Steady Hands, each pass or fail on M1 
 | X14 | New ideas on one screen | ≤ 1 | P7 |
 | X15 | Taps that decide nothing, across the whole game | Recorded; each one is a finding | P27 |
 | X16 | AI slop sightings | 0 | P12, P25 |
+| X17 | Bad jokes (jokes that fail T2), listed by screen | 0 | P12, P2 |
 
 ## 5. The report card (fill in after each run)
 
@@ -355,8 +393,11 @@ SECTIONS          Pass / fail count, with the fails listed
 A Setup and guide | B Flow | C Improvements I1 to I20 | D Fixes R1 to R9
 E Mini-games (an 11 x 3 grid) | F Story | G Art | H UI and UX
 I Engineering | J QA | K Business | L Easy and immersive
+M Taste, voice and cohesion (T1 to T9)
 
-MEASUREMENTS      X1 to X16: value, target, met or not
+REQUIRED COVERAGE Each item: covered (how) or not covered (why).
+
+MEASUREMENTS      X1 to X17: value, target, met or not
 
 BLIND COMPARISON  The founder's own findings: found by this run / missed.
                   Found only by this run. Each miss becomes a new check here.
