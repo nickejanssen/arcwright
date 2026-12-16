@@ -8,101 +8,213 @@ review_by: "2027-01-15"
 sensitivity: internal
 source: authored
 x-scope-evidence: none
-tags: [nightcap, case-1a, playtest, guide]
+tags: [nightcap, case-1a, playtest, guide, toolkit]
 supersedes: []
 ---
 
 # Nightcap Playtest Guide
 
-> Last updated: 2026-12-15
-> Status: Current for case 1a on `main` after PR #668. Not yet followed end to end by someone other than the founder.
+> Version 2.0. Last updated: 2026-12-15.
+> Status: Current for case 1a on `main`. Setup steps were checked against `scripts/host_game.py`, `scripts/arcwright.py` and `docs/toolkit/`. Nobody has followed it end to end on a fresh PC yet.
 > Canonical path: docs/roadmap/operations/nightcap-playtest-guide.md
-> Goes with: [host cheat sheet](session-1-host-cheat-sheet.md) (every fix), [founder checklist](nightcap-founder-playtest.md) (what the founder watches for)
+> Goes with: [the Arcwright command](../../toolkit/arcwright-command.md), [host cheat sheet](session-1-host-cheat-sheet.md) (every fix), [founder checklist](nightcap-founder-playtest.md)
 
-This is the one page to hand someone who has never run Nightcap. It has no case answers in it, so players can read it too.
+This guide has no case answers, so players can read it too.
 
-**What it is.** Nightcap is a murder mystery party game for 2 to 4 players. The TV tells the story and shows the mini-games. Each player uses their own phone to investigate, collect findings and file a theory. Vesper, the agency boss, runs the evening. It takes about an hour.
+**Nightcap** is a murder mystery party game for 2 to 4 players. The TV tells the story and shows the mini-games, and each player investigates on their own phone. A game night takes about an hour.
 
-## 1. What you need
+**Why you need Arcwright to play Nightcap.** Arcwright is the engine that runs the game: the story, the rules, the timers and who knows what. Nightcap is the game built on it. There's no app or website to download yet, because nothing is deployed to the cloud. So one computer, the **host PC**, runs the engine from the Arcwright project folder, and everyone else plays in their phone's browser. Players need nothing installed.
 
-- The game PC with the `arcwright` folder on it, and Docker Desktop installed.
-- A TV the PC can show on (HDMI or casting), with sound.
-- 2 to 4 players, each with their own phone and a normal browser tab (not private or incognito).
-- Home Wi-Fi that the PC and every phone are on. Not a guest network and not mobile data. Only let people you trust onto it.
+---
 
-## 2. Start the game (host, about 5 minutes)
+## Part 1: Players (phone only, 2 minutes)
 
-1. Open **Docker Desktop** and wait until it says the engine is running.
-2. Open the `arcwright` folder in File Explorer, click the address bar, type `pwsh` and press Enter.
-3. Copy and run these two lines:
+1. Join the same Wi-Fi as the host PC. Don't use mobile data or a guest network.
+2. Scan the QR code on the TV with your camera. If it doesn't open, type the phone address and room code shown on the TV into your browser.
+3. Type your name and tap **Join**. Use a normal browser tab, not private or incognito.
+4. Keep the same phone and browser all night. If your screen goes blank, reload the page and you'll get your seat back.
+
+That's all. The game teaches you as you go.
+
+---
+
+## Part 2: Host, one-time setup on a new PC (about 30 minutes)
+
+**Who can host.** Anyone with a Windows PC, but you need two private things from the founder:
+- the **`.env` values**, the keys that let the engine run;
+- the **case file** (`agency-race-1a.json`), which holds the mystery's solution.
+
+Never share either one, and never post them online.
+
+**On the founder's PC** this is already done. The project folder is `C:\Users\nicke\OneDrive\Desktop\arcwright`, so skip to Part 3.
+
+### 2.1 Install four programs
+
+Install each one, accepting the default options:
+
+1. **Git**: https://git-scm.com/download/win
+2. **Python 3.11 or newer**: https://www.python.org/downloads/ On the first screen, tick **Add python.exe to PATH**.
+3. **Node.js LTS**: https://nodejs.org/
+4. **Docker Desktop**: https://www.docker.com/products/docker-desktop/ Open it once and wait until it says the engine is running.
+
+Then restart the PC, so every program is found.
+
+### 2.2 Get the project folder
+
+1. Press the **Windows key**, type `PowerShell` and open it. A window opens in your user folder, `C:\Users\<your name>`.
+2. Copy this line, paste it into PowerShell (right-click pastes) and press Enter:
 
    ```powershell
-   git pull --ff-only origin main
-   python scripts/arcwright.py start --game nightcap --case agency-race-1a
+   git clone https://github.com/nickejanssen/arcwright.git
    ```
 
-   If it lists problems, nothing has started. Do the fix printed beside each one, then run it again. If Windows asks about Node.js, allow it on private networks.
-4. A browser opens with the TV page. Drag it to the TV and press **F11** for full screen.
-5. **Click "Sound on" on the TV.** Browsers stay silent until someone clicks, so without this there's no music, Vesper or sound effects.
+   This creates the folder `C:\Users\<your name>\arcwright`. That folder is **the project folder**, and every command below runs inside it.
+3. Move into it:
 
-## 3. Join (everyone, 1 minute)
+   ```powershell
+   cd arcwright
+   ```
 
-1. Each player scans the QR code on the TV with their phone camera and types a name.
-2. If the QR code doesn't work, type the phone address and room code shown on the TV.
-3. **The first person to join is the host.** Wait until every name is on the TV, then the host taps **Menu > Start game**. The button says "Starting…" while it gets going.
-4. Nobody can join after the game starts. Keep the same phone and the same browser all night.
+### 2.3 Install the game's parts
 
-## 4. How the evening goes
+Still in PowerShell, in the project folder, run these one at a time. Each one can take a few minutes:
 
-The game teaches itself, so you don't need to explain the rules. In order:
+```powershell
+python -m pip install -r requirements.txt
+```
 
-1. **Tutorial.** A short case shows how to look, find and share. Watch the TV.
-2. **Briefing.** Vesper sets up tonight's case.
-3. **Rounds.** Each round, everyone investigates on their phone:
+```powershell
+npm ci --prefix sdk
+```
+
+```powershell
+npm ci --prefix dashboard
+```
+
+```powershell
+python -m pip install --no-deps -e .
+```
+
+The last one installs the **`arcwright` command**. Check it works:
+
+```powershell
+arcwright doctor --phones
+```
+
+It lists the tools it found and prints this PC's Wi-Fi address. If PowerShell says `arcwright` isn't recognised, use `python scripts/arcwright.py` instead wherever this guide says `arcwright`. It's the same tool.
+
+### 2.4 Add the two private files
+
+1. Make your settings file from the example:
+
+   ```powershell
+   copy .env.example .env
+   notepad .env
+   ```
+
+   Paste in the values the founder gave you, then save and close Notepad.
+2. Put the case file the founder gave you at exactly this path inside the project folder: `nightcap\cases\local\agency-race-1a.json`. Git is set to ignore it, so it is never uploaded.
+
+### 2.5 Try it before game night (optional, 5 minutes)
+
+- `arcwright start --sample` opens a small sample room, so you can check that phones can join.
+- `arcwright minigame play battle-of-wits --simulate 4` plays the quiz with four pretend players.
+
+Press **Ctrl+C** in PowerShell to stop either one.
+
+---
+
+## Part 3: Host, game night
+
+### 3.1 Open PowerShell in the project folder
+
+1. Open **Docker Desktop** and wait until it says the engine is running.
+2. Open the project folder in File Explorer: `C:\Users\<your name>\arcwright`, or on the founder's PC `C:\Users\nicke\OneDrive\Desktop\arcwright`. You're in the right folder if you can see a file called `.env` there.
+3. Click the address bar at the top, type `pwsh` (or `powershell`) and press Enter. PowerShell opens already in that folder.
+
+### 3.2 Start the game
+
+Get the latest version, then start:
+
+```powershell
+git pull --ff-only origin main
+```
+
+```powershell
+arcwright start
+```
+
+Choose **Game**, then **Nightcap**, then **agency-race-1a**. To skip the menu, run `arcwright start --game nightcap --case agency-race-1a`.
+
+The command checks the PC first. If it lists problems, nothing has started. Do the fix printed beside each one, then run it again. The usual ones are:
+- Docker isn't running;
+- a key is missing in `.env`;
+- the case file is missing;
+- the PC isn't on Wi-Fi.
+
+If Windows asks about Node.js or Python, allow them on **private networks**.
+
+When it's ready:
+
+1. A browser opens with the **TV page**, the game's main screen. Drag it onto the TV and press **F11** for full screen.
+2. **Click "Sound on" on the TV.** Browsers stay silent until someone clicks.
+3. Keep the PowerShell window open all night. It's the game's control panel, and closing it stops the game.
+
+### 3.3 Players join, then start
+
+Players follow Part 1. **The first person to join is the host player.** When every name is on the TV, they tap **Menu > Start game** on their phone.
+
+### 3.4 How the evening goes
+
+1. **Tutorial.** A short practice case teaches looking, finding and sharing.
+2. **Briefing.** Vesper, the agency boss, sets up tonight's case.
+3. **Rounds.** Everyone investigates on their phone:
    - Pick a place on the map to search.
-   - What you find goes in your **Notebook** and stays private.
-   - **Show everyone** puts a finding on the TV for the whole room.
-   - **Sleuths** are extra searches. Win a mini-game to earn one.
-4. **A mini-game in rounds 1 to 3**, a different one each time:
-   - **Battle of Wits:** a quiz. A wrong or missing answer costs a life. The last one standing wins (or the most lives, then the most points). Lose all your lives and you go to *the van*, where you keep answering for fun but can't win.
+   - Your finds go in your **Notebook** and stay private.
+   - **Show everyone** puts a find on the TV for the room.
+   - **Sleuths** are extra searches. You earn one by winning a mini-game.
+4. **A mini-game in rounds 1 to 3**, a different one each time, each with a 3-2-1 count-in on the TV. A tie wins nothing.
+   - **Battle of Wits:** a quiz. A wrong or missing answer costs a life. The last one standing wins, or the most lives and then the most points. Run out of lives and you go to *the van*, where you keep answering for fun but can't win.
    - **Search and Find:** race to tap the listed items on a crowded board. Tapping junk freezes you for a moment.
-   - **Steady Hands:** three pins sweep across. Tap to stop each one in the gold zone. The closest total wins.
-   - Each one counts you in with 3-2-1, so watch the TV. A tie wins nothing.
-5. **Last Call.** Everyone files a theory on their phone: who did it, and the evidence. Tap **Seal report** to lock it in.
-6. **The verdict.** The TV reveals the answer and the winner. If nobody solves it, the case wins and the answer stays secret, so you can play again.
+   - **Steady Hands:** three pins sweep across, each one faster. Tap to stop each one in the gold zone. The closest total wins.
+5. **Last Call.** Everyone files a theory: who did it, and the evidence. Tap **Seal report** to lock it in.
+6. **The verdict.** The TV reveals the answer and the winner. If nobody solves it, the case wins and the answer stays secret.
 
-## 5. Host controls
+### 3.5 Controls
 
-On the host's phone, under **Menu**:
+On the host player's phone, under **Menu**: **Pause** and **Resume** (anyone can resume), **Move on**, **Finish mini-game now** or **Cancel mini-game** (no winner), and **End game**.
 
-| Button | Use it when |
+Or type these in the PowerShell window:
+
+| Type | What it does |
 |---|---|
-| **Pause** / **Resume** | Someone needs a break. Anyone can tap Resume. |
-| **Move on** | The room is ready before the timer runs out. |
-| **Finish mini-game now** / **Cancel mini-game** | A mini-game is stuck for everyone. Cancel gives no winner. |
-| **End game** | After the survey at the end. |
+| `start`, `move-on`, `pause`, `resume` | The same as the host player's phone |
+| `end`, typed twice | Ends the game |
+| `new`, typed twice | A fresh game. Everyone scans the new QR code |
+| `restart screens`, `restart engine` | Restarts that one part |
+| `help` | Lists common problems. Type a number to read the fix |
 
-**Sound on** and **Sound off** are on the mini-game screens. If the host's phone dies, type `pause`, `resume`, `move-on` or `end` in the PowerShell window instead.
-
-## 6. If something goes wrong
+### 3.6 If something goes wrong
 
 | What you see | Do this |
 |---|---|
-| A phone shows a stuck or wrong screen | Reload that phone. "Eyes on the TV." is normal at some moments. |
-| A phone closed or dropped | On the same phone and browser, open the phone address the PC printed (it ends in `/join`). It finds the seat again. |
-| The TV is frozen or says it can't reach the game | Click the TV and press F5. If that doesn't help, type `restart screens` in PowerShell. |
-| No sound | Click **Sound on** on the TV and check the TV's volume. |
-| A phone can't load the page | Check it's on the same Wi-Fi (not mobile data), and that VPNs are off on the phone and the PC. |
-| Anything else | Find it in the [host cheat sheet](session-1-host-cheat-sheet.md) or type `help` in PowerShell. |
+| A phone is stuck or shows the wrong screen | Reload it. "Eyes on the TV." is normal at some moments. |
+| A phone closed or dropped | On the same phone and browser, open the phone address PowerShell printed (it ends in `/join`). |
+| The TV is frozen or can't reach the game | Click the TV and press F5. Then try `restart screens`, then `restart engine`. |
+| No sound | Click **Sound on** on the TV, then check the TV's volume. |
+| A phone can't load the page | Check it's on the same Wi-Fi, with VPNs off on the phone and the PC. Run `arcwright doctor --phones` in a second PowerShell window. |
+| Anything else | Type `help`, or see the [host cheat sheet](session-1-host-cheat-sheet.md). |
 
-## 7. Finish
+### 3.7 Finish
 
-1. Do the short survey on the phones, then the host taps **Menu > End game**.
-2. Press **Ctrl+C** in the PowerShell window and wait for "Everything has stopped".
+1. Players do the short survey on their phones. Then the host player taps **Menu > End game**.
+2. In PowerShell, press **Ctrl+C** and wait for "Everything has stopped". Saved games are kept. To come back to the last one, run `python scripts/host_game.py --continue`.
 
-## 8. Tell us how it went (5 minutes, right after)
+---
 
-Ask each player, and write down their exact words:
+## Part 4: Record how it went (10 minutes, right after)
+
+Ask each player these, and write down their exact words:
 
 1. Would you play again? Why or why not?
 2. Which mini-game was best, and which was worst? Why?
@@ -110,4 +222,8 @@ Ask each player, and write down their exact words:
 4. Which Vesper line made you laugh, and which one dragged?
 5. Could you say who won and why?
 
-Also note any screen that was hard to read from the sofa, and anything the host had to explain. **Don't share case details, suspect names or photos of private phone screens** outside the room. Send the notes to the founder.
+Also note any screen that was hard to read from the sofa, and anything the host had to explain. Send the notes to the founder. Never post case details, suspect names or photos of phone screens.
+
+**For the founder or an AI session:**
+- The night's notes go in `docs/design/fun-redesign/playtest-YYYY-MM-DD.md`, like the 4 and 6 December files.
+- A mini-game played for real can be recorded with `arcwright minigame record <mini-game> --played --players <n> --verdict pass` (or `needs-work`). See [mini-game readiness](../../toolkit/mini-game-readiness.md).
