@@ -39,3 +39,4 @@ Run: 15 December 2026 | main `8384341c` | AI rehearsal (blind) | Sonnet 5.5 in C
 | 21:56:57 | A player went to the van; winner screen at 21:57:05. |
 | 21:58:06 | Round 2. A phone navigated away for 30 s and came back into the right screen. The round 1 prize (+1 sleuth) was applied. |
 | About 21:59:45 | Mini-game 2: Search and Find. Race, steal stamps, junk freeze and Vesper reacting by name all worked. Host's Menu > Finish mini-game now worked and showed the winner and prize. |
+| 22:00:57 to 22:02:38 | Round 3. Host phone closed: typed `pause`, `resume` and `move-on` ran the game, and the host got their seat back through `/join`. Mini-game 3: Steady Hands, start to result in under a minute. |
