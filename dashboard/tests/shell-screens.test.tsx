@@ -386,3 +386,110 @@ test("a taken name with no suggestion asks for another, and typing clears it", a
   await page.unmount();
   window.sessionStorage.clear();
 });
+
+// AW-427: the host's own phone says so, and has Start on it.
+function hostLobby(
+  over: {
+    role?: "host" | "player";
+    isHost?: boolean;
+    players?: number;
+    start?: () => Promise<void>;
+  } = {},
+) {
+  const room =
+    over.isHost === undefined
+      ? null
+      : round({
+          sessionStatus: "created",
+          phase: null,
+          status: null,
+          players: [
+            {
+              participantId: "participant-uuid-2222",
+              name: "Jordan",
+              ready: false,
+              isHost: over.isHost,
+            },
+          ],
+        });
+  return createElement(PhoneView, {
+    sessionId: "game-uuid-1111",
+    displayName: "Jordan",
+    participantId: "participant-uuid-2222",
+    joinCode: "K7QP",
+    joinUrl: "https://app.test/join?code=K7QP",
+    feed: {
+      lobby: lobby({ player_count: over.players ?? 2 }),
+      round: room,
+      unreachable: false,
+      gone: false,
+    },
+    role: over.role ?? "player",
+    controls: { ...controls, start: over.start ?? noop },
+    settings: DEFAULT_SETTINGS,
+    onSettingsChange: () => undefined,
+    slots: {},
+  });
+}
+
+const HOST_LINE = "You're the host. Start when everyone's here.";
+
+test("the host's lobby says they are the host and has Start", async () => {
+  let starts = 0;
+  const page = await mount(
+    hostLobby({
+      role: "host",
+      isHost: true,
+      start: async () => void (starts += 1),
+    }),
+  );
+  assert.ok(page.text().includes(HOST_LINE), page.text());
+  assert.ok(!page.text().includes("The host starts the game."));
+  await page.click("Start game");
+  assert.equal(starts, 1);
+  await page.unmount();
+
+  const short = await mount(hostLobby({ role: "host", players: 1 }));
+  assert.ok(short.button("Start game").disabled, "disabled below the minimum");
+  assert.ok(short.text().includes("Needs 2 or more players."));
+  await short.unmount();
+});
+
+test("a start that fails says so and can be tapped again", async () => {
+  const page = await mount(
+    hostLobby({
+      role: "host",
+      start: async () => {
+        throw new Error("engine down");
+      },
+    }),
+  );
+  await page.click("Start game");
+  assert.ok(
+    page.text().includes("The game won't budge. Tap Start game again."),
+  );
+  assert.ok(!page.button("Start game").disabled);
+  await page.unmount();
+});
+
+test("nobody else's lobby shows Start or the host line", async () => {
+  for (const element of [
+    hostLobby(),
+    hostLobby({ isHost: false }),
+    // The role was read before the host handed over; the room knows better.
+    hostLobby({ role: "host", isHost: false }),
+  ]) {
+    const page = await mount(element);
+    assert.ok(!page.text().includes(HOST_LINE));
+    assert.ok(!page.buttons().some((b) => b.textContent === "Start game"));
+    assert.ok(page.text().includes("The host starts the game."));
+    await page.unmount();
+  }
+});
+
+test("a phone that became host from the room view gets Start in the Menu", async () => {
+  const page = await mount(hostLobby({ role: "player", isHost: true }));
+  await page.click("Menu");
+  assert.ok(page.button("Start game"));
+  await page.unmount();
+});

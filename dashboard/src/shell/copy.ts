@@ -162,6 +162,7 @@ export const copy = {
     youAreIn: (name: string) => `You're hired, ${name}.`,
     waitingForHost:
       "Look at the TV while the others arrive. The host starts the game.",
+    youAreHost: "You're the host. Start when everyone's here.",
     atTheTable: (names: string) => `At the table: ${names}`,
     eyesOnTv: "Eyes on the TV.",
     gameOver: "The game has ended.",

@@ -11,6 +11,7 @@ import { fetchMyRole, handOverAvailable } from "../api/seam";
 import type { SeatRole } from "../api/seam";
 import { seatStore } from "../api/seatStore";
 import type { StoredSeat } from "../api/seatStore";
+import { ApiError } from "../api/lobby";
 import type { FeedState } from "../shell/feed";
 import { copy } from "../shell/copy";
 import PhoneFrame from "../shell/PhoneFrame";
@@ -148,13 +149,11 @@ export function PhoneView(props: PhoneViewProps) {
     );
   }
 
-  // The host, as the seat's own sign-in or the room itself says.
+  // The room itself says who is host, so a hand-over is picked up. Until it
+  // has said, this is what the seat's own sign-in was told.
   const isHost =
-    props.role === "host" ||
-    Boolean(
-      round?.players.find((p) => p.participantId === props.participantId)
-        ?.isHost,
-    );
+    round?.players.find((p) => p.participantId === props.participantId)
+      ?.isHost ?? props.role === "host";
 
   let body;
   // The round, when one of its phase screens is up.
@@ -170,7 +169,15 @@ export function PhoneView(props: PhoneViewProps) {
       body = (
         <>
           <p className="sh-title">{copy.seated.youAreIn(props.displayName)}</p>
-          <p className="sh-line">{copy.seated.waitingForHost}</p>
+          {isHost ? (
+            <HostLobby
+              enough={lobby.player_count >= lobby.min_players}
+              minPlayers={lobby.min_players}
+              controls={props.controls}
+            />
+          ) : (
+            <p className="sh-line">{copy.seated.waitingForHost}</p>
+          )}
           {names && <p className="sh-line">{copy.seated.atTheTable(names)}</p>}
         </>
       );
@@ -221,7 +228,7 @@ export function PhoneView(props: PhoneViewProps) {
       menu={
         lobby
           ? {
-              role: props.role,
+              role: isHost ? "host" : "player",
               sessionStatus: lobby.status,
               phase: round?.phase ?? null,
               briefing: Boolean(round?.briefing),
@@ -264,5 +271,69 @@ export function PhoneView(props: PhoneViewProps) {
           )}
       </div>
     </PhoneFrame>
+  );
+}
+
+// The host's part of the lobby: who they are, and the Start button. The Menu
+// has Start too.
+function HostLobby({
+  enough,
+  minPlayers,
+  controls,
+}: {
+  enough: boolean;
+  minPlayers: number;
+  controls: Controls;
+}) {
+  const [starting, setStarting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function start() {
+    setStarting(true);
+    setMessage(null);
+    try {
+      await controls.start();
+    } catch (error) {
+      const denied =
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403);
+      setMessage(denied ? copy.menu.notAllowed : copy.menu.startFailed);
+      setStarting(false);
+    }
+  }
+
+  return (
+    <>
+      <p className="sh-line sh-host">
+        <svg
+          className="sh-crown"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            fill="currentColor"
+            d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"
+          />
+        </svg>
+        <span>{copy.seated.youAreHost}</span>
+      </p>
+      <button
+        type="button"
+        className="sh-button"
+        disabled={!enough || starting}
+        onClick={() => void start()}
+      >
+        {starting ? copy.menu.starting : copy.menu.startGame}
+      </button>
+      {!enough && (
+        <p className="sh-line">{copy.menu.needsPlayers(minPlayers)}</p>
+      )}
+      {message && (
+        <p className="sh-error" role="alert">
+          {message}
+        </p>
+      )}
+    </>
   );
 }
