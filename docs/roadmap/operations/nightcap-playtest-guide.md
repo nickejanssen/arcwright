@@ -212,7 +212,27 @@ Or type these in the PowerShell window:
 
 ---
 
-## Part 4: Record how it went (10 minutes, right after)
+## Part 4: Testing tools (optional, for the host or an AI session)
+
+**The easy way: ask your AI.** Open Claude Code or Codex in the project folder and say what you want, for example "check this PC is ready for a case 1a playtest" or "open Battle of Wits for two phones". It runs the commands below and tells you what it found.
+
+The same tools by hand, run in PowerShell in the project folder:
+
+| Command | What it does |
+|---|---|
+| `arcwright doctor --phones` | Checks this PC's tools and prints the Wi-Fi address phones need |
+| `arcwright start` | The menu: a full game (**Game**) or one mini-game on its own (**Mini-game**) |
+| `arcwright minigame play battle-of-wits` | Opens one mini-game room: a **Host only** page on this PC and a **Players** address for phones |
+| `arcwright minigame play battle-of-wits --simulate 4` | Plays it with four pretend players and prints the standings. Pretend runs never count as a real playtest. Today this works for Battle of Wits only. |
+| `arcwright minigame play battle-of-wits --reload` | Keeps seats while you edit the mini-game and reloads it on each save |
+| `arcwright minigame check --all` | Checks every mini-game package |
+| `arcwright status` | Shows unfinished local work and the next safe step |
+
+More detail: [play a mini-game](../../toolkit/play-a-mini-game.md), [mini-game readiness](../../toolkit/mini-game-readiness.md), [the Arcwright command](../../toolkit/arcwright-command.md). The full-game playtest board (AW-384) and the visual testing tool (AW-391) are planned but not built yet.
+
+---
+
+## Part 5: Record how it went (10 minutes, right after)
 
 Ask each player these, and write down their exact words:
 
