@@ -14,7 +14,7 @@ supersedes: []
 
 # Nightcap case 1a rehearsal report card, 15 December 2026
 
-> Status: Complete for the AI rehearsal. The blind comparison section waits for the founder's list.
+> Status: Complete. The blind comparison was filled in on 16 December from the founder's list (#693).
 > Plan: [test plan and report card](../../roadmap/operations/nightcap-test-plan-and-report-card.md). Task: [#673].
 > No case answers, suspect names, clue wording or private phone text (D-153). Screenshots were not committed; evidence is cited by screen and clock time.
 
@@ -176,15 +176,37 @@ P1 to P7 are player types, so every grade for them is **inferred** in a rehearsa
 
 ## Blind comparison
 
-This run did not search for or read the founder's notes, issues or comments from his 15 December game. Issue searches for duplicates were run after the findings were fixed and were limited to issues created before 15 December.
+This run did not search for or read the founder's notes, issues or comments from his 15 December game. Issue searches for duplicates were run after the findings were fixed and were limited to issues created before 15 December. He shared his list on 16 December ([#693]), after this card was written.
 
-To fill in when the founder shares his list:
+Of his 8 findings, this run found none in full, found 2 partly and missed 6. It was good at mechanics (layout, waits, errors, recovery), weak at taste (jokes, cohesion, voice and look, delivery), and it skipped audio.
 
-| Founder's finding | Found by this run? | Issue | New check for the plan if missed |
+| Founder's finding (his words, shortened) | Found by this run? | Issue | New check for the plan |
 |---|---|---|---|
-| (waiting for his list) | | | |
+| 1. "Vespers voice was good, but we need to revise his look as they don't match." | Missed: checked that the picture was consistent, not that it fits the voice | [#693] | The character's look matches the voice, judged with both playing |
+| 2. "bad nonsensical jokes [throughout] the entire game ... make it feel like AI slop." | Partly (mostly missed): flagged 1 repeated line and 1 internal joke, and called the rest specific and in voice | [#635] | Each joke is judged on a comedy rule; a joke that makes no sense fails |
+| 3. The brief "shows up as a list of journal items which is confusing ... should actually be a short and concise summary of what we know" | Missed: passed the Brief bar as built | [#628] | The brief reads as a short, one-page summary of what the players know |
+| 4. "The UX/UI is inconsistent ... that map changes several times and is not the map that was designed with Gemini." | Partly: found plain boxes, a duplicate place list and failing U checks, but not the changing map or the missing Gemini design | [#633] | The map is the approved design and stays the same all evening; screens are compared side by side for consistency |
+| 5. "the voice only being used for the tutorial and stopping after was abrupt ... we should have the voice at least deliver the brief" | Missed: audio was not listened to | [#647], [#613] | Audio is required, not optional: record where the voice plays and where it stops, including the brief |
+| 6. "line delivery and execution can be hit and miss leading to an AI slop vibe." | Missed: audio was not listened to | [#613] | Listen to every voiced line and grade its delivery |
+| 7. "The minigames ... feel like broken up, rushed little interruptions" | Missed overall: passed 21 of 33 mini-game checks one by one | [#565], [#609] | Judge the mini-games as part of the evening: do they belong, and would players look forward to them to earn sleuths? |
+| 8. "improvements have been bolted on ... you aren't applying them wholistically." | Missed: this report is itself a list of point fixes | [#693] | A whole-evening cohesion read, graded before the individual findings |
 
-Found only by this run: to be marked against his list, from the findings below.
+### Found only by this run
+
+- [#677] Seal confirmation unreadable
+- [#678] Evidence options cut off
+- [#679] Nearly six minutes to the first choice, with phones idle
+- [#681] Two players with the same name
+- [#682] "Could not reach the mini-game." on the TV
+- [#683] Steady Hands result is raw numbers
+- [#684] Evening dead-ends on the survey
+- [#685] Phones from an abandoned room get no message
+- [#686] Host is never told they are the host
+- [#687] Sound button ambiguous
+- [#689] Near-empty round intro screens
+- [#690] Model-call failures logged with no cause
+- [#691] Stock emoji as game art
+- The polling 404s on mini-game endpoints ([#658], item 9)
 
 ## Findings
 
@@ -269,3 +291,9 @@ Against the 14 December rehearsal (main `7f250a80`, [#658]). No measured 6 Decem
 [#689]: https://github.com/nickejanssen/arcwright/issues/689
 [#690]: https://github.com/nickejanssen/arcwright/issues/690
 [#691]: https://github.com/nickejanssen/arcwright/issues/691
+[#609]: https://github.com/nickejanssen/arcwright/issues/609
+[#613]: https://github.com/nickejanssen/arcwright/issues/613
+[#628]: https://github.com/nickejanssen/arcwright/issues/628
+[#635]: https://github.com/nickejanssen/arcwright/issues/635
+[#647]: https://github.com/nickejanssen/arcwright/issues/647
+[#693]: https://github.com/nickejanssen/arcwright/issues/693
