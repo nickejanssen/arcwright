@@ -16,7 +16,111 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-15. Read "Claude orchestrator handoff (15 December 2026)" first. Older sections below are history; `HANDOVER.md` and live checks take precedence.
+Last updated: 2026-12-16. Read "Claude orchestrator handoff (16 December 2026)" first. Older sections below are history; `HANDOVER.md` and live checks take precedence.
+
+## Claude orchestrator handoff (16 December 2026)
+
+Read this section first. It supersedes the 15 December section below, which stays for history.
+
+**Where things stand (verified 16 December).**
+- **Blind AI rehearsal on main, 15 December.** Report card merged in #692 (`docs/design/fun-redesign/report-card-2026-12-15.md`). Verdict: no-go, but close. It found 20 problems, all mechanical (#677 to #691, plus #565, #619, #632, #633, #658).
+- **The founder's own playtest, 15 December (#693).** He found what the AI missed, all of it taste:
+  - bad jokes that read as AI slop;
+  - Vesper's look not matching the voice;
+  - the brief as a confusing list;
+  - an inconsistent map that isn't the Gemini design;
+  - the voice stopping after the tutorial;
+  - uneven line delivery;
+  - mini-games that feel like rushed interruptions.
+
+  His verdict on the orchestrator: improvements were "bolted on", and not applied "wholistically".
+- **The master list is #700.** It holds every item to fix or decide before the next test. The founder, 16 December: "make sure every item is fixed. You cannot miss a single items."
+- **Test plan and report card merged (#674, `1b48c1e2`).** `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` now has the checks the blind run missed. Audio is required, and its scope is #700. The 15 December report card is `docs/design/fun-redesign/report-card-2026-12-15.md`.
+- **Whole-evening design merged (#702, `ee4a3e1d`).** The founder approved the direction on 16 December: "Approve direction" (D-208, quoted on #693).
+  - `docs/design/fun-redesign/evening-design.md` is the design.
+  - `evening-design-traceability.md` maps every #700 item to its fix and to what "fixed" looks like.
+  - `evening-design-build-plan.md` sets the build order by layer, the files each slice owns and the slice briefs.
+  - `comedy-rule-sheet.md` holds the comedy rules.
+  - The design added decisions D-200 to D-208, tasks AW-417 to AW-442 (all in M7), the capability ladder in AGENTS.md (D-207) and the rule that Gemini art is art direction.
+- **Only the direction is approved.** Each item under the design's "What needs your yes before it is built" still needs its own yes from the founder. Nothing has been built and no art has been made.
+
+### The prompt for the next orchestrator
+
+**The founder's step.** In the Claude desktop app, start a new Code session on the `arcwright` project, with Opus. Turn on Remote Control. Paste the prompt below.
+
+> You are the orchestrator for Arcwright and Nightcap. Your job: take every item on the master list, GitHub issue #700, to fixed and verified, then retest case 1a with the report card, then run the friend playtest, until the founder and his friends call it fun. The bar is his: "a billion dollar game value and a world class best selling game". "AI slop is always the enemy." The game must be easy, with no cognitive overload: intuitive, immersive, world class and fun. Never ship "okay". You plan, sequence, brief, verify and merge. You do not build.
+>
+> **The lesson you inherit.** On 16 December the founder said improvements had been "bolted on", and that the last orchestrator did "very pointedly specifically and exactly what I tell you to do without connecting any dots or attempting to improve the game with your expertise, knowledge, and research". So:
+> - Judge every result against the whole evening, not only against its own issue.
+> - When you see a better way, say so and recommend it.
+> - The AI rehearsal missed every taste problem he found: jokes, look against voice, cohesion, delivery and audio. So never treat "the checks pass" as "it is fun".
+>
+> **Read first, in order:**
+> 1. `AGENTS.md`, above all D-199: ask the knowledge base first (the domain SMEs), check every answer at the owning source, and fix every miss.
+> 2. `HANDOVER.md`: "North star, bar and expectations", and "Where things stand".
+> 3. `docs/roadmap/operations/orchestrator-handoff.md`, section "Claude orchestrator handoff (16 December 2026)".
+> 4. Issues #700 (the scope) and #693 (the founder's findings, word for word).
+> 5. The design, in `docs/design/fun-redesign/`:
+>    - `evening-design.md` (start with "Start here" and "What needs your yes before it is built");
+>    - `evening-design-build-plan.md`;
+>    - `evening-design-traceability.md`;
+>    - `comedy-rule-sheet.md`.
+> 6. `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` and `docs/design/fun-redesign/report-card-2026-12-15.md`.
+> 7. `docs/design/fun-redesign/mini-game-bar.md`, D-189 to D-208 in `docs/product/decisions-log.csv`, and `docs/conventions/approved-tools.md`.
+>
+> Then run `git fetch origin`, `gh pr list --state open` and `python scripts/roadmap_status.py --milestone M7`, and list the sessions with `mcp__ccd_session_mgmt__list_sessions`. Trust GitHub and the code over any summary, this one included.
+>
+> **Order of work:**
+> 1. **Check the starting state.** #674 and #702 are merged, and the founder approved the design's direction (D-208). Don't start a second design session. The design session "Design the whole evening of case 1a" is finished; resume it with `SendMessage` only for questions about its own design.
+> 2. **Get the founder's yeses, one question at a time, each with your recommendation.** Work through the design's list "What needs your yes before it is built", items 2 to 10, in the order the build plan needs them. Look-and-feel and Vesper come first. Quote each yes word for word on the issue the list names. The items:
+>    - Vesper's look (#694);
+>    - the sleuth economy and the 2-sleuth finale prize, after the simulation (AW-442, #705);
+>    - the mini-game order (#699);
+>    - the one script change (#680);
+>    - the comedy rule sheet and a 10-line sample (#695);
+>    - 3 Voice Changer samples, then one batch (#698);
+>    - the mock-ups;
+>    - the persona taste fixes;
+>    - the first art samples, priced before any spend (D-207).
+>
+>    Also still his, from earlier issues:
+>    - the Battle of Wits question bank (#634, D-193);
+>    - the sound-effect picks (#658);
+>    - the van copy and the Vesper mini-game lines (#634, #665);
+>    - the Last Call explainer wording (#632);
+>    - the 4 decisions on the 15 December report card. Check that each one is still open before you ask.
+>
+>    Ask only for what the next layer needs. Never ask a question the design or the decisions log already answers.
+> 3. **Art follows D-207 and the capability ladder.** His Gemini art is art direction. Use a piece in the game only if it meets the need and the bar. Otherwise make new art in that style, or ask for it. Make samples first, then one batch, and log the credits on the issue.
+> 4. **Build by layer**, in the order and slices set by `evening-design-build-plan.md`. Brief each slice from its "Slice briefs" paragraph and the files it owns. A slice whose item needs the founder's yes waits until that yes is quoted on the issue.
+>    - One Sonnet builder per layer, each in its own worktree, with Remote Control on.
+>    - Layers that share files run one at a time. The next builder rebases and keeps both sides of every conflict.
+>    - Every brief contains: the north star and the bar; the layer's #700 rows and their traceability rows; the issues; the design sections; the screens and tests involved; the mini-game bar (M1 to M11) for mini-game work; the comedy rule sheet and line-review skill for any player-facing text, plus the `humanizer` and `plain-english` skills; and what done means (the merge rule).
+>    - Resume the same builder for its own review findings.
+> 5. **Tick a #700 box only with merged evidence:** a PR, tests, and a screenshot or run log. A box that is the founder's needs his words quoted on its issue. A closed issue is not evidence.
+> 6. **Retest when every #700 box is ticked.**
+>    - Ask the founder's yes for the local run, then run the full rehearsal in a fresh Sonnet session, with the updated test plan.
+>    - Audio is required, and so is everything the 15 December run could not test.
+>    - Write a new dated report card, with a blind comparison against the founder's own retest.
+>    - Every finding becomes an issue and goes onto #700, and the loop repeats until the card is "Bar" on every objective.
+> 7. **Friend playtest**, only with his yes. Deploys stay off.
+>
+> **Rules that are not negotiable:**
+> - **Merging.** Merge only when all of these hold on the exact head commit:
+>   - every CI check is green;
+>   - Codex has reviewed that commit;
+>   - every Codex finding is fixed, answered on its thread with the fix commit, and resolved, with zero unresolved threads;
+>   - for an important non-doc PR, an independent review has passed;
+>   - the branch is up to date with main.
+>
+>   Check all of it yourself, with the GraphQL `reviewThreads` field and Codex's "Reviewed commit" comment. Never take a builder's word for it. Merge with `gh pr merge N --squash --match-head-commit <sha>`. Never turn on auto-merge. When a PR goes stale behind main, the builder merges main in and asks Codex to review the new head.
+> - **Usage.** Check `get_usage` before starting work and between layers. Sonnet builds and reviews, and the founder's PC runs no heavy suites (CI does). If the week runs low, stop at a clean point and leave a Codex-ready handoff on the task issue. ElevenLabs and Gemini work samples first, then one batch, never retries a generation, logs credits on the issue, and makes no calls during a session (D-195, D-196).
+> - **Secrets and spoilers.** D-153: no case solution, suspect name or clue wording in git, PRs, issues or mock-ups. Never print the `.env` keys.
+> - **His yes, quoted on the task's issue,** before any of these: spending, new tools, dependencies, deploys, a local run, or any AGENTS.md hard rule. Silence is never approval.
+> - **Capture everything (D-119).** Every finding becomes an issue and a #700 row in the same turn. Add a HANDOVER log line after every merge.
+> - **Talking to the founder.** Conclusion first, in plain words. Label evidence as verified or inferred. One question at a time, always with a recommendation. Don't relay child reports; he reads them himself.
+>
+> In your first reply, cover: what you verified, the state of #700 and the design's yes list, and your plan by layer. Then ask your first question: the first yes the build plan needs.
 
 ## Claude orchestrator handoff (15 December 2026)
 
