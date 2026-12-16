@@ -2,7 +2,7 @@
 
 > Read `AGENTS.md` first, then this file, before touching code. It is the short start-of-session brief for every agent (Claude, Codex, Copilot) and for the founder. If it disagrees with a current source, investigate before acting, then fix this file. Keep it short and link to the owner of each detail.
 
-Last updated: 2026-12-15. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
+Last updated: 2026-12-16. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
 
 ## System map
 
@@ -34,6 +34,7 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
+- **2026-12-16 Next: fix every item on the master list #700, by design, then retest.** The blind AI rehearsal (#692) found 20 mechanical problems; the founder's own playtest (#693) found the taste problems it missed (jokes, Vesper's look, the brief, the map and UI, voice coverage and delivery, mini-games that feel like interruptions) and said fixes were "bolted on". A whole-evening design is in progress (session "Design the whole evening of case 1a"); builders then work by layer. The next orchestrator prompt is in [the 16 December handoff](docs/roadmap/operations/orchestrator-handoff.md#claude-orchestrator-handoff-16-december-2026).
 - **2026-12-15 Handoff to a new orchestrator. Next: get case 1a ready for the next friend playtest.**
   - All three mini-game rebuilds and every item from the 14 December rehearsal are merged, items 1 to 9 of #658. The PRs are #659 to #668.
   - PR #667 audited all 17 open fun-redesign issues and closed none, because none had full evidence. Each one now has a comment saying what is left.
@@ -370,3 +371,4 @@ Add one dated entry per merged pull request: what changed, why, which checks cov
 - **2026-12-15** Playtest guide v2.0 (founder: v1 was not usable by a beginner): separate player and host parts, a one-time setup from a fresh PC (installs, `git clone`, which folder, the `arcwright` command, the two private files), game night with `arcwright start` and the PowerShell controls, and how to record the night. Checked against `scripts/host_game.py` and `docs/toolkit/`. The knowledge-base gap that let v1 miss the toolkit is #670. Documents only.
 - **2026-12-15** D-199 (founder): every session and every AI, Codex included, asks the knowledge base first (domain SMEs, or `team_ai_cli.py search` and the `arcwright-sme` skill), checks the answer at the owning source, and fixes every miss with a KB change and an eval probe. Recorded in a new `AGENTS.md` section and its Copilot mirror. Playtest guide v3.1: a "Start here" router, a quick start for hosts who already have the project, "It worked if" checks, Google sign-in for new hosts, firewall and `.env` details, and checklists for the day before and the last 15 minutes. v3.2, after the founder's own test failed twice (he typed an example prompt, and `arcwright` wasn't installed): every command is now `py scripts/arcwright.py ...`, because `py` avoids Anaconda's Python, and the quick start has a copyable `cd` line for each PC.
 - **2026-12-15** AW-416 ([#675](https://github.com/nickejanssen/arcwright/issues/675)) recorded: a double-click launcher that starts a game with no typing. The founder deferred it ("Not now, but we will think of that later in the roadmap"), so it waits until he schedules it.
+- **2026-12-16** Blind rehearsal report card merged (#692): no-go but close, 20 findings (#677 to #691 and five existing issues), and a blind comparison against the founder's 15 Dec playtest (#693: 2 of his 8 findings partly found, 6 missed). Master list #700 and new issues #694 to #699 opened. 16 December orchestrator handoff and prompt added. Documents only.
