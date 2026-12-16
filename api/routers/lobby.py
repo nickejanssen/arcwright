@@ -118,6 +118,9 @@ async def lobby_join(
     player_token_bytes = firebase_auth.create_custom_token(player_uid, player_claims)
     player_token = player_token_bytes.decode("utf-8")
 
+    # The dependency's own commit runs after the response has gone, and the
+    # phone reads its seat straight away (AW-401).
+    await db.commit()
     return LobbyJoinResponse(
         participant_id=participant.participant_id,
         session_id=participant.session_id,

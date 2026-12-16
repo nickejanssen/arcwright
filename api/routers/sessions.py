@@ -115,6 +115,9 @@ async def _create_session_response(
     host_token = host_token_bytes.decode("utf-8")
 
     join_url = f"/v1/sessions/{session.session_id}/join"
+    # The dependency's own commit runs after the response has gone, and the
+    # caller reads this session straight away (AW-401).
+    await db.commit()
     return CreateSessionResponse(
         session_id=session.session_id,
         join_url=join_url,

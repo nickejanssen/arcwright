@@ -86,7 +86,13 @@ export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
     return (
       <TvPage>
         <TvMessage
-          text={feed.unreachable ? copy.tv.cannotReach : copy.tv.connecting}
+          text={
+            feed.unreachable
+              ? copy.tv.cannotReach
+              : feed.opening
+                ? copy.tv.opening
+                : copy.tv.connecting
+          }
           vesper={
             feed.unreachable ? copy.vesper.cannotReach : copy.vesper.connecting
           }

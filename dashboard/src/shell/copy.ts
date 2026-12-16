@@ -120,6 +120,7 @@ export const copy = {
       `${seated} seated. The host can start the game.`,
     atTheTable: "At the table:",
     connecting: "Connecting...",
+    opening: "Opening the office…",
     cannotReach: "Cannot reach the game. Trying again.",
     gameGone: "This game is no longer running.",
     playContinues: "Play continues.",

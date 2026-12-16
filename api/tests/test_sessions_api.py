@@ -10,7 +10,11 @@ Firebase is mocked so tests run without GCP credentials.
 
 from __future__ import annotations
 
+import asyncio
+import json
+import sqlite3
 from collections.abc import AsyncIterator, Iterator
+from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal
 from secrets import token_hex
@@ -991,3 +995,110 @@ class TestJoinAfterTheStart:
             )
         assert late.status_code == 409
         assert late.json()["detail"]["code"] == "game_over"
+
+
+# AW-401: a caller that reads straight after a create or a join must find the row.
+# Since FastAPI 0.118 the code after a dependency's ``yield`` runs after the
+# response has gone, so the route has to commit before it returns.
+
+
+async def _rows_visible_as_the_response_leaves(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, path: str, body: dict, query: str
+) -> tuple[int, list[tuple]]:
+    """POST ``body`` to ``path`` over raw ASGI with the real session dependency,
+    and run ``query`` on a second connection at the moment the body is sent."""
+    database = tmp_path / "commit.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database.as_posix()}")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr("engine.db.session.get_session_factory", lambda: factory)
+    if path == "/v1/lobby-join":
+        async with factory() as db:
+            created, _ = await _session_service.create_session(
+                db, arc_id="nightcap-couch-race-v1", host_account_id=uuid4()
+            )
+            await db.commit()
+        body = {**body, "join_code": created.join_code}
+
+    payload = json.dumps(body).encode()
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "root_path": "",
+        "headers": [
+            (b"host", b"testserver"),
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(payload)).encode()),
+        ],
+        "client": ("127.0.0.1", 50000),
+        "server": ("testserver", 80),
+    }
+    requests = [{"type": "http.request", "body": payload, "more_body": False}]
+    finished = asyncio.Event()
+
+    async def receive() -> dict:
+        if requests:
+            return requests.pop()
+        await finished.wait()
+        return {"type": "http.disconnect"}
+
+    seen: dict = {}
+
+    async def send(message: dict) -> None:
+        if message["type"] == "http.response.start":
+            seen["status"] = message["status"]
+        elif message["type"] == "http.response.body" and "rows" not in seen:
+            with closing(sqlite3.connect(database)) as other:
+                seen["rows"] = other.execute(query).fetchall()
+        if message["type"] == "http.response.body" and not message.get("more_body"):
+            finished.set()
+
+    app.dependency_overrides[require_api_key] = lambda: ApiCaller(api_key="test-key")
+    try:
+        with (
+            patch("api.routers.sessions._ensure_firebase_app"),
+            patch("api.routers.lobby._ensure_firebase_app"),
+            patch("firebase_admin.auth.create_custom_token", return_value=_FAKE_TOKEN),
+        ):
+            await app(scope, receive, send)
+    finally:
+        app.dependency_overrides.clear()
+        await engine.dispose()
+    return seen["status"], seen["rows"]
+
+
+@pytest.mark.asyncio
+async def test_created_session_is_committed_before_the_response_is_sent(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    status, rows = await _rows_visible_as_the_response_leaves(
+        tmp_path,
+        monkeypatch,
+        "/v1/sessions",
+        {"arc_id": "nightcap-couch-race-v1"},
+        "SELECT status FROM sessions",
+    )
+    assert status == 201
+    assert rows == [("created",)]
+
+
+@pytest.mark.asyncio
+async def test_joined_seat_is_committed_before_the_response_is_sent(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    status, rows = await _rows_visible_as_the_response_leaves(
+        tmp_path,
+        monkeypatch,
+        "/v1/lobby-join",
+        {"name": "Ada"},
+        "SELECT display_name FROM session_participants WHERE display_name IS NOT NULL",
+    )
+    assert status == 201
+    assert rows == [("Ada",)]

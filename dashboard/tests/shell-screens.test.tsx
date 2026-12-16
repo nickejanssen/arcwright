@@ -140,6 +140,10 @@ test("the TV shows connecting, cannot-reach and game-gone states", async () => {
   assert.ok(connecting.text().includes("Connecting..."));
   await connecting.unmount();
 
+  const opening = await mount(tv(null, null, { opening: true }));
+  assert.ok(opening.text().includes("Opening the office…"));
+  await opening.unmount();
+
   const down = await mount(tv(null, null, { unreachable: true }));
   assert.ok(down.text().includes("Cannot reach the game. Trying again."));
   await down.unmount();
