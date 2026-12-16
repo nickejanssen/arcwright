@@ -12,6 +12,7 @@
    pair: --text on --bg-2
    pair: --text on --surface
    pair: --text on --surface-2
+   pair: --gold on --surface-2
    pair: --text on --teal-deep
    pair: --text on --venom-deep
    pair: --text on --danger
@@ -99,7 +100,7 @@
   --player-2: #48b89f;
   --player-3: #e86f52;
   --player-4: #9b87f5;
-  --stamp-ink: #7a2430;
+  --stamp-ink: #74212d;
   --scrim: rgb(18 11 20 / 72%);
   --shadow: rgb(0 0 0 / 55%);
 
