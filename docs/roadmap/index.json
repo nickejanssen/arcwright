@@ -4257,6 +4257,20 @@
         "issue_number": 657,
         "url": "https://github.com/nickejanssen/arcwright/issues/657"
       }
+    },
+    {
+      "id": "AW-416",
+      "title": "Double-Click Launcher To Start A Game",
+      "milestone": "M6",
+      "epic": "M6-A",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-416-double-click-launcher-to-start-a-game.md",
+      "epic_id": "M6-A",
+      "github": {
+        "issue_number": 675,
+        "url": "https://github.com/nickejanssen/arcwright/issues/675"
+      }
     }
   ],
   "superseded_sources": [
