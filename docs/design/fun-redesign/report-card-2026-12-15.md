@@ -37,3 +37,5 @@ Run: 15 December 2026 | main `8384341c` | AI rehearsal (blind) | Sonnet 5.5 in C
 | 21:55:06 | One phone reloaded mid-quiz: back in its seat within 4 s. |
 | 21:55:59 | When both players missed, nobody lost a heart ("All wrong at once. Nobody pays."), which the rules card does not say. The trailing player had two wrong answers ruled out with no explanation. |
 | 21:56:57 | A player went to the van; winner screen at 21:57:05. |
+| 21:58:06 | Round 2. A phone navigated away for 30 s and came back into the right screen. The round 1 prize (+1 sleuth) was applied. |
+| About 21:59:45 | Mini-game 2: Search and Find. Race, steal stamps, junk freeze and Vesper reacting by name all worked. Host's Menu > Finish mini-game now worked and showed the winner and prize. |
