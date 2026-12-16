@@ -1,9 +1,9 @@
 ---
 id: nightcap.design.fun-redesign.comedy-rule-sheet
 namespace: nightcap
-title: "Nightcap Comedy Rule Sheet (draft)"
+title: "Nightcap Comedy Rule Sheet"
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
@@ -12,10 +12,10 @@ tags: [nightcap, writing, comedy, vesper, line-review]
 supersedes: []
 ---
 
-# Nightcap comedy rule sheet (draft)
+# Nightcap comedy rule sheet
 
-> Version: v0.1 draft, 16 December 2026
-> Status: **Draft, not approved.** The founder approves this sheet, then a 10-line sample (D-203). Until then nothing is rewritten against it.
+> Version: v1.0, 16 December 2026
+> Status: **Approved, a living standard (D-210).** The founder, 16 December 2026: "looks like a great start! Lets work with this and improve it over time!" It grows through the never-list and his later edits. The 10-line sample (D-203) is the next step.
 > Canonical path: `docs/design/fun-redesign/comedy-rule-sheet.md`
 > Issues: [#695](https://github.com/nickejanssen/arcwright/issues/695) (this sheet and the review skill), [#635](https://github.com/nickejanssen/arcwright/issues/635) (AW-412, the full writing pass).
 > Used by: the line-review skill (design in `evening-design.md`), every writer of player-facing text, and the founder at the mic.
