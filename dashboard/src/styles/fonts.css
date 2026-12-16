@@ -1,33 +1,25 @@
-/* Local copies, so nothing is fetched while a game runs. Sources and licences:
-   dashboard/third_party/README.md. */
+/* Local copies, so nothing is fetched while a game runs. Three faces, three
+   jobs: titles and stamps, Vesper's lines, everything people read. Sources and
+   licences: dashboard/third_party/README.md. */
 @font-face {
-  font-family: "Shrikhand";
-  src: url("../../third_party/fonts/Shrikhand-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Fraunces";
-  src: url("../../third_party/fonts/Fraunces.ttf") format("truetype");
-  font-weight: 100 900;
+  font-family: "Cinzel";
+  src: url("../../third_party/fonts/Cinzel.ttf") format("truetype");
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Fraunces";
-  src: url("../../third_party/fonts/Fraunces-Italic.ttf") format("truetype");
-  font-weight: 100 900;
+  font-family: "Cormorant Garamond";
+  src: url("../../third_party/fonts/CormorantGaramond-Italic.ttf")
+    format("truetype");
+  font-weight: 300 700;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
-  font-family: "Work Sans";
-  src: url("../../third_party/fonts/WorkSans.ttf") format("truetype");
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Special Elite";
-  src: url("../../third_party/fonts/SpecialElite-Regular.ttf")
-    format("truetype");
+  font-family: "DM Sans";
+  src: url("../../third_party/fonts/DMSans.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-style: normal;
   font-display: swap;
 }
