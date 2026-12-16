@@ -99,7 +99,7 @@ Times assume 4 players who play the practice case. With the practice skipped, ev
 | 41:30 | **The accused reveal** | All accusations flip at once. Anyone whose pick matches their briefing pin is marked. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
 | 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene, the file stamped CASE STILL OPEN, and Vesper's 15 s dressing-down naming the closest detective (D-192, D-201). | Solved: your cards light green or grey as each answer is told. Unsolved: "You were 1 card away", without saying which. | Voiced. | 5 |
 | 43:30 | **Verdict and winner** | Who won and why, in one line. Cards right per player, for example "3 of 4". On an unsolved case, which cards were right stays secret. The winner's nameplate gets its title. | Your result. | Voiced verdict. | 4 |
-| 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place, called it from the briefing. | Your award, if you got one, then your case-file card to save. | The comedy beat. Truthful exaggeration. | 4 |
+| 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place, and, on a solved case only, called it from the briefing (D-192). | Your award, if you got one, then your case-file card to save. | The comedy beat. Truthful exaggeration. | 4 |
 | 45:30 | **Play again** | "Same agents, new night?" One tap for the host: "Reopen case 1a" if nobody caught them, or "New case". Titles stay on the nameplates. | Three survey questions, then a thank-you screen. The survey never blocks Play again. | A closing line, different if the case is still open. | 2 |
 
 ### The tension curve
@@ -421,7 +421,7 @@ The rule: **if the TV holds a scene for more than 20 s, every phone has somethin
 | Scene | Length | The phone's job |
 |---|---|---|
 | Practice case | about 3 min | Already interactive (D-200): hunches, one sleuth, a share, an accusation |
-| Briefing room | 60 to 75 s | **Pin your first read:** as each person on page one is read out, tap the one you'd bet on now. Private. It comes back at the reveal and in the awards |
+| Briefing room | 60 to 75 s | **Pin your first read:** as each person on page one is read out, tap the one you'd bet on now. Private. It comes back at the reveal, and in the awards on a solved case only (section 4) |
 | Last Call explainer | 60 s | **Your notebook, sorted for the four cards:** your finds grouped under Suspect, Motive, Method and Evidence, so the explainer is also your revision |
 | The Truth (solved) | about 90 s | **Your cards light up as it is told:** as Vesper reveals each answer, your own card for it turns green or grey on your phone only. The room watches the TV; each player gets a private "yes!" or "no!" beat by beat |
 | The escape (unsolved) | about 35 s | **Your closest call:** "You were 1 card away", without saying which (D-192 keeps the answer secret) |
@@ -430,7 +430,9 @@ The rule: **if the TV holds a scene for more than 20 s, every phone has somethin
 ### 4. Every tap decides something (P27 UX specialist)
 
 - **Practice hunches count.** The practice reveal says how the room's hunches did ("Three of you suspected the right one from the first card"), so the tap had a point.
-- **The briefing pin counts.** The accused reveal marks anyone whose Last Call suspect matches their first read, and it feeds the "Called it from the briefing" award. If nobody's first read was right, Vesper says so.
+- **The briefing pin counts, without ever leaking a sealed answer (D-192).** The accused reveal marks anyone whose Last Call suspect matches their first read. That compares two of the player's own picks, so it says nothing about the truth. Anything about whether a first read was right waits for the outcome, gated on the same sealed-solution check the engine already uses (`solution_sealed` in `engine/session/endgame.py`):
+  - **Solved (solution unsealed):** the "Called it from the briefing" award, and Vesper may say whose first read was right, or that nobody's was.
+  - **Unsolved (solution sealed):** no correctness award or commentary at all. The ending may only remark that a player's picks were consistent with each other ("Same face from the briefing to Last Call. Stubborn, or sure?"). It never says or implies whether any pick was correct, so "Reopen case 1a" stays unspoiled.
 - **Nothing else asks for a tap that changes nothing.** The builder lists every tap in the PR with what it changes.
 
 ### 5. The loss has a payoff, and "case still open" means something in v1 (P11 storyteller, P13 Dan Harmon lens)
