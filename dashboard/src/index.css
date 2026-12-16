@@ -279,6 +279,11 @@ html:has(.tv-root) {
   color: var(--text);
   border: var(--border-w) solid var(--border);
 }
+/* With nobody awaited and nothing to say, only the two buttons show. */
+.tv-controls:not(:has(p)) {
+  background: transparent;
+  border-color: transparent;
+}
 .tv-waiting {
   flex: 1;
   display: flex;
