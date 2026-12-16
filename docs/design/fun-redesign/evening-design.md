@@ -1,0 +1,402 @@
+---
+id: nightcap.design.fun-redesign.evening-design
+namespace: nightcap
+title: "Nightcap Case 1a: The Whole Evening, Designed As One Piece"
+owner: Nico Janssen
+status: draft
+review_by: "2027-01-31"
+sensitivity: internal
+source: authored
+x-scope-evidence: "D-200, D-201, D-202, D-203, D-204, D-205, D-206, D-207"
+tags: [nightcap, case-1a, evening, redesign, vesper, mini-games, onboarding, design-system]
+supersedes: []
+---
+
+# Nightcap case 1a: the whole evening, designed as one piece
+
+> Version: v0.1 draft, 16 December 2026
+> Status: **Draft for the founder's review.** The direction needs his approval before anything is built. Approving the direction, each mock-up and each build plan are separate steps.
+> Canonical path: `docs/design/fun-redesign/evening-design.md`
+> Parent issue: [#693](https://github.com/nickejanssen/arcwright/issues/693). Master list: [#700](https://github.com/nickejanssen/arcwright/issues/700).
+> Companions: [traceability table](evening-design-traceability.md) (every #700 item, row by row), [build plan](evening-design-build-plan.md) (layers, files, order), [comedy rule sheet](comedy-rule-sheet.md) (draft).
+> No case solution, suspect name or clue wording appears here or in the mock-ups (D-153). The practice case "Who Pooped the Toilet?" is invented, and its script is already committed.
+
+## Start here
+
+| You are | Read |
+|---|---|
+| The founder, deciding the direction | "The idea in one page", then "The evening minute by minute", then the mock-ups. Then "What needs your yes". |
+| A builder given one layer | Your layer in the [build plan](evening-design-build-plan.md), then the sections it names here. Do not build anything this file marks "needs the founder's yes" until his yes is quoted on the issue. |
+| A reviewer or tester | The [traceability table](evening-design-traceability.md). Each row says how the design handles the item and what "fixed" looks like. |
+| Someone who has played case 1a before | "What changes from today", at the end of each section. |
+
+## The idea in one page
+
+On 15 December you said the game "feels like improvements have been bolted on". You're right, and the cause is in how it was built: each fix arrived as its own screen, its own words and its own rule. The game has no single thing holding it together, so every fix pulled it a little further apart. The map has more than one design. Vesper talks in the tutorial and then goes quiet. The mini-games come and go without warning. The brief is a list because nothing said what a brief is.
+
+This design puts three things through the whole evening, so that every item on #700 hangs off one of them:
+
+1. **Vesper hosts the show, from the lobby to Play again.** He is never off. He introduces every round, every mini-game and every result, reads the brief aloud, explains Last Call and gives the verdict. One voice and one look, which match each other. Players always know who is talking and why.
+2. **The case file.** The Redacted Group works out of manila folders, rubber stamps and black redaction bars. That one object is the brief, the notebook, the map plate, Last Call and the final stamp (SOLVED or CASE STILL OPEN). It gives TV and phone one look. It also uses the agency's name as the design: what you don't know yet is literally redacted.
+3. **Sleuths are the score you can see.** Every mini-game is billed in advance with its prize. The TV keeps an Agency Ledger of who holds how many sleuths. Vesper says what a sleuth buys: one more door opened before Last Call. That makes the mini-games the way to win the case rather than breaks from it.
+
+The evening runs as tension waves, like a TV episode. Each round climbs from a quiet hunt to a loud headline mini-game. Last Call is the one deliberate quiet before the biggest spike, the reveal. The mini-game lineup builds to Battle of Wits as the finale, as you asked on 16 December.
+
+## What this design follows
+
+| Source | What it fixes in place |
+|---|---|
+| D-167, D-168, D-193, D-197, D-198 | A different mini-game every round. Battle of Wits is themed trivia in Vesper's voice from your question bank, and out players go to the van. Steady Hands is the three-pin race. |
+| D-171, D-173, D-181, D-188 | The tone references. D-173 describes Vesper as a fabulous old butler in a viper-inspired outfit with cat-eye make-up; your Gemini sheet shows a gumshoe, and this design recommends updating D-173 to the sheet. He is also the dysfunctional boss. The lobby is the agency office. |
+| D-176, D-186 | The art direction trial: adult cartoon, painterly, high contrast, colour chosen for legibility. |
+| D-182, D-184, D-187 | "Sleuth" as the word. Four Last Call cards with partial credit. The closest detective wins an unsolved case, and a tie goes to sudden death. |
+| D-189 to D-192 | Teach first, then the briefing room. Narration flows on its own and only player actions wait. An unsolved case stays secret. |
+| D-194 to D-196 | Narration is never cut off. Your Gemini and ElevenLabs, samples first, one batch, no calls during a session. Human voice acting is the target. |
+| GDD `02-current-design-state.md` | WATCH, HUNT, THINK, PLAY, REACT, then Last Call, Truth, Verdict, Postmortem. Onboarding explains what you can do, never what a clue means. The Postmortem turns what players really did into comedy. |
+| Your answers on 16 December (D-200 to D-205, D-207) | See below. |
+
+### Your answers, 16 December 2026 (word for word)
+
+| # | Question | Your answer | Recorded as |
+|---|---|---|---|
+| 1 | Should the practice case become playable? | "That is meant to be a tutorial for first time players. The story makes it easy to follow and remember. We can streamline it, but my script must not be lost. My script should read like a mini brief. Players should be able to skip it if they have seen it before. The story should be the silver line, but how the teaching is done should eb iprove to make it easy to learn, understand, and faster" | D-200 |
+| 2 | What do players get when the culprit escapes? | "Short escape + awards (Recommended)" | D-201 |
+| 3 | Battle of Wits help for the trailing player | "Keep it, Vesper says so (Recommended)" | D-202 |
+| 4 | Your role in the comedy | "Approve sample + veto at mic (Recommended)" | D-203 |
+| 5 | Steady Hands as round 3's stand-in | "Battle of wits is the last minigame. Port all games so we can do a comparison play, but lets organize them for a wrold class experience" | D-204 |
+| 6 | Invite friends straight after the build? | "After one rehearsal (Recommended)" | D-205 |
+| 7 | The mock-ups (first version) | "what did you do with all of the graphics I put together with gemini? Thos were good. Use them, adapt them, learn from them, and stop making more stuff that wastes my time and money when you are duplicating work without justification" | D-207 |
+| 8 | The mock-ups (second version) | "The gemini graphics are for art direction and some use in the game when it meets our quality bar and fits a need. Otherwise, you must adapt and use the art direction, style, etc. to create or request graphics that DO meet the need and quality bar." | D-207 |
+
+The brief as a one-page summary is your 15 December direction (#693, row 3), recorded as D-206 because it replaces the 13 December "Brief (15)" bar.
+
+## The evening minute by minute
+
+Times assume 4 players who play the practice case. With the practice skipped, everything after it moves about 3 minutes earlier. The target is about 50 minutes from Start to Play again, inside the hour the playtest guide promises.
+
+"Tension" is a 1 to 5 scale. 1 is relaxed and 5 is a spike everyone feels.
+
+| Clock | Moment | TV | Phones | Vesper | Tension |
+|---|---|---|---|---|---|
+| before Start | **Lobby: the agency office** (D-181) | The office, lightly animated. A big QR code and room code. Each player who joins gets a desk nameplate. Tonight's card is pinned to the corkboard: the four mini-games and their prizes. | Join, type a name, see your nameplate. The host's phone says "You're the host" and holds Start. | Greets each arrival by role, not name (names are captions only). Two or three idle lines, never repeated. | 1 |
+| 0:00 | **Cold open** | The agency door, a phone ringing, the folder stamped with the case number. 15 s. | "Look up." with the same picture. | "Coats on." The light-to-serious shift that is his signature. | 3 |
+| 0:15 | **Practice case** (skippable, D-200) | Your 18-shot script, intact, as the story. The phones do the teaching. | Each player taps along: a first hunch on each suspect as they appear, one real sleuth on the practice map, Keep or Show everyone, and a one-tap accusation. | Your script, voiced. | 2 to 3 |
+| 3:15 | **Practice reveal** | Everyone's pick appears at once, then the answer. | Shows whether you got it. | Reacts to how the room actually did: two lines, one for right and one for wrong. | 4 |
+| 3:30 | **Briefing room** (D-190) | Page one of the case file fills in as he reads: the case in one line, where, when, who was there, and the four questions you must answer at Last Call. Then Tonight's card: four events, four prizes. | The same page, readable at arm's length. Ends on "Your sleuths: 6". | Reads the brief. 60 to 75 s. | 3 |
+| 4:45 | **Round 1 card** | Full-bleed scene art, "Round 1", one line of what is new, and "Next up: Search and Find, prize 1 sleuth". 8 s. | "Round 1. 6 sleuths. Next up: Search and Find." | One voiced line. | 3 |
+| 5:00 | **Hunt 1** | The one map, with player pins as they sleuth. The Agency Ledger in the player strip. Shared finds appear on the case file's "On the table" strip. | The same map plate. Tap a place or person, pay the price, read the find, Keep or Show everyone. No pop-ups. | Reacts to events: the first find, a share, a hoard, someone going quiet. At most one line every 40 s. | 2 → 3 |
+| 9:00 | **"Next up" tease** | A 60 s countdown banner: "Search and Find in 1:00". | The same banner. | "Spend them or win more." | 3 |
+| 10:00 | **Mini-game 1: Search and Find** | Headline intro, a 3 s demo, 3-2-1, play, staged result. The prize sleuth flies to the winner's slot on the Ledger. | Play. | Hosts it, with specific reactions. | 5 |
+| 12:30 | **Round 2 card → Hunt 2** | Page two of the case file: what the table has shared so far. Then the map. | The brief updates. The hunt goes on. | Reads page two in 15 s: "Here's what the table knows. Not what you know." | 2 → 3 |
+| 17:30 | **Mini-game 2: Alibi Hour** (ported, D-179, D-204) | Players vote on the truth about one another. The loudest laughs of the night, in the middle of the evening. | Type, then vote. | Host and needler. | 5 |
+| 21:30 | **Round 3 card → Hunt 3** | "The police are on their way." The Ledger glows for whoever is behind on sleuths. | The hunt. | Urgency rises. | 3 → 4 |
+| 26:30 | **Mini-game 3: the lock race** (Steady Hands or the ported lock race, whichever wins your comparison play) | Fast and tense, 25 to 60 s of play. The result reads in one look: who opened most locks, and by how close. | Play. | Short, sharp. | 5 |
+| 28:30 | **Mini-game 4, the finale: Battle of Wits** (D-204) | The quiz show, staged bigger: lights, the van for players out of lives (D-197), the lifeline announced (D-202). The prize is the biggest of the night: 2 sleuths for the final sweep. | Answer. | The full game-show host. | 5 |
+| 33:30 | **Final sweep** (today's round 4) | "Last look. Spend everything." 3 minutes. | Spend the last sleuths, the winner's prize included. | Counts down. | 4 |
+| 36:30 | **Last Call explainer** | The four blank cards of the case file. What to do, how scoring works, one tip. 60 s. | The same, then "Start my report". | Voiced explainer (AW-409 lines). | 3 |
+| 37:30 | **Last Call** | A quiet clock and who has filed. Nothing to read on the TV. | One card at a time: Suspect, Motive, Method, Evidence. Every option readable in full. File, then confirm on its own sheet. | Silent, then one nudge at 60 s left. | 3 (quiet) |
+| 41:30 | **The accused reveal** | All accusations flip at once. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
+| 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene and the file stamped CASE STILL OPEN (D-192, D-201). | Watch. | Voiced. | 5 |
+| 43:30 | **Verdict and winner** | Who won and why, in one line. Cards right per player, for example "3 of 4". On an unsolved case, which cards were right stays secret. | Your result. | Voiced verdict. | 4 |
+| 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place. | Your award, if you got one. | The comedy beat. Truthful exaggeration. | 4 |
+| 45:30 | **Play again** | "Same agents, new night?" One tap for the host. The case stays open if nobody caught them. | Three survey questions, then a thank-you screen. The survey never blocks Play again. | A closing line, different if the case is still open. | 2 |
+
+### The tension curve
+
+```
+5 |            *         *          *  *          * *
+4 |       *                       *        *    *     *  *
+3 |  * *     * *   **  *     *  *              *          
+2 | *   *        *    *   *                              *
+1 |*
+  +---------------------------------------------------------
+   lobby  practice  brief  R1  SF  R2  AH  R3 lock BoW sweep LC reveal end
+```
+
+Each round is a small wave (hunt, tease, mini-game). The waves get taller towards the finale. Last Call is the one low point on purpose, so the reveal lands. GameGene's records on late games that become a formality point the same way: once the result is settled, end quickly. Race for the Galaxy ends at twelve cards because the leader rarely changed after that ([claim](https://gamegene.app/en/library/records/claims/c9578e45-fe48-4866-a275-efa4d623c3da)), and Into the Breach caps battles so nobody hunts the last enemy ([claim](https://gamegene.app/en/library/records/claims/f075e7a8-665d-49f9-961d-9ad8747f2885)). That is why the unsolved ending is 20 seconds, not 3 minutes.
+
+### What changes from today
+
+| Today (rehearsal, 15 Dec) | This design |
+|---|---|
+| 5 min 43 s to the first real choice. Phones idle for 2 min 16 s. | First tap at about 40 s (a hunch on the first suspect). First sleuth at about 2 min. Players who have played before skip straight to the brief. |
+| Round intros: a near-empty box for 10 to 30 s | An 8 s round card: art, one voiced line, what is new, and what is next. |
+| Mini-games appear without warning | Billed in the lobby and the brief, teased 60 s before, prize stated each time. |
+| A loss plays out for about 3 minutes, mostly host taps | The losing ending runs about 2 min 30 s from reveal to Play again, with no host taps. Narration flows (D-191). |
+| The evening ends on a survey with no next step | Play again with the same room, one tap. |
+
+## Vesper: one host, one voice, one look
+
+### His job at every moment (#697)
+
+He is the host of a show that happens to be a murder case. His comedy engine is a posh butler's understatement, contempt for his own staff, and real pride when they do well. The voice script already says this (`docs/design/audio/vesper-voice-script.md`); the problem is that the evening only uses him in the tutorial.
+
+| Moment | What he does | Voiced? | New lines (estimate) |
+|---|---|---|---|
+| Lobby | Greets arrivals by role, hurries the host | Yes | 8 |
+| Cold open | Opens the case | Yes | 2 |
+| Practice case | Your script (18 shots, already voiced on 24 lines) | Yes, re-recorded | 2 new reaction lines |
+| Briefing | Reads page one, presents Tonight's card | Yes | 8 screens (the AW-414 eight lines) plus 2 |
+| Round cards | One line per round | Yes | 6 |
+| Hunts | Reactions to events, at most one every 40 s | Yes, from a pool | 20 |
+| Mini-game hosting | Intro, rules, reactions during play, result | Yes | 12 per game, about 48 |
+| Battle of Wits | Per-question reactions, never the same line twice in a session | Yes | 20 |
+| Last Call | Explainer and one nudge | Yes | 6 (AW-409's LCX lines) |
+| Reveal, Truth or Got away, verdict, awards, Play again | The ending | Yes | 16 |
+
+That is about 150 voiced lines, close to 3 times today's 45-line script. The [build plan](evening-design-build-plan.md) sizes the recording session (layer 2).
+
+**Rules that keep him from becoming noise:**
+- One Vesper line on screen at a time. The bottom bar shows his face and caption, and nothing else talks.
+- He reacts to a specific thing that just happened, and never "for flavour". That is also the comedy rule (see the [rule sheet](comedy-rule-sheet.md)).
+- Voiced lines never say a player's name. Names appear in the caption, so one recording works for any group (from the voice script's own rule).
+- No line repeats in a session. Every reaction comes from a pool of at least 3.
+- He never decides anything. The engine resolves, and Vesper reads out what it resolved (GDD, section 11).
+
+### His look: your Gemini Vesper is the design (#694, D-207)
+
+Your Gemini character sheet is the design of Vesper: the plum velvet coat, the gold paisley waistcoat, the fedora, the silver moustache, and four expressions. The same man appears in your briefing-room and office scenes, so your art already agrees with itself, and this design keeps him as he is.
+
+Two things still need settling:
+
+1. **D-173 describes a different man:** "a fabulous old butler man with viper inspiraed outfit and a cateye makeup". Your sheet shows a gumshoe in plum and gold. **Recommendation: keep your sheet and update D-173 to match it.** If you want the viper nod, the cheap route is one edit of this same image (a scale pattern on the waistcoat, a little cat-eye liner) rather than a redraw.
+2. **The sheet is reference, not a game asset.** A character sheet on grey, with a cigarette and a revolver, never goes on a game screen. The game needs these assets, all made from your sheet as the character reference (see "Art: what each screen needs"):
+   - a head-and-shoulders portrait for the Vesper bar, at 6 expressions (smug, weary, delighted, menacing, impressed, counting down), on a transparent background;
+   - three host poses: reading the brief, opening a mini-game, and the reveal.
+
+   The mini-game drafts' flat cartoon Vesper is in a different style, so these portraits replace him there too.
+
+## The brief: one page of what we know (#628)
+
+You said on 15 December: the brief "should actually be a short and concise summary of what we know like a one page document." Today it is a "Brief (15)" bar that opens into 15 journal entries. This design replaces that bar (D-206).
+
+**The brief is page one of the case file.** Same layout every case, same layout on TV and phone:
+
+```
+┌─ THE REDACTED GROUP ──────────── CASE 1A ─┐
+│ THE CASE   one sentence                    │
+│ WHERE      one line      WHEN   one line   │
+│ WHO WAS THERE   four portraits, one line   │
+│                 each (who they are, not    │
+│                 what they did)             │
+│ ON THE TABLE  what players have shared,    │
+│               newest first, 3 shown,       │
+│               "+5 more" opens the board    │
+│ YOUR FINDS    "4 in your notebook"         │
+│ AT LAST CALL YOU MUST SAY                  │
+│   WHO ████   WHY ████   HOW ████  PROOF ██ │
+└────────────────────────────────────────────┘
+```
+
+- **The top half is written by hand, per case,** from the case's opening facts. It goes in the private case file, like the briefing lines, never in git (D-153). The 15 opening entries are still in each notebook as facts. The brief is the summary, not the list.
+- **"On the table" is the shared board** (D-169), cut to the newest 3 with a count, so the page never scrolls on a TV.
+- **The redaction bars are the four Last Call questions.** They stay black all evening. They are not filled in, because that would tell players what they think (GDD, section 3). They remind everyone what they are hunting for, and they are the same four cards they will fill in at Last Call. The briefing teaches the ending.
+- **Vesper reads it aloud** in the briefing room (the 8 AW-414 lines become this page), and reads "page two" at the start of round 2 and "page three" at the start of round 3: 15 s each, covering only what the table has shared.
+- **On the phone it is a tab** next to the map and the notebook, so you can glance at "what do we know" at any time.
+
+## One look and feel: the case-file design system (#696, #633)
+
+### The rule
+
+One set of colours, three typefaces, eight components and fixed screen zones, used by every screen and every ported mini-game. Nothing gets its own style. The tokens already exist in `dashboard/src/styles/tokens.css`, and your Gemini drafts use the same palette, which shows the direction is right. They are just not applied everywhere. Where the drafts and this section differ, the drafts set the look (D-207).
+
+**Colour.** Plum and ink for backgrounds, bone and paper for text and cards, manila for the case file, amber for actions and prizes, venom green for Vesper only, oxblood for danger and the stamp. Colour is never the only signal (mini-game bar M9).
+
+**Type.** Your mini-game drafts already chose the faces, and they work: Cinzel for titles and stamps, Cormorant Garamond italic for Vesper's lines, DM Sans for anything people read. That is three faces with three jobs. The four faces loaded today (`--font-disp`, `--font-voice`, `--font-type`, `--font-ui`) are replaced by these. Fonts are bundled with the game, with no network calls.
+
+**Panels.** Also from your drafts: plum panels with a thin gold border, gold pill buttons, and a coloured border per player (gold, teal, coral and violet).
+
+**Components.** Every screen is built from these:
+
+| Component | Used for |
+|---|---|
+| Folder | The brief, the notebook, each Last Call card, each mini-game rules card |
+| Stamp | Round numbers, SOLVED, CASE STILL OPEN, a mini-game winner |
+| Redaction bar | Unknowns: the four Last Call questions, locked places |
+| Sleuth token | The currency, anywhere a price or a prize appears |
+| Map plate | The one map, on TV and phone |
+| Vesper bar | His portrait and one caption, bottom of the TV |
+| Agency Ledger | The players, their sleuths and their mini-game wins, the player strip under the stage, as in your drafts |
+| Sheet | Any confirmation on the phone: its own surface from the bottom, never drawn over a list |
+
+**TV zones** (fixed, every screen, 1920x1080 and 1280x720). These follow the layout your MG-1 to mg-4 drafts already use:
+
+```
+┌─ title strip: NIGHTCAP · round or game title · timer · prize ─┐
+│                                                               │
+│                 STAGE                                         │
+│   (scene art, the map, a mini-game, the brief)                │
+│                                                               │
+├─ PLAYER STRIP: one card per player · sleuths · wins ──────────┤
+├─ VESPER BAR: portrait · "VESPER // AGENCY DIRECTOR" · line ───┤
+└───────────────────────────────────────────────────────────────┘
+```
+
+**Phone:** one thing to do per screen. Three tabs at the bottom (Map, Brief, Notebook). The main action is always at the bottom, in reach of a thumb. Text is at least 16 px.
+
+### The one map (#696, #633)
+
+The map you designed with Gemini ("The Lido map" in your art inbox) is the only map. It is case art, so it lives in `local-case/` and never enters git, like B-02 to B-05.
+
+- **One image, one set of hotspots, everywhere.** A single manifest gives each place a fixed position on the image, one name and one icon. The TV shows the whole plate. The phone shows the same plate and can be pinched to zoom. It is never laid out again for a smaller screen, so the shape never changes.
+- **Places, people and objects all live on the map.** A person to question is a portrait pinned where they are. That removes the hidden "People, briefs and place names" row and the second list of place names.
+- **Each pin shows its price** (a sleuth token). One tap does the sleuth, then a 3 s "Undo" toast. That replaces the confirm tap on every search: the price is already visible and a mistake can be undone.
+- **A key, once.** The map's title and a key of its icons sit in one corner of the plate, the same on TV and phone. One "?" opens the same key full size. No first-use pop-ups: the practice case taught the map.
+- The practice case uses its own map ("Practice house map"), built from the same components, so learning one map teaches the other.
+
+### Art: what each screen needs (#688, #691, #689, D-207)
+
+Your Gemini art is the art direction. A piece goes in the game only where it meets the bar and does a real job on that screen. Where nothing passes, the asset is made in your style, using your images as style and character references. The connected ElevenLabs service runs Google's own Gemini image models (`gemini-3-pro-image` and `gemini-nano-banana-3`), so I can make the samples myself without handing anything to you. Every batch is priced first, starts with samples, and waits for your yes (D-196).
+
+| Need | Screen and job | Your art today | Verdict | How it gets made |
+|---|---|---|---|---|
+| Vesper bar portrait, 6 expressions | TV, every screen; must read at 72 to 96 px | Character sheet heads | Fails as an asset: on grey, cropped from a sheet, with the cigarette | Generate from the sheet, transparent background, 2 samples then 6 |
+| Vesper host poses (brief, mini-game opener, reveal) | TV stage, beside the content | Briefing-room scene (pointing at the board) | The briefing room **passes** as the briefing background. The other two are missing | Generate 2 poses from the sheet |
+| Briefing room | TV background for the one-page brief | "The briefing room" | **Passes.** It even has the four coloured folders on the table | Use as is, with a dark panel for the text |
+| Lobby | TV, with space for the QR code and nameplates | Office scene (Vesper at lunch) | Close. It is busy where the QR code must go | One edit: darken and simplify the left third |
+| Cold open | TV, 15 s | Office scene, the phone ringing | **Passes** | Use as is, with a slow push-in |
+| The one map | TV and phone plate | "The Lido map" | **Passes.** Clear, top-down, with its own icons | Use as is, plus a hotspot manifest (layer 1c) |
+| Round cards | TV, full bleed behind the round card | Lido at dusk, torchlight, the dance | **Pass** (dusk checked; the other two to check at build) | Use as is |
+| Interview portraits | Brief and map pins; must read at about 80 px | Character sheets (for example a dog in 6 poses) | Fail as assets, the same way as Vesper's sheet | Generate one portrait per person from each sheet, same framing |
+| Search and Find objects | Phone, about 22 items, tappable | Drawn into the MG-1 draft | To check at the port | Generate missing ones, transparent, one style reference |
+| Icons (place, person, object, sleuth token) | Map pins, prices, the Ledger | The icons drawn on your map | The map's icons pass on the map. No separate set exists | Generate 4 icons in the map's style, transparent |
+| SOLVED and CASE STILL OPEN stamps | TV ending | None | Missing | Built in code in Cinzel, with one generated paper-grain texture |
+| The 20 s escape scene | TV, unsolved ending | None | Missing | One key frame from the scene art, then a short ElevenLabs video. Video is expensive, so it needs your yes first |
+| Practice case | Tutorial | 18 committed shots | **Pass** (already approved) | No change |
+
+All case art stays in `local-case/` and never enters git (D-153). The mock-up canvas uses some of your images as stand-ins, labelled as such, to show the layout before the final assets exist.
+
+## Mini-games as headline events (#699, #565, #609, #657)
+
+### The lineup (D-204)
+
+You said Battle of Wits goes last, all the Gemini drafts get ported so you can compare, and the order should be a world-class experience. The order below follows how a party warms up: physical and easy first, then social, then tense, then the big quiz.
+
+| Slot | Game | Why here | Prize |
+|---|---|---|---|
+| After hunt 1 | **Search and Find** (current, or the Gemini MG-1 port) | The easiest to read, and loud: everyone shouts and points. It teaches in round 1 that a mini-game win means a sleuth. | 1 sleuth |
+| After hunt 2 | **Alibi Hour** (Gemini MG-2 port, D-179) | About the players, not the case, so it lands mid-evening once people are warmed up. The night's biggest laughs. It needs the typed-text safety check you approved on #609. | 1 sleuth |
+| After hunt 3 | **The lock race** (Steady Hands or the Gemini MG-3 port, by your comparison) | Short and tense: a breath before the finale. | 1 sleuth |
+| Finale, before the final sweep | **Battle of Wits** (current, or the Gemini mg-4 port) | The longest and most game-show-like, and it ends with a clear leader (D-163). Your Trivia Murder Party reference puts its big race at the end too. | 2 sleuths, spent in the final sweep |
+
+This needs one change to the arc: a mini-game slot on round 4, with the hunt after it. Round 4 already exists as the final hunt, so the beat graph does not change. The 2-sleuth finale prize needs your yes (see the end of this file). It is the one new number here.
+
+**Comparison play.** Each slot can run either version, chosen by a launcher flag, so you can play current against ported in one sitting and pick. The fit check and `arcwright minigame check` run on every package. The winner becomes the default and the other is shelved (AW-415).
+
+### What makes each one a headline (the same five beats for every game)
+
+1. **Billed in advance.** Tonight's card in the lobby and the brief lists all four, with prizes. The title strip shows which one is next all evening.
+2. **Teased.** 60 s before each one, a countdown and a Vesper line about the prize.
+3. **Opened like a show.** Vesper changes into the show waistcoat, plays a title sting and reads the one rule. A 3 s animated demo, then 3-2-1 (mini-game bar M1). The rules card is cut to 8 words a screen. Today's are 50 to 70.
+4. **Hosted.** Vesper reacts to specific events during play: who leads, a near miss, a comeback. M10 says no line repeats in a session.
+5. **A staged finish that pays out.** A build-up, the result in one look, and the winner's moment. The sleuth token flies across the TV into the winner's slot on the Ledger, and Vesper says what it buys: one more door before Last Call. A tie says plainly that nobody gets it (#658, item 4).
+
+**Tied to the case.** Each game is skinned to the case's setting (AW-411) and framed as an agency task in the fiction: searching the lost property, clearing an alibi, picking a lock, the agency's quiz night. Battle of Wits stays off the case (D-168).
+
+### Battle of Wits fixes (#565)
+
+- **The lifeline is announced** (D-202). The rules card says the player in last place gets a lifeline (two wrong answers struck out). Vesper says it out loud each time, as backhanded charity, and the phone labels it "Lifeline". Trivia Murder Party shows the same thing: players accept a lopsided rule when the host owns it in character ([GameGene](https://gamegene.app/en/game/trivia-murder-party)).
+- **Every rule players experience is stated.** If a player marked Missed can still score on the sort, or nobody loses a heart when everyone misses, the rules card says so. Otherwise the engine changes to match the card. The design prefers stating the rule, and the builder checks each case against `engine/` and lists it in the PR.
+- **One line per question, never the same twice.** "Eyes up, thumbs ready…" every question goes. The pool comes from the voice recording session.
+- **The prize is said at the start and at the end:** "2 sleuths for the final sweep."
+- **Questions are yours** (D-193, #634). Until your bank arrives, the drafted set runs only with your one-time yes.
+
+### Steady Hands result (#683)
+
+If Steady Hands stays (your comparison decides), its result is shown as "how close". Each player gets a lock with three pins, and each pin is green (in the gold), amber (close) or grey (missed), then one line: "Ada opened 2 of 3. Ben opened 1." No raw numbers on screen. The engine's distance stays as the tie-break and is never shown as "2286 off".
+
+## Onboarding that plays (#679, #680, D-200)
+
+Your answer was clear on four things. Your script stays. It should read like a mini brief. Players who have seen it can skip it. And the teaching should be easier and faster. So the story stays on the TV, word for word, and the phones change from "Eyes on the TV" to taking part.
+
+| Your shots | TV (your script, voiced) | Phone (new) |
+|---|---|---|
+| 1 to 3 | The assignment and the cleaning team | The practice case file opens: a mini brief, filling in as he talks ("The case: who used the upstairs toilet"). |
+| 4 to 11 | Each suspect introduced | Each suspect's card drops into the mini brief. One tap per card: "Suspicious" or "Not them". That is your first hunch. First tap at about 40 s. |
+| 12 | Why the agency is involved | The brief's four Last Call questions appear, redacted. |
+| 13 | The map and what a sleuth costs | Your phone becomes the practice map. You have 2 practice sleuths. **Sleuth one place for real.** The find lands in your notebook. |
+| 14 | Keep it or show everyone | **Choose Keep or Show everyone for real.** Shared finds appear on the TV. |
+| 15 | "Who flushed five times?" | **Accuse in one tap.** |
+| 16 | The answer | You see whether you got it. Vesper's line depends on how the room did. |
+| 17 | Mini-games win sleuths | A 10 s practice flush-race. The winner sees +1 sleuth fly into their slot. |
+| 18 | To the briefing room | "Briefing room" |
+
+- **Action waits are capped at 20 s.** A player who doesn't tap gets a default and the story moves on (D-191: narration flows, actions wait, but practice is never held hostage).
+- **Skip:** the lobby asks the host "First time for anyone?" Yes plays the practice. No plays a 20 s "Previously at The Redacted Group" card instead: four icons (sleuth, share, mini-games win sleuths, Last Call) and one Vesper line.
+- **The round 1 pop-ups go.** All four are taught in the practice. The "?" key on the map stays for anyone who wants it.
+- **The real-name line (#680).** Shot 14 says "like Nico". To anyone else in the room that is an inside joke. Proposed: the caption shows a real player from the room ("like Ada"), and the voiced line says "like some of you". That is the smallest change that keeps your script. **Needs your yes**, because it is your script.
+- **Timing:** about 3 minutes, against 192 s today, and players act for over half of it. GameGene precedents: Fire Emblem turned its tutorial into a playable entrance exam, so it was a real game for experienced players too; It Takes Two avoided pop-up tutorials to keep play flowing; Slime Rancher kept its tutorial to about 90 s ([teach through play](https://gamegene.app/en/joseki/teach-through-play)).
+
+## The ending: solved and unsolved (#632, #684, #677, #678, D-201)
+
+**Last Call** (#677, #678):
+- One card per screen: Suspect, then Motive, then Method, then Evidence. A progress row shows 1 to 4 and lets you go back.
+- The evidence options are grouped by where you found them. Each shows a short title, and tapping it opens the full text before you choose. Nothing is cut off with an ellipsis.
+- "File my report" is a fixed bar at the bottom of the screen and never floats over the list.
+- The confirmation is a sheet with its own background: "Seal your report? You can't change it after." with Seal and Not yet.
+- The TV is quiet: the clock and who has filed. This is the one low point of the evening, on purpose.
+
+**The reveal.** All accusations flip at once (GDD: the social commitment moment), then one Vesper reaction to the spread.
+
+**Solved.** The Truth, staged and voiced, about 90 s. Then the verdict: the winner and why in one line ("Ada named the culprit and 4 of 4 cards"). The D-125 tie-breaks for solvers.
+
+**Unsolved (D-192, D-201).** A 20 s escape scene: a door swinging, a getaway, the file stamped CASE STILL OPEN. Then the verdict: the closest detective wins (D-187), with each player's count ("2 of 4") and no word on which cards. That also fixes the blank Motive and Method fields on the phone: the postmortem shows the count, not a half-empty list. A tie for closest goes to sudden death.
+
+**Postmortem awards, both endings.** 2 or 3 awards from things the engine actually recorded: most sleuths spent in one place, the biggest hoard, the most shares, the most mini-game wins, the boldest wrong accusation. Each comes with one Vesper line. That is the GDD's "truthful, exaggerated social comedy", and it gives a losing table something to laugh about and argue over.
+
+**Play again (#684).** The host's phone gets "Play again: same agents". The room, names and seats carry over, and a fresh game starts with empty notebooks (#628's two-game check). If the case is still open, the line says so: "They're still out there." The survey is three questions on each phone during the awards, then a thank-you screen. It never blocks Play again. The TV never says "answer on your phone" after everyone has answered.
+
+## Joining and names (#681, #619, #686, #685, #617, #687)
+
+| Moment | Design |
+|---|---|
+| Opening the room | While the room is being created, the TV shows "Opening the office…". The lobby retries quietly and never shows "Session not found" for a game that was just created (#617). |
+| Typing a name | If the name is taken, the phone says so and suggests one ("Sam is taken. Sam B?") (#681). Innocent names pass (Scunthorpe, Penistone); the bypass tests still refuse (#619). |
+| The host | The first phone in sees a crown and "You're the host. Start when everyone's here." Nobody else sees Start (#686). |
+| A room closes | Phones in an old room say "This room has closed" and show the new room's code, with a Join button (#685). |
+| Sound | The TV button shows the state ("Sound: on", "Sound: off") and is remembered after a refresh. The lobby asks for sound once, because a browser needs one tap before audio plays (#687). |
+
+## Sound and voice (#698, #613, #647, D-195, D-196)
+
+**The route (your direction on 15 December, #698):** you read Vesper's lines and ElevenLabs Voice Changer turns your reading into the approved "Vesper (Nightcap) v1" voice. Your timing and your sense of the joke, with his sound. It also settles #613's open question: your recordings are the performance and the designed voice is the sound. No AI performance remains.
+
+1. **Samples first.** Record 3 lines in the range: a dry one (a lobby line), a big one (a mini-game result) and the serious shift (the cold open). Convert each once, with no retries (D-196). Log the credits on #698. Your yes or your changes.
+2. **One script, one session.** The roughly 150 lines above, in one script sorted by moment, with IDs and directions, in the existing script's format (`vesper-voice-script.md`). Case lines (the briefing, the Truth) stay in the private script. This is your veto at the mic (D-203): change or cut any line as you read it.
+3. **One batch.** Convert all takes in one pass. Clean, cut and name them (cleanup only, by the script's existing rule), and put them in the asset slots. Captions are kept on screen for every line.
+4. **Music and effects.** The mini-game sound effects you are still to pick (#658) and one music bed per moment type: lobby, hunt, mini-game, Last Call, ending. Every cue gets your reference or an agreed stand-in (#613).
+
+A line that is voiced but never heard is wasted, so the build plan wires each line before it is recorded.
+
+## The comedy rule sheet and the line-review skill (#695, #635)
+
+The draft rule sheet is in [comedy-rule-sheet.md](comedy-rule-sheet.md): no joke by default, a joke must make sense to a stranger, wit comes from reacting to what just happened, one joke a line at most, no repeats, never about the death or the person. It marks real lines from today's script that break each rule.
+
+**The line-review skill** (layer 2, after your yes on the rule sheet):
+- **What:** a project skill, `docs/skills/line-reviewer.md`, with a Claude Code command wrapper at `.claude/commands/review-lines.md`. It runs in a separate reviewer session that did not write the lines.
+- **Input:** any file with player-facing lines: the arc JSON, the voice script, mini-game packages, screen copy.
+- **Output:** a table with one row per line: the line, pass or fail on each rule, a suggested rewrite for each fail, and a count. A line with any fail does not ship.
+- **When:** on every PR that touches player-facing text, and before every recording batch. The PR says it ran and links the table.
+- **Your part (D-203):** you approve the sheet and a 10-line sample once. After that the skill is the gate, and the mic is your veto.
+
+## Reliability (#682, #658, #690)
+
+These are not design questions, but each one breaks the fiction, so they are part of the evening:
+- **No transport errors on the TV (#682).** A failed fetch retries quietly. Players only see a message if the game is really stuck, and then it is in Vesper's voice with what to do.
+- **No polling for a mini-game that is not running (#658, item 9).** The screens ask only when the engine says one is active. There are 231 404s per game today.
+- **Every failed model call is logged (#690)** with the task type, the error class and what was shown instead.
+
+## What needs your yes before it is built
+
+Each is a separate approval. Your yes is quoted on the issue named.
+
+1. **The direction of this whole design** (#693). Approve it, or say what to change.
+2. **Vesper's look** (#694): keep your Gemini sheet and update D-173 to match it (recommended), or one viper-nod edit of the same image.
+3. **The 2-sleuth finale prize** for Battle of Wits (#699). The only new number in the design.
+4. **The mini-game order** (#699, D-204): Search and Find, Alibi Hour, the lock race, Battle of Wits.
+5. **The one change to your script** (#680): "like Nico" becomes a room player's name in the caption, and "like some of you" in the voice.
+6. **The comedy rule sheet** (#695), then a 10-line sample.
+7. **3 Voice Changer samples** (#698), then one batch.
+8. **The mock-ups** (storyboard, three key screens, Vesper): approve the direction or give changes.
+9. **The first art samples** (D-207): 2 Vesper bar portraits and 1 interview portrait, generated from your sheets, priced before I spend anything. Then one batch for the rest of the "Art: what each screen needs" table.
+
+Already yours and unchanged: the Battle of Wits question bank (#634, D-193), the sound-effect picks (#658), the van copy and Vesper mini-game lines (#634, #665), and the Last Call explainer wording (#632).

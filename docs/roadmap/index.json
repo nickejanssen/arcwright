@@ -658,7 +658,8 @@
         "AW-318",
         "AW-336",
         "AW-339",
-        "AW-350"
+        "AW-350",
+        "AW-440"
       ],
       "github": {
         "issue_number": 372,
@@ -693,7 +694,30 @@
         "AW-348",
         "AW-349",
         "AW-347",
-        "AW-351"
+        "AW-351",
+        "AW-417",
+        "AW-418",
+        "AW-419",
+        "AW-420",
+        "AW-421",
+        "AW-422",
+        "AW-423",
+        "AW-424",
+        "AW-425",
+        "AW-426",
+        "AW-427",
+        "AW-428",
+        "AW-429",
+        "AW-430",
+        "AW-431",
+        "AW-432",
+        "AW-433",
+        "AW-434",
+        "AW-435",
+        "AW-436",
+        "AW-437",
+        "AW-438",
+        "AW-439"
       ],
       "github": {
         "issue_number": 373,
@@ -4270,6 +4294,342 @@
       "github": {
         "issue_number": 675,
         "url": "https://github.com/nickejanssen/arcwright/issues/675"
+      }
+    },
+    {
+      "id": "AW-417",
+      "title": "Reconcile Nightcap Implementation With Master GDD",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-417-reconcile-nightcap-implementation-with-master-gdd.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 303,
+        "url": "https://github.com/nickejanssen/arcwright/issues/303"
+      }
+    },
+    {
+      "id": "AW-418",
+      "title": "The Seal Report Confirmation Draws On Top Of The Evidence List And Can'T Be Read",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-418-the-seal-report-confirmation-draws-on-top-of-the.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 677,
+        "url": "https://github.com/nickejanssen/arcwright/issues/677"
+      }
+    },
+    {
+      "id": "AW-419",
+      "title": "Last Call Evidence Options Are Cut Off Mid-Sentence, Under A Floating File Button",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-419-last-call-evidence-options-are-cut-off-midsentence-under.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 678,
+        "url": "https://github.com/nickejanssen/arcwright/issues/678"
+      }
+    },
+    {
+      "id": "AW-420",
+      "title": "Nearly Six Minutes From Start To The First Choice, With Phones Idle And A Watch-Only Tutorial",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-420-nearly-six-minutes-from-start-to-the-first-choice.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 679,
+        "url": "https://github.com/nickejanssen/arcwright/issues/679"
+      }
+    },
+    {
+      "id": "AW-421",
+      "title": "A Tutorial Line Uses A Real Person'S First Name As Its Example Player",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-421-a-tutorial-line-uses-a-real-persons-first-name.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 680,
+        "url": "https://github.com/nickejanssen/arcwright/issues/680"
+      }
+    },
+    {
+      "id": "AW-422",
+      "title": "Two Players Can Join With The Same Name And The TV Cannot Tell Them Apart",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-422-two-players-can-join-with-the-same-name-and.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 681,
+        "url": "https://github.com/nickejanssen/arcwright/issues/681"
+      }
+    },
+    {
+      "id": "AW-423",
+      "title": "The TV Flashes \"Could Not Reach The Mini-Game.\" During Battle Of Wits",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-423-the-tv-flashes-could-not-reach-the-minigame-during.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 682,
+        "url": "https://github.com/nickejanssen/arcwright/issues/682"
+      }
+    },
+    {
+      "id": "AW-424",
+      "title": "The Steady Hands Result Is Raw Numbers Nobody Can Read",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-424-the-steady-hands-result-is-raw-numbers-nobody-can.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 683,
+        "url": "https://github.com/nickejanssen/arcwright/issues/683"
+      }
+    },
+    {
+      "id": "AW-425",
+      "title": "The Evening Dead-Ends On The Survey, With No Way To Play Again From The Screens",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-425-the-evening-deadends-on-the-survey-with-no-way.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 684,
+        "url": "https://github.com/nickejanssen/arcwright/issues/684"
+      }
+    },
+    {
+      "id": "AW-426",
+      "title": "Phones From An Abandoned Room Keep Showing Its Lobby With No Message",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-426-phones-from-an-abandoned-room-keep-showing-its-lobby.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 685,
+        "url": "https://github.com/nickejanssen/arcwright/issues/685"
+      }
+    },
+    {
+      "id": "AW-427",
+      "title": "The Host'S Phone Never Says That They Are The Host",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-427-the-hosts-phone-never-says-that-they-are-the.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 686,
+        "url": "https://github.com/nickejanssen/arcwright/issues/686"
+      }
+    },
+    {
+      "id": "AW-428",
+      "title": "The TV Sound Button Is Ambiguous And Appears To Reset After A Refresh",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-428-the-tv-sound-button-is-ambiguous-and-appears-to.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 687,
+        "url": "https://github.com/nickejanssen/arcwright/issues/687"
+      }
+    },
+    {
+      "id": "AW-429",
+      "title": "Interview Portraits Are Flat Cartoon Art Next To Painted Tutorial And Briefing Art",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-429-interview-portraits-are-flat-cartoon-art-next-to-painted.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 688,
+        "url": "https://github.com/nickejanssen/arcwright/issues/688"
+      }
+    },
+    {
+      "id": "AW-430",
+      "title": "Round Intro Screens On The TV Are A Near-Empty Box With One Line In The Corner",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-430-round-intro-screens-on-the-tv-are-a-nearempty.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 689,
+        "url": "https://github.com/nickejanssen/arcwright/issues/689"
+      }
+    },
+    {
+      "id": "AW-431",
+      "title": "Model Calls Fail During A Game And The Engine Log Says Nothing About Which Or Why",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-431-model-calls-fail-during-a-game-and-the-engine.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 690,
+        "url": "https://github.com/nickejanssen/arcwright/issues/690"
+      }
+    },
+    {
+      "id": "AW-432",
+      "title": "Search And Find Uses Stock Emoji As Its Objects",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-432-search-and-find-uses-stock-emoji-as-its-objects.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 691,
+        "url": "https://github.com/nickejanssen/arcwright/issues/691"
+      }
+    },
+    {
+      "id": "AW-433",
+      "title": "Founder Playtest 15 Dec: Case 1a Feels Bolted Together; Redesign The Evening As One Piece",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-433-founder-playtest-15-dec-case-1a-feels-bolted-together.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 693,
+        "url": "https://github.com/nickejanssen/arcwright/issues/693"
+      }
+    },
+    {
+      "id": "AW-434",
+      "title": "Vesper'S Look Must Match The Voice",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-434-vespers-look-must-match-the-voice.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 694,
+        "url": "https://github.com/nickejanssen/arcwright/issues/694"
+      }
+    },
+    {
+      "id": "AW-435",
+      "title": "A Comedy Rule Sheet And A Line-Review Skill, So Bad Jokes Never Reach The Founder",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-435-a-comedy-rule-sheet-and-a-linereview-skill-so.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 695,
+        "url": "https://github.com/nickejanssen/arcwright/issues/695"
+      }
+    },
+    {
+      "id": "AW-436",
+      "title": "One Look And Feel For Every Screen, With The Gemini Map As The One Map",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-436-one-look-and-feel-for-every-screen-with-the.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 696,
+        "url": "https://github.com/nickejanssen/arcwright/issues/696"
+      }
+    },
+    {
+      "id": "AW-437",
+      "title": "Vesper Voices The Whole Evening, Not Only The Tutorial",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-437-vesper-voices-the-whole-evening-not-only-the-tutorial.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 697,
+        "url": "https://github.com/nickejanssen/arcwright/issues/697"
+      }
+    },
+    {
+      "id": "AW-438",
+      "title": "The Founder Reads The Lines And ElevenLabs Voice Changer Makes Them Vesper",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-438-the-founder-reads-the-lines-and-elevenlabs-voice-changer.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 698,
+        "url": "https://github.com/nickejanssen/arcwright/issues/698"
+      }
+    },
+    {
+      "id": "AW-439",
+      "title": "Mini-Games As Headline Events People Look Forward To",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-439-minigames-as-headline-events-people-look-forward-to.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 699,
+        "url": "https://github.com/nickejanssen/arcwright/issues/699"
+      }
+    },
+    {
+      "id": "AW-440",
+      "title": "Let Nightcap-SME See Vesper's Host And Art Docs, And Build The Index In Fresh Worktrees",
+      "milestone": "M7",
+      "epic": "M7-A",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-440-nightcap-sme-sees-host-and-art-docs.md",
+      "epic_id": "M7-A",
+      "github": {
+        "issue_number": 701,
+        "url": "https://github.com/nickejanssen/arcwright/issues/701"
       }
     }
   ],
