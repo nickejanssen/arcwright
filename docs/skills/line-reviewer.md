@@ -41,6 +41,11 @@ If a caption and its spoken words differ, judge both and report one row. The row
 1. List every line in scope first and count them. Every listed line gets a row. Don't sample, and don't group lines together.
 2. Work out what the line is for and when it plays, from the input. A rule about jokes can't be applied without that. If the input doesn't say, judge the line as written and write "moment unknown" in the note.
 3. Check the line against each rule, C1 to C12, as the sheet words it. Mark each `P` (passes), `F` (fails) or `-` (the rule cannot apply to this line, for example a joke rule on a button label).
+   Count sentences the way a listener hears them. A one-word interjection or aside is part of the sentence next to it. When the last two or three short sentences deliver one joke together, a turn and then the tag that explains it in character, that whole closing beat is the punchline: it is one joke, at the end, and its sentences don't count as sentences before it. C5 fails when a second joke competes, or when the line carries on after the joke has landed.
+
+   Two rules need a test, because a polished line talks its way past them:
+   - **C3.** If the joke is a comparison, finish this sentence: "In this situation, these two things are alike because…". If the only honest ending is that the pairing sounds funny, clever or dark, it fails.
+   - **C8.** Every line plays at a murder case. A joke whose image is itself a killing or a way of being put to death fails, even if it never mentions the victim. A joke about what people do around the case is fine.
 4. Some rules can only be checked across lines. Read the whole input for those before you write any verdict, and name the other line's key in the note.
 5. Check the never-list in the sheet. A line that matches an entry, or is plainly the same joke or construction, fails C12 and is marked `BLOCKED`.
 6. The verdict has two values. One `F` anywhere makes the line `FAIL`. A line you would call weak or borderline is a `FAIL`, on the rule that makes it weak.
