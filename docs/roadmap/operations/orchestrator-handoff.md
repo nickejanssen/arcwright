@@ -35,8 +35,14 @@ Read this section first. It supersedes the 15 December section below, which stay
 
   His verdict on the orchestrator: improvements were "bolted on", and not applied "wholistically".
 - **The master list is #700.** It holds every item to fix or decide before the next test. The founder, 16 December: "make sure every item is fixed. You cannot miss a single items."
-- **Whole-evening design, in progress.** The session "Design the whole evening of case 1a" (Opus, branch `evening-design`) is writing `docs/design/fun-redesign/evening-design.md`. It includes a traceability table covering every #700 row, a build plan by layer, mock-ups and task records, and it asks the founder its design questions directly.
-- **Test plan, PR #674.** It is approved by the founder and has gained the checks the blind run missed. Audio is now required, and its scope is #700. It needs the merge rule on its current head.
+- **Test plan and report card merged (#674, `1b48c1e2`).** `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` now has the checks the blind run missed. Audio is required, and its scope is #700. The 15 December report card is `docs/design/fun-redesign/report-card-2026-12-15.md`.
+- **Whole-evening design merged (#702, `ee4a3e1d`).** The founder approved the direction on 16 December: "Approve direction" (D-208, quoted on #693).
+  - `docs/design/fun-redesign/evening-design.md` is the design.
+  - `evening-design-traceability.md` maps every #700 item to its fix and to what "fixed" looks like.
+  - `evening-design-build-plan.md` sets the build order by layer, the files each slice owns and the slice briefs.
+  - `comedy-rule-sheet.md` holds the comedy rules.
+  - The design added decisions D-200 to D-208, tasks AW-417 to AW-442 (all in M7), the capability ladder in AGENTS.md (D-207) and the rule that Gemini art is art direction.
+- **Only the direction is approved.** Each item under the design's "What needs your yes before it is built" still needs its own yes from the founder. Nothing has been built and no art has been made.
 
 ### The prompt for the next orchestrator
 
@@ -54,31 +60,42 @@ Read this section first. It supersedes the 15 December section below, which stay
 > 2. `HANDOVER.md`: "North star, bar and expectations", and "Where things stand".
 > 3. `docs/roadmap/operations/orchestrator-handoff.md`, section "Claude orchestrator handoff (16 December 2026)".
 > 4. Issues #700 (the scope) and #693 (the founder's findings, word for word).
-> 5. `docs/design/fun-redesign/report-card-2026-12-15.md` and `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` (on main once #674 merges, otherwise on its branch).
-> 6. `docs/design/fun-redesign/mini-game-bar.md`, D-189 to D-199 in `docs/product/decisions-log.csv`, and `docs/conventions/approved-tools.md`.
+> 5. The design, in `docs/design/fun-redesign/`:
+>    - `evening-design.md` (start with "Start here" and "What needs your yes before it is built");
+>    - `evening-design-build-plan.md`;
+>    - `evening-design-traceability.md`;
+>    - `comedy-rule-sheet.md`.
+> 6. `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` and `docs/design/fun-redesign/report-card-2026-12-15.md`.
+> 7. `docs/design/fun-redesign/mini-game-bar.md`, D-189 to D-208 in `docs/product/decisions-log.csv`, and `docs/conventions/approved-tools.md`.
 >
 > Then run `git fetch origin`, `gh pr list --state open` and `python scripts/roadmap_status.py --milestone M7`, and list the sessions with `mcp__ccd_session_mgmt__list_sessions`. Trust GitHub and the code over any summary, this one included.
 >
 > **Order of work:**
-> 1. **Merge #674** when the merge rule below holds.
-> 2. **Finish the design.** Find the session titled "Design the whole evening of case 1a" and its PR. Don't start a second design session. If it's working or waiting on the founder, let it finish.
->    - Before merging its PR, check its traceability table yourself, row by row, against #700. Every row must say where and how the design handles it. Send any missing or weak row back to that session.
->    - The founder's approval of the direction must be quoted word for word on #693. Approving the direction, approving mock-ups and recording a decision are separate approvals.
-> 3. **The founder's inputs, one question at a time, each with your recommendation.** Ask only the gaps the design left open:
->    - the 4 report-card decisions;
->    - his pick of Vesper's look (#694);
->    - his sign-off on a 10-line sample under the comedy rule (#695);
->    - the sound-effect takes on ElevenLabs flow "Nightcap mini-game SFX samples";
->    - the van copy and the Vesper mini-game lines;
->    - the Battle of Wits question bank (D-193, #634);
+> 1. **Check the starting state.** #674 and #702 are merged, and the founder approved the design's direction (D-208). Don't start a second design session. The design session "Design the whole evening of case 1a" is finished; resume it with `SendMessage` only for questions about its own design.
+> 2. **Get the founder's yeses, one question at a time, each with your recommendation.** Work through the design's list "What needs your yes before it is built", items 2 to 10, in the order the build plan needs them. Look-and-feel and Vesper come first. Quote each yes word for word on the issue the list names. The items:
+>    - Vesper's look (#694);
+>    - the sleuth economy and the 2-sleuth finale prize, after the simulation (AW-442, #705);
+>    - the mini-game order (#699);
+>    - the one script change (#680);
+>    - the comedy rule sheet and a 10-line sample (#695);
+>    - 3 Voice Changer samples, then one batch (#698);
+>    - the mock-ups;
+>    - the persona taste fixes;
+>    - the first art samples, priced before any spend (D-207).
+>
+>    Also still his, from earlier issues:
+>    - the Battle of Wits question bank (#634, D-193);
+>    - the sound-effect picks (#658);
+>    - the van copy and the Vesper mini-game lines (#634, #665);
 >    - the Last Call explainer wording (#632);
->    - the briefing voice route (#613, #647);
->    - his recordings for Voice Changer (#698);
->    - whether Steady Hands can stand in for the lock race (#609).
-> 4. **Build by layer**, from the design's build plan: look and feel; Vesper, voice and writing; mini-games; flow and onboarding; reliability.
+>    - the 4 decisions on the 15 December report card. Check that each one is still open before you ask.
+>
+>    Ask only for what the next layer needs. Never ask a question the design or the decisions log already answers.
+> 3. **Art follows D-207 and the capability ladder.** His Gemini art is art direction. Use a piece in the game only if it meets the need and the bar. Otherwise make new art in that style, or ask for it. Make samples first, then one batch, and log the credits on the issue.
+> 4. **Build by layer**, in the order and slices set by `evening-design-build-plan.md`. Brief each slice from its "Slice briefs" paragraph and the files it owns. A slice whose item needs the founder's yes waits until that yes is quoted on the issue.
 >    - One Sonnet builder per layer, each in its own worktree, with Remote Control on.
 >    - Layers that share files run one at a time. The next builder rebases and keeps both sides of every conflict.
->    - Every brief contains: the north star and the bar; the layer's #700 rows and issues; the design sections; the screens and tests involved; the mini-game bar (M1 to M11) for mini-game work; the comedy rule sheet and line-review skill for any player-facing text, plus the `humanizer` and `plain-english` skills; and what done means (the merge rule).
+>    - Every brief contains: the north star and the bar; the layer's #700 rows and their traceability rows; the issues; the design sections; the screens and tests involved; the mini-game bar (M1 to M11) for mini-game work; the comedy rule sheet and line-review skill for any player-facing text, plus the `humanizer` and `plain-english` skills; and what done means (the merge rule).
 >    - Resume the same builder for its own review findings.
 > 5. **Tick a #700 box only with merged evidence:** a PR, tests, and a screenshot or run log. A box that is the founder's needs his words quoted on its issue. A closed issue is not evidence.
 > 6. **Retest when every #700 box is ticked.**
@@ -103,7 +120,7 @@ Read this section first. It supersedes the 15 December section below, which stay
 > - **Capture everything (D-119).** Every finding becomes an issue and a #700 row in the same turn. Add a HANDOVER log line after every merge.
 > - **Talking to the founder.** Conclusion first, in plain words. Label evidence as verified or inferred. One question at a time, always with a recommendation. Don't relay child reports; he reads them himself.
 >
-> In your first reply, cover: what you verified, the state of #700, #674 and the design session, and your plan. Then ask your first question.
+> In your first reply, cover: what you verified, the state of #700 and the design's yes list, and your plan by layer. Then ask your first question: the first yes the build plan needs.
 
 ## Claude orchestrator handoff (15 December 2026)
 
