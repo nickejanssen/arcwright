@@ -249,3 +249,75 @@ class TestTypedNames:
         svc, _, code = await lobby(db, registered)
         seat = await svc.lobby_join(db, join_code=code, display_name="  Ada   B  ")
         assert seat.display_name == "Ada B"
+
+
+class TestTakenNames:
+    """AW-422: two seats in one room never show the same name."""
+
+    @pytest.mark.asyncio
+    async def test_a_taken_name_is_refused_with_a_suggestion(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        svc, session_id, code = await lobby(db, registered)
+        await svc.lobby_join(db, join_code=code, display_name="Sam")
+        with pytest.raises(SessionStateError) as refused:
+            await svc.lobby_join(db, join_code=code, display_name=" sam ")
+        assert getattr(refused.value, "code", None) == "name_taken"
+        assert getattr(refused.value, "suggestion", None) == "sam B"
+        assert await seat_count(db, svc, session_id) == 1
+        orm = await db.get(OrmSession, session_id)
+        assert orm is not None and orm.player_count == 1
+
+    @pytest.mark.asyncio
+    async def test_the_suggestion_skips_taken_letters_and_fits_the_cap(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        svc, _, code = await lobby(db, registered)
+        for name in ("Bartholomew Jone", "Bartholomew Jo B"):
+            await svc.lobby_join(db, join_code=code, display_name=name)
+        with pytest.raises(SessionStateError) as refused:
+            await svc.lobby_join(db, join_code=code, display_name="Bartholomew Jone")
+        assert getattr(refused.value, "suggestion", None) == "Bartholomew Jo C"
+
+    @pytest.mark.asyncio
+    async def test_a_retry_of_the_same_join_is_not_a_duplicate(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        svc, session_id, code = await lobby(db, registered)
+        first = await svc.lobby_join(
+            db, join_code=code, display_name="Sam", join_attempt_key="one-phone"
+        )
+        again = await svc.lobby_join(
+            db, join_code=code, display_name="Sam", join_attempt_key="one-phone"
+        )
+        assert again.participant_id == first.participant_id
+        assert await seat_count(db, svc, session_id) == 1
+
+
+async def test_two_phones_taking_the_same_name_at_once(
+    factory: async_sessionmaker[AsyncSession],
+    registered: Callable[[ArcDefinition], None],
+) -> None:
+    arc = closing_arc()
+    registered(arc)
+    svc = SessionService()
+    async with factory() as setup:
+        created, _ = await svc.create_session(
+            setup, arc_id=arc.arc_id, host_account_id=uuid4()
+        )
+        await setup.commit()
+    code = str(created.join_code)
+
+    async def join() -> str:
+        async with factory() as db:
+            try:
+                await svc.lobby_join(db, join_code=code, display_name="Sam")
+                await db.commit()
+                return "joined"
+            except SessionStateError as refused:
+                await db.rollback()
+                return getattr(refused, "code", "other")
+
+    assert sorted(await asyncio.gather(join(), join())) == ["joined", "name_taken"]
+    async with factory() as check:
+        assert await seat_count(check, svc, created.session_id) == 1

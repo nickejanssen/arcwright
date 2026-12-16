@@ -150,7 +150,11 @@ export const copy = {
       nameRefused:
         "That name can't go on my screen. Try another, then tap Join.",
       nameTooLong: "Too grand. 16 characters at most, then tap Join.",
+      nameTaken: "That name is taken. Try another, then tap Join.",
     },
+    nameTakenOffer: (name: string, suggestion: string) =>
+      `${name} is taken. ${suggestion}?`,
+    joinAs: (name: string) => `Join as ${name}`,
     resuming: "Finding your seat...",
   },
 

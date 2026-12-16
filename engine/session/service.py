@@ -45,7 +45,11 @@ from engine.db.orm import (
 from engine.db.orm import (
     SessionParticipant as OrmParticipant,
 )
-from engine.safety.player_text import check_display_name
+from engine.safety.player_text import (
+    NAME_MAX_LENGTH,
+    PlayerTextRefused,
+    check_display_name,
+)
 from engine.session.models import (
     QualityTier,
     Session,
@@ -80,8 +84,33 @@ class SeatClosedError(SessionStateError):
         self.code = code
 
 
+class NameTakenError(SessionStateError):
+    """Someone already seated has this name. ``suggestion`` is a free name that
+    passes the name check, or None when there is none to offer."""
+
+    code = "name_taken"
+
+    def __init__(self, suggestion: str | None) -> None:
+        super().__init__(self.code)
+        self.suggestion = suggestion
+
+
 class SessionCapacityError(Exception):
     pass
+
+
+def _free_name(name: str, taken: set[str]) -> str | None:
+    """``name`` with the first letter from B that makes it free, inside the cap."""
+    for letter in string.ascii_uppercase[1:]:
+        suffix = f" {letter}"
+        candidate = name[: NAME_MAX_LENGTH - len(suffix)].rstrip() + suffix
+        if candidate.casefold() in taken:
+            continue
+        try:
+            return check_display_name(candidate)
+        except PlayerTextRefused:
+            continue
+    return None
 
 
 def _generate_join_code() -> str:
@@ -683,6 +712,15 @@ class SessionService:
                 raise SeatClosedError(
                     "room_full", f"Session is at capacity ({arc.max_players} players)"
                 )
+            # After the retry check above, so a phone repeating its own join is
+            # not told that its own name is taken.
+            taken = {
+                p.display_name.casefold()
+                for p in participants
+                if p.surface_type == "player" and p.display_name
+            }
+            if display_name.casefold() in taken:
+                raise NameTakenError(_free_name(display_name, taken))
 
             character = Character(behavior_profile={})
             db.add(character)

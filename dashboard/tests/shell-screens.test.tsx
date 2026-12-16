@@ -11,7 +11,10 @@ import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { TvView, formatClock } from "../src/screens/DisplayScreen.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
 import SettingsPanel from "../src/shell/SettingsPanel.js";
-import { gameButtons, mount } from "./helpers/dom.js";
+import { gameButtons, memoryStorage, mount, typeInto } from "./helpers/dom.js";
+import { joinLobby } from "../src/api/lobby.js";
+import { createSeatStore } from "../src/api/seatStore.js";
+import JoinScreen from "../src/screens/JoinScreen.js";
 
 // Values that must never be drawn: internal IDs and tokens.
 const SECRETS = [
@@ -300,4 +303,86 @@ test("an unnamed player is shown with the shared word from the copy file", async
   );
   assert.ok(page.text().includes("Guest"));
   await page.unmount();
+});
+
+function joinPage(replies: Response[]) {
+  const sent: string[] = [];
+  const paths: string[] = [];
+  const fetcher = (async (_input: unknown, init?: RequestInit) => {
+    sent.push((JSON.parse(String(init?.body)) as { name: string }).name);
+    return replies.shift()!;
+  }) as typeof fetch;
+  const element = createElement(JoinScreen, {
+    code: "K7QP",
+    deps: {
+      store: createSeatStore(() => memoryStorage()),
+      fetchLobby: async () => lobby(),
+      join: (name: string, code: string, key: string) =>
+        joinLobby(name, code, fetcher, key),
+      exchange: async () => ({
+        idToken: "id",
+        refreshToken: "refresh",
+        expiresAt: 9e12,
+      }),
+      navigate: (path: string) => void paths.push(path),
+    },
+  });
+  return { sent, paths, element };
+}
+
+test("a taken name shows the suggestion and joins with it", async () => {
+  window.sessionStorage.clear();
+  const h = joinPage([
+    Response.json(
+      { detail: { code: "name_taken", suggestion: "Sam B" } },
+      { status: 409 },
+    ),
+    Response.json(
+      {
+        participant_id: "p-2",
+        session_id: "game-1",
+        display_name: "Sam B",
+        character_id: "c-2",
+        player_token: "t",
+      },
+      { status: 201 },
+    ),
+  ]);
+  const page = await mount(h.element);
+  await typeInto(
+    page.container.querySelector("#name") as HTMLInputElement,
+    "Sam",
+  );
+  await page.click("Join");
+  assert.ok(page.text().includes("Sam is taken. Sam B?"), page.text());
+  assert.ok(!page.text().includes("This game has started"));
+  assert.deepEqual(h.paths, []);
+
+  await page.click("Join as Sam B");
+  assert.deepEqual(h.sent, ["Sam", "Sam B"]);
+  assert.deepEqual(h.paths, ["/play"]);
+  await page.unmount();
+  window.sessionStorage.clear();
+});
+
+test("a taken name with no suggestion asks for another, and typing clears it", async () => {
+  window.sessionStorage.clear();
+  const h = joinPage([
+    Response.json(
+      { detail: { code: "name_taken", suggestion: null } },
+      { status: 409 },
+    ),
+  ]);
+  const page = await mount(h.element);
+  const input = page.container.querySelector("#name") as HTMLInputElement;
+  await typeInto(input, "Sam");
+  await page.click("Join");
+  assert.ok(
+    page.text().includes("That name is taken. Try another, then tap Join."),
+  );
+  assert.ok(!page.text().includes("Join as"));
+  await typeInto(input, "Samira");
+  assert.ok(!page.text().includes("That name is taken."));
+  await page.unmount();
+  window.sessionStorage.clear();
 });

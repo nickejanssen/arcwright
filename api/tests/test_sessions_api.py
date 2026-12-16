@@ -855,9 +855,10 @@ async def test_lobby_replays_one_private_attempt_at_capacity_and_after_start(
             p.participant_id for p in participants if p.surface_type == "player"
         ] == [participant_id]
 
-    for _ in range(3):
+    for name in ("Bo", "Cy", "Dee"):
         joined = client.post(
-            "/v1/lobby-join", json={**params, "join_attempt_key": token_hex(32)}
+            "/v1/lobby-join",
+            json={**params, "name": name, "join_attempt_key": token_hex(32)},
         )
         assert joined.status_code == 201
         assert joined.json()["participant_id"] != first.json()["participant_id"]

@@ -27,6 +27,7 @@ from engine.db.orm import Session as OrmSession
 from engine.db.orm import SessionParticipant as OrmParticipant
 from engine.safety.player_text import PlayerTextRefused
 from engine.session.service import (
+    NameTakenError,
     SeatClosedError,
     SessionNotFoundError,
     SessionStateError,
@@ -101,6 +102,11 @@ async def lobby_join(
         )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Invalid join code")
+    except NameTakenError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": exc.code, "suggestion": exc.suggestion},
+        )
     except SeatClosedError as exc:
         raise HTTPException(
             status_code=409, detail={"code": exc.code, "message": str(exc)}

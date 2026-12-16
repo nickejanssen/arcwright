@@ -213,3 +213,42 @@ async def test_a_dropped_phone_rejoins_with_its_own_holdings_and_findings(
                 }
     finally:
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_name_taken_is_a_409_with_the_suggestion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine, sessions = await make_sqlite_session_factory()
+    arc = phased_arc()
+
+    async def request_session() -> AsyncIterator[AsyncSession]:
+        async with sessions() as db, db.begin():
+            yield db
+
+    overrides: dict[Any, Any] = app.dependency_overrides
+    monkeypatch.setitem(overrides, get_async_session, request_session)
+    monkeypatch.setattr(lobby, "_ensure_firebase_app", lambda: None)
+    monkeypatch.setattr(
+        firebase_auth, "create_custom_token", SignIns().create_custom_token
+    )
+    try:
+        with fixture_arc_registered(arc):
+            async with sessions() as db, db.begin():
+                created, _ = await SessionService().create_session(
+                    db, arc_id=arc.arc_id, host_account_id=uuid4()
+                )
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                body = {"name": "Sam", "join_code": created.join_code}
+                first = await client.post("/v1/lobby-join", json=body)
+                assert first.status_code == 201, first.text
+                second = await client.post("/v1/lobby-join", json=body)
+                assert second.status_code == 409, second.text
+                assert second.json()["detail"] == {
+                    "code": "name_taken",
+                    "suggestion": "Sam B",
+                }
+    finally:
+        await engine.dispose()
