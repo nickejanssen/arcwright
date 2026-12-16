@@ -7,7 +7,7 @@ status: draft
 review_by: "2027-03-15"
 sensitivity: internal
 source: authored
-x-scope-evidence: "Founder, 15 December 2026"
+x-scope-evidence: none
 tags: [playtest, host, toolkit, deferred]
 supersedes: []
 ---
