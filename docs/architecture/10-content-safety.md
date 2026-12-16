@@ -86,6 +86,17 @@ The L3 policy block for Nightcap (authored in `nightcap/arc.json` under `content
 
 L3 is the cheapest layer to customize and the most arc-specific. Developers configure it through `content_rails` in their arc definition.
 
+## 10.4a Player-typed names
+
+**Implemented by:** `engine/safety/player_text.py::check_display_name`, `engine/session/service.py::SessionService.lobby_join`.
+
+A player's display name is shown on other people's screens without passing through a model, so it has its own deterministic check, separate from L1 to L3.
+
+- The name is tidied (compatibility normalisation, invisible characters removed, spaces collapsed), capped at 16 characters and refused if it looks like a link. The refusal is `422` with code `name_empty`, `name_too_long`, `name_link` or `name_blocked`.
+- Slurs and sexual words are refused. Matching reads through case, accents, digits and symbols standing in for letters, look-alike letters, stretched letters, letters spaced out and words split by spaces. A word that mixes Latin letters with Greek, Cyrillic, Cherokee or Armenian ones is refused outright. Some listed words are refused anywhere inside a word and some only as a whole word.
+- A few real names contain a listed word and are allowed by exact name (`_ALLOWED_NAMES`), in plain ASCII, on their own or followed by a space and one letter. Any other spelling of them goes through the full check. A new name is added to that list when a real player is refused; the matching is not loosened. The allowance applies to display names only: `check_player_text` does not have it.
+- Two players cannot have the same name in one room. After the name check, the join service compares the tidied name, ignoring case, with the names already seated, under the session lock. A match takes no seat and returns `409` with code `name_taken` and a `suggestion` (the name plus ` B`, then ` C`, shortened to fit and itself checked), or a null suggestion when none fits. A phone repeating its own join with the same attempt key gets its seat back and is not treated as a duplicate.
+
 ## 10.5 Dashboard Visibility
 
 Developers can verify their safety configuration is active via the dashboard. For each arc:

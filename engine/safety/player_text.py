@@ -244,8 +244,22 @@ def check_player_text(text: str, *, max_length: int) -> str:
     return tidied
 
 
+# Real names that contain a listed word and are allowed as a display name, on
+# their own or with one initial after them. Only plain letters and that one
+# space can match, and the longest match is inside the length cap, so a match
+# has nothing left for the length or link checks to refuse. Every other
+# spelling goes through the full check.
+_ALLOWED_NAMES = re.compile(
+    r"(?:atwater|lightwater|penistone|pornchai|pornthip|scunthorpe|slutsky)(?: [a-z])?",
+    re.IGNORECASE,
+)
+
+
 def check_display_name(name: str) -> str:
     """A player's typed name, as every screen will show it."""
+    tidied = _tidy(name)
+    if tidied.isascii() and _ALLOWED_NAMES.fullmatch(tidied):
+        return tidied
     tidied = check_player_text(name, max_length=NAME_MAX_LENGTH)
     if _DOTTED_NAME.search(_without_titles(tidied)):
         raise PlayerTextRefused("link")

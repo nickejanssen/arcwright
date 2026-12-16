@@ -15,6 +15,7 @@ from engine.safety.player_text import (
     NAME_MAX_LENGTH,
     PlayerTextRefused,
     check_display_name,
+    check_player_text,
 )
 
 
@@ -260,3 +261,49 @@ def test_a_title_written_against_a_name_passes(name: str) -> None:
 )
 def test_a_web_address_wearing_a_title_is_refused(name: str) -> None:
     assert refusal(name) in ("link", "too_long")
+
+
+# AW-403: a few real names contain a listed word. They are written in ROT13 like
+# every other refused spelling in this file.
+_INNOCENT_NAMES = [
+    "Fphagubecr",
+    "Cravfgbar",
+    "Yvtugjngre",
+    "Ngjngre",
+    "Cbeapunv",
+    "Cbeaguvc",
+    "Fyhgfxl",
+]
+
+
+@pytest.mark.parametrize(
+    "scrambled",
+    [*_INNOCENT_NAMES, "FPHAGUBECR", "Cbeapunv O"],
+)
+def test_innocent_names_containing_a_listed_word_pass(scrambled: str) -> None:
+    name = hidden(scrambled)
+    assert check_display_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "scrambled",
+    [
+        "C0eapunv",  # a digit for a letter
+        "C\u043eeapunv",  # a letter from another alphabet
+        "Cbbeapunv",  # a stretched letter
+        "Cbea punv",  # split into pieces
+        "Ngjngre shpx",  # followed by a listed word
+        "Fyhgfxl KK",  # followed by more than one letter
+        "Fyhgfxl 2",  # followed by a digit
+        "Fphagubecrf",  # with a letter stuck on
+    ],
+)
+def test_an_allowed_name_is_no_cover_for_anything_else(scrambled: str) -> None:
+    assert refusal(hidden(scrambled)) == "blocked"
+
+
+@pytest.mark.parametrize("scrambled", _INNOCENT_NAMES)
+def test_free_text_does_not_get_the_name_allowance(scrambled: str) -> None:
+    with pytest.raises(PlayerTextRefused) as refused:
+        check_player_text(hidden(scrambled), max_length=200)
+    assert refused.value.code == "blocked"

@@ -443,3 +443,14 @@
   expect_tier_max: large
   must_cite: false
   generated_on: "2026-09-20"
+
+- id: eval.safety.duplicate-player-names
+  question: What happens if two players type the same name when they join a room?
+  expect_namespace: safety
+  expect_paths: [architecture/10-content-safety.md]
+  expect_route: safety-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: architecture/10-content-safety.md
+  generated_on: "2026-12-16"
+  answer_evidence: Two players cannot have the same name in one room.
