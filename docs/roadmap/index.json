@@ -717,7 +717,9 @@
         "AW-436",
         "AW-437",
         "AW-438",
-        "AW-439"
+        "AW-439",
+        "AW-441",
+        "AW-442"
       ],
       "github": {
         "issue_number": 373,
@@ -4630,6 +4632,36 @@
       "github": {
         "issue_number": 701,
         "url": "https://github.com/nickejanssen/arcwright/issues/701"
+      }
+    },
+    {
+      "id": "AW-441",
+      "title": "Fair-Play Check That A Case Is Solvable Before It Runs",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-441-fair-play-check-that-a-case-is-solvable-before-it-runs.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 704,
+        "url": "https://github.com/nickejanssen/arcwright/issues/704"
+      }
+    },
+    {
+      "id": "AW-442",
+      "title": "Simulate The Sleuth Economy And Tune Catch-Up",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-441"
+      ],
+      "path": "docs/roadmap/tasks/AW-442-simulate-the-sleuth-economy-and-tune-catch-up.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 705,
+        "url": "https://github.com/nickejanssen/arcwright/issues/705"
       }
     }
   ],

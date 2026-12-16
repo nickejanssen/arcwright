@@ -91,8 +91,23 @@ supersedes: []
 | # | #700 line | Section | How the design handles it | Layer |
 |---|---|---|---|---|
 | 6.1 | #303 is in M7 on GitHub but missing from `docs/roadmap/index.json` | — | Added in this PR as AW-417 with a task record. | This PR |
-| 6.2 | Roadmap task records for #677 to #699 (D-119), added in the design PR | — | Added in this PR as AW-418 to AW-440, one per issue, plus index entries. | This PR |
+| 6.2 | Roadmap task records for #677 to #699 (D-119), added in the design PR | — | Added in this PR as AW-418 to AW-439, one per issue (#692 is the report card itself), plus index entries. | This PR |
 | 6.3 | HANDOVER entry after each merge | — | The orchestrator adds it when this PR and each layer PR merges. | O |
+
+## 7. Persona gaps from the 15 December report card (added 16 December, not #700 lines)
+
+The founder asked whether every persona in the report card (#692) is satisfied at the bar. These rows close the gaps found. They are not counted in the #700 row check below.
+
+| # | Persona gap | Section | How the design handles it | Layer |
+|---|---|---|---|---|
+| 7.1 | P4: solvability not checked | Every persona, 1 | A game-agnostic fair-play check over the case file: a proof set per Last Call card, affordable with the 6 starting sleuths, no contradictions, the shared board alone not enough, every clue reachable. A failing case does not run. | AW-441 |
+| 7.2 | P8, P9: economy unmodelled, finale prize snowballs | Every persona, 2 | Tip-offs for whoever has won the fewest prize sleuths, at the round 2, round 3 and sweep cards. A bounded spread. A simulation tunes the numbers until the mini-game leader wins the case less than half the time. | AW-442, then L3b |
+| 7.3 | P14, P3: passengers during scenes | Every persona, 3 | No phone idle for more than 20 s: a briefing pin, a sorted notebook during the explainer, your cards lighting up during the Truth, your closest call on an escape. | L4a, L4c |
+| 7.4 | P27: taps that decide nothing | Every persona, 4 | Practice hunches feed the practice reveal. The briefing pin feeds the accused reveal and an award. The builder lists every tap and what it changes. | L4a, L4c |
+| 7.5 | P11, P13: no payoff for a loss | Every persona, 5 | A 35 s loss with Vesper's dressing-down, a title for the closest detective, and "Reopen case 1a" for tonight only (Continuity stays v1.1, D-051). | L4c, L2a (lines) |
+| 7.6 | P21: nothing to show friends | Every persona, 6 | A case-file share card per player, with no answers on it. | L4c, L1 |
+| 7.7 | P23: cost per night unknown | Every persona, 7 | Log every model call with tier, tokens, cache hits, latency and cost, and one cost line per evening. | L5b (AW-431, #690) |
+| 7.8 | P18, P19: no plan to measure the design | Every persona, 8 | 11 measures with targets, split between the next rehearsal and the friend playtest. | O (next rehearsal) |
 
 ## After the friend playtest (from the 15 December handoff, not before unless the founder says)
 

@@ -82,24 +82,24 @@ Times assume 4 players who play the practice case. With the practice skipped, ev
 | 0:00 | **Cold open** | The agency door, a phone ringing, the folder stamped with the case number. 15 s. | "Look up." with the same picture. | "Coats on." The light-to-serious shift that is his signature. | 3 |
 | 0:15 | **Practice case** (skippable, D-200) | Your 18-shot script, intact, as the story. The phones do the teaching. | Each player taps along: a first hunch on each suspect as they appear, one real sleuth on the practice map, Keep or Show everyone, and a one-tap accusation. | Your script, voiced. | 2 to 3 |
 | 3:15 | **Practice reveal** | Everyone's pick appears at once, then the answer. | Shows whether you got it. | Reacts to how the room actually did: two lines, one for right and one for wrong. | 4 |
-| 3:30 | **Briefing room** (D-190) | Page one of the case file fills in as he reads: the case in one line, where, when, who was there, and the four questions you must answer at Last Call. Then Tonight's card: four events, four prizes. | The same page, readable at arm's length. Ends on "Your sleuths: 6". | Reads the brief. 60 to 75 s. | 3 |
+| 3:30 | **Briefing room** (D-190) | Page one of the case file fills in as he reads: the case in one line, where, when, who was there, and the four questions you must answer at Last Call. Then Tonight's card: four events, four prizes. | The same page. As each person is read out, pin your first read (private; it returns at the reveal). Ends on "Your sleuths: 6". | Reads the brief. 60 to 75 s. | 3 |
 | 4:45 | **Round 1 card** | Full-bleed scene art, "Round 1", one line of what is new, and "Next up: Search and Find, prize 1 sleuth". 8 s. | "Round 1. 6 sleuths. Next up: Search and Find." | One voiced line. | 3 |
 | 5:00 | **Hunt 1** | The one map, with player pins as they sleuth. The Agency Ledger in the player strip. Shared finds appear on the case file's "On the table" strip. | The same map plate. Tap a place or person, pay the price, read the find, Keep or Show everyone. No pop-ups. | Reacts to events: the first find, a share, a hoard, someone going quiet. At most one line every 40 s. | 2 → 3 |
 | 9:00 | **"Next up" tease** | A 60 s countdown banner: "Search and Find in 1:00". | The same banner. | "Spend them or win more." | 3 |
 | 10:00 | **Mini-game 1: Search and Find** | Headline intro, a 3 s demo, 3-2-1, play, staged result. The prize sleuth flies to the winner's slot on the Ledger. | Play. | Hosts it, with specific reactions. | 5 |
-| 12:30 | **Round 2 card → Hunt 2** | Page two of the case file: what the table has shared so far. Then the map. | The brief updates. The hunt goes on. | Reads page two in 15 s: "Here's what the table knows. Not what you know." | 2 → 3 |
+| 12:30 | **Round 2 card → Hunt 2** | Page two of the case file: what the table has shared so far. Then the map. | The brief updates. Whoever has won the fewest prize sleuths gets a Tip-off. The hunt goes on. | Reads page two in 15 s: "Here's what the table knows. Not what you know." | 2 → 3 |
 | 17:30 | **Mini-game 2: Alibi Hour** (ported, D-179, D-204) | Players vote on the truth about one another. The loudest laughs of the night, in the middle of the evening. | Type, then vote. | Host and needler. | 5 |
-| 21:30 | **Round 3 card → Hunt 3** | "The police are on their way." The Ledger glows for whoever is behind on sleuths. | The hunt. | Urgency rises. | 3 → 4 |
+| 21:30 | **Round 3 card → Hunt 3** | "The police are on their way." Vesper hands out the round's Tip-offs to whoever has won the fewest prize sleuths. | The hunt, with a Tip-off for those behind. | Urgency rises. | 3 → 4 |
 | 26:30 | **Mini-game 3: the lock race** (Steady Hands or the ported lock race, whichever wins your comparison play) | Fast and tense, 25 to 60 s of play. The result reads in one look: who opened most locks, and by how close. | Play. | Short, sharp. | 5 |
 | 28:30 | **Mini-game 4, the finale: Battle of Wits** (D-204) | The quiz show, staged bigger: lights, the van for players out of lives (D-197), the lifeline announced (D-202). The prize is the biggest of the night: 2 sleuths for the final sweep. | Answer. | The full game-show host. | 5 |
-| 33:30 | **Final sweep** (today's round 4) | "Last look. Spend everything." 3 minutes. | Spend the last sleuths, the winner's prize included. | Counts down. | 4 |
-| 36:30 | **Last Call explainer** | The four blank cards of the case file. What to do, how scoring works, one tip. 60 s. | The same, then "Start my report". | Voiced explainer (AW-409 lines). | 3 |
+| 33:30 | **Final sweep** (today's round 4) | "Last look. Spend everything." 3 minutes. The last Tip-offs. | Spend the last sleuths, prizes and Tip-offs included. | Counts down. | 4 |
+| 36:30 | **Last Call explainer** | The four blank cards of the case file. What to do, how scoring works, one tip. 60 s. | Your notebook sorted under the four cards, then "Start my report". | Voiced explainer (AW-409 lines). | 3 |
 | 37:30 | **Last Call** | A quiet clock and who has filed. Nothing to read on the TV. | One card at a time: Suspect, Motive, Method, Evidence. Every option readable in full. File, then confirm on its own sheet. | Silent, then one nudge at 60 s left. | 3 (quiet) |
-| 41:30 | **The accused reveal** | All accusations flip at once. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
-| 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene and the file stamped CASE STILL OPEN (D-192, D-201). | Watch. | Voiced. | 5 |
-| 43:30 | **Verdict and winner** | Who won and why, in one line. Cards right per player, for example "3 of 4". On an unsolved case, which cards were right stays secret. | Your result. | Voiced verdict. | 4 |
-| 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place. | Your award, if you got one. | The comedy beat. Truthful exaggeration. | 4 |
-| 45:30 | **Play again** | "Same agents, new night?" One tap for the host. The case stays open if nobody caught them. | Three survey questions, then a thank-you screen. The survey never blocks Play again. | A closing line, different if the case is still open. | 2 |
+| 41:30 | **The accused reveal** | All accusations flip at once. Anyone whose pick matches their briefing pin is marked. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
+| 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene, the file stamped CASE STILL OPEN, and Vesper's 15 s dressing-down naming the closest detective (D-192, D-201). | Solved: your cards light green or grey as each answer is told. Unsolved: "You were 1 card away", without saying which. | Voiced. | 5 |
+| 43:30 | **Verdict and winner** | Who won and why, in one line. Cards right per player, for example "3 of 4". On an unsolved case, which cards were right stays secret. The winner's nameplate gets its title. | Your result. | Voiced verdict. | 4 |
+| 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place, called it from the briefing. | Your award, if you got one, then your case-file card to save. | The comedy beat. Truthful exaggeration. | 4 |
+| 45:30 | **Play again** | "Same agents, new night?" One tap for the host: "Reopen case 1a" if nobody caught them, or "New case". Titles stay on the nameplates. | Three survey questions, then a thank-you screen. The survey never blocks Play again. | A closing line, different if the case is still open. | 2 |
 
 ### The tension curve
 
@@ -113,7 +113,7 @@ Times assume 4 players who play the practice case. With the practice skipped, ev
    lobby  practice  brief  R1  SF  R2  AH  R3 lock BoW sweep LC reveal end
 ```
 
-Each round is a small wave (hunt, tease, mini-game). The waves get taller towards the finale. Last Call is the one low point on purpose, so the reveal lands. GameGene's records on late games that become a formality point the same way: once the result is settled, end quickly. Race for the Galaxy ends at twelve cards because the leader rarely changed after that ([claim](https://gamegene.app/en/library/records/claims/c9578e45-fe48-4866-a275-efa4d623c3da)), and Into the Breach caps battles so nobody hunts the last enemy ([claim](https://gamegene.app/en/library/records/claims/f075e7a8-665d-49f9-961d-9ad8747f2885)). That is why the unsolved ending is 20 seconds, not 3 minutes.
+Each round is a small wave (hunt, tease, mini-game). The waves get taller towards the finale. Last Call is the one low point on purpose, so the reveal lands. GameGene's records on late games that become a formality point the same way: once the result is settled, end quickly. Race for the Galaxy ends at twelve cards because the leader rarely changed after that ([claim](https://gamegene.app/en/library/records/claims/c9578e45-fe48-4866-a275-efa4d623c3da)), and Into the Breach caps battles so nobody hunts the last enemy ([claim](https://gamegene.app/en/library/records/claims/f075e7a8-665d-49f9-961d-9ad8747f2885)). That is why the unsolved ending is about 35 seconds, not 3 minutes.
 
 ### What changes from today
 
@@ -340,7 +340,7 @@ Your answer was clear on four things. Your script stays. It should read like a m
 
 **Solved.** The Truth, staged and voiced, about 90 s. Then the verdict: the winner and why in one line ("Ada named the culprit and 4 of 4 cards"). The D-125 tie-breaks for solvers.
 
-**Unsolved (D-192, D-201).** A 20 s escape scene: a door swinging, a getaway, the file stamped CASE STILL OPEN. Then the verdict: the closest detective wins (D-187), with each player's count ("2 of 4") and no word on which cards. That also fixes the blank Motive and Method fields on the phone: the postmortem shows the count, not a half-empty list. A tie for closest goes to sudden death.
+**Unsolved (D-192, D-201).** A 20 s escape scene: a door swinging, a getaway, the file stamped CASE STILL OPEN, then Vesper's 15 s dressing-down of the agency, naming the closest detective (see "Every persona at the bar", section 5). Then the verdict: the closest detective wins (D-187), with each player's count ("2 of 4") and no word on which cards. That also fixes the blank Motive and Method fields on the phone: the postmortem shows the count, not a half-empty list. A tie for closest goes to sudden death.
 
 **Postmortem awards, both endings.** 2 or 3 awards from things the engine actually recorded: most sleuths spent in one place, the biggest hoard, the most shares, the most mini-game wins, the boldest wrong accusation. Each comes with one Vesper line. That is the GDD's "truthful, exaggerated social comedy", and it gives a losing table something to laugh about and argue over.
 
@@ -385,18 +385,134 @@ These are not design questions, but each one breaks the fiction, so they are par
 - **No polling for a mini-game that is not running (#658, item 9).** The screens ask only when the engine says one is active. There are 231 404s per game today.
 - **Every failed model call is logged (#690)** with the task type, the error class and what was shown instead.
 
+## Every persona at the bar (the 15 December report card)
+
+On 16 December 2026 you asked whether every persona in the 15 December report card (#692, `report-card-2026-12-15.md`) is satisfied at the bar. Checked against the first draft of this design: about 14 of 27 were met on paper, 7 only partly and 6 not. This section closes each gap. Every grade stays inferred until the next rehearsal, and the measurement plan below says how that rehearsal checks it.
+
+### 1. The case must be fair and solvable (P4 mystery fanatic)
+
+A mystery fan forgives a hard case, never an unfair one. Before a case can be played, a fair-play check runs over its case file and must pass:
+
+- **Every Last Call answer has a proof set:** the clues that prove the suspect, the motive, the method and the evidence, each one findable in play.
+- **The proof set is affordable without mini-game prizes.** A player who wins nothing can still find every clue in it with the 6 sleuths they start with. Prizes buy speed and certainty, never the only route.
+- **No clue contradicts the truth,** and every red herring has an innocent explanation the Truth scene states.
+- **The shared board alone does not solve it.** If players shared every clue they found, the case would still need some private sleuthing to finish. Otherwise the race is lost to the first sharer.
+- **Every clue is reachable:** each sits at a place or person on the one map, at a stated price.
+
+The checker is a game-agnostic script that reads any case file in the arc format and prints pass or fail per rule. It is committed; the case file it checks stays in `local-case/` (D-153). A case that fails does not run (AW-441).
+
+### 2. A sleuth economy with real catch-up (P8 game designer, P9 gameplay expert)
+
+The glow on the Ledger changed nothing in play. The rules now are:
+
+- **Start:** 6 sleuths each.
+- **Prizes:** mini-games 1 to 3 pay the winner 1 sleuth. The Battle of Wits finale pays 2.
+- **Tip-off (the catch-up):** at the round 2, round 3 and final-sweep cards, whoever has won the fewest prize sleuths so far gets one free Tip-off: one look at a place nobody has visited yet, without paying. Ties all get one. Vesper delivers it as backhanded charity, the same as the lifeline (D-202): "The agency doesn't do pity. It does Tip-offs."
+- **The spread is bounded.** A player who wins every mini-game ends with at most 11 sleuths to spend. A player who wins none gets 6 plus up to 3 Tip-offs. The leader is ahead but never out of reach.
+- **The finale prize cannot decide the case alone.** With fair-play rule 1, 2 more sleuths buy certainty, not the answer.
+
+These numbers are the starting values. A simulation (AW-442) plays thousands of evenings with random mini-game winners and simple spending styles (spread, hoard, follow the board) and reports: the sleuth spread at the final sweep, how often the mini-game leader also wins the case, and how often a zero-win player solves it. Target: the mini-game leader wins the case less than half the time, and a zero-win player can solve it in every fair-play case. The numbers change until the simulation meets the target, and the rules card states whatever they end up being.
+
+### 3. No passengers: a job on the phone in every scene longer than 20 s (P14 Hazelight lens, P3 easily bored)
+
+The rule: **if the TV holds a scene for more than 20 s, every phone has something personal to do or see.** Short stings (the cold open, round cards, 3-2-1) are exempt. The scenes this changes:
+
+| Scene | Length | The phone's job |
+|---|---|---|
+| Practice case | about 3 min | Already interactive (D-200): hunches, one sleuth, a share, an accusation |
+| Briefing room | 60 to 75 s | **Pin your first read:** as each person on page one is read out, tap the one you'd bet on now. Private. It comes back at the reveal and in the awards |
+| Last Call explainer | 60 s | **Your notebook, sorted for the four cards:** your finds grouped under Suspect, Motive, Method and Evidence, so the explainer is also your revision |
+| The Truth (solved) | about 90 s | **Your cards light up as it is told:** as Vesper reveals each answer, your own card for it turns green or grey on your phone only. The room watches the TV; each player gets a private "yes!" or "no!" beat by beat |
+| The escape (unsolved) | about 35 s | **Your closest call:** "You were 1 card away", without saying which (D-192 keeps the answer secret) |
+| Verdict and awards | about 2 min | Your result, then your award or your share card (section 6) |
+
+### 4. Every tap decides something (P27 UX specialist)
+
+- **Practice hunches count.** The practice reveal says how the room's hunches did ("Three of you suspected the right one from the first card"), so the tap had a point.
+- **The briefing pin counts.** The accused reveal marks anyone whose Last Call suspect matches their first read, and it feeds the "Called it from the briefing" award. If nobody's first read was right, Vesper says so.
+- **Nothing else asks for a tap that changes nothing.** The builder lists every tap in the PR with what it changes.
+
+### 5. The loss has a payoff, and "case still open" means something in v1 (P11 storyteller, P13 Dan Harmon lens)
+
+A loss now runs about 35 s instead of 20 s, and it changes the group:
+
+- **The escape scene** (20 s, D-201), then **Vesper's dressing-down** of the agency (15 s), which names the closest detective. They win the evening (D-187).
+- **The closest detective gets a title** on their nameplate for the rest of the room's life: "Senior Agent" on a solve, "Nearly Had Them" on a loss. In Play again, it is on the lobby desk. That is the change Harmon's circle asks for: you return to the office, but not as the same person.
+- **"Case still open" in v1 means the room can reopen it tonight.** Play again offers "Reopen case 1a" with the answer still secret, or "New case". It lasts as long as the room does. Remembering it on another night is Nightcap Continuity, which is v1.1 scope (D-051, ADR 0006), so v1 promises nothing beyond tonight.
+
+### 6. Something worth showing friends (P21 entrepreneur)
+
+At the end, each phone shows **your case-file card**: one portrait-format image with the case number, the stamp (SOLVED or CASE STILL OPEN), your title or award, your score ("3 of 4"), and one Vesper line written for you. One tap saves it. It carries no answers, suspect names or clue wording, so it cannot spoil the case for the friends you show it to. It uses the case-file components (layer L1) and no new art beyond the stamps. This is the "tell your friends" moment the first draft lacked.
+
+### 7. Cost per evening is known (P23 private equity)
+
+Every model call is logged, not only failures (extends #690, AW-431): the task type, the quality tier, the routed model (named only inside `engine/routing/router.py`, as the architecture requires), tokens in and out, cached tokens, latency and an estimated cost. At the end of the evening the engine logs one line: calls, cache hit rate and the estimated cost of the night. The rehearsal report quotes it.
+
+### 8. The next rehearsal measures the design (P18 playtest expert, P19 research expert)
+
+The next blind rehearsal scores each target below with its evidence label, and the friend playtest adds the human-only ones.
+
+| Measure | Target | Who measures |
+|---|---|---|
+| Start to first tap | 45 s or less | Rehearsal |
+| Longest time any phone has nothing to do | 20 s or less, outside the exempt stings | Rehearsal |
+| Start to Play again | 50 min, within 5 | Rehearsal |
+| Last Call options readable in full | All of them, at 320 px and 1280x720 | Rehearsal |
+| Every rule a player experiences stated on a card | All | Rehearsal |
+| Fair-play check | Pass | Before the run |
+| Sleuth spread at the final sweep | Within the simulation's bound | Rehearsal |
+| Estimated cost of the evening | A number, quoted | Rehearsal |
+| "What do I do?" moments | 2 or fewer per player per evening | Friend playtest |
+| Rematch | The room taps Play again | Friend playtest |
+| Would tell friends | Most say yes, unprompted | Friend playtest |
+
+### The panel after these fixes
+
+| Persona | Status on paper | What carries it |
+|---|---|---|
+| P1 Ideal player | Met on paper; proof needs real players | Play again, reopen, the share card |
+| P2 Skeptical player | Met | Every rule stated, the lifeline owned by Vesper |
+| P3 Easily bored | Met | First tap at 40 s, no phone idle over 20 s |
+| P4 Mystery fanatic | Met once the fair-play check passes | Section 1 |
+| P5 Party game fanatic | Met | Quick join and a quick start |
+| P6 ADHD player | Met | One thing per phone screen, three tabs |
+| P7 Easily confused | Met | Teaching by doing, no pop-ups, the "?" key |
+| P8 Game designer | Met once the simulation meets its target | Section 2 |
+| P9 Gameplay expert | Met once the simulation meets its target | Section 2 |
+| P10 Producer | Met, with scope risk managed by the layers | Build plan |
+| P11 Storyteller | Met | Section 5 |
+| P12 Author | Met pending the comedy sample | Rule sheet, line review |
+| P13 Dan Harmon lens | Met | Section 5 |
+| P14 Hazelight lens | Met | Section 3 |
+| P15 Expert engineer | Met | Reliability, logging |
+| P16 Software architect | Met on paper | Engine owns state and rules; AI only voices resolved events |
+| P17 QA expert | Met | Joining and names |
+| P18 Playtest expert | Met | Section 8 |
+| P19 Research expert | Met | Section 8 |
+| P20 Product manager | Met | Traceability |
+| P21 Entrepreneur | Met on paper; proof is friends telling friends | Section 6 |
+| P22 Business executive | Go after one rehearsal (D-205) | Section 8 |
+| P23 Private equity | Met | Section 7 |
+| P24 Artist | Met pending the art samples | Art table (D-207) |
+| P25 Art director | Met pending the art samples | One design system, his art direction |
+| P26 UI specialist | Met | Last Call sheets, fixed zones |
+| P27 UX specialist | Met | Section 4, no dead end |
+
+"Met on paper" means the design answers the persona's question. Fun, rematch and word of mouth can only be proved with people.
+
 ## What needs your yes before it is built
 
 Each is a separate approval. Your yes is quoted on the issue named.
 
 1. **The direction of this whole design** (#693). Approve it, or say what to change.
 2. **Vesper's look** (#694): keep your Gemini sheet and update D-173 to match it (recommended), or one viper-nod edit of the same image.
-3. **The 2-sleuth finale prize** for Battle of Wits (#699). The only new number in the design.
+3. **The 2-sleuth finale prize** for Battle of Wits (#699), and the starting economy (6 sleuths, 1 per mini-game, Tip-offs), all tuned by the simulation (AW-442).
 4. **The mini-game order** (#699, D-204): Search and Find, Alibi Hour, the lock race, Battle of Wits.
 5. **The one change to your script** (#680): "like Nico" becomes a room player's name in the caption, and "like some of you" in the voice.
 6. **The comedy rule sheet** (#695), then a 10-line sample.
 7. **3 Voice Changer samples** (#698), then one batch.
 8. **The mock-ups** (storyboard, three key screens, Vesper): approve the direction or give changes.
-9. **The first art samples** (D-207): 2 Vesper bar portraits and 1 interview portrait, generated from your sheets, priced before I spend anything. Then one batch for the rest of the "Art: what each screen needs" table.
+9. **The persona fixes that are taste, not mechanics:** the Tip-off catch-up and Vesper's line for it, the closest detective's titles, "Reopen case 1a", and the case-file share card.
+10. **The first art samples** (D-207): 2 Vesper bar portraits and 1 interview portrait, generated from your sheets, priced before I spend anything. Then one batch for the rest of the "Art: what each screen needs" table.
 
 Already yours and unchanged: the Battle of Wits question bank (#634, D-193), the sound-effect picks (#658), the van copy and Vesper mini-game lines (#634, #665), and the Last Call explainer wording (#632).

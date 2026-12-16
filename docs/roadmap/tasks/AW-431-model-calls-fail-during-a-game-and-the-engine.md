@@ -31,6 +31,7 @@ The founder's 15 December playtest found case 1a "feels like improvements have b
 
 ## Technical Scope
 
+- Scope extended on 16 December 2026 (design "Every persona at the bar", section 7): log every model call, not only failures, with tier, tokens, cached tokens, latency and estimated cost, plus one cost line per evening. Model names appear only inside `engine/routing/router.py`.
 - Design section: "Reliability" in `docs/design/fun-redesign/evening-design.md`.
 - Build-plan layer: L5. The build plan lists the files, the order, and which layers must not run together.
 - Engine code stays game-agnostic. Arc logic stays in Python. Case content stays in `local-case/` (D-153).

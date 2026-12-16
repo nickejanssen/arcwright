@@ -28,6 +28,10 @@ supersedes: []
 | **L4 Flow and onboarding** | L4a practice case and the brief; L4b round flow (phone tabs, round cards, no pop-ups, undo); L4c the ending | #679, #680, #628, #633 (phone), #689, #677, #678, #632, #684 | Script change (#680); mock-ups (#693) | One slice at a time. Not with L3b. |
 | **L5 Reliability and joining** | L5a joining and names; L5b errors, polling and logging | #681, #619, #686, #685, #617, #687, #682, #658 (item 9), #690 | None. These are independent fixes. | L1, L3a, L2a |
 
+## Before wave B
+
+- **AW-441** fair-play check (S/M, game-agnostic script) and **AW-442** economy simulation (S/M) run alongside wave A. L3b and L4c wait for AW-442's numbers. The case does not run in a rehearsal until AW-441 passes.
+
 ## Order
 
 ```
@@ -81,12 +85,12 @@ Two slices that share a file must not run at the same time. The last column says
 - **L2a** (M). After his yes on the sheet: build the line-review skill, write the one script (about 150 lines, by moment), run the skill on it, and give him a 10-line sample. Proof: the skill's table on the whole script with zero fails.
 - **L2b** (M). After the 3 samples and his yes: the recording session (his reading), one Voice Changer batch with credits logged on #698, cleanup, naming, wiring with captions. Proof: every voiced moment in the evening table plays its line in a live run.
 - **L3a-1 to 4** (M each). Port one Gemini draft into a real package: rules in Python, the screen only draws, bundled fonts, the one Vesper, `arcwright minigame check`, fit check, a winner test and a fairness test. Fix the draft's known problems listed on #657.
-- **L3b** (M). The five headline beats for every game. Tonight's card. The 60 s tease. The sleuth flying to the Ledger. The lineup in the arc, with a round 4 slot. The comparison flag. Battle of Wits: the lifeline stated, every rule on the card, the prize said twice. Steady Hands: the result in locks and pins. Proof: a live run of all four with the mini-game bar scored.
-- **L4a** (M). The practice case per the design's table: his script on the TV, the phones taking part, 20 s action caps, the skip choice. Page one of the brief and its round updates. Proof: first tap at about 40 s, the practice at about 3 minutes, the skip path at about 20 s.
+- **L3b** (M). The five headline beats for every game. Tonight's card. The 60 s tease. The sleuth flying to the Ledger. The lineup in the arc, with a round 4 slot. The comparison flag. Battle of Wits: the lifeline stated, every rule on the card, the prize said twice. Tip-offs at the round 2, round 3 and sweep cards, with the numbers AW-442's simulation settles. Steady Hands: the result in locks and pins. Proof: a live run of all four with the mini-game bar scored.
+- **L4a** (M). The practice case per the design's table: his script on the TV, the phones taking part, 20 s action caps, the skip choice. Practice hunches that feed the practice reveal. Page one of the brief with the briefing pin, and its round updates. Proof: first tap at about 40 s, no phone idle for more than 20 s, the practice at about 3 minutes, the skip path at about 20 s.
 - **L4b** (M). Phone tabs (Map, Brief, Notebook), no round 1 pop-ups, one tap with undo, round cards, Vesper's event reactions (the engine emits events, the screens choose the line). Proof: the rehearsal's X14 and X15 measures at zero.
-- **L4c** (M). Last Call one card per screen with full evidence text, the reveal, the 20 s escape, cards-right counts, Postmortem awards by rule, Play again with the same room, the survey on the side. Heavy proof for the ending logic: tests that fail if an unsolved case leaks the solution or names a wrong winner, and an independent review.
+- **L4c** (M). Last Call one card per screen with full evidence text, a sorted notebook during the explainer, the reveal with briefing-pin marks, cards lighting up during the Truth, the 35 s loss with the closest detective's title, cards-right counts, Postmortem awards by rule ("called it from the briefing" included), the case-file share card, Play again with "Reopen case 1a" or "New case" for the same room, the survey on the side. Every tap listed in the PR with what it changes. Heavy proof for the ending logic: tests that fail if an unsolved case leaks the solution or names a wrong winner, and an independent review.
 - **L5a** (S). Duplicate names refused with a suggestion; innocent names allowed with the bypass tests intact; the host label; the closed-room message; "Opening the office…"; the sound label and memory.
-- **L5b** (S). Quiet retry and no transport errors on the TV; poll only when a mini-game is active; one log line per failed model call.
+- **L5b** (S). Quiet retry and no transport errors on the TV; poll only when a mini-game is active; one log line per model call with tier, tokens, cache hits, latency and estimated cost, and one cost line per evening (AW-431).
 
 ## After the layers
 
