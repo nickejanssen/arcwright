@@ -722,87 +722,83 @@ const SCREENS: Screen[] = [
   },
 ];
 
-// What the plan's shapes must satisfy wherever it is drawn (phone or TV): every
-// shape whole on the plan, each number and name inside its own shape and
-// touching no other, no two shapes touching, nothing cut off inside a shape,
-// and a phone's shape big enough to tap.
+// This page has no server, so the map's manifest is answered here, with the
+// subjects these screens invent, and the missing picture is kept from swapping
+// the map for its list. map-plate.test.tsx measures the real picture.
+const MAP_POINTS: Array<[string, number, number]> = [
+  ...CASE_SPOTS.map(([x, y], i): [string, number, number] => [
+    `place-${i}`,
+    x,
+    y,
+  ]),
+  ["boat", 17, 12],
+  ["lamp", 83, 12],
+  ["pump", 50, 35],
+  ["ticket", 17, 58],
+  ["net", 83, 58],
+  ["vault", 50, 81],
+];
+function serveMap(before: typeof fetch): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input) === "/assets/maps/practice/manifest.json"
+      ? new Response(
+          JSON.stringify({
+            version: 1,
+            id: "fit",
+            image: { file: "none.jpg", width: 1920, height: 1080 },
+            title: "The map",
+            key: [],
+            pins: MAP_POINTS.map(([subject, x, y]) => ({
+              subject,
+              kind: "place",
+              x: x / 100,
+              y: y / 100,
+              icon: "place",
+              label: "below",
+            })),
+          }),
+        )
+      : before(input, init)) as typeof fetch;
+}
+window.fetch = serveMap(window.fetch.bind(window));
+window.addEventListener(
+  "error",
+  (event) => {
+    const at = event.target;
+    if (at instanceof HTMLImageElement && at.classList.contains("sp-image")) {
+      event.stopImmediatePropagation();
+    }
+  },
+  true,
+);
+
+// What the map must satisfy wherever it is drawn (phone or TV): it is the
+// picture and not the fallback list, every pin's centre is on it, and a phone's
+// pin is big enough to tap.
 function planProblems(tag: string): string[] {
   const out: string[] = [];
   const plan = document.querySelector<HTMLElement>(".rd-plan");
   if (!plan) return [`${tag}: no plan is drawn`];
-  const planBox = plan.getBoundingClientRect();
-  const pins = [...plan.querySelectorAll<HTMLElement>(".rd-pin")];
-  if (pins.length === 0) out.push(`${tag}: the plan has no shapes`);
-  const boxes = pins.map((pin) => pin.getBoundingClientRect());
-  const text = (pin: HTMLElement) =>
-    pin.querySelector(".rd-pin-name")?.textContent ??
-    pin.querySelector(".rd-pin-num")?.textContent ??
-    "?";
-  const parts = (pin: HTMLElement) => [
-    ...pin.querySelectorAll<HTMLElement>(
-      ".rd-pin-num, .rd-pin-name, .rd-pin-badge, .rd-pin-mark, .rd-pin-lock",
-    ),
-  ];
-  const meets = (a: DOMRect, b: DOMRect, gap: number) =>
-    !(
-      a.right + gap <= b.left ||
-      b.right + gap <= a.left ||
-      a.bottom + gap <= b.top ||
-      b.bottom + gap <= a.top
-    );
-  for (const [i, pin] of pins.entries()) {
-    const who = clip(text(pin));
-    if (outside(boxes[i], planBox, 1, 1)) {
-      out.push(`${tag}: the shape of "${who}" runs off the plan`);
-    }
+  const frame = plan.querySelector<HTMLElement>(".sp-view");
+  if (!frame) return [`${tag}: the map's picture is not drawn`];
+  const planBox = frame.getBoundingClientRect();
+  const pins = [...frame.querySelectorAll<HTMLElement>(".rd-pin")];
+  if (pins.length === 0) out.push(`${tag}: the map has no pins`);
+  for (const pin of pins) {
+    const box = pin.getBoundingClientRect();
+    const who = clip(pin.textContent ?? "?");
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
     if (
-      pin.scrollWidth > pin.clientWidth + 1 ||
-      pin.scrollHeight > pin.clientHeight + 1
+      x < planBox.left ||
+      x > planBox.right ||
+      y < planBox.top ||
+      y > planBox.bottom
     ) {
-      out.push(`${tag}: "${who}" does not fit inside its shape`);
+      out.push(`${tag}: the pin of "${who}" is off the map`);
     }
-    if (
-      pin.tagName === "BUTTON" &&
-      (boxes[i].width < 44 || boxes[i].height < 44)
-    ) {
-      out.push(`${tag}: the shape of "${who}" is too small to tap`);
-    }
-    const name = pin.querySelector<HTMLElement>(".rd-pin-name");
-    if (name && parseFloat(getComputedStyle(name).fontSize) < 11) {
-      out.push(`${tag}: "${who}" is printed too small`);
-    }
-    for (const part of parts(pin)) {
-      const box = part.getBoundingClientRect();
-      if (outside(box, boxes[i], 0.5, 0.5)) {
-        out.push(
-          `${tag}: ${part.className} of "${who}" sticks out of its shape`,
-        );
-      }
-      for (const [j, other] of boxes.entries()) {
-        if (j !== i && meets(box, other, 1)) {
-          out.push(
-            `${tag}: ${part.className} of "${who}" touches another shape`,
-          );
-        }
-      }
-    }
-    const inside = parts(pin).map((part) => part.getBoundingClientRect());
-    for (const [a, first] of inside.entries()) {
-      for (const second of inside.slice(a + 1)) {
-        const w =
-          Math.min(first.right, second.right) -
-          Math.max(first.left, second.left);
-        const h =
-          Math.min(first.bottom, second.bottom) -
-          Math.max(first.top, second.top);
-        if (w > 1 && h > 1)
-          out.push(`${tag}: parts of "${who}" sit on each other`);
-      }
-    }
-    for (const [j, other] of boxes.entries()) {
-      if (j > i && meets(boxes[i], other, 1)) {
-        out.push(`${tag}: "${who}" and "${clip(text(pins[j]))}" touch`);
-      }
+    if (pin.tagName === "BUTTON" && (box.width < 44 || box.height < 44)) {
+      out.push(`${tag}: the pin of "${who}" is too small to tap`);
     }
   }
   return out;
@@ -861,6 +857,7 @@ async function runPhone(width: number) {
   ];
   const problems: string[] = [];
   document.documentElement.setAttribute("data-reduce-motion", "always");
+  engine.fetch = serveMap(engine.fetch);
   await withFetch(engine, async () => {
     const host = document.createElement("div");
     host.className = "sh-phone";

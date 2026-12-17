@@ -38,6 +38,24 @@ screens.
 `local-case/` is git-ignored because it holds pictures of a private case
 (D-153). Create the folder in the checkout you run the game from.
 
+## The map and portraits (L1b)
+
+One painted picture and one `manifest.json` beside it, which says where each
+place sits on the picture. The TV and every phone draw from those two files.
+The fields are in `dashboard/src/art/map-manifest.schema.json`.
+
+| Slot               | Folder                      | Where it shows                                   | Git        |
+| ------------------ | --------------------------- | ------------------------------------------------ | ---------- |
+| Practice map       | `maps/practice/`            | A game whose subjects the manifest pins          | committed  |
+| A case's map       | `local-case/map/`           | Tried first, for a game whose subjects it pins   | local only |
+| A case's portraits | `local-case/map/portraits/` | `<subject_id>.webp`, `<subject_id>-rattled.webp` | local only |
+| Practice portraits | `images/portraits/`         | The same names                                   | committed  |
+
+A case's manifest holds positions only: a pin with a `name` is refused, because
+this folder is served to browsers (D-153). With no usable map the places show as
+a list, and the game plays on. A new committed picture also needs a line in the
+allowlist in `dashboard/tests/map-plate.test.tsx`.
+
 ## Committed so far
 
 Made with ElevenLabs on the founder's paid Creator plan (commercial use

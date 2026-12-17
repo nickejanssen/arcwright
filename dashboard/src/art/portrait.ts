@@ -88,3 +88,16 @@ export function portraitSvg(seed: string, mood: Mood = "neutral"): string {
     "</svg>"
   );
 }
+
+// Where a painted portrait of this person may be, best first. A file is named
+// by the subject's ID, with "-rattled" for the caught-out face. An ID that is
+// not a plain file name has no slot.
+export function portraitSlots(
+  seed: string,
+  mood: Mood,
+  folders: readonly string[],
+): string[] {
+  if (!/^[A-Za-z0-9][\w-]*$/.test(seed)) return [];
+  const file = `${seed}${mood === "rattled" ? "-rattled" : ""}.webp`;
+  return folders.map((folder) => `${folder}/${file}`);
+}
