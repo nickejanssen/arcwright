@@ -14,7 +14,7 @@ supersedes: []
 
 # Codex adversarial review of Nightcap's writing
 
-The founder asked on 16 December 2026 for Codex to do an adversarial review of all writing, script and jokes ([#695](https://github.com/nickejanssen/arcwright/issues/695#issuecomment-7784918357)). He starts it himself, when the orchestrator tells him the writing is ready. It comes on top of the [line-review skill](../../skills/line-reviewer.md) and his own read.
+The founder asked on 16 December 2026 for Codex to do an adversarial review of all writing, script and jokes (D-211) ([#695](https://github.com/nickejanssen/arcwright/issues/695#issuecomment-7784918357)). He starts it himself, when the orchestrator tells him the writing is ready. It comes on top of the [line-review skill](../../skills/line-reviewer.md) and his own read.
 
 ## How you run it (for the founder)
 
@@ -35,7 +35,7 @@ If it goes wrong:
 | What you see | What to do |
 |---|---|
 | It says the brief or the script doesn't exist | The work hasn't merged yet. Ask the orchestrator for the branch name, or wait for the merge |
-| It says there is no private script | Check you picked the folder in step 1. Before the case lines are written, this is expected |
+| It says there is no private script | Check you picked the folder in step 1. If the file isn't in `nightcap\cases\local\` there, tell the orchestrator: it was written in a builder's temporary folder and needs moving |
 | It reviews a handful of lines and stops | Reply: `You stopped early. Every line gets a row. Continue.` |
 | It starts editing files | Reply: `Stop. Review only. Revert your edits.` |
 
@@ -53,9 +53,9 @@ You are the hostile reader. Your job is to find the lines that would make a payi
 
 | File | Notes |
 |---|---|
-| `docs/design/audio/vesper-voice-script.md` | Every line. Spoken aloud by the founder, then converted to Vesper's voice, so judge "You say" by ear |
+| `docs/design/audio/vesper-voice-script.md` | Every row with an ID: 166 lines in moment order, from `LOB` to `AGN`. Spoken aloud by the founder, then converted to Vesper's voice, so judge "You say" by ear and "Caption" by eye. "Plays when" and "Intent" tell you the moment and the job. Ten lines are already approved by the founder (listed at the top of the file); still say if one is weak, and mark it "approved" |
 | `dashboard/src/shell/copy.ts` | Every string a player sees, including ones built by functions. Key rows as `copy.ts:<line>` |
-| `nightcap/agency-race-1a.arc.json`, the `how_to_play` lines | The founder's own tutorial. Review it, label findings "for the founder", and propose no rewrite of the story |
+| The same file, rows `HTP-01` to `HTP-24` | The founder's own practice-case script. Review it, label findings "for the founder", and propose no rewrite of the story |
 | `nightcap/cases/local/vesper-case-1a-script.md`, if it exists | Private and git-ignored, only on the founder's PC. Review it, but keep its rows in this chat. Never put its text, a suspect's name or a clue in a file, commit, pull request, issue or comment (D-153) |
 
 Don't open case files or solutions beyond that script.
