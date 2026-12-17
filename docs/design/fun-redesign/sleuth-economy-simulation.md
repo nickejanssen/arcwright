@@ -91,7 +91,7 @@ I had no playtest data for how good players are, how much they share or how big 
 | 1. Leader doesn't run away with it | 100% | 100% | 100% |
 | 2. Last player can still win | 100% | 100% | 100% |
 | 3. Last player does win | 100% | 100% | 100% |
-| 4. Losing on purpose doesn't pay | **77%** | 88% | 94% |
+| 4. Losing on purpose doesn't pay | **77%** | 88% | 96% |
 | 5. Winning a mini-game is worth it | **14%** | **6%** | **4%** |
 | 6. Finale doesn't decide it | 100% | 100% | 100% |
 | 7. Best detective wins clearly more | **30%** | **27%** | **30%** |

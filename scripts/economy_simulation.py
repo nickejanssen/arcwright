@@ -252,18 +252,19 @@ def draw_standing(
     order = [
         players[i].name for i in sorted(range(len(players)), key=lambda i: -score[i])
     ]
-    if force == "first":
-        order.remove("p0")
-        return [["p0"]] + [[name] for name in order]
-    if force == "last":
-        order.remove("p0")
-        return [[name] for name in order] + [["p0"]]
     room, partial = luck.tie[slot]
     if room < rules["room_tie_probability"]:
-        return [order]
-    if partial < rules["partial_tie_probability"]:
-        return [order[:2]] + [[name] for name in order[2:]]
-    return [[name] for name in order]
+        standing = [order]
+    elif partial < rules["partial_tie_probability"]:
+        standing = [order[:2]] + [[name] for name in order[2:]]
+    else:
+        standing = [[name] for name in order]
+    if force is None:
+        return standing
+    # Only seat 0 moves. The others keep the ties they would have had.
+    others = [[name for name in tier if name != "p0"] for tier in standing]
+    others = [tier for tier in others if tier]
+    return [["p0"], *others] if force == "first" else [*others, ["p0"]]
 
 
 def payees(config: Config, standing: Standing) -> list[str]:

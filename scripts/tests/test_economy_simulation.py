@@ -384,3 +384,19 @@ def test_the_script_names_no_game():
     source = Path(sim.__file__).read_text(encoding="utf-8").lower()
     for word in ("nightcap", "murder", "vesper", "battle of wits"):
         assert word not in source
+
+
+def test_forcing_seat_zero_keeps_the_opponents_ties():
+    seen_tie = False
+    for i in range(300):
+        luck = sim.luck_for(442, i)
+        players = sim.seat_players(BASE, 4, luck)
+        normal = sim.draw_standing(BASE, players, 0, luck, None)
+        others = [[n for n in tier if n != "p0"] for tier in normal]
+        others = [tier for tier in others if tier]
+        seen_tie = seen_tie or any(len(tier) > 1 for tier in others)
+        first = sim.draw_standing(BASE, players, 0, luck, "first")
+        last = sim.draw_standing(BASE, players, 0, luck, "last")
+        assert first == [["p0"], *others]
+        assert last == [*others, ["p0"]]
+    assert seen_tie
