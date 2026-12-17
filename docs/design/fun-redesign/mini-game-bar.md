@@ -1,13 +1,13 @@
 ---
-id: engineeringpractice.design.mini-game-bar
-namespace: engineering-practice
+id: nightcap.design.fun-redesign.mini-game-bar
+namespace: nightcap
 title: The Mini-Game Bar
 owner: Nico Janssen
 status: draft
 review_by: "2027-03-01"
 sensitivity: internal
 source: authored
-tags: []
+tags: [nightcap, mini-games, quality-bar, review]
 supersedes: []
 ---
 
@@ -20,6 +20,8 @@ supersedes: []
 > Tasks: #658 (rehearsal findings), #657 (Gemini drafts), AW-399
 
 ## Why this exists
+
+This is what a Nightcap mini-game must pass before it ships: every check, M1 to M11, scored pass or fail.
 
 The founder's bar for Nightcap is "a billion dollar game value and a world class best selling game" (HANDOVER.md). After the 14 December rehearsal he said the mini-games "need to play better and look better". This file turns that into eleven checks a person can answer after one play.
 

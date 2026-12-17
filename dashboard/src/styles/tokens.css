@@ -1,6 +1,7 @@
-/* Every colour and font the screens use, in one place (AW-399). The look is
-   ported from the case 1a prototype (D-176, a trial) with the text colours
-   re-checked for contrast.
+/* Every colour and font the screens use, in one place (AW-399, AW-436). The
+   look is the case-file design system, taken from the founder's Gemini drafts
+   (D-207, D-208): plum and ink grounds, bone text, amber and gold accents,
+   oxblood for danger and the stamp.
 
    Each "pair:" line below is a text colour used on a background. The dashboard
    tests require 4.5 to 1 (WCAG AA) for every pair, refuse a colour written
@@ -11,6 +12,7 @@
    pair: --text on --bg-2
    pair: --text on --surface
    pair: --text on --surface-2
+   pair: --gold on --surface-2
    pair: --text on --teal-deep
    pair: --text on --venom-deep
    pair: --text on --danger
@@ -53,41 +55,66 @@
    pair: --on-accent on --bone
    pair: --on-accent on --red
    pair: --paper-ink on --bone
+   pair: --stamp-ink on --paper
+   pair: --stamp-ink on --manila
+   pair: --player-1 on --surface-2
+   pair: --player-2 on --surface-2
+   pair: --player-3 on --surface-2
+   pair: --player-4 on --surface-2
 */
 :root {
   color-scheme: dark;
 
-  --bg: #0d1920;
-  --bg-2: #13242d;
-  --surface: #1a2f3a;
-  --surface-2: #213a47;
-  --border: #4a6b7a;
-  --text: #f3e6c4;
-  --text-dim: #d8cba8;
-  --text-muted: #adbdc2;
-  --accent: #f3a53a;
-  --on-accent: #0d1920;
-  --gold: #f6c453;
-  --red: #ffb3a5;
-  --danger: #7e2616;
+  --bg: #120b14;
+  --bg-2: #1d0f20;
+  --surface: #2b152e;
+  --surface-2: #3a1f3d;
+  --border: #9a7230;
+  --text: #f3ece4;
+  --text-dim: #cbbba8;
+  --text-muted: #b8aa9c;
+  --accent: #e0a33a;
+  --on-accent: #120b14;
+  --gold: #ffd67a;
+  --red: #ff9ba8;
+  --danger: #74212d;
   --teal: #8fd3c7;
-  --teal-deep: #10494e;
+  --teal-deep: #143336;
   --plum: #3a1f3d;
-  --oxblood: #7a2430;
+  --oxblood: #74212d;
   --cream: #f3e6c4;
   --paper: #f5eedb;
   --paper-ink: #2a2118;
   --manila: #e6cd8b;
-  --brown: #5e3d22;
+  --brown: #54361e;
   --venom: #d9e84a;
   --venom-deep: #0c2a1c;
   --focus: #ffd166;
   /* The Lido at night, for the mini-games (the founder's mini-game palette). */
-  --lido: #1f4b4f;
+  --lido: #1d464a;
   --bone: #f3ece4;
 
-  --font-disp: "Shrikhand", "Cooper Black", Georgia, serif;
-  --font-voice: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-type: "Special Elite", "Courier New", Courier, monospace;
-  --font-ui: "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* One border colour per seat. Never the only signal: a seat also has its
+     number and its player's name. */
+  --player-1: #e0a33a;
+  --player-2: #48b89f;
+  --player-3: #e86f52;
+  --player-4: #9b87f5;
+  --stamp-ink: #74212d;
+  --scrim: rgb(18 11 20 / 72%);
+  --shadow: rgb(0 0 0 / 55%);
+
+  --radius-panel: 0.75rem;
+  --radius-pill: 999px;
+  --border-w: 2px;
+
+  /* Three faces, three jobs: titles and stamps, Vesper's lines, everything
+     people read. The older names alias them, so no screen has to change. */
+  --font-title: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-vesper: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-read: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-disp: var(--font-title);
+  --font-voice: var(--font-read);
+  --font-type: var(--font-read);
+  --font-ui: var(--font-read);
 }
