@@ -1,18 +1,18 @@
 // AW-399 M2: sleuthing by tapping the site plan on the phone, each finding
 // pinned as found with its small drawing, "Show everyone" on the phone, and the
 // shared plan on the TV. The TV's plan holds only what the room view says:
-// pins, who found something, and what players chose to show.
+// pins, who found something, and what players chose to show. Where the pins
+// sit is the map's manifest's business (L1b); map-plate.test.tsx holds that.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import test from "node:test";
 
 import { createElement } from "react";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import { groupPlaces } from "../src/screens/round/planNumbers.js";
-import { mount } from "./helpers/dom.js";
+import { mount as mountBare } from "./helpers/dom.js";
+import { withMap } from "./helpers/map-fixtures.js";
 import {
   ITEMS,
   ME,
@@ -22,6 +22,20 @@ import {
   withFetch,
 } from "./helpers/round-fixtures.js";
 import type { FixtureItem } from "./helpers/round-fixtures.js";
+
+// Every screen here has a map that pins these invented subjects.
+const SUBJECTS = [
+  "subj_internal_A",
+  "subj_internal_B",
+  "subj_internal_L",
+  "hall",
+  "boiler",
+  "cellar",
+  "a",
+  "b",
+];
+const mount: typeof mountBare = (element) =>
+  withMap(SUBJECTS, () => mountBare(element));
 
 const PIT_TEXT = "SECRET-PIT-TEXT the sluice was open all night.";
 const HALL_TEXT = "SECRET-HALL-TEXT the ledger was torn.";
@@ -119,8 +133,8 @@ const LOCKED = {
   plan_number: 3,
 };
 
-function numberOf(pin: Element): string | null {
-  return pin.querySelector(".rd-pin-num")!.textContent;
+function nameOf(pin: Element): string | null {
+  return pin.querySelector(".rd-pin-name")!.textContent;
 }
 
 function screen() {
@@ -158,16 +172,14 @@ test("a phone shows the plan with a pin for each place, and every option names i
       pins.map((p) => p.textContent).filter((n) => n !== null).length,
       2,
     );
-    for (const n of ["1", "2"]) {
-      assert.ok(
-        pins.some((p) => numberOf(p) === n),
-        "each pin wears the number the engine gave it",
-      );
+    assert.deepEqual(pins.map(nameOf).sort(), ["Boiler", "Hall"]);
+    for (const pin of pins) {
+      assert.doesNotMatch(pin.textContent!, /\d/, "no round number on a pin");
     }
     assert.ok(page.text().includes("Where to snoop"));
     const labels = pins.map((p) => p.getAttribute("aria-label") ?? "");
-    assert.ok(labels.includes("1. The Hall"));
-    assert.ok(labels.includes("2. The Boiler House"));
+    assert.ok(labels.includes("The Hall"));
+    assert.ok(labels.includes("The Boiler House"));
 
     // Opening a place is free; its options show their price.
     await page.clickContaining("The Boiler House");
@@ -218,22 +230,22 @@ test("a pin carries its place's short name, and a find makes it a different shap
     const pins = [...page.container.querySelectorAll(".rd-pin")];
     const found = pins.filter((p) => p.classList.contains("rd-pin-found"));
     assert.equal(found.length, 1, "only the place with a find is filled");
-    assert.equal(numberOf(found[0]), "2");
+    assert.equal(nameOf(found[0]), "Boiler");
     await page.unmount();
   });
 });
 
-test("a place that needs a find is a locked pin with its number, and says so", async () => {
+test("a place that needs a find is a locked pin, and says so", async () => {
   const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
   engine.lockedPlaces = [LOCKED];
   await withFetch(engine, async () => {
     const page = await mount(screen());
     const locked = page.container.querySelector(".rd-pin-locked")!;
     assert.ok(locked, "the locked place is drawn");
-    assert.equal(numberOf(locked), "3");
+    assert.equal(nameOf(locked), "Vault");
     assert.equal(
       locked.getAttribute("aria-label"),
-      "3. The Locked Vault, needs a find first",
+      "The Locked Vault, needs a find first",
     );
     assert.ok(locked.querySelector(".rd-pin-lock"), "a lock, not colour alone");
     assert.equal(page.container.querySelectorAll(".rd-pin").length, 3);
@@ -259,32 +271,6 @@ test("a find at a person can be shown to the room from the folded section", asyn
   });
 });
 
-test("every place is a shape the size the engine's plan rule keeps apart", () => {
-  const css = readFileSync(join(process.cwd(), "src", "index.css"), "utf8");
-  const rules = readFileSync(
-    join(process.cwd(), "..", "engine", "case", "authored", "rules.py"),
-    "utf8",
-  );
-  const rule = (selector: string) =>
-    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((m) => m[1].split(",").some((part) => part.trim() === selector))
-      .map((m) => m[2])
-      .join(";");
-  const constant = (name: string) =>
-    Number(new RegExp(`^${name} = ([0-9.]+)`, "m").exec(rules)![1]);
-  const spot = rule(".rd-pin-spot");
-  assert.match(
-    spot,
-    new RegExp(`width:\\s*${constant("PLAN_SHAPE_WIDTH")}%`),
-    "as wide as A7 assumes",
-  );
-  assert.match(
-    spot,
-    new RegExp(`height:\\s*${constant("PLAN_SHAPE_HEIGHT")}%`),
-    "as tall as A7 assumes",
-  );
-});
-
 test("the list under the plan runs in pin order, a locked place in its numbered spot", async () => {
   const items = PLAN_ITEMS.map((i) =>
     i.plan && i.plan.number === 2
@@ -303,9 +289,9 @@ test("the list under the plan runs in pin order, a locked place in its numbered 
     assert.ok(rows[1].classList.contains("rd-legend-locked"));
     assert.ok(rows[1].textContent!.includes("needs a find first"));
     assert.deepEqual(
-      [...page.container.querySelectorAll(".rd-pin")].map(numberOf),
-      ["1", "2", "3"],
-      "the shapes are in the same order",
+      [...page.container.querySelectorAll(".rd-pin")].map(nameOf),
+      ["Hall", "Vault", "Boiler"],
+      "the pins are in the same order",
     );
     await page.unmount();
   });
@@ -336,10 +322,10 @@ test("a finding is pinned on the plan with its drawing and can be shown to the r
     await page.click("Back to the plan");
     const found = page.container.querySelector(".rd-pin-found");
     assert.ok(found, "the pin is filled once something is found");
-    assert.equal(numberOf(found!), "2");
+    assert.equal(nameOf(found!), "Boiler");
     assert.ok(
       found!.querySelectorAll(".rd-pin-badge").length >= 1,
-      "the drawing sits inside the shape",
+      "the drawing sits on the pin",
     );
     await page.unmount();
   });

@@ -1,4 +1,4 @@
-// AW-410: each part of the phone is explained once per game, the plan's key
+// AW-410: each part of the phone is explained once per game, the map's one key
 // covers every mark on it, and a shared find stays on the TV long enough to read.
 
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import test from "node:test";
 
 import { createElement } from "react";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
-import SitePlan, { PlanKey, symbolsIn } from "../src/screens/round/SitePlan.js";
+import SitePlan from "../src/screens/round/SitePlan.js";
 import type { PlanPin } from "../src/screens/round/SitePlan.js";
 import {
   advanceHeld,
@@ -19,6 +19,7 @@ import FirstUseHelp from "../src/shell/FirstUseHelp.js";
 import { copy } from "../src/shell/copy.js";
 import { helpKey } from "../src/shell/helpSeen.js";
 import { mount } from "./helpers/dom.js";
+import { practiceManifest, withMap } from "./helpers/map-fixtures.js";
 import { lobby, round } from "./helpers/round-fixtures.js";
 
 const help = (gameKey: string) =>
@@ -58,56 +59,61 @@ const pin = (id: string, extra: Partial<PlanPin>): PlanPin => ({
   ...extra,
 });
 
-// Each class a shape can draw, and the key line that explains it.
+// Each mark a pin can draw, and the key line that explains it.
 const EXPLAINS: Record<string, string> = {
-  "rd-pin-num": "number",
+  "rd-pin-painted": "painted",
   "rd-pin-found": "found",
-  "rd-pin-badge": "picture",
+  "rd-pin-badge": "found",
   "rd-pin-locked": "locked",
   "rd-pin-lock": "locked",
-  "rd-pin-selected": "selected",
-  "rd-pin-mark": "letter",
+  "rd-pin-person": "person",
+  "rd-pin-price": "price",
+  "rd-pin-mark": "visitor",
 };
-// Layout only: nothing a player has to read.
+// Layout, and the ring round the place a player has just tapped: nothing a
+// player has to look up.
 const STRUCTURE = [
   "rd-pin",
   "rd-pin-spot",
-  "rd-pin-top",
   "rd-pin-extras",
   "rd-pin-name",
+  "rd-pin-glyph",
+  "rd-pin-selected",
 ];
 
-test("the key explains every mark a shape can draw", async () => {
+test("the map's key explains every mark a pin can draw, whatever the state", async () => {
   const pins = [
     pin("a", { found: true, drawings: ["key"], selected: true }),
     pin("b", { locked: true }),
-    pin("c", { marks: ["A"] }),
+    pin("c", { marks: ["A"], price: { kind: "price", cost: 2 } }),
+    pin("p", {}),
   ];
-  const plan = await mount(createElement(SitePlan, { pins }));
-  const drawn = new Set(
-    [...plan.container.querySelectorAll("[class]")].flatMap((el) =>
-      (el.getAttribute("class") ?? "")
-        .split(/\s+/)
-        .filter((c) => c.startsWith("rd-pin")),
-    ),
-  );
-  await plan.unmount();
-
-  const key = await mount(createElement(PlanKey, { pins }));
-  const explained = [...key.container.querySelectorAll("[data-symbol]")].map(
-    (row) => row.getAttribute("data-symbol"),
-  );
-  await key.unmount();
-  for (const name of drawn) {
-    if (STRUCTURE.includes(name)) continue;
+  const manifest = practiceManifest(["a", "b", "c", "p"]);
+  manifest.pins[0].icon = "painted";
+  manifest.pins[3].kind = "person";
+  const explained = async (shown: PlanPin[]) => {
+    const page = await withMap(manifest, () =>
+      mount(createElement(SitePlan, { pins: shown })),
+    );
+    const drawn = [...page.container.querySelectorAll("[class]")]
+      .filter((el) => !el.closest(".sp-key"))
+      .flatMap((el) => (el.getAttribute("class") ?? "").split(/\s+/))
+      .filter((c) => c.startsWith("rd-pin") && !STRUCTURE.includes(c));
+    await page.click("?");
+    const key = [...page.container.querySelectorAll(".sp-key [data-icon]")].map(
+      (row) => row.getAttribute("data-icon"),
+    );
+    await page.unmount();
+    return { drawn: new Set(drawn), key };
+  };
+  const busy = await explained(pins);
+  assert.ok(busy.drawn.size >= 6, "the states are on the map");
+  for (const name of busy.drawn) {
     assert.ok(name in EXPLAINS, `${name} has no line in the key`);
-    assert.ok(explained.includes(EXPLAINS[name]), EXPLAINS[name]);
+    assert.ok(busy.key.includes(EXPLAINS[name]), EXPLAINS[name]);
   }
-  assert.deepEqual(explained.sort(), Object.keys(copy.map.key).sort());
-});
-
-test("the key leaves out marks the plan is not showing", () => {
-  assert.deepEqual(symbolsIn([pin("a", {})]), ["number", "letter"]);
+  const quiet = await explained([pin("a", {})]);
+  assert.deepEqual(quiet.key, busy.key, "the key does not change with state");
 });
 
 const card = (seq: number): SharedCard => ({
@@ -224,7 +230,8 @@ test("the key explains the count the TV draws for a crowd", async () => {
   );
   await tv.unmount();
   assert.deepEqual(marks, ["A", "+2"]);
-  assert.ok(copy.map.key.letter.includes("+2"));
+  const line = practiceManifest(["s"]).key.find((k) => k.icon === "visitor");
+  assert.ok(line!.label.includes("+2"));
 });
 
 test("an empty side takes a new find at once", () => {

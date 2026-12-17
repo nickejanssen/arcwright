@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "id": "practice-house",
+  "image": {
+    "file": "map.jpg",
+    "width": 1920,
+    "height": 1080
+  },
+  "title": "The practice house",
+  "key": [
+    {
+      "icon": "painted",
+      "label": "A highlighted icon or a pin is somewhere to sleuth"
+    },
+    {
+      "icon": "price",
+      "label": "What it costs, in sleuths"
+    },
+    {
+      "icon": "found",
+      "label": "Gold ring: something was found here"
+    },
+    {
+      "icon": "locked",
+      "label": "Dashed ring and a lock: you need another find first"
+    },
+    {
+      "icon": "person",
+      "label": "A round pin is a person"
+    },
+    {
+      "icon": "visitor",
+      "label": "A letter: that detective found something here. +2 means two more did"
+    }
+  ],
+  "pins": [
+    {
+      "subject": "practice_bathroom",
+      "kind": "place",
+      "x": 0.134,
+      "y": 0.262,
+      "icon": "place",
+      "label": "below",
+      "name": "Bathroom"
+    },
+    {
+      "subject": "practice_bedroom",
+      "kind": "place",
+      "x": 0.361,
+      "y": 0.31,
+      "icon": "place",
+      "label": "above",
+      "name": "Big bedroom"
+    },
+    {
+      "subject": "practice_small_bedroom",
+      "kind": "place",
+      "x": 0.392,
+      "y": 0.683,
+      "icon": "place",
+      "label": "below",
+      "name": "Small bedroom"
+    },
+    {
+      "subject": "practice_laptop",
+      "kind": "object",
+      "x": 0.584,
+      "y": 0.242,
+      "icon": "object",
+      "label": "above",
+      "name": "Laptop"
+    },
+    {
+      "subject": "practice_living_room",
+      "kind": "place",
+      "x": 0.674,
+      "y": 0.462,
+      "icon": "place",
+      "label": "above",
+      "name": "Living room"
+    },
+    {
+      "subject": "practice_kitchen",
+      "kind": "place",
+      "x": 0.821,
+      "y": 0.393,
+      "icon": "place",
+      "label": "above",
+      "name": "Kitchen"
+    },
+    {
+      "subject": "practice_dog_bed",
+      "kind": "object",
+      "x": 0.586,
+      "y": 0.512,
+      "icon": "object",
+      "label": "left",
+      "name": "Dog bed"
+    },
+    {
+      "subject": "practice_hall",
+      "kind": "place",
+      "x": 0.629,
+      "y": 0.646,
+      "icon": "place",
+      "label": "below",
+      "name": "Hall"
+    },
+    {
+      "subject": "practice_garden",
+      "kind": "place",
+      "x": 0.875,
+      "y": 0.652,
+      "icon": "place",
+      "label": "below",
+      "name": "Garden"
+    },
+    {
+      "subject": "practice_house_guest",
+      "kind": "person",
+      "x": 0.233,
+      "y": 0.455,
+      "icon": "person",
+      "label": "below",
+      "name": "House guest"
+    }
+  ]
+}

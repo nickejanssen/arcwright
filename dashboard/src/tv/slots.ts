@@ -149,3 +149,10 @@ export function overlayAt(
   if (storyOf(shots) !== "tutorial") return "right";
   return TUTORIAL_OVERLAY[index + 1] ?? "right";
 }
+
+// Painted portraits of the people a player meets, tried in this order (L1b).
+// The first folder is the private case's and stays out of git (D-153).
+export const PORTRAIT_FOLDERS: readonly string[] = [
+  `${LOCAL_FOLDER}/map/portraits`,
+  `${IMAGE_FOLDER}/portraits`,
+];
