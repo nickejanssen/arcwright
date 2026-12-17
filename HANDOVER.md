@@ -181,6 +181,8 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-16** Codex adversarial review of all player-facing writing (D-211, #695). This line is in the same pull request as its change.
+- **2026-12-16** L1a case-file design system and TV zones merged (PR #708, #696): the Gemini drafts' palette, three typefaces (Cinzel, Cormorant Garamond italic, DM Sans) and eight shared components; the Seal box fix (#677). The map (L1b) and the Vesper art (L1c) are still to come.
 - **2026-12-16** Comedy rule sheet approved as a living standard (D-210, #695): v1.0, active. This line is in the same pull request as its change.
 - **2026-12-16** Vesper keeps the founder's Gemini look (D-209, #694, PR #706, documents only). D-173's look is replaced; his character as a former butler stays.
 - **2026-12-15** Knowledge base (#670): the playtest guide, host cheat sheet, founder checklist, rehearsal quickstart, the four toolkit guides and the 4 and 6 December playtest records moved to the `playtest-ops` namespace, so `playtest-ops-sme` can retrieve them (it now uses ranked search: reindex after pulling). Two golden probes added. This line is in the same pull request as its change.
