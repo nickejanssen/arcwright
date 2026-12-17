@@ -9,15 +9,18 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from decimal import Decimal
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+import structlog
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from engine.db.orm import GenerationLog
 from engine.db.orm import Session as OrmSession
 from engine.db.testing import make_sqlite_session_factory
+from engine.session.service import SessionService
 from engine.telemetry.costs import get_cost_summary
 
 # ---------------------------------------------------------------------------
@@ -263,3 +266,45 @@ class TestAC3NoPricingFields:
         assert not pricing_fields_present, (
             f"CostSummaryResponse must not contain pricing fields: {pricing_fields_present}"
         )
+
+
+@pytest.mark.asyncio
+async def test_ending_a_session_logs_one_cost_line(db: AsyncSession) -> None:
+    session = _make_session()
+    session.status = "active"
+    db.add(session)
+    await db.flush()
+    db.add(_make_log(session.session_id, cost_usd=Decimal("0.003")))
+    db.add(_make_log(session.session_id, cost_usd=Decimal("0.007")))
+    await db.flush()
+
+    with structlog.testing.capture_logs() as logs:
+        await SessionService().end_session(db, session.session_id)
+
+    [line] = [entry for entry in logs if entry["event"] == "session_cost"]
+    assert line == {
+        "event": "session_cost",
+        "log_level": "info",
+        "session": str(session.session_id),
+        "calls": 2,
+        "tokens_in": 200,
+        "tokens_out": 100,
+        "est_cost_usd": pytest.approx(0.010),
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_cost_line_that_cannot_be_written_does_not_stop_the_session_ending(
+    db: AsyncSession,
+) -> None:
+    session = _make_session()
+    session.status = "active"
+    db.add(session)
+    await db.flush()
+
+    with patch(
+        "engine.telemetry.costs.get_cost_summary", side_effect=RuntimeError("boom")
+    ):
+        ended = await SessionService().end_session(db, session.session_id)
+
+    assert ended.status.value == "completed"

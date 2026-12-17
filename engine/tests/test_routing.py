@@ -6,11 +6,15 @@ import json
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
+from uuid import uuid4
 
 import pytest
+import structlog
 
 from engine.routing import RouteResult, route_generation
+from engine.routing.logging import generate
 from engine.routing.router import (
     ROUTING_TABLE_PATH,
     UnmappedProviderError,
@@ -376,3 +380,138 @@ def test_cost_rates_cover_all_routing_table_models() -> None:
     assert not missing, (
         f"models in routing_table.json missing from _COST_RATES: {missing}"
     )
+
+
+# ---------------------------------------------------------------------------
+# One log line per model call (AW-431)
+# ---------------------------------------------------------------------------
+
+_COMPLETION = "engine.routing.router.litellm.acompletion"
+
+
+def _model_call_lines(logs: list[Any]) -> list[Any]:
+    return [line for line in logs if line["event"] == "model_call"]
+
+
+def _usage_response(cached: int = 40) -> SimpleNamespace:
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="ok"))],
+        usage=SimpleNamespace(
+            prompt_tokens=120,
+            completion_tokens=30,
+            prompt_tokens_details=SimpleNamespace(cached_tokens=cached),
+        ),
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_successful_call_logs_one_line_with_tokens_latency_and_cost() -> None:
+    with (
+        patch(_COMPLETION, AsyncMock(return_value=_usage_response())),
+        structlog.testing.capture_logs() as logs,
+    ):
+        await route_generation("character_dialogue", "standard", [])
+
+    [line] = _model_call_lines(logs)
+    model = resolve_model_key("character_dialogue", "standard")
+    assert line["session"] is None
+    assert line["task"] == "character_dialogue"
+    assert line["tier"] == "standard"
+    assert line["route"] == "primary"
+    assert line["model"] == model
+    assert line["outcome"] == "success"
+    assert (line["tokens_in"], line["tokens_out"], line["cached_tokens"]) == (
+        120,
+        30,
+        40,
+    )
+    assert line["latency_ms"] >= 0
+    assert line["est_cost_usd"] == float(compute_cost(model, 120, 30))
+    assert "error" not in line and "shown_instead" not in line
+
+
+@pytest.mark.asyncio
+async def test_a_rescued_primary_failure_logs_the_failure_and_the_fallback() -> None:
+    completion = AsyncMock(side_effect=[TimeoutError("slow"), _usage_response()])
+    with (
+        patch(_COMPLETION, completion),
+        structlog.testing.capture_logs() as logs,
+    ):
+        result = await route_generation("character_dialogue", "standard", [])
+
+    assert result.used_fallback
+    failed, rescued = _model_call_lines(logs)
+    assert (failed["route"], failed["outcome"]) == ("primary", "failure")
+    assert failed["error"] == "TimeoutError"
+    assert failed["shown_instead"] == "the fallback model's reply"
+    assert (rescued["route"], rescued["outcome"]) == ("fallback", "success")
+    assert rescued["model"] == result.model_used
+
+
+@pytest.mark.parametrize(
+    ("task", "shown"),
+    [
+        ("narrator_bridge", "the authored resume line"),
+        ("character_dialogue", "no reply"),
+        ("narrative_generation", "no mini-game"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_a_failed_call_logs_the_error_class_and_what_was_shown(
+    task: str, shown: str
+) -> None:
+    session_id = uuid4()
+    with (
+        patch(_COMPLETION, AsyncMock(side_effect=ConnectionError("down"))),
+        structlog.testing.capture_logs() as logs,
+        pytest.raises(ConnectionError),
+    ):
+        # The call that fails first is the safety check in front of the task;
+        # what the room sees is decided by the task it was guarding.
+        await generate(
+            AsyncMock(),
+            session_id=session_id,
+            task_type=task,
+            quality_tier="standard",
+            messages=[{"role": "user", "content": "hello"}],
+        )
+
+    lines = _model_call_lines(logs)
+    last = lines[-1]
+    assert last["task"] == "safety_classification"
+    assert last["outcome"] == "failure"
+    assert last["error"] == "ConnectionError"
+    assert last["shown_instead"] == shown
+    assert {line["session"] for line in lines} == {str(session_id)}
+
+
+@pytest.mark.asyncio
+async def test_log_lines_carry_no_prompt_output_or_exception_message() -> None:
+    response = _usage_response()
+    response.choices[0].message.content = "OUTPUT-SENTINEL"
+    completion = AsyncMock(
+        side_effect=[ValueError("provider echoed PROMPT-SENTINEL"), response]
+    )
+    messages = [{"role": "user", "content": "PROMPT-SENTINEL"}]
+    with (
+        patch(_COMPLETION, completion),
+        structlog.testing.capture_logs() as logs,
+    ):
+        await route_generation("character_dialogue", "standard", messages)
+
+    assert len(_model_call_lines(logs)) == 2
+    assert "SENTINEL" not in repr(logs)
+
+
+@pytest.mark.asyncio
+async def test_a_logger_that_raises_does_not_break_the_call() -> None:
+    with (
+        patch(_COMPLETION, AsyncMock(return_value=_usage_response())),
+        patch(
+            "engine.routing.router.structlog.get_logger",
+            side_effect=RuntimeError("log sink is gone"),
+        ),
+    ):
+        result = await route_generation("character_dialogue", "standard", [])
+
+    assert result.content == "ok"
