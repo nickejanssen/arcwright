@@ -237,3 +237,17 @@ deductions, refunds, and UI are never inferred by this engine contract.
 Contracts: `docs/specs/0077-mini-game-registration-and-story-opportunities.md`
 through `docs/specs/0079-mini-game-results-consequences-theme-and-telemetry.md`.
 
+## 3.10 Per-player Choice Budget and Mini-game Reward
+
+**Implemented by:** `engine/session/choices.py::budget_allowance`, `engine/session/choices.py::remaining_budget`, `engine/session/mini_game_reward.py::grant`, `engine/session/winner.py::decide_winners`.
+
+The arc file sets one budget per participant for the whole session
+(`choice_config.budget`), and unspent budget carries to later beats. A mini-game
+binding's `reward` adds to the budget of each player in the top tier of that
+run's standing, and to nobody's when the top tier holds every player. Remaining
+budget is never stored: it is the base budget plus saved grants minus saved
+costs. Games choose the player-facing name for the currency.
+
+The contract is owned by `docs/specs/0093-engine-spine-for-the-thin-version.md`,
+Part D. Economy values for a particular game are tuned outside the engine, with
+`scripts/economy_simulation.py`.
