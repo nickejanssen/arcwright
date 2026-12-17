@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -139,13 +141,15 @@ def test_alternative_solver_tie_breaks():
     assert fewest.winners == ("p1",)
 
 
-def evening_at_sweep(known, remaining, rival_correct, standings, recipients=()):
+def evening_at_sweep(
+    known, remaining, rival_correct, standings, recipients=(), paid=0, proof_at=None
+):
     seats = players(0, 3)
     return sim.Evening(
         players=seats,
         standings=standings,
         recipients={4: list(recipients)},
-        snapshots={"sweep": {"p0": (frozenset(known), remaining, 0)}},
+        snapshots={"sweep": {"p0": (frozenset(known), remaining, 0, paid, proof_at)}},
         correct={"p0": 0, "p1": rival_correct},
         outcome=sim.WinnerResult((), "no_solver"),
         winners=(),
@@ -167,6 +171,66 @@ def test_cannot_win_when_a_rival_solved_and_beats_them_on_the_tie_break():
 def test_cannot_win_without_the_looks_to_reach_the_proof():
     evening = evening_at_sweep(set(), 0, 2, [B_FIRST] * 4)
     assert not sim.can_win(BASE, evening, "p0", "sweep")
+
+
+@pytest.mark.parametrize("final_cost", [6, None])
+def test_fewest_looks_is_costed_from_the_checkpoint_not_the_evening_as_played(
+    final_cost,
+):
+    # Four of five finds in hand after three paid looks: one aimed look completes
+    # the proof at four, which beats a rival who needed six. How the player
+    # actually spent the rest of the evening must not matter.
+    evening = evening_at_sweep({0, 1, 2, 3}, 3, 4, [B_FIRST] * 4, paid=3)
+    evening.players[0].paid_looks = 6
+    evening.players[0].looks_to_proof = final_cost
+    evening.players[1].looks_to_proof = 6
+    cfg = config(rules__solver_tie_break="fewest_looks")
+    assert sim.can_win(cfg, evening, "p0", "sweep")
+    evening.players[1].looks_to_proof = 3
+    assert not sim.can_win(cfg, evening, "p0", "sweep")
+
+
+SUDDEN = config(rules__solver_tie_break="sudden_death")
+
+
+def test_sudden_death_is_between_the_solvers_only():
+    seats = players(0, 0, 0)
+    result = sim.decide(SUDDEN, seats, {"p0": 4, "p1": 2, "p2": 4}, [A_FIRST])
+    assert (result.decided_by, result.contenders) == ("faceoff", ("p0", "p2"))
+    for i in range(300):
+        winners = sim.faceoff(SUDDEN, seats, result.contenders, sim.luck_for(5, i))
+        assert set(winners) <= {"p0", "p2"}
+
+
+def test_a_lone_solver_needs_no_sudden_death():
+    result = sim.decide(SUDDEN, players(0, 0), {"p0": 4, "p1": 2}, [B_FIRST])
+    assert (result.winners, result.decided_by) == (("p0",), "only_solver")
+
+
+@pytest.mark.parametrize(("tie", "size"), [(0.0, 1), (1.0, 2)])
+def test_sudden_death_has_two_attempts_then_shares(tie, size):
+    cfg = config(
+        rules__solver_tie_break="sudden_death", rules__faceoff_tie_probability=tie
+    )
+    seats = players(0, 0, 0, 0)
+    for i in range(200):
+        winners = sim.faceoff(cfg, seats, ["p0", "p1", "p2", "p3"], sim.luck_for(6, i))
+        assert len(winners) == size
+
+
+def test_sudden_death_follows_mini_game_skill():
+    seats = players(0, 0)
+    seats[0].weight = 3.0
+    wins = sum(
+        sim.faceoff(SUDDEN, seats, ["p0", "p1"], sim.luck_for(7, i)) == ("p0",)
+        for i in range(4000)
+    )
+    assert 0.68 < wins / 4000 < 0.78
+
+
+def test_reaching_a_sudden_death_counts_as_able_to_win():
+    evening = evening_at_sweep({0, 1, 2, 3, 4}, 0, 4, [B_FIRST] * 4)
+    assert sim.can_win(SUDDEN, evening, "p0", "sweep")
 
 
 @pytest.mark.parametrize("count", [2, 3, 4])
@@ -214,7 +278,7 @@ def test_measures_use_the_right_denominators(monkeypatch):
         for standing in standings:
             for name in sim.run_winners(standing):
                 prizes[name] += 1
-        snap = {n: (frozenset(), 0, v) for n, v in prizes.items()}
+        snap = {n: (frozenset(), 0, v, 0, None) for n, v in prizes.items()}
         return sim.Evening(
             seats,
             standings,
@@ -276,6 +340,15 @@ def test_arc_supplies_the_budget_and_existing_reward_amounts(tmp_path):
 def test_every_option_in_the_presets_is_a_valid_configuration():
     for option in PRESETS["options"]:
         sim.check_config(sim.with_overrides(BASE, option["set"]))
+
+
+def test_the_script_runs_without_any_installed_package():
+    run = subprocess.run(
+        [sys.executable, "-I", "-S", sim.__file__, "--help"],
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 0, run.stderr
 
 
 def test_the_script_names_no_game():

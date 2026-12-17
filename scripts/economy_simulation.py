@@ -3,7 +3,8 @@
 The model: each player has a budget of looks, spends them over a series of hunts,
 and a mini-game after each hunt (the last two back to back) pays extra looks to
 its winners. At the end everyone answers four cards, and the winner is decided by
-the rules in ``engine.session.winner``.
+the rules in ``engine/session/winner.py``, which is loaded by file path so that
+only the Python standard library is needed.
 
 Every economy number comes from a presets file, optionally overridden by an arc
 file. Nothing here calls a model. The same seed gives the same output.
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import copy
 import hashlib
+import importlib.util
 import json
 import math
 import random
@@ -29,14 +31,23 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from engine.session.winner import (  # noqa: E402
-    WinnerResult,
-    decide_closest,
-    decide_winners,
-    run_winners,
-)
+def _load_winner_rules():
+    """Load the engine's winner rule on its own. Importing it as a package member
+    would run ``engine/session/__init__.py``, which needs third-party packages."""
+    path = Path(__file__).resolve().parents[1] / "engine" / "session" / "winner.py"
+    spec = importlib.util.spec_from_file_location("_economy_winner_rules", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_rules = _load_winner_rules()
+WinnerResult = _rules.WinnerResult
+decide_closest = _rules.decide_closest
+decide_winners = _rules.decide_winners
+run_winners = _rules.run_winners
 
 Config = dict[str, Any]
 Standing = list[list[str]]
@@ -60,7 +71,12 @@ def with_overrides(config: Config, overrides: Mapping[str, Any]) -> Config:
 
 
 def with_arc(config: Config, arc_path: Path) -> Config:
-    """Take the starting budget and any reward amounts the arc already has."""
+    """Take the starting budget and any reward amounts the arc already has.
+
+    Rewards fill the prize slots in the order they appear in the file. Nothing
+    checks which mini-game is which, so an arc whose running order differs from
+    the presets' slot order needs its prizes checked by hand.
+    """
     arc = json.loads(arc_path.read_text(encoding="utf-8"))
     out = copy.deepcopy(config)
     out["economy"]["starting_budget"] = arc["choice_config"]["budget"]
@@ -120,6 +136,8 @@ class Luck:
     styles: list[float]
     seats: list[float]
     duel: tuple[float, float]
+    faceoff_gumbel: list[list[float]]
+    faceoff_tie: list[float]
 
 
 def luck_for(seed: int, evening: int) -> Luck:
@@ -143,6 +161,11 @@ def luck_for(seed: int, evening: int) -> Luck:
         styles=[r() for _ in range(MAX_PLAYERS)],
         seats=[r() for _ in range(MAX_PLAYERS)],
         duel=(r(), r()),
+        faceoff_gumbel=[
+            [-math.log(-math.log(r() or 1e-12)) for _ in range(MAX_PLAYERS)]
+            for _ in range(2)
+        ],
+        faceoff_tie=[r(), r()],
     )
 
 
@@ -284,7 +307,9 @@ class Evening:
     players: list[Player]
     standings: list[Standing]
     recipients: dict[int, list[str]]
-    snapshots: dict[str, dict[str, tuple[frozenset[int], int, int]]]
+    # Per checkpoint and player: known proof, looks left, prize won, paid looks
+    # so far, and paid looks it took to hold the whole proof (None if not yet).
+    snapshots: dict[str, dict[str, tuple[frozenset[int], int, int, int, int | None]]]
     correct: dict[str, int]
     outcome: WinnerResult
     winners: tuple[str, ...]
@@ -306,11 +331,20 @@ def play(
     board: set[int] = set()
     standings: list[Standing] = []
     recipients: dict[int, list[str]] = {}
-    snapshots: dict[str, dict[str, tuple[frozenset[int], int, int]]] = {}
+    snapshots: dict[
+        str, dict[str, tuple[frozenset[int], int, int, int, int | None]]
+    ] = {}
 
     def snapshot(label: str) -> None:
         snapshots[label] = {
-            p.name: (frozenset(p.known), p.received - p.spent, p.prize) for p in players
+            p.name: (
+                frozenset(p.known),
+                p.received - p.spent,
+                p.prize,
+                p.paid_looks,
+                p.looks_to_proof,
+            )
+            for p in players
         }
 
     def mini_game(slot: int) -> None:
@@ -406,6 +440,8 @@ def play(
     winners = outcome.winners
     if outcome.decided_by == "closest_tie":
         winners = duel(config, players, outcome.contenders, luck)
+    elif outcome.decided_by == "faceoff":
+        winners = faceoff(config, players, outcome.contenders, luck)
     return Evening(players, standings, recipients, snapshots, correct, outcome, winners)
 
 
@@ -423,6 +459,8 @@ def decide(
         return decide_winners(solvers, standings)
     if rule == "shared":
         return WinnerResult(tuple(sorted(solvers)), "shared")
+    if rule == "sudden_death":
+        return WinnerResult((), "faceoff", contenders=tuple(sorted(solvers)))
     if rule == "fewest_looks":
         used = {
             p.name: p.looks_to_proof
@@ -451,6 +489,26 @@ def duel(
     return (field[-1].name,)
 
 
+def faceoff(
+    config: Config, players: Sequence[Player], contenders: Sequence[str], luck: Luck
+) -> tuple[str, ...]:
+    """Sudden death between the players who solved. Only they take part.
+
+    One attempt draws a finishing order by mini-game weight. It has a winner unless
+    the top two tie, which happens with ``faceoff_tie_probability``; those two then
+    play a second and last attempt. If that ties too, the two share the win.
+    """
+    tie = config["rules"]["faceoff_tie_probability"]
+    field = [i for i, p in enumerate(players) if p.name in contenders]
+    for attempt in range(2):
+        draw = luck.faceoff_gumbel[attempt]
+        field.sort(key=lambda i: -(math.log(players[i].weight) + draw[i]))
+        if luck.faceoff_tie[attempt] >= tie:
+            return (players[field[0]].name,)
+        field = sorted(field[:2])
+    return tuple(players[i].name for i in field)
+
+
 def credit(winners: Sequence[str], name: str) -> float:
     return 1 / len(winners) if name in winners else 0.0
 
@@ -470,12 +528,16 @@ def best_cards(
 
 def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> bool:
     """Could this player still win or share, with the best possible rest of the
-    evening for them and every rival's cards left as they ended up?"""
-    known, remaining, _ = evening.snapshots[checkpoint][name]
+    evening for them and every rival's cards left as they ended up?
+
+    Reaching a sudden death they take part in counts as yes, because they can win it.
+    """
+    known, remaining, _, paid, proof_at = evening.snapshots[checkpoint][name]
     standings = evening.standings
+    free = 0
     if checkpoint == "sweep":
         if name in evening.recipients[4]:
-            remaining += config["economy"]["tipoff"]["looks"]
+            free = config["economy"]["tipoff"]["looks"]
     else:
         played = 2
         standings = list(standings[:played]) + [
@@ -483,11 +545,12 @@ def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> boo
             for _ in standings[played:]
         ]
         remaining += sum(config["economy"]["prizes"][played:])
-        remaining += (
+        free = (
             2
             * config["economy"]["tipoff"]["looks"]
             * config["economy"]["tipoff"]["enabled"]
         )
+    remaining += free
     needs = card_needs(config["case"]["proof_looks"])
     correct = dict(evening.correct)
     correct[name] = best_cards(
@@ -497,10 +560,13 @@ def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> boo
     if config["rules"]["solver_tie_break"] == "fewest_looks":
         players = [copy.copy(p) for p in players]
         for p in players:
-            if p.name == name and p.looks_to_proof is None:
-                p.looks_to_proof = p.paid_looks + len(
-                    frozenset(range(config["case"]["proof_looks"])) - known
-                )
+            if p.name != name:
+                continue
+            if proof_at is not None:
+                p.looks_to_proof = proof_at
+            else:
+                missing = len(frozenset(range(config["case"]["proof_looks"])) - known)
+                p.looks_to_proof = paid + max(0, missing - free)
     outcome = decide(config, players, correct, standings)
     return name in outcome.winners or name in outcome.contenders
 
@@ -515,6 +581,11 @@ def trailing(evening: Evening, checkpoint: str) -> list[str]:
 
 
 def game_leader(standings: Sequence[Standing], names: Iterable[str]) -> str | None:
+    """The one player with the most mini-games won, or None.
+
+    A shared first place counts as a win for each player in it, as it does in the
+    engine's tie-break, whether or not ``tie_pays`` paid anything for it.
+    """
     wins = dict.fromkeys(names, 0)
     for standing in standings:
         for name in run_winners(standing):
@@ -567,6 +638,10 @@ def observe(
     tallies["decided_before_sweep"].add(live <= 1)
     solvers = [n for n, right in evening.correct.items() if right == CARDS]
     tallies["several_solve"].add(len(solvers) >= 2)
+    tallies["ends_shared"].add(len(evening.winners) > 1)
+    tallies["leader_and_other_solve"].add(
+        leader is not None and len(solvers) >= 2 and leader in solvers
+    )
     if leader is not None and len(solvers) >= 2 and leader in solvers:
         tallies["leader_wins_when_solving_with_others"].add(
             credit(evening.winners, leader)
@@ -643,7 +718,7 @@ def measure(
         "n": 1,
     }
     gaps.sort()
-    out["sleuth_gap"] = {
+    out["budget_gap"] = {
         "median": statistics.median(gaps),
         "p95": gaps[int(0.95 * (len(gaps) - 1))],
         "max": gaps[-1],
@@ -729,6 +804,8 @@ def render(results: Mapping[str, Any], presets: Mapping[str, Any]) -> str:
     extras = [
         ("solves", "Player solves"),
         ("several_solve", "Two or more solve"),
+        ("leader_and_other_solve", "Leader and another both solve"),
+        ("ends_shared", "Ends with a shared win"),
         ("zero_win_solves", "No-win player solves"),
         (
             "leader_wins_when_solving_with_others",
@@ -737,19 +814,19 @@ def render(results: Mapping[str, Any], presets: Mapping[str, Any]) -> str:
         ("trailing_can_halfway", "Last can win, halfway"),
         ("trailing_wins_halfway", "Last wins, halfway"),
         ("decided_before_sweep", "Decided before sweep"),
-        ("tipoffs_hunt_2", "Tip-offs, round 2 card (players x100)"),
-        ("tipoffs_hunt_3", "Tip-offs, round 3 card (players x100)"),
-        ("tipoffs_hunt_4", "Tip-offs, sweep card (players x100)"),
-        ("tipoffs_change_winner", "Tip-offs change the winner"),
-        ("ace_wins_no_tipoffs", "Best detective wins, no Tip-offs"),
+        ("tipoffs_hunt_2", "Free looks given before hunt 2 (players x100)"),
+        ("tipoffs_hunt_3", "Free looks given before hunt 3 (players x100)"),
+        ("tipoffs_hunt_4", "Free looks given before the last hunt (players x100)"),
+        ("tipoffs_change_winner", "Catch-up changes the winner"),
+        ("ace_wins_no_tipoffs", "Best detective wins, no catch-up"),
         ("partial_tie_games", "Games with a partial tie for first"),
     ]
     for row in results["options"]:
         result = row["result"]
         parts = [f"{label} {pct(result.get(key))}" for key, label in extras]
-        gap = result["sleuth_gap"]
+        gap = result["budget_gap"]
         parts.append(
-            f"sleuth gap median {gap['median']}, p95 {gap['p95']}, max {gap['max']}"
+            f"budget gap at the last hunt: median {gap['median']}, p95 {gap['p95']}, max {gap['max']}"
         )
         decided = ", ".join(
             f"{k} {100 * v:.1f}" for k, v in result["decided_by"].items()
