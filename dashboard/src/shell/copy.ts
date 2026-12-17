@@ -26,6 +26,10 @@ export const copy = {
 
   // Vesper's box on the TV: one standing order per screen.
   vesper: {
+    miniGameUnreachable:
+      "I can't reach the game. Host, open Menu on your phone and tap Cancel mini-game.",
+    engineUnreachable:
+      "I can't reach the laptop running tonight's game. Check that the game window is still open on it.",
     name: "Vesper",
     lobby:
       "Ah. Detectives. Welcome to The Redacted Group, the finest agency nobody has ever heard of. Scan the square with your telephone, or type the code. Slowly. I've seen you type.",
@@ -120,6 +124,7 @@ export const copy = {
       `${seated} seated. The host can start the game.`,
     atTheTable: "At the table:",
     connecting: "Connecting...",
+    opening: "Opening the office…",
     cannotReach: "Cannot reach the game. Trying again.",
     gameGone: "This game is no longer running.",
     playContinues: "Play continues.",
@@ -127,8 +132,12 @@ export const copy = {
     paused: "Paused",
     timeLeft: (clock: string) => `${clock} left in this part`,
     qrAlt: "QR code to join",
-    soundOn: "Sound on",
-    soundOff: "Sound off",
+    soundIsOn: "Sound: on",
+    soundIsOff: "Sound: off",
+    soundTapToTurnOn: "Sound: tap to turn on",
+    soundAsk: "Do you want sound? Your browser needs one tap first.",
+    soundAskYes: "Turn sound on",
+    soundAskNo: "No sound",
     fullScreen: "Full screen (F11)",
   },
 
@@ -149,7 +158,11 @@ export const copy = {
       nameRefused:
         "That name can't go on my screen. Try another, then tap Join.",
       nameTooLong: "Too grand. 16 characters at most, then tap Join.",
+      nameTaken: "That name is taken. Try another, then tap Join.",
     },
+    nameTakenOffer: (name: string, suggestion: string) =>
+      `${name} is taken. ${suggestion}?`,
+    joinAs: (name: string) => `Join as ${name}`,
     resuming: "Finding your seat...",
   },
 
@@ -157,6 +170,7 @@ export const copy = {
     youAreIn: (name: string) => `You're hired, ${name}.`,
     waitingForHost:
       "Look at the TV while the others arrive. The host starts the game.",
+    youAreHost: "You're the host. Start when everyone's here.",
     atTheTable: (names: string) => `At the table: ${names}`,
     eyesOnTv: "Eyes on the TV.",
     gameOver: "The game has ended.",
@@ -164,6 +178,9 @@ export const copy = {
     cannotRestoreSeat:
       "This tab could not open your seat. Reload this page to try again.",
     joinAgain: "Join another game",
+    roomClosedNewCode: (code: string) =>
+      `This room has closed. The new code is ${code}.`,
+    roomClosed: "This room has closed. The new code is on the TV.",
   },
 
   paused: {

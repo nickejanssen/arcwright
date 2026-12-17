@@ -350,6 +350,11 @@ class LobbyStateResponse(BaseModel):
     min_players: int
     player_count: int
     players: list[LobbyPlayerEntry]
+    successor_join_code: Optional[str] = None
+
+
+class SupersedeSessionRequest(BaseModel):
+    session_id: UUID
 
 
 class LobbyJoinRequest(BaseModel):

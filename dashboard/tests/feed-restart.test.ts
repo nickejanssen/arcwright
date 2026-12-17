@@ -46,11 +46,13 @@ const flush = async () => {
 function harness(
   readLobby: () => Promise<LobbyState>,
   readRound: () => Promise<RoundState | null>,
+  now?: () => number,
 ) {
   const states: FeedState[] = [];
   let signal: (s: EventSignal) => void = () => {};
   let beat: () => void = () => {};
   const stop = startFeed({
+    now,
     fetchLobby: readLobby,
     fetchRound: readRound,
     subscribe: (on) => {
@@ -268,4 +270,55 @@ test("stopping aborts a stream that is open and waiting for its next event", asy
   assert.deepEqual(signals, ["reconnect"]);
   stop();
   assert.equal(signal?.aborted, true);
+});
+
+test("a 404 before the first successful read is opening, not gone", async () => {
+  let clock = 1_000;
+  let exists = false;
+  const h = harness(
+    async () => {
+      if (!exists) throw new ApiError("no game", 404);
+      return lobby;
+    },
+    async () => null,
+    () => clock,
+  );
+  await flush();
+  assert.equal(h.last().gone, false);
+  assert.equal(h.last().opening, true);
+  assert.equal(h.last().unreachable, false);
+
+  clock += 9_000;
+  exists = true;
+  h.beat();
+  await flush();
+  assert.equal(h.last().lobby?.join_code, "K7QP");
+  assert.ok(!h.last().opening);
+
+  // Once the game has answered, a 404 means gone at once.
+  exists = false;
+  h.beat();
+  await flush();
+  assert.equal(h.last().gone, true);
+  h.stop();
+});
+
+test("a 404 after ten seconds is gone", async () => {
+  let clock = 1_000;
+  const h = harness(
+    async () => {
+      throw new ApiError("no game", 404);
+    },
+    async () => null,
+    () => clock,
+  );
+  await flush();
+  assert.equal(h.last().gone, false);
+
+  clock += 10_000;
+  h.beat();
+  await flush();
+  assert.equal(h.last().gone, true);
+  assert.ok(!h.last().opening);
+  h.stop();
 });

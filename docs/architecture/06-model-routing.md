@@ -119,6 +119,26 @@ await log_generation(
 
 The dashboard aggregates this table to show per-session AI cost, per-arc cost average, and the real-time cost consumed by an active session. This is the founder's primary tool for monitoring gross margin per session and identifying which arc elements drive cost spikes.
 
+### How to see why a model call failed during a game
+
+The engine log has one `model_call` line for every attempt at a model call, whether it worked or not. When running a game locally, that is `engine.log`. Search it for `outcome=failure`.
+
+| Field | What it says |
+|---|---|
+| `session` | The session the call belonged to |
+| `task`, `tier` | Task type and quality tier. A `safety_classification` line is the check that runs in front of another task |
+| `route`, `model` | `primary` or `fallback`, and the routing-table model that was tried |
+| `outcome` | `success` or `failure` |
+| `tokens_in`, `tokens_out`, `cached_tokens` | Token counts. Empty on a failure |
+| `latency_ms` | How long the attempt took |
+| `est_cost_usd` | From `compute_cost`. It does not discount cached tokens, so it is an upper bound |
+| `error` | Failures only: the exception class, such as `AuthenticationError` or `Timeout`. The message is never logged, because a provider's message can echo the prompt |
+| `shown_instead` | Failures only: what the room got instead, such as the fallback model's reply, the authored resume line, or no reply |
+
+A rescued call is two lines: `route=primary outcome=failure`, then `route=fallback outcome=success`. Ending a session writes one `session_cost` line with the number of successful calls, tokens in and out, and estimated cost.
+
+Neither line carries a prompt, an output or anything a player typed, and neither depends on `CONTENT_LOGGING_ENABLED`.
+
 ## 6.7 Prompt Caching
 
 Anthropic supports prompt caching with a 90% discount on cache hits. Two caching opportunities exist in every Nightcap session:

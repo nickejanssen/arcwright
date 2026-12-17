@@ -10,11 +10,17 @@ Firebase is mocked so tests run without GCP credentials.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Iterator
+import asyncio
+import json
+import sqlite3
+from collections.abc import AsyncIterator, Iterator, MutableMapping
+from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal
+from pathlib import Path
 from secrets import token_hex
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
@@ -851,9 +857,10 @@ async def test_lobby_replays_one_private_attempt_at_capacity_and_after_start(
             p.participant_id for p in participants if p.surface_type == "player"
         ] == [participant_id]
 
-    for _ in range(3):
+    for name in ("Bo", "Cy", "Dee"):
         joined = client.post(
-            "/v1/lobby-join", json={**params, "join_attempt_key": token_hex(32)}
+            "/v1/lobby-join",
+            json={**params, "name": name, "join_attempt_key": token_hex(32)},
         )
         assert joined.status_code == 201
         assert joined.json()["participant_id"] != first.json()["participant_id"]
@@ -991,3 +998,268 @@ class TestJoinAfterTheStart:
             )
         assert late.status_code == 409
         assert late.json()["detail"]["code"] == "game_over"
+
+
+# AW-401: a caller that reads straight after a create or a join must find the row.
+# Since FastAPI 0.118 the code after a dependency's ``yield`` runs after the
+# response has gone, so the route has to commit before it returns.
+
+
+async def _rows_visible_as_the_response_leaves(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    body: dict[str, Any],
+    query: str,
+) -> tuple[int, list[tuple[Any, ...]]]:
+    """POST ``body`` to ``path`` over raw ASGI with the real session dependency,
+    and run ``query`` on a second connection at the moment the body is sent."""
+    database = tmp_path / "commit.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database.as_posix()}")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr("engine.db.session.get_session_factory", lambda: factory)
+    if path == "/v1/lobby-join":
+        async with factory() as db:
+            created, _ = await _session_service.create_session(
+                db, arc_id="nightcap-couch-race-v1", host_account_id=uuid4()
+            )
+            await db.commit()
+        body = {**body, "join_code": created.join_code}
+
+    payload = json.dumps(body).encode()
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "root_path": "",
+        "headers": [
+            (b"host", b"testserver"),
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(payload)).encode()),
+        ],
+        "client": ("127.0.0.1", 50000),
+        "server": ("testserver", 80),
+    }
+    requests = [{"type": "http.request", "body": payload, "more_body": False}]
+    finished = asyncio.Event()
+
+    async def receive() -> dict[str, Any]:
+        if requests:
+            return requests.pop()
+        await finished.wait()
+        return {"type": "http.disconnect"}
+
+    seen: dict[str, Any] = {}
+
+    async def send(message: MutableMapping[str, Any]) -> None:
+        if message["type"] == "http.response.start":
+            seen["status"] = message["status"]
+        elif message["type"] == "http.response.body" and "rows" not in seen:
+            with closing(sqlite3.connect(database)) as other:
+                seen["rows"] = other.execute(query).fetchall()
+        if message["type"] == "http.response.body" and not message.get("more_body"):
+            finished.set()
+
+    app.dependency_overrides[require_api_key] = lambda: ApiCaller(api_key="test-key")
+    try:
+        with (
+            patch("api.routers.sessions._ensure_firebase_app"),
+            patch("api.routers.lobby._ensure_firebase_app"),
+            patch("firebase_admin.auth.create_custom_token", return_value=_FAKE_TOKEN),
+        ):
+            await app(scope, receive, send)
+    finally:
+        app.dependency_overrides.clear()
+        await engine.dispose()
+    return seen["status"], seen["rows"]
+
+
+@pytest.mark.asyncio
+async def test_created_session_is_committed_before_the_response_is_sent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    status, rows = await _rows_visible_as_the_response_leaves(
+        tmp_path,
+        monkeypatch,
+        "/v1/sessions",
+        {"arc_id": "nightcap-couch-race-v1"},
+        "SELECT status FROM sessions",
+    )
+    assert status == 201
+    assert rows == [("created",)]
+
+
+@pytest.mark.asyncio
+async def test_joined_seat_is_committed_before_the_response_is_sent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    status, rows = await _rows_visible_as_the_response_leaves(
+        tmp_path,
+        monkeypatch,
+        "/v1/lobby-join",
+        {"name": "Ada"},
+        "SELECT display_name FROM session_participants WHERE display_name IS NOT NULL",
+    )
+    assert status == 201
+    assert rows == [("Ada",)]
+
+
+class TestSupersededRooms:
+    """AW-426: phones in a room that was replaced are told the new room's code."""
+
+    ARC = "nightcap-couch-race-v1"
+
+    def _room(self, client: TestClient, path: str = "/v1/sessions") -> tuple[str, str]:
+        created = client.post(path, json={"arc_id": self.ARC})
+        assert created.status_code == 201, created.text
+        session_id = created.json()["session_id"]
+        code = client.get(f"/v1/sessions/{session_id}/lobby").json()["join_code"]
+        return session_id, code
+
+    @staticmethod
+    def _replace(client: TestClient, old: str, new: str) -> Any:
+        response = client.post(
+            f"/v1/sessions/{old}/superseded-by", json={"session_id": new}
+        )
+        return response
+
+    @staticmethod
+    def _lobby(client: TestClient, session_id: str) -> dict[str, Any]:
+        body: dict[str, Any] = client.get(f"/v1/sessions/{session_id}/lobby").json()
+        return body
+
+    def test_a_superseded_room_reports_the_new_join_code(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        new, new_code = self._room(client)
+        before = self._lobby(client, old)
+        assert before["successor_join_code"] is None
+
+        replaced = self._replace(client, old, new)
+        assert replaced.status_code == 204, replaced.text
+
+        after = self._lobby(client, old)
+        assert after == {
+            **before,
+            "status": "abandoned",
+            "successor_join_code": new_code,
+        }
+        assert new not in json.dumps(after), "only the code is given out"
+        assert self._lobby(client, new)["status"] == "created"
+
+    def test_a_room_replaced_twice_points_at_the_newest(
+        self, client: TestClient
+    ) -> None:
+        first, _ = self._room(client)
+        second, _ = self._room(client)
+        third, third_code = self._room(client)
+        assert self._replace(client, first, second).status_code == 204
+        assert self._replace(client, second, third).status_code == 204
+        assert self._lobby(client, first)["successor_join_code"] == third_code
+
+    def test_no_code_is_given_once_the_new_room_is_over(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        new, _ = self._room(client)
+        assert self._replace(client, old, new).status_code == 204
+        assert client.post(f"/v1/sessions/{new}/end").status_code == 200
+        assert self._lobby(client, old)["successor_join_code"] is None
+
+    def test_a_finished_game_is_left_alone(self, client: TestClient) -> None:
+        old, _ = self._room(client)
+        new, _ = self._room(client)
+        assert client.post(f"/v1/sessions/{old}/end").status_code == 200
+        assert self._replace(client, old, new).status_code == 204
+        after = self._lobby(client, old)
+        assert after["status"] == "completed"
+        assert after["successor_join_code"] is None
+
+    @pytest.mark.parametrize(
+        ("started", "expected"), [(True, ["abandoned"]), (False, [])]
+    )
+    def test_only_a_game_that_started_is_logged_as_abandoned(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        started: bool,
+        expected: list[str],
+    ) -> None:
+        old, _ = self._room(client)
+        if started:
+            assert client.post(f"/v1/sessions/{old}/start").status_code == 200
+        new, _ = self._room(client)
+        assert self._replace(client, old, new).status_code == 204
+        # A retry finds the room already closed and logs nothing more.
+        assert self._replace(client, old, new).status_code == 204
+
+        async def completion_types() -> list[str]:
+            async with db_factory() as db:
+                payloads: Any = await db.scalars(
+                    select(Event.payload).where(
+                        Event.session_id == UUID(old),
+                        Event.event_type == "session_completed",
+                    )
+                )
+                return [p["completion_type"] for p in payloads]
+
+        logged = asyncio.get_event_loop().run_until_complete(completion_types())
+        assert logged == expected
+
+    def test_a_room_cannot_replace_itself_or_be_replaced_by_one_under_way(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        running, _ = self._room(client)
+        assert client.post(f"/v1/sessions/{running}/start").status_code == 200
+        assert self._replace(client, old, old).status_code == 409
+        assert self._replace(client, old, running).status_code == 409
+        assert self._lobby(client, old)["status"] == "created"
+
+    def test_an_unknown_room_is_404(self, client: TestClient) -> None:
+        room, _ = self._room(client)
+        assert self._replace(client, room, str(uuid4())).status_code == 404
+        assert self._replace(client, str(uuid4()), room).status_code == 404
+        assert self._lobby(client, room)["status"] == "created"
+
+    def test_a_room_owned_by_a_signed_in_host_cannot_be_touched(
+        self, client: TestClient
+    ) -> None:
+        mine, _ = self._room(client)
+        theirs, _ = self._room(client, "/v1/sessions/host")
+        assert self._replace(client, theirs, mine).status_code == 404
+        assert self._replace(client, mine, theirs).status_code == 404
+        for room in (mine, theirs):
+            after = self._lobby(client, room)
+            assert after["status"] == "created"
+            assert after["successor_join_code"] is None
+
+
+def test_supersede_needs_the_api_key(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = _create_session(client)
+    new = _create_session(client)
+    monkeypatch.setenv("ARCWRIGHT_API_KEY", "the-real-key")
+    app.dependency_overrides.pop(require_api_key)
+    path = f"/v1/sessions/{old}/superseded-by"
+    body = {"session_id": str(new)}
+
+    no_key = client.post(path, json=body)
+    assert no_key.status_code in (401, 422)
+    wrong = client.post(path, json=body, headers={"X-Api-Key": "guess"})
+    assert wrong.status_code == 401
+    host_phone = client.post(path, json=body, headers={"Authorization": "Bearer t"})
+    assert host_phone.status_code in (401, 422)
+    assert client.get(f"/v1/sessions/{old}/lobby").json()["status"] == "created"
+
+    right = client.post(path, json=body, headers={"X-Api-Key": "the-real-key"})
+    assert right.status_code == 204, right.text

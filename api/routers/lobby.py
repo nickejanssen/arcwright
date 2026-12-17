@@ -27,6 +27,7 @@ from engine.db.orm import Session as OrmSession
 from engine.db.orm import SessionParticipant as OrmParticipant
 from engine.safety.player_text import PlayerTextRefused
 from engine.session.service import (
+    NameTakenError,
     SeatClosedError,
     SessionNotFoundError,
     SessionStateError,
@@ -75,6 +76,11 @@ async def get_lobby_state(
             )
             for p in participants
         ],
+        successor_join_code=(
+            await _session_service.successor_join_code(db, session_id)
+            if orm.status == "abandoned"
+            else None
+        ),
     )
 
 
@@ -101,6 +107,11 @@ async def lobby_join(
         )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Invalid join code")
+    except NameTakenError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": exc.code, "suggestion": exc.suggestion},
+        )
     except SeatClosedError as exc:
         raise HTTPException(
             status_code=409, detail={"code": exc.code, "message": str(exc)}
@@ -118,6 +129,9 @@ async def lobby_join(
     player_token_bytes = firebase_auth.create_custom_token(player_uid, player_claims)
     player_token = player_token_bytes.decode("utf-8")
 
+    # The dependency's own commit runs after the response has gone, and the
+    # phone reads its seat straight away (AW-401).
+    await db.commit()
     return LobbyJoinResponse(
         participant_id=participant.participant_id,
         session_id=participant.session_id,

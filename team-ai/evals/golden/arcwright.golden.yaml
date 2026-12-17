@@ -465,3 +465,36 @@
   expect_tier_max: large
   must_cite: false
   generated_on: "2026-09-20"
+
+- id: eval.safety.duplicate-player-names
+  question: What happens if two players type the same name when they join a room?
+  expect_namespace: safety
+  expect_paths: [architecture/10-content-safety.md]
+  expect_route: safety-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: architecture/10-content-safety.md
+  generated_on: "2026-12-16"
+  answer_evidence: Two players cannot have the same name in one room.
+
+- id: eval.api.superseded-room
+  question: What do phones see when the host makes a new room?
+  expect_namespace: developer-api
+  expect_paths: [architecture/09-developer-api.md]
+  expect_route: developer-api-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: architecture/09-developer-api.md
+  generated_on: "2026-12-16"
+  answer_evidence: Phones in the old room see that the room has closed and the new code, with a Join link.
+
+- id: eval.routing.why-a-model-call-failed
+  question: How do I see why a model call failed during a game?
+  expect_namespace: model-routing
+  expect_paths: [architecture/06-model-routing.md]
+  expect_route: model-routing-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: architecture/06-model-routing.md
+  generated_on: "2026-12-16"
+  answer_evidence: The engine log has one `model_call` line for every attempt at a model call, whether it worked or not.

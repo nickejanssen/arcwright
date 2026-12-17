@@ -59,6 +59,8 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
   const [name, setName] = useState("");
   const [code, setCode] = useState(codeFromLink.toUpperCase());
   const [error, setError] = useState<string | null>(null);
+  // A free name the engine offered in place of one that is taken.
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [retrySeat, setRetrySeat] = useState<StoredSeat | null>(null);
   // A seat the engine already made but this browser would not keep. Trying
@@ -115,9 +117,14 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
     // decides which seat to look for.
   }, [codeFromLink]);
 
-  async function handleSubmit(e: FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
+    void joinAs(name);
+  }
+
+  async function joinAs(typed: string) {
+    setSuggestion(null);
+    if (!typed.trim()) {
       setError(copy.join.errors.noName);
       return;
     }
@@ -139,7 +146,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
           ).join("");
           window.sessionStorage.setItem(pendingKey, attemptKey);
         }
-        const result = await d.join(name.trim(), joinCode, attemptKey);
+        const result = await d.join(typed.trim(), joinCode, attemptKey);
         const auth = await d.exchange(result.player_token);
         unsavedSeat.current = {
           gameId: result.session_id,
@@ -164,7 +171,16 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
         // The authenticated seat was already saved.
       }
     } catch (e) {
-      setError(failureText(e));
+      if (e instanceof JoinError && e.failure === "name_taken") {
+        setSuggestion(e.suggestion);
+        setError(
+          e.suggestion
+            ? copy.join.nameTakenOffer(typed.trim(), e.suggestion)
+            : copy.join.errors.nameTaken,
+        );
+      } else {
+        setError(failureText(e));
+      }
       setLoading(false);
     }
   }
@@ -209,7 +225,11 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
             className="sh-input"
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError(null);
+              setSuggestion(null);
+            }}
             maxLength={NAME_MAX_LENGTH}
             disabled={loading}
             autoComplete="given-name"
@@ -233,6 +253,20 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
             <p role="alert" className="sh-error">
               {error}
             </p>
+          )}
+
+          {suggestion && (
+            <button
+              type="button"
+              className="sh-button"
+              disabled={loading}
+              onClick={() => {
+                setName(suggestion);
+                void joinAs(suggestion);
+              }}
+            >
+              {copy.join.joinAs(suggestion)}
+            </button>
           )}
 
           <button type="submit" className="sh-button" disabled={loading}>

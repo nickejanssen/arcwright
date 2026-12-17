@@ -22,6 +22,7 @@ documented AC3 exception.
 from __future__ import annotations
 
 import random
+import re
 import secrets
 import string
 from datetime import datetime, timezone
@@ -29,6 +30,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,7 +47,11 @@ from engine.db.orm import (
 from engine.db.orm import (
     SessionParticipant as OrmParticipant,
 )
-from engine.safety.player_text import check_display_name
+from engine.safety.player_text import (
+    NAME_MAX_LENGTH,
+    PlayerTextRefused,
+    check_display_name,
+)
 from engine.session.models import (
     QualityTier,
     Session,
@@ -80,8 +86,43 @@ class SeatClosedError(SessionStateError):
         self.code = code
 
 
+class NameTakenError(SessionStateError):
+    """Someone already seated has this name. ``suggestion`` is a free name that
+    passes the name check, or None when there is none to offer."""
+
+    code = "name_taken"
+
+    def __init__(self, suggestion: str | None) -> None:
+        super().__init__(self.code)
+        self.suggestion = suggestion
+
+
 class SessionCapacityError(Exception):
     pass
+
+
+def _free_name(name: str, taken: set[str]) -> str | None:
+    """``name`` with the first letter from B that makes it free, inside the cap."""
+    # "Sam B" taken is offered "Sam C", not "Sam B B".
+    name = re.sub(r" [^\W\d_]$", "", name)
+    for letter in string.ascii_uppercase[1:]:
+        suffix = f" {letter}"
+        candidate = name[: NAME_MAX_LENGTH - len(suffix)].rstrip() + suffix
+        if candidate.casefold() in taken:
+            continue
+        try:
+            return check_display_name(candidate)
+        except PlayerTextRefused:
+            continue
+    return None
+
+
+_OVER_STATUSES = (SessionStatus.completed.value, SessionStatus.abandoned.value)
+
+
+def _api_key_host_uid(account_id: UUID) -> str:
+    """The identity given to the host account of a session made with the API key."""
+    return f"session-host:{account_id}"
 
 
 def _generate_join_code() -> str:
@@ -297,20 +338,19 @@ class SessionService:
         *,
         completion_type: str = "full_arc",
         killer_identified: bool = False,
+        status: SessionStatus = SessionStatus.completed,
     ) -> Session:
+        """Move an open session to a final status and log how it ended."""
         orm = await self._require_session(db, session_id)
-        if orm.status in (
-            SessionStatus.completed.value,
-            SessionStatus.abandoned.value,
-        ):
+        if orm.status in _OVER_STATUSES:
             raise SessionStateError(f"Session already ended with status {orm.status!r}")
-        orm.status = SessionStatus.completed.value
+        orm.status = status.value
         orm.completed_at = datetime.now(tz=timezone.utc)
         from engine.session.obligations import expire_open_obligations
 
         # Spec 0065 default: unresolved obligations expire at completion so
         # lifecycle telemetry can distinguish delivered from dropped payoffs.
-        await expire_open_obligations(db, session_id)
+        await expire_open_obligations(db, orm.session_id)
         await db.flush()
         total_duration_seconds = 0
         if orm.started_at is not None:
@@ -322,7 +362,7 @@ class SessionService:
             total_duration_seconds = int((completed_at - started_at).total_seconds())
         db.add(
             Event(
-                session_id=session_id,
+                session_id=orm.session_id,
                 event_type="session_completed",
                 payload=build_session_completed_payload(
                     completion_type=completion_type,
@@ -334,7 +374,115 @@ class SessionService:
             )
         )
         await db.flush()
+        await self._log_session_cost(db, session_id)
         return _orm_session_to_pydantic(orm)
+
+    async def _log_session_cost(self, db: AsyncSession, session_id: UUID) -> None:
+        """One content-free line with what the session's model calls cost.
+
+        Counts the calls that succeeded, which are the ones with a row. Never
+        raises: the session has ended whether or not this can be written.
+        """
+        try:
+            from engine.telemetry.costs import get_cost_summary
+
+            # A savepoint, so a failed read does not undo the session ending.
+            async with db.begin_nested():
+                summary = await get_cost_summary(db, session_id=session_id)
+            structlog.get_logger().info(
+                "session_cost",
+                session=str(session_id),
+                calls=summary.total_generation_count,
+                tokens_in=summary.total_input_tokens,
+                tokens_out=summary.total_output_tokens,
+                est_cost_usd=float(summary.total_cost_usd),
+            )
+        except Exception:
+            pass
+
+    async def supersede_session(
+        self, db: AsyncSession, session_id: UUID, successor_id: UUID
+    ) -> None:
+        """Close ``session_id`` because ``successor_id`` has replaced it, and keep
+        which session that was. A session that is already over is left alone.
+
+        Both sessions must have been made on the developer API-key path. One
+        owned by a signed-in host answers as if it did not exist, so holding
+        the key cannot close that host's session or point its players elsewhere.
+        """
+        from engine.session.phases import session_lock
+
+        successor = await db.get(OrmSession, successor_id)
+        if successor is None or not await self._made_with_api_key(db, successor):
+            raise SessionNotFoundError(successor_id)
+        # The same lock as ``lobby_join`` and ``start_session``.
+        async with session_lock(db, session_id) as orm:
+            if orm is None or not await self._made_with_api_key(db, orm):
+                raise SessionNotFoundError(session_id)
+            if orm.status in _OVER_STATUSES:
+                return
+            if (
+                successor_id == session_id
+                or successor.arc_id != orm.arc_id
+                or successor.status != SessionStatus.created.value
+            ):
+                raise SessionStateError(
+                    "A session can only be replaced by another session of the "
+                    "same arc that has not started"
+                )
+            if orm.started_at is None:
+                # A room nobody started is closed without a completion signal:
+                # it was never a game, and would count against completion rate.
+                orm.status = SessionStatus.abandoned.value
+                orm.completed_at = datetime.now(tz=timezone.utc)
+            else:
+                await self.end_session(
+                    db,
+                    session_id,
+                    completion_type="abandoned",
+                    status=SessionStatus.abandoned,
+                )
+            db.add(
+                Event(
+                    session_id=session_id,
+                    event_type="session_superseded",
+                    payload={"successor_session_id": str(successor_id)},
+                )
+            )
+            await db.flush()
+
+    async def successor_join_code(
+        self, db: AsyncSession, session_id: UUID
+    ) -> str | None:
+        """The join code of the open session that replaced ``session_id``,
+        following later replacements, or None."""
+        current = session_id
+        seen = {session_id}
+        while True:
+            payload = await db.scalar(
+                select(Event.payload).where(
+                    Event.session_id == current,
+                    Event.event_type == "session_superseded",
+                )
+            )
+            if payload is None:
+                break
+            current = UUID(str(payload["successor_session_id"]))
+            if current in seen:
+                return None
+            seen.add(current)
+        if current == session_id:
+            return None
+        newest = await db.get(OrmSession, current)
+        if newest is None or newest.status in _OVER_STATUSES:
+            return None
+        return newest.join_code
+
+    async def _made_with_api_key(self, db: AsyncSession, orm: OrmSession) -> bool:
+        account = await db.get(Account, orm.host_account_id)
+        return account is not None and account.firebase_uid == _api_key_host_uid(
+            account.account_id
+        )
 
     async def record_beat_transition(
         self,
@@ -683,6 +831,15 @@ class SessionService:
                 raise SeatClosedError(
                     "room_full", f"Session is at capacity ({arc.max_players} players)"
                 )
+            # After the retry check above, so a phone repeating its own join is
+            # not told that its own name is taken.
+            taken = {
+                p.display_name.casefold()
+                for p in participants
+                if p.surface_type == "player" and p.display_name
+            }
+            if display_name.casefold() in taken:
+                raise NameTakenError(_free_name(display_name, taken))
 
             character = Character(behavior_profile={})
             db.add(character)
@@ -775,7 +932,7 @@ class SessionService:
         db.add(
             Account(
                 account_id=account_id,
-                firebase_uid=f"session-host:{account_id}",
+                firebase_uid=_api_key_host_uid(account_id),
             )
         )
         await db.flush()

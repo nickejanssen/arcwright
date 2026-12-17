@@ -53,6 +53,13 @@ Base path: `/v1/`. All endpoints require auth (API key for developer calls; sess
 | POST | `/v1/sessions/{id}/resume` | Host JWT | Resume from nearest beat snapshot. |
 | POST | `/v1/sessions/{id}/end` | Host JWT | End session; emit final state record. |
 | GET | `/v1/sessions/{id}/join` | None (public) | Validate join token; return player JWT and character assignment. |
+| POST | `/v1/sessions/{id}/superseded-by` | API key | Close a session that a newly created one has replaced. Body: `{"session_id": "<new session>"}`. Returns 204. |
+
+#### A session replaced by a new one
+
+When a host makes a new room, the launcher calls `superseded-by` for the old one. The old session moves to `abandoned` and a `session_superseded` event records the new session. If the old session had started, `session_completed` is logged with `completion_type: "abandoned"`; a room that never started logs no completion. `GET /v1/sessions/{id}/lobby` for the old session then carries `successor_join_code`: the new room's join code, followed through any later replacements, or null once the newest room is over. Nothing else about the new session is returned. Phones in the old room see that the room has closed and the new code, with a Join link.
+
+A session that is already completed or abandoned is left as it is. Both sessions must have been created with the API key (a session owned by a signed-in host answers 404), must share an arc, and the new one must not have started (otherwise 409).
 
 ### Character Management
 
@@ -265,6 +272,15 @@ Three documents ship with the API, sufficient for a technical co-founder to read
 These documents are not sufficient for a public API launch. A full developer documentation investment is required before the H2 external developer beta (scope debt, PRD Section 9).
 
 ## 9.7 Mini-game Developer Workflow and Transport
+
+### How the dashboard polls a running or finished mini-game
+
+The stage loader (`dashboard/src/mini-games/client.ts`) reads
+`GET .../mini-games/active` (`/active/display` on the shared display), and asks
+`GET .../mini-games/result/display` only when that answers 404. While a result
+is held, its 2-second poll reads `result/display` alone; it asks for the active
+game again only when the result answers 404 or a stream event arrives. When
+both answer 404 the loader stops polling until the stream announces a new run.
 
 Mini-game onboarding extends the existing `arcwright-minigame` skill and
 `docs/skills/arcwright-minigame/scripts/minigame_tool.py`. The canonical flow

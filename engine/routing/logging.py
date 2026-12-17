@@ -10,7 +10,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.db.orm import Event, GenerationLog
-from engine.routing.router import RouteResult, compute_cost, route_generation
+from engine.routing.router import (
+    RouteResult,
+    call_context,
+    compute_cost,
+    route_generation,
+)
 from engine.safety import (
     build_l1_hard_stop_route_result,
     build_l2_blocked_route_result,
@@ -24,6 +29,16 @@ from engine.safety import (
 
 if TYPE_CHECKING:
     from engine.arc.models import ContentRailsConfig
+
+
+# What the room gets when a call for a task fails for good, read from the place
+# that catches it today. Only the `model_call` log line uses this. A safety
+# classification takes the entry of the task it is guarding.
+_SHOWN_INSTEAD = {
+    "narrator_bridge": "the authored resume line",
+    "character_dialogue": "no reply",
+    "narrative_generation": "no mini-game",
+}
 
 
 async def log_generation(
@@ -147,6 +162,34 @@ async def generate(
         If L2 blocks, returns the L2 neutral bridge sentinel.  Otherwise,
         returns the main generation result.
     """
+    with call_context(session_id, _SHOWN_INSTEAD.get(task_type, "unknown")):
+        return await _generate(
+            db_session,
+            session_id=session_id,
+            task_type=task_type,
+            quality_tier=quality_tier,
+            messages=messages,
+            temperature=temperature,
+            tension_score=tension_score,
+            safety_policy_context=safety_policy_context,
+            content_rails=content_rails,
+            arc_id=arc_id,
+        )
+
+
+async def _generate(
+    db_session: AsyncSession,
+    *,
+    session_id: UUID,
+    task_type: str,
+    quality_tier: str,
+    messages: list[dict[str, Any]],
+    temperature: float,
+    tension_score: float | None,
+    safety_policy_context: dict[str, Any] | str | None,
+    content_rails: "ContentRailsConfig | None",
+    arc_id: str | None,
+) -> RouteResult:
     if content_rails is None and arc_id is not None:
         from engine.arc.registry import load_arc_definition
 

@@ -2,16 +2,19 @@
 // appears anywhere, and the TV shows nothing private.
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import type { LobbyState } from "../src/api/lobby.js";
 import type { RoundState } from "../src/api/round.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { TvView, formatClock } from "../src/screens/DisplayScreen.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
 import SettingsPanel from "../src/shell/SettingsPanel.js";
-import { gameButtons, mount } from "./helpers/dom.js";
+import { gameButtons, memoryStorage, mount, typeInto } from "./helpers/dom.js";
+import { joinLobby } from "../src/api/lobby.js";
+import { createSeatStore } from "../src/api/seatStore.js";
+import JoinScreen from "../src/screens/JoinScreen.js";
 
 // Values that must never be drawn: internal IDs and tokens.
 const SECRETS = [
@@ -140,6 +143,10 @@ test("the TV shows connecting, cannot-reach and game-gone states", async () => {
   assert.ok(connecting.text().includes("Connecting..."));
   await connecting.unmount();
 
+  const opening = await mount(tv(null, null, { opening: true }));
+  assert.ok(opening.text().includes("Opening the office…"));
+  await opening.unmount();
+
   const down = await mount(tv(null, null, { unreachable: true }));
   assert.ok(down.text().includes("Cannot reach the game. Trying again."));
   await down.unmount();
@@ -147,6 +154,33 @@ test("the TV shows connecting, cannot-reach and game-gone states", async () => {
   const gone = await mount(tv(null, null, { gone: true }));
   assert.ok(gone.text().includes("This game is no longer running."));
   await gone.unmount();
+});
+
+test("one failed lobby poll puts no notice on the TV", async () => {
+  const stuck =
+    "I can't reach the laptop running tonight's game. Check that the game window is still open on it.";
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const page = await mount(tv(lobby(), null, { unreachable: true }));
+  const pass = async (ms: number) => {
+    await act(async () => {
+      mock.timers.tick(ms);
+    });
+  };
+  try {
+    assert.ok(!page.text().includes("Cannot reach the game."), page.text());
+    await pass(9_000);
+    assert.ok(!page.text().includes(stuck));
+    await pass(1_500);
+    assert.ok(page.text().includes(stuck), page.text());
+    await page.rerender(tv(lobby(), null));
+    assert.ok(!page.text().includes(stuck));
+    // The clock starts again with the next failure.
+    await page.rerender(tv(lobby(), null, { unreachable: true }));
+    assert.ok(!page.text().includes(stuck));
+  } finally {
+    await page.unmount();
+    mock.timers.reset();
+  }
 });
 
 test("screen 23 on the TV: Paused and the time left, from the engine's seconds", async () => {
@@ -295,5 +329,224 @@ test("an unnamed player is shown with the shared word from the copy file", async
     ),
   );
   assert.ok(page.text().includes("Guest"));
+  await page.unmount();
+});
+
+function joinPage(replies: Response[]) {
+  const sent: string[] = [];
+  const paths: string[] = [];
+  const fetcher = (async (_input: unknown, init?: RequestInit) => {
+    sent.push((JSON.parse(String(init?.body)) as { name: string }).name);
+    return replies.shift()!;
+  }) as typeof fetch;
+  const element = createElement(JoinScreen, {
+    code: "K7QP",
+    deps: {
+      store: createSeatStore(() => memoryStorage()),
+      fetchLobby: async () => lobby(),
+      join: (name: string, code: string, key: string) =>
+        joinLobby(name, code, fetcher, key),
+      exchange: async () => ({
+        idToken: "id",
+        refreshToken: "refresh",
+        expiresAt: 9e12,
+      }),
+      navigate: (path: string) => void paths.push(path),
+    },
+  });
+  return { sent, paths, element };
+}
+
+test("a taken name shows the suggestion and joins with it", async () => {
+  window.sessionStorage.clear();
+  const h = joinPage([
+    Response.json(
+      { detail: { code: "name_taken", suggestion: "Sam B" } },
+      { status: 409 },
+    ),
+    Response.json(
+      {
+        participant_id: "p-2",
+        session_id: "game-1",
+        display_name: "Sam B",
+        character_id: "c-2",
+        player_token: "t",
+      },
+      { status: 201 },
+    ),
+  ]);
+  const page = await mount(h.element);
+  await typeInto(
+    page.container.querySelector("#name") as HTMLInputElement,
+    "Sam",
+  );
+  await page.click("Join");
+  assert.ok(page.text().includes("Sam is taken. Sam B?"), page.text());
+  assert.ok(!page.text().includes("This game has started"));
+  assert.deepEqual(h.paths, []);
+
+  await page.click("Join as Sam B");
+  assert.deepEqual(h.sent, ["Sam", "Sam B"]);
+  assert.deepEqual(h.paths, ["/play"]);
+  await page.unmount();
+  window.sessionStorage.clear();
+});
+
+test("a taken name with no suggestion asks for another, and typing clears it", async () => {
+  window.sessionStorage.clear();
+  const h = joinPage([
+    Response.json(
+      { detail: { code: "name_taken", suggestion: null } },
+      { status: 409 },
+    ),
+  ]);
+  const page = await mount(h.element);
+  const input = page.container.querySelector("#name") as HTMLInputElement;
+  await typeInto(input, "Sam");
+  await page.click("Join");
+  assert.ok(
+    page.text().includes("That name is taken. Try another, then tap Join."),
+  );
+  assert.ok(!page.text().includes("Join as"));
+  await typeInto(input, "Samira");
+  assert.ok(!page.text().includes("That name is taken."));
+  await page.unmount();
+  window.sessionStorage.clear();
+});
+
+// AW-427: the host's own phone says so, and has Start on it.
+function hostLobby(
+  over: {
+    role?: "host" | "player";
+    isHost?: boolean;
+    players?: number;
+    start?: () => Promise<void>;
+  } = {},
+) {
+  const room =
+    over.isHost === undefined
+      ? null
+      : round({
+          sessionStatus: "created",
+          phase: null,
+          status: null,
+          players: [
+            {
+              participantId: "participant-uuid-2222",
+              name: "Jordan",
+              ready: false,
+              isHost: over.isHost,
+            },
+          ],
+        });
+  return createElement(PhoneView, {
+    sessionId: "game-uuid-1111",
+    displayName: "Jordan",
+    participantId: "participant-uuid-2222",
+    joinCode: "K7QP",
+    joinUrl: "https://app.test/join?code=K7QP",
+    feed: {
+      lobby: lobby({ player_count: over.players ?? 2 }),
+      round: room,
+      unreachable: false,
+      gone: false,
+    },
+    role: over.role ?? "player",
+    controls: { ...controls, start: over.start ?? noop },
+    settings: DEFAULT_SETTINGS,
+    onSettingsChange: () => undefined,
+    slots: {},
+  });
+}
+
+const HOST_LINE = "You're the host. Start when everyone's here.";
+
+test("the host's lobby says they are the host and has Start", async () => {
+  let starts = 0;
+  const page = await mount(
+    hostLobby({
+      role: "host",
+      isHost: true,
+      start: async () => void (starts += 1),
+    }),
+  );
+  assert.ok(page.text().includes(HOST_LINE), page.text());
+  assert.ok(!page.text().includes("The host starts the game."));
+  await page.click("Start game");
+  assert.equal(starts, 1);
+  await page.unmount();
+
+  const short = await mount(hostLobby({ role: "host", players: 1 }));
+  assert.ok(short.button("Start game").disabled, "disabled below the minimum");
+  assert.ok(short.text().includes("Needs 2 or more players."));
+  await short.unmount();
+});
+
+test("a start that fails says so and can be tapped again", async () => {
+  const page = await mount(
+    hostLobby({
+      role: "host",
+      start: async () => {
+        throw new Error("engine down");
+      },
+    }),
+  );
+  await page.click("Start game");
+  assert.ok(
+    page.text().includes("The game won't budge. Tap Start game again."),
+  );
+  assert.ok(!page.button("Start game").disabled);
+  await page.unmount();
+});
+
+test("nobody else's lobby shows Start or the host line", async () => {
+  for (const element of [
+    hostLobby(),
+    hostLobby({ isHost: false }),
+    // The role was read before the host handed over; the room knows better.
+    hostLobby({ role: "host", isHost: false }),
+  ]) {
+    const page = await mount(element);
+    assert.ok(!page.text().includes(HOST_LINE));
+    assert.ok(!page.buttons().some((b) => b.textContent === "Start game"));
+    assert.ok(page.text().includes("The host starts the game."));
+    await page.unmount();
+  }
+});
+
+test("a phone that became host from the room view gets Start in the Menu", async () => {
+  const page = await mount(hostLobby({ role: "player", isHost: true }));
+  await page.click("Menu");
+  assert.ok(page.button("Start game"));
+  await page.unmount();
+});
+
+// AW-426: a phone still in a room that a new one replaced.
+test("a closed room shows the new code and a Join link", async () => {
+  const page = await mount(
+    phone(lobby({ status: "abandoned", successor_join_code: "N3WC" }), null),
+  );
+  assert.ok(
+    page.text().includes("This room has closed. The new code is N3WC."),
+    page.text(),
+  );
+  const link = page.container.querySelector("a");
+  assert.equal(link?.textContent, "Join");
+  assert.equal(link?.getAttribute("href"), "/join?code=N3WC");
+  assert.ok(!page.text().includes("You're hired"));
+  assertNoSecrets(page.text(), page.container.innerHTML);
+  await page.unmount();
+});
+
+test("a closed room with no new code says to look at the TV", async () => {
+  const page = await mount(phone(lobby({ status: "abandoned" }), null));
+  assert.ok(
+    page.text().includes("This room has closed. The new code is on the TV."),
+    page.text(),
+  );
+  assert.equal(
+    page.container.querySelector("a")?.getAttribute("href"),
+    "/join",
+  );
   await page.unmount();
 });

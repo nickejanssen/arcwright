@@ -20,6 +20,9 @@ globals.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { MiniGameStage } = await import("../src/mini-games/MiniGameStage.js");
+const { bootMiniGameStage } = await import("../src/mini-games/client.js");
+const { default: RoundMiniGameStage } =
+  await import("../src/screens/round/RoundMiniGameStage.js");
 
 const definition = { game_id: "fixture-game" } as unknown as MiniGameDefinition;
 
@@ -191,4 +194,294 @@ test("a stage cleaned up before its first reply arrives never mounts, and the ne
   await act(async () => {
     root.unmount();
   });
+});
+
+const fixtureRegistry = () => {
+  const registry = new RendererRegistry();
+  const view = {
+    mount(root: HTMLElement) {
+      root.setAttribute("data-fixture", "mounted");
+      return {
+        update() {},
+        handleEvent() {},
+        unmount() {
+          root.removeAttribute("data-fixture");
+        },
+      };
+    },
+  };
+  registry.register(
+    defineRenderer({
+      gameId: "fixture-game",
+      sharedDisplay: view,
+    } as Parameters<typeof defineRenderer>[0]),
+  );
+  return registry;
+};
+
+const activeGame = () =>
+  new Response(
+    JSON.stringify({
+      run_id: "run-1",
+      game_id: "fixture-game",
+      definition_version: "0.1.0",
+      status: "active",
+      deadline_at: null,
+      my_submissions: [],
+    }),
+    { status: 200 },
+  );
+const notFound = () => new Response("not found", { status: 404 });
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+// An event stream the test can speak on.
+function openStream() {
+  let sequence = 0;
+  let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
+  return {
+    response: () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            controller = c;
+          },
+        }),
+        { status: 200 },
+      ),
+    signal() {
+      sequence += 1;
+      controller?.enqueue(
+        new TextEncoder().encode(
+          `data: ${JSON.stringify({
+            category: "state_transition",
+            event_type: "phase_changed",
+            sequence_number: sequence,
+            audience: { kind: "all" },
+          })}\n\n`,
+        ),
+      );
+    },
+  };
+}
+
+test("one failed read keeps the running game mounted and retries", async () => {
+  const stream = openStream();
+  let reads = 0;
+  let failNext = false;
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/events?since=")) return stream.response();
+    if (!url.includes("/mini-games/active")) return notFound();
+    reads += 1;
+    if (failNext) {
+      failNext = false;
+      throw new TypeError("Failed to fetch");
+    }
+    return activeGame();
+  }) as typeof fetch;
+  const stage = happy.document.createElement(
+    "section",
+  ) as unknown as HTMLElement;
+  const controller = await bootMiniGameStage(stage, {
+    registry: fixtureRegistry(),
+    baseUrl: "https://arcwright.test",
+    sessionId: "s",
+    surface: "shared_display",
+    participantId: "display",
+    characterId: "",
+    loadDefinition: async () => definition,
+    fetcher,
+    perfTransport: "none",
+  });
+  try {
+    await pause(50);
+    failNext = true;
+    const before = reads;
+    stream.signal();
+    await pause(200);
+    assert.equal(reads, before + 1, "the read that fails was made");
+    assert.equal(stage.getAttribute("data-fixture"), "mounted");
+    assert.equal(
+      stage.getAttribute("data-mini-game-state"),
+      "active:fixture-game",
+    );
+    await pause(1100);
+    assert.ok(reads >= before + 2, "it asked again without an event");
+  } finally {
+    controller.unmount();
+  }
+});
+
+test("a stream that gave up while the engine was down is opened again once a read succeeds", async () => {
+  let down = false;
+  let streams = 0;
+  let drop: () => void = () => {};
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (down) throw new TypeError("Failed to fetch");
+    if (url.includes("/events?since=")) {
+      streams += 1;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            drop = () => c.close();
+          },
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("/mini-games/active")) return activeGame();
+    return notFound();
+  }) as typeof fetch;
+  const stage = happy.document.createElement(
+    "section",
+  ) as unknown as HTMLElement;
+  const controller = await bootMiniGameStage(stage, {
+    registry: fixtureRegistry(),
+    baseUrl: "https://arcwright.test",
+    sessionId: "s",
+    surface: "shared_display",
+    participantId: "display",
+    characterId: "",
+    loadDefinition: async () => definition,
+    fetcher,
+    perfTransport: "none",
+    retry: { initialDelayMs: 5, maxRetries: 1 },
+  });
+  try {
+    await pause(50);
+    assert.equal(streams, 1);
+    down = true;
+    drop();
+    await pause(300);
+    down = false;
+    await pause(1300);
+    assert.equal(streams, 2);
+  } finally {
+    controller.unmount();
+  }
+});
+
+test("an older 200 that lands after a newer 404 does not report unavailable", async () => {
+  const stream = openStream();
+  let reads = 0;
+  let releaseOlder: () => void = () => {};
+  let releaseResult: () => void = () => {};
+  const older = new Promise<void>((done) => {
+    releaseOlder = done;
+  });
+  const result = new Promise<void>((done) => {
+    releaseResult = done;
+  });
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/events?since=")) return stream.response();
+    if (url.includes("/result/display")) {
+      await result;
+      return notFound();
+    }
+    if (!url.includes("/mini-games/active")) return notFound();
+    reads += 1;
+    // Reads 1 and 2 are the boot's and the stream's first. Read 3 is slow.
+    if (reads <= 2) return activeGame();
+    if (reads === 3) {
+      await older;
+      return activeGame();
+    }
+    return notFound();
+  }) as typeof fetch;
+  const states: string[] = [];
+  const onStageState = (state: string) => {
+    states.push(state);
+  };
+  const services = {
+    registry: fixtureRegistry(),
+    loadDefinition: async () => definition,
+    fetcher,
+    perfTransport: "none" as const,
+  };
+  const host = happy.document.createElement("div");
+  happy.document.body.appendChild(host);
+  globals.MutationObserver = (
+    happy as unknown as Record<string, unknown>
+  ).MutationObserver;
+  const root = createRoot(host as unknown as HTMLElement);
+  try {
+    await act(async () => {
+      root.render(
+        createElement(RoundMiniGameStage, {
+          surface: "shared_display",
+          sessionId: "s",
+          participantId: "display",
+          characterId: "",
+          onStageState,
+          services,
+        }),
+      );
+      await pause(100);
+    });
+    assert.equal(reads, 2);
+    await act(async () => {
+      stream.signal();
+      await pause(50);
+      stream.signal();
+      await pause(50);
+      releaseOlder();
+      await pause(50);
+      releaseResult();
+      await pause(100);
+    });
+    assert.equal(reads, 4);
+    assert.equal(states.at(-1), "idle");
+    assert.ok(!states.includes("unavailable"), states.join(", "));
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+  }
+});
+
+test("a stream whose read rejects is opened again even when the read that follows succeeds", async () => {
+  let streams = 0;
+  let fail: () => void = () => {};
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/events?since=")) {
+      streams += 1;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            fail = () => c.error(new TypeError("connection reset"));
+          },
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("/mini-games/active")) return activeGame();
+    return notFound();
+  }) as typeof fetch;
+  const stage = happy.document.createElement(
+    "section",
+  ) as unknown as HTMLElement;
+  const controller = await bootMiniGameStage(stage, {
+    registry: fixtureRegistry(),
+    baseUrl: "https://arcwright.test",
+    sessionId: "s",
+    surface: "shared_display",
+    participantId: "display",
+    characterId: "",
+    loadDefinition: async () => definition,
+    fetcher,
+    perfTransport: "none",
+    retry: { initialDelayMs: 5, maxRetries: 1 },
+  });
+  try {
+    await pause(50);
+    assert.equal(streams, 1);
+    fail();
+    await pause(1500);
+    assert.equal(streams, 2);
+  } finally {
+    controller.unmount();
+  }
 });

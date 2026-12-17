@@ -14,7 +14,13 @@ export interface FeedState {
   unreachable: boolean;
   // The engine answered that this game does not exist.
   gone: boolean;
+  // The game has not been readable yet, and it is too soon to call it gone.
+  opening?: boolean;
 }
+
+// How long a game that has never answered may answer "not found" before it is
+// taken to be gone.
+const OPENING_MS = 10_000;
 
 export const INITIAL_FEED: FeedState = {
   lobby: null,
@@ -30,6 +36,8 @@ export interface FeedDeps {
   // Runs `tick` on a steady beat and returns a function that stops it.
   every(tick: () => void): () => void;
   onState(state: FeedState): void;
+  // The clock, in milliseconds. Tests pass their own.
+  now?: () => number;
 }
 
 export function startFeed(deps: FeedDeps): () => void {
@@ -37,6 +45,8 @@ export function startFeed(deps: FeedDeps): () => void {
   let reading = false;
   let again = false;
   let state = INITIAL_FEED;
+  const now = deps.now ?? Date.now;
+  const startedAt = now();
 
   function publish(next: FeedState): void {
     state = next;
@@ -58,11 +68,14 @@ export function startFeed(deps: FeedDeps): () => void {
           const round = await deps.fetchRound().catch(() => null);
           publish({ lobby, round, unreachable: false, gone: false });
         } catch (error) {
-          const gone = error instanceof ApiError && error.status === 404;
+          const missing = error instanceof ApiError && error.status === 404;
+          const opening =
+            missing && state.lobby === null && now() - startedAt < OPENING_MS;
           publish({
             ...state,
-            unreachable: !gone,
-            gone,
+            unreachable: !missing,
+            gone: missing && !opening,
+            opening,
           });
         }
       } while (again && !stopped);
