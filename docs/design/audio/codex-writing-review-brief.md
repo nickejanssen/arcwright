@@ -53,7 +53,7 @@ You are the hostile reader. Your job is to find the lines that would make a payi
 
 | File | Notes |
 |---|---|
-| `docs/design/audio/vesper-voice-script.md` | Every row with an ID: 181 lines in moment order, from `LOB` to `AGN`. Spoken aloud by the founder, then converted to Vesper's voice, so judge "You say" by ear and "Caption" by eye. "Plays when" and "Intent" tell you the moment and the job. Ten lines are already approved by the founder (listed at the top of the file); still say if one is weak, and mark it "approved" |
+| `docs/design/audio/vesper-voice-script.md` | Every row with an ID: 187 lines outside the founder's HTP rows, in moment order, from `LOB` to `AGN`. Spoken aloud by the founder, then converted to Vesper's voice, so judge "You say" by ear and "Caption" by eye. "Plays when" and "Intent" tell you the moment and the job. Ten lines are already approved by the founder (listed at the top of the file); still say if one is weak, and mark it "approved" |
 | `dashboard/src/shell/copy.ts` | Every string a player sees, including ones built by functions. Key rows as `copy.ts:<line>` |
 | The same file, rows `HTP-01` to `HTP-24` | The founder's own practice-case script. Review it, label findings "for the founder", and propose no rewrite of the story |
 | `nightcap/cases/local/vesper-case-1a-script.md`, if it exists | Private and git-ignored, only on the founder's PC. Review it, but keep its rows in this chat. Never put its text, a suspect's name or a clue in a file, commit, pull request, issue or comment (D-153) |

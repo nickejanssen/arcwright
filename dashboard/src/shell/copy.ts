@@ -32,47 +32,39 @@ export const copy = {
       "I can't reach the laptop running tonight's game. Check that the game window is still open on it.",
     name: "Vesper",
     lobby:
-      "Ah. Detectives. Welcome to The Redacted Group, the finest agency nobody has ever heard of. Scan the square with your telephone, or type the code. Slowly. I've seen you type.",
+      "Welcome to The Redacted Group. Scan the square with your telephone, or enter the room code. We'll find you a desk.",
     lobbyReady:
-      "That will do. The host may press Start, and we may all pretend this was punctual.",
-    connecting: "Stand still. I am finding the room.",
-    cannotReach:
-      "The line is dead. Give it a moment; I am not paying for another.",
+      "We have enough to start. Host, tap Start game when everyone's here.",
+    connecting: "One moment. I'm finding your room.",
+    cannotReach: "We've lost the connection. I'll try again.",
     gameGone: "This evening is over. Start a new game on the computer.",
-    ended: "Dismissed. Take your coats and none of my spoons.",
+    ended: "Dismissed. Don't forget your coats.",
     playContinues: "Carry on. Follow your phone.",
-    paused: "A pause. Someone tap Resume on a phone before I age.",
-    story:
-      "Make sure to read carefully...and quickly, we aren't waiting for the slow readers!",
-    choices: "Opening a place is free; the options cost. Spend like it hurts.",
-    choicesNudge:
-      'One minute. I say that kindly, the way a guillotine says "mind your head". Finish up and tap I\'m ready.',
-    briefing:
-      "Game time. The rules are on your telephone. Read them, then tap Got it. I'll know if you didn't.",
-    miniGame: "Eyes up, thumbs ready. Hesitation is so unattractive.",
-    miniGameOver: "Gloat quickly. I have other disappointments to attend to.",
+    paused: "When everyone's back, open Menu on your phone and tap Resume.",
+    story: "Follow along on the television.",
+    choices: "Opening a place is free. Check the price before you investigate.",
+    choicesNudge: "One minute left. Finish your enquiries, then tap I'm ready.",
+    briefing: "Read the rules on your telephone, then tap Got it.",
+    miniGameOver: "The result's on the television. Have a look.",
     lastCall:
-      "Last Call. Four cards. File your report in private. No take-backs. I mean it. I've tried.",
+      "Last Call. Complete your four cards in private. Once you seal your report, it's final.",
     lastCallNudge:
-      "One minute. The police are wiping their feet. They never wipe their feet.",
-    accused:
-      "Let's hear who you've named. Suspects, do try to look innocent. It is your one job tonight.",
+      "One minute left. If you're satisfied with your report, seal it.",
+    accused: "Let's see who each of you has accused.",
     truth: "And now, the truth. Host, tap Next when it sinks in.",
     timedTruth: "And now, the truth.",
-    verdict:
-      "My ruling is final. Host, tap Next when you have finished sulking.",
+    verdict: "There's the verdict. Host, tap Next when everyone's seen it.",
     postmortem:
       "Your performance reviews. Take them like professionals. Host, tap Next.",
     timedPostmortem: "Your performance reviews. Take them like professionals.",
-    survey:
-      "That's the evening. Fill in the survey on your phone. Honestly, please.",
+    survey: "Three questions on your telephone, if you've a moment.",
   },
 
   // The host's own buttons, and what everyone else is told meanwhile.
   host: {
     next: "Next",
     startNow: "Start now",
-    nextHint: "Everyone is watching you. Tap Next when the room has read it.",
+    nextHint: "Tap Next when everyone has finished reading.",
     startNowHint: "Skips the wait for anyone still reading.",
     pageHint: "Tap Next for the next page on the TV.",
     waitingNext: (name: string) => `Waiting for ${name} to tap Next.`,
@@ -83,16 +75,16 @@ export const copy = {
   miniGameIntro: {
     kicker: "Mini-game time",
     prize: (prize: string) => `Up for grabs: ${prize}`,
-    vesper: "Notebooks down. It is time to play for your supper.",
+    vesper: "Notebooks down. There's a prize to be won.",
   },
   briefing: {
     gotIt: "Got it",
     count: (done: number, total: number) => `Got it: ${done} of ${total}`,
-    done: "Got it. Hold your horses.",
+    done: "Ready. Waiting for the others.",
     howItWorks: "How it works",
     demo: "Watch closely",
     loading: "Fetching the rules...",
-    missing: "Vesper mislaid the rules card. Tap Got it to carry on.",
+    missing: "The rules didn't load. Tap Got it to continue without them.",
     lastCall: {
       title: "Last Call",
       hostLine:
@@ -100,17 +92,17 @@ export const copy = {
       rules: [
         "Fill in every blank of your report on your phone.",
         "Pick the finding that proves it.",
-        "Lock it before the clock runs out. Locked is final.",
+        "Seal it before the clock runs out. Once it's sealed, it's final.",
         "Every blank must be right to solve the case.",
       ],
       demo: {
         prompt: "Your report",
-        options: ["Choose an answer", "Choose your proof", "Lock my report"],
+        options: ["Choose an answer", "Choose your proof", "Seal report"],
         answer: 2,
         steps: [
           "Each blank is a choice on your phone.",
           "Add the finding that proves it.",
-          "Lock it, and no take-backs.",
+          "Once you seal your report, you can't change it.",
         ],
       },
     },
@@ -157,7 +149,7 @@ export const copy = {
         "This phone would not save your seat. Allow this site to store data, then tap Join again.",
       nameRefused:
         "That name can't go on my screen. Try another, then tap Join.",
-      nameTooLong: "Too grand. 16 characters at most, then tap Join.",
+      nameTooLong: "Use 16 characters or fewer, then tap Join.",
       nameTaken: "That name is taken. Try another, then tap Join.",
     },
     nameTakenOffer: (name: string, suggestion: string) =>
@@ -237,7 +229,7 @@ export const copy = {
     eyesUp: "Eyes on the TV.",
     imReady: "I'm ready",
     youAreReady: "You're ready.",
-    briefPointer: "Your brief is in the Notebook. I'd look.",
+    briefPointer: "Open the Notebook to reread your brief.",
     sleuthWhere: "Sleuth where?",
     priceRule: "Opening a place is free. Every option shows its price.",
     left: (n: number) => `${sleuths(n)} left`,
@@ -261,12 +253,12 @@ export const copy = {
     planLabel: (number: number, label: string, found: boolean) =>
       `${number}. ${label}${found ? ", you found something here" : ""}`,
     placeHeading: (number: number, label: string) => `${number}. ${label}`,
-    closePlace: "Back to the plan",
+    closePlace: "Back to the map",
     peopleHeading: "People and their things",
     briefsHeading: "Briefs to read",
     foundHere: "You found:",
     share: "Show everyone",
-    shareNote: "Its name goes up on the TV with yours, for all to gawp at.",
+    shareNote: "Everyone will see the finding's name and your name on the TV.",
     sharing: "Showing...",
     shared: "Shown on the TV.",
     shareFailed: "That did not reach the TV. Try again.",
@@ -298,7 +290,7 @@ export const copy = {
     dismiss: "Yes, boss",
     sleuths: {
       title: "Sleuths",
-      text: "Sleuths pay for snooping, and each option shows its price. Spend the lot and you're done, unless a mini-game wins you another, because I'm not buying.",
+      text: "Sleuths pay for investigations. Check the price before you spend. Win mini-games to earn more.",
     },
     map: {
       title: "The map",
@@ -306,11 +298,11 @@ export const copy = {
     },
     notebook: {
       title: "Your notebook",
-      text: "Your finds go in here for your eyes only, so tap one to reread it. Mine is mostly gin rings.",
+      text: "Your findings are private. Tap one to read it again.",
     },
     share: {
       title: "Show everyone",
-      text: "This puts your find's name on the TV, next to yours. I only ever share the useless ones and watch them all run.",
+      text: "The TV shows your name and the finding's title. The rest of your notebook stays private.",
     },
   },
 
@@ -336,7 +328,7 @@ export const copy = {
   // A conversation with a person (AW-399 M3). Everything a person says is the
   // case's own words; these are only the screen's.
   talk: {
-    back: "Back to the plan",
+    back: "Back to the map",
     with: (name: string) => `Talking to ${name}`,
     you: "You",
     askHeading: "Ask them",
@@ -367,7 +359,7 @@ export const copy = {
 
   endgame: {
     lastCall: "Last Call",
-    lastCallPrompt: "Build your report on your phone. Then lock it.",
+    lastCallPrompt: "Complete your report on your phone, then seal it.",
     locked: "Locked in",
     notLocked: "Still writing",
     yourTheory: "Your report",
@@ -378,7 +370,8 @@ export const copy = {
     cardEmpty: "Choose",
     noEvidence: "There is no finding to file for this card.",
     fileReport: "File my report",
-    confirmFile: "Seal this report? The room will see who you named.",
+    confirmFile:
+      "Seal your report? You can't change it afterwards. Everyone will see who you named at the reveal.",
     sealReport: "Seal report",
     filed: "Report filed",
     filedEyesUp: "Eyes on the TV.",
@@ -400,7 +393,7 @@ export const copy = {
     nobodyWins: "The case wins",
     eveningWinner: "Winner of the evening",
     eveningShared: "Shared win",
-    duelWinner: "Settled. The loser may now lie down.",
+    duelWinner: "Sudden death settled it.",
     duelShared: "Settled. The agency has to print more certificates.",
     duelUnavailable: "The duel ended early. You'll have to share the evening.",
     solved: (name: string) => `${name} solved it.`,
@@ -428,7 +421,7 @@ export const copy = {
     namesWin: (names: string[]) =>
       `${names.join(" and ")} ${names.length > 1 ? "share the win" : "wins the evening"}`,
     winnerTag: "Winner",
-    sealedNote: "Which of your cards were right stays secret.",
+    sealedNote: "Your score's up. Which cards you got right stays secret.",
     right: "Right",
     wrong: "Wrong",
     postmortem: "Postmortem",
@@ -442,7 +435,7 @@ export const copy = {
     notYet: "Not yet",
     fun: "How fun was it?",
     detective: "Did you feel like a detective?",
-    again: "Play again?",
+    again: "Would you play again?",
     yes: "Yes",
     maybe: "Maybe",
     no: "No",
