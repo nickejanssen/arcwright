@@ -81,10 +81,10 @@ test("with nothing narrated, his box speaks, under his approved face", async () 
   const tv = await show(StoryTv, { phase: "scene", lines: [] });
   try {
     assert.equal(
-      tv.container.querySelector(".tv-host-line")?.textContent,
+      tv.container.querySelector(".tv-host .cf-vesper-line")?.textContent,
       copy.vesper.story,
     );
-    const face = tv.container.querySelector(".tv-host-face img");
+    const face = tv.container.querySelector(".tv-host .cf-vesper-face img");
     const source = face?.getAttribute("src") ?? "";
     assert.equal(source, "/assets/images/vesper-head.jpg");
     assert.ok(existsSync(join(dashboard, "public", source)), source);

@@ -1,9 +1,10 @@
-// The TV's four fixed zones (AW-399), as fractions of the screen. Every TV
+// The TV's fixed zones (AW-399, AW-436), as fractions of the screen. Every TV
 // screen draws inside them and nothing is placed anywhere else, so nothing can
-// sit on top of the host's box or the controls. The tests check that no two
-// zones overlap at 1920 by 1080 and 1280 by 720.
+// sit on top of the host's box or the controls. A screen that shows the Agency
+// Ledger gets a fifth zone for it, taken from the bottom of the stage. The
+// tests check that no two zones overlap at 1920 by 1080 and 1280 by 720.
 
-export type ZoneName = "title" | "stage" | "host" | "controls";
+export type ZoneName = "title" | "stage" | "players" | "host" | "controls";
 
 export interface Zone {
   x: number;
@@ -12,19 +13,38 @@ export interface Zone {
   h: number;
 }
 
-export const TV_ZONES: Readonly<Record<ZoneName, Zone>> = {
+// Measured on a 1920 by 1080 screen, with 48 at the sides and 30 at the top and
+// bottom as the safe margin.
+function at(x: number, y: number, w: number, h: number): Zone {
+  return { x: x / 1920, y: y / 1080, w: w / 1920, h: h / 1080 };
+}
+
+export const TV_ZONES: Readonly<Record<Exclude<ZoneName, "players">, Zone>> = {
   // Top band: what part of the evening this is, and the clock.
-  title: { x: 0.02, y: 0.025, w: 0.96, h: 0.125 },
+  title: at(48, 30, 1824, 90),
   // Centre stage.
-  stage: { x: 0.02, y: 0.17, w: 0.96, h: 0.57 },
-  // Vesper's box, bottom left.
-  host: { x: 0.02, y: 0.76, w: 0.69, h: 0.215 },
-  // Who the game is waiting for, and the TV's own buttons, bottom right.
-  controls: { x: 0.73, y: 0.76, w: 0.25, h: 0.215 },
+  stage: at(48, 135, 1824, 669),
+  // Vesper's bar, bottom left.
+  host: at(48, 819, 1329, 231),
+  // Who the game is waiting for, and the TV's own buttons, bottom right. Sized
+  // for the longest notice at the TV's full text size.
+  controls: at(1392, 819, 480, 231),
 };
 
-export function zoneStyle(name: ZoneName) {
-  const zone = TV_ZONES[name];
+export const TV_ZONES_WITH_PLAYERS: Readonly<Record<ZoneName, Zone>> = {
+  title: TV_ZONES.title,
+  stage: at(48, 135, 1824, 549),
+  // The Agency Ledger.
+  players: at(48, 699, 1824, 105),
+  host: TV_ZONES.host,
+  controls: TV_ZONES.controls,
+};
+
+export function zoneStyle(name: ZoneName, withPlayers = false) {
+  const zone =
+    withPlayers || name === "players"
+      ? TV_ZONES_WITH_PLAYERS[name]
+      : TV_ZONES[name];
   const percent = (value: number) => `${+(value * 100).toFixed(3)}%`;
   return {
     left: percent(zone.x),

@@ -16,8 +16,10 @@ import type { TheoryForm } from "../../src/api/endgame.js";
 import { TvView } from "../../src/screens/DisplayScreen.js";
 import BriefingTv from "../../src/screens/briefing/BriefingTv.js";
 import ReportCards from "../../src/screens/endgame/ReportCards.js";
+import TheoryPhone from "../../src/screens/endgame/TheoryPhone.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import TvLayout from "../../src/tv/TvLayout.js";
+import AgencyLedger from "../../src/shell/AgencyLedger.js";
 import { TvTitle } from "../../src/screens/round/TvParts.js";
 import steadyHands from "../../../nightcap/mini_games/steady-hands/client/renderer";
 import steadyDefinition from "../../../nightcap/mini_games/steady-hands/definitions/0.1.0.json";
@@ -434,6 +436,37 @@ const STEADY_TAPS = {
 
 const SCREENS: Screen[] = [
   ...GAMES,
+  {
+    // No game draws the strip yet; four long names are the most it must hold.
+    name: "the Agency Ledger, four players",
+    element: (
+      <main className="tv-root">
+        <TvLayout
+          vesper={copy.vesper.miniGame}
+          players={
+            <AgencyLedger
+              labels={{
+                sleuths: (n) => (n === 1 ? "sleuth" : "sleuths"),
+                wins: (n) => (n === 1 ? "win" : "wins"),
+              }}
+              players={NAMES.map((name, i) => ({
+                id: `p${i}`,
+                name,
+                seat: (i + 1) as 1 | 2 | 3 | 4,
+                sleuths: 10 + i,
+                wins: i,
+              }))}
+            />
+          }
+        >
+          <div className="tv-panel">
+            <p className="tv-text">Invented words for the stage.</p>
+          </div>
+        </TvLayout>
+      </main>
+    ),
+    expect: NAMES,
+  },
   { name: "lobby", element: view("created", null) },
   {
     name: "lobby, waiting for more",
@@ -1185,8 +1218,132 @@ function look(): { problems: string[]; whole: string[] } {
   return { problems, whole };
 }
 
+// Both Last Call confirmations, open, after the engine refused the lock: the
+// error and its Retry come after the report, so the page must scroll far enough
+// to show them above the sheet (#677), at the usual and the largest text size.
+async function runSealFailure(width: number) {
+  const problems: string[] = [];
+  const options = SHOWN_LONG.map((words, j) => ({
+    value: `pick${j}`,
+    label: words,
+    text: null,
+  }));
+  const slots = ["Suspect", "Motive", "Method", "Evidence"].map((label, i) => ({
+    slot_id: `card${i}`,
+    label,
+    options,
+  }));
+  const realFetch = window.fetch;
+  const style = document.createElement("style");
+  // Headless Chrome will not open a window as narrow as a phone.
+  style.textContent = `.sh-phone, [role="dialog"] { max-width: ${width}px !important; }
+    [role="dialog"] { max-width: ${width - 16}px !important; }`;
+  document.head.append(style);
+  for (const size of ["normal", "xlarge"]) {
+    for (const fourCards of [true, false]) {
+      const tag = `${size}, ${fourCards ? "Seal report" : "Lock"}`;
+      document.documentElement.setAttribute("data-text-size", size);
+      const form: TheoryForm = {
+        open: true,
+        phase_entry: 7,
+        four_card_report: fourCards,
+        account: [],
+        proof_options: options,
+        theory: {
+          state: "drafting",
+          answers: Object.fromEntries(slots.map((s) => [s.slot_id, "pick0"])),
+          proof: "pick0",
+          revision: 1,
+        },
+        slots,
+      };
+      window.fetch = async (_url, init) =>
+        init?.method === "POST"
+          ? new Response("{}", { status: 500 })
+          : new Response(JSON.stringify(form), { status: 200 });
+      const host = document.createElement("div");
+      host.className = "sh-phone";
+      const bar = document.createElement("header");
+      bar.className = "sh-phone-bar";
+      const body = document.createElement("main");
+      body.className = "sh-phone-body";
+      host.append(bar, body);
+      document.body.append(host);
+      const root = createRoot(body);
+      root.render(
+        createElement(TheoryPhone, {
+          sessionId: "game-uuid-1111",
+          lobby: lobby(),
+          round: round({ phase: "commit" }),
+          seat: { participantId: ME, displayName: "Jordan" },
+          getToken: async () => "player-sign-in",
+        }),
+      );
+      const press = async (label: string) => {
+        for (let i = 0; i < 50; i += 1) {
+          const button = [...host.querySelectorAll("button")].find(
+            (b) => b.textContent?.trim() === label && !b.disabled,
+          );
+          if (button) return button.click();
+          await sleep(100);
+        }
+        problems.push(`${tag}: no "${label}" button`);
+      };
+      const words = copy.endgame;
+      await press(fourCards ? words.fileReport : words.lock);
+      await sleep(200);
+      await press(fourCards ? words.sealReport : words.lock);
+      for (let i = 0; i < 50 && !host.querySelector('[role="alert"]'); i += 1) {
+        await sleep(100);
+      }
+      await document.fonts.ready;
+      await sleep(300);
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await sleep(100);
+      const sheet = host.querySelector('[role="dialog"]');
+      const alert = host.querySelector('[role="alert"]');
+      const retry = [...host.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === words.retry,
+      );
+      if (!sheet || !alert || !retry) {
+        problems.push(`${tag}: the sheet, the error or Retry is missing`);
+      } else {
+        const top = sheet.getBoundingClientRect().top;
+        for (const [what, node] of [
+          ["the error", alert],
+          ["Retry", retry],
+        ] as const) {
+          const box = node.getBoundingClientRect();
+          if (box.top < 0 || box.bottom > top) {
+            problems.push(
+              `${tag}: ${what} is at ${Math.round(box.top)} to ${Math.round(box.bottom)}, the sheet starts at ${Math.round(top)}`,
+            );
+          }
+        }
+      }
+      root.unmount();
+      host.remove();
+    }
+  }
+  window.fetch = realFetch;
+  return problems;
+}
+
 async function run() {
   const mode = window.location.hash.slice(1);
+  if (mode.startsWith("s")) {
+    const width = Number(mode.slice(1));
+    const problems = await runSealFailure(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([
+        { screen: `seal failure ${width}`, problems, pages: "" },
+      ]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
   if (mode === "expanded" || mode === "focused") {
     await runReport(360, mode);
     return;
