@@ -440,3 +440,48 @@ test("an older 200 that lands after a newer 404 does not report unavailable", as
     });
   }
 });
+
+test("a stream whose read rejects is opened again even when the read that follows succeeds", async () => {
+  let streams = 0;
+  let fail: () => void = () => {};
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/events?since=")) {
+      streams += 1;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            fail = () => c.error(new TypeError("connection reset"));
+          },
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes("/mini-games/active")) return activeGame();
+    return notFound();
+  }) as typeof fetch;
+  const stage = happy.document.createElement(
+    "section",
+  ) as unknown as HTMLElement;
+  const controller = await bootMiniGameStage(stage, {
+    registry: fixtureRegistry(),
+    baseUrl: "https://arcwright.test",
+    sessionId: "s",
+    surface: "shared_display",
+    participantId: "display",
+    characterId: "",
+    loadDefinition: async () => definition,
+    fetcher,
+    perfTransport: "none",
+    retry: { initialDelayMs: 5, maxRetries: 1 },
+  });
+  try {
+    await pause(50);
+    assert.equal(streams, 1);
+    fail();
+    await pause(1500);
+    assert.equal(streams, 2);
+  } finally {
+    controller.unmount();
+  }
+});

@@ -162,6 +162,36 @@ test("the TV says nothing about a failure under ten seconds and names the fix af
   }
 });
 
+test("the TV does not offer Cancel mini-game when the game is already over", async () => {
+  const services = fixtureServices();
+  services.fetcher = (async () => {
+    throw new TypeError("Failed to fetch");
+  }) as typeof fetch;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const page = await mount(
+    createElement(MiniGameTv, {
+      ...base,
+      round: round({
+        phase: "mini_game",
+        phaseEntry: 12,
+        waitingFor: ["Jordan"],
+      }),
+      stageServices: services,
+    }),
+  );
+  try {
+    await settle();
+    await act(async () => {
+      mock.timers.tick(11_000);
+    });
+    await settle();
+    assert.ok(!page.text().includes("Cancel mini-game"), page.text());
+  } finally {
+    await page.unmount();
+    mock.timers.reset();
+  }
+});
+
 test("screen 10 shows a fallback when the package definition cannot load", async () => {
   const services = fixtureServices();
   services.loadDefinition = async () => {

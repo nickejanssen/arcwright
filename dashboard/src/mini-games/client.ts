@@ -86,6 +86,7 @@ const READ_FAILED = Symbol("read-failed");
 type ReadResult = MiniGameState | null | typeof READ_FAILED;
 const DEFAULT_RECONNECT_MAX_RETRIES = 3;
 const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 250;
+const BROKEN_STREAM_RETRY_MS = 1000;
 
 // State-transition event types that drive a stage refresh.
 const STATE_TRANSITION_EVENT_TYPES = new Set([
@@ -672,6 +673,7 @@ export async function bootMiniGameStage(
       stream.reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = "";
+      let broke = false;
       try {
         while (!stream.cancelled) {
           const { done, value } = await stream.reader.read();
@@ -695,13 +697,18 @@ export async function bootMiniGameStage(
             }
           }
         }
+      } catch {
+        // The connection broke mid-read. The engine may still answer reads,
+        // so this is not left to the read that follows a stream giving up.
+        broke = true;
       } finally {
         stream.reader = null;
       }
       if (stream.cancelled) return;
+      if (broke && confirmedDone) return;
       // Stream ended unexpectedly: wait, re-fetch state unless the run is
       // known to be over, then reconnect.
-      await delay(initialDelayMs, view);
+      await delay(broke ? BROKEN_STREAM_RETRY_MS : initialDelayMs, view);
       if (stream.cancelled) return;
       if (!confirmedDone) await refresh();
     }

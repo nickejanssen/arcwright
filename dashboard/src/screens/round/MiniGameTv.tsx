@@ -79,7 +79,7 @@ function RunningGame(props: Props) {
       round={props.round}
       title={<TvTitle title={props.round.beatName} />}
       vesper={
-        stuck
+        stuck && !over
           ? copy.vesper.miniGameUnreachable
           : said || (over ? copy.vesper.miniGameOver : copy.vesper.miniGame)
       }
