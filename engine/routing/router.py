@@ -5,10 +5,14 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from uuid import UUID
 
 import litellm
 import structlog
@@ -187,19 +191,133 @@ def resolve_fallback_model_key(task_type: str, quality_tier: str) -> Optional[st
     return routing_table[task_type].get(f"{quality_tier}_fallback")
 
 
+@dataclass(frozen=True)
+class _CallContext:
+    session_id: Optional[UUID] = None
+    shown_instead: str = "unknown"
+
+
+_call_context: ContextVar[_CallContext] = ContextVar(
+    "model_call_context", default=_CallContext()
+)
+
+
+@contextmanager
+def call_context(session_id: UUID, shown_instead: str) -> Iterator[None]:
+    """Say which session the calls inside belong to, and what is shown if they fail.
+
+    Only the log line reads this.
+    """
+    token = _call_context.set(_CallContext(session_id, shown_instead))
+    try:
+        yield
+    finally:
+        _call_context.reset(token)
+
+
+def _cached_tokens(usage: Any) -> int:
+    details = getattr(usage, "prompt_tokens_details", None)
+    for value in (
+        getattr(details, "cached_tokens", None),
+        getattr(usage, "cache_read_input_tokens", None),
+    ):
+        if isinstance(value, int):
+            return value
+    return 0
+
+
+def _log_model_call(
+    *,
+    task_type: str,
+    quality_tier: str,
+    route: str,
+    model_key: str,
+    latency_ms: int,
+    response: Any = None,
+    error: Optional[Exception] = None,
+    shown_instead: Optional[str] = None,
+) -> None:
+    """Write the one line for one attempt. Never raises.
+
+    Carries no prompt, output or player text. A failure is named by its
+    exception class only, because a provider's message can echo the prompt.
+    """
+    try:
+        context = _call_context.get()
+        fields: Dict[str, Any] = {
+            "session": str(context.session_id) if context.session_id else None,
+            "task": task_type,
+            "tier": quality_tier,
+            "route": route,
+            "model": model_key,
+            "outcome": "success" if error is None else "failure",
+            "tokens_in": None,
+            "tokens_out": None,
+            "cached_tokens": None,
+            "latency_ms": latency_ms,
+            "est_cost_usd": None,
+        }
+        if error is not None:
+            fields["error"] = type(error).__name__
+            fields["shown_instead"] = shown_instead or context.shown_instead
+        else:
+            usage = response.usage
+            fields["tokens_in"] = usage.prompt_tokens
+            fields["tokens_out"] = usage.completion_tokens
+            fields["cached_tokens"] = _cached_tokens(usage)
+            if model_key in _COST_RATES:
+                fields["est_cost_usd"] = float(
+                    compute_cost(
+                        model_key, usage.prompt_tokens, usage.completion_tokens
+                    )
+                )
+        structlog.get_logger().info("model_call", **fields)
+    except Exception:
+        # A log line is never worth a failed model call.
+        pass
+
+
 async def _complete_with_model(
     model_key: str,
     messages: List[Dict[str, Any]],
     temperature: float,
+    *,
+    task_type: str,
+    quality_tier: str,
+    route: str,
+    shown_on_failure: Optional[str] = None,
 ) -> tuple[Any, int]:
     start = time.perf_counter()
-    response = await litellm.acompletion(
-        model=model_key,
-        messages=messages,
-        temperature=temperature,
+    # A second clock for the failure line, so a failed attempt takes no extra
+    # reading from the one that times successful calls.
+    attempt_started = time.monotonic()
+    try:
+        response = await litellm.acompletion(
+            model=model_key,
+            messages=messages,
+            temperature=temperature,
+        )
+    except Exception as error:
+        _log_model_call(
+            task_type=task_type,
+            quality_tier=quality_tier,
+            route=route,
+            model_key=model_key,
+            latency_ms=int((time.monotonic() - attempt_started) * 1000),
+            error=error,
+            shown_instead=shown_on_failure,
+        )
+        raise
+    latency_ms = int((time.perf_counter() - start) * 1000)
+    _log_model_call(
+        task_type=task_type,
+        quality_tier=quality_tier,
+        route=route,
+        model_key=model_key,
+        latency_ms=latency_ms,
+        response=response,
     )
-    end = time.perf_counter()
-    return response, int((end - start) * 1000)
+    return response, latency_ms
 
 
 async def route_generation(
@@ -217,6 +335,10 @@ async def route_generation(
             model_key=model_key,
             messages=cacheable_messages,
             temperature=temperature,
+            task_type=task_type,
+            quality_tier=quality_tier,
+            route="primary",
+            shown_on_failure="the fallback model's reply" if fallback_key else None,
         )
         model_used = model_key
         used_fallback = False
@@ -227,18 +349,12 @@ async def route_generation(
             model_key=fallback_key,
             messages=cacheable_messages,
             temperature=temperature,
+            task_type=task_type,
+            quality_tier=quality_tier,
+            route="fallback",
         )
         model_used = fallback_key
         used_fallback = True
-
-    structlog.get_logger().debug(
-        "route_generation_complete",
-        task_type=task_type,
-        quality_tier=quality_tier,
-        model_used=model_used,
-        used_fallback=used_fallback,
-        latency_ms=latency_ms,
-    )
 
     return RouteResult(
         content=response.choices[0].message.content,

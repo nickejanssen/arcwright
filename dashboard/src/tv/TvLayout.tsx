@@ -19,6 +19,9 @@ const VESPER_FACE = "/assets/images/vesper-head.jpg";
 
 // Things the whole TV page needs to say, whatever screen is up.
 export const TvNotices = createContext<readonly string[]>([]);
+// Something wrong with the page itself. Vesper says it instead of the screen's
+// own line.
+export const TvTrouble = createContext<string | null>(null);
 
 interface Props {
   title?: ReactNode;
@@ -40,6 +43,7 @@ interface Props {
 
 export default function TvLayout(props: Props) {
   const notices = useContext(TvNotices);
+  const vesper = useContext(TvTrouble) ?? props.vesper;
   const tune = props.tune ?? null;
   useEffect(() => playTune(tune), [tune]);
 
@@ -86,7 +90,7 @@ export default function TvLayout(props: Props) {
           {props.players}
         </div>
       )}
-      {props.vesper !== null && (
+      {vesper !== null && (
         <div
           className="tv-zone tv-host"
           data-zone="host"
@@ -94,7 +98,7 @@ export default function TvLayout(props: Props) {
         >
           <VesperBar
             name={copy.vesper.name}
-            line={props.vesper}
+            line={vesper}
             portraitSrc={VESPER_FACE}
           />
         </div>

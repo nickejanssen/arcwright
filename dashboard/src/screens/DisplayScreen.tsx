@@ -16,7 +16,8 @@ import type { SlotTable } from "../shell/phaseScreens";
 import QrCode from "../shell/QrCode";
 import { useFeed } from "../shell/useFeed";
 import { playCue } from "../tv/sfx";
-import TvLayout, { TvNotices } from "../tv/TvLayout";
+import TvLayout, { TvNotices, TvTrouble } from "../tv/TvLayout";
+import { TROUBLE_AFTER_MS, useLasted } from "../shell/useLasted";
 
 export { formatClock };
 
@@ -74,6 +75,11 @@ interface TvViewProps {
 export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
   const { lobby, round } = feed;
   useTvCues(round);
+  // One failed poll is not news; the room is told once it has lasted.
+  const cutOff = useLasted(
+    feed.unreachable && !feed.gone && lobby !== null,
+    TROUBLE_AFTER_MS,
+  );
 
   if (feed.gone) {
     return (
@@ -132,14 +138,16 @@ export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
     );
   }
 
-  // The corner holds one notice. Losing the engine matters more than anything
-  // it last said.
-  const notices = feed.unreachable
-    ? [copy.tv.cannotReach]
-    : round?.notice === "mini_game_stalled"
+  // While the engine is out of reach, what it last said may be old.
+  const notices =
+    !feed.unreachable && round?.notice === "mini_game_stalled"
       ? [copy.round.miniGameStalled]
       : [];
-  return <TvPage notices={notices}>{body}</TvPage>;
+  return (
+    <TvTrouble.Provider value={cutOff ? copy.vesper.engineUnreachable : null}>
+      <TvPage notices={notices}>{body}</TvPage>
+    </TvTrouble.Provider>
+  );
 }
 
 const NO_NOTICES: readonly string[] = [];

@@ -30,6 +30,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -373,7 +374,31 @@ class SessionService:
             )
         )
         await db.flush()
+        await self._log_session_cost(db, session_id)
         return _orm_session_to_pydantic(orm)
+
+    async def _log_session_cost(self, db: AsyncSession, session_id: UUID) -> None:
+        """One content-free line with what the session's model calls cost.
+
+        Counts the calls that succeeded, which are the ones with a row. Never
+        raises: the session has ended whether or not this can be written.
+        """
+        try:
+            from engine.telemetry.costs import get_cost_summary
+
+            # A savepoint, so a failed read does not undo the session ending.
+            async with db.begin_nested():
+                summary = await get_cost_summary(db, session_id=session_id)
+            structlog.get_logger().info(
+                "session_cost",
+                session=str(session_id),
+                calls=summary.total_generation_count,
+                tokens_in=summary.total_input_tokens,
+                tokens_out=summary.total_output_tokens,
+                est_cost_usd=float(summary.total_cost_usd),
+            )
+        except Exception:
+            pass
 
     async def supersede_session(
         self, db: AsyncSession, session_id: UUID, successor_id: UUID

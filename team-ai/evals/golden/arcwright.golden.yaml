@@ -487,3 +487,14 @@
   source_path: architecture/09-developer-api.md
   generated_on: "2026-12-16"
   answer_evidence: Phones in the old room see that the room has closed and the new code, with a Join link.
+
+- id: eval.routing.why-a-model-call-failed
+  question: How do I see why a model call failed during a game?
+  expect_namespace: model-routing
+  expect_paths: [architecture/06-model-routing.md]
+  expect_route: model-routing-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: architecture/06-model-routing.md
+  generated_on: "2026-12-16"
+  answer_evidence: The engine log has one `model_call` line for every attempt at a model call, whether it worked or not.

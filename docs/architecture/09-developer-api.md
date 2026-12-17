@@ -273,6 +273,15 @@ These documents are not sufficient for a public API launch. A full developer doc
 
 ## 9.7 Mini-game Developer Workflow and Transport
 
+### How the dashboard polls a running or finished mini-game
+
+The stage loader (`dashboard/src/mini-games/client.ts`) reads
+`GET .../mini-games/active` (`/active/display` on the shared display), and asks
+`GET .../mini-games/result/display` only when that answers 404. While a result
+is held, its 2-second poll reads `result/display` alone; it asks for the active
+game again only when the result answers 404 or a stream event arrives. When
+both answer 404 the loader stops polling until the stream announces a new run.
+
 Mini-game onboarding extends the existing `arcwright-minigame` skill and
 `docs/skills/arcwright-minigame/scripts/minigame_tool.py`. The canonical flow
 is `import -> analyze -> confirm -> adapt -> place -> simulate -> local

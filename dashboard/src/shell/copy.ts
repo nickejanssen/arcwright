@@ -26,6 +26,10 @@ export const copy = {
 
   // Vesper's box on the TV: one standing order per screen.
   vesper: {
+    miniGameUnreachable:
+      "I can't reach the game. Host, open Menu on your phone and tap Cancel mini-game.",
+    engineUnreachable:
+      "I can't reach the laptop running tonight's game. Check that the game window is still open on it.",
     name: "Vesper",
     lobby:
       "Ah. Detectives. Welcome to The Redacted Group, the finest agency nobody has ever heard of. Scan the square with your telephone, or type the code. Slowly. I've seen you type.",
