@@ -549,7 +549,11 @@ def remaining_games(
     firsts += [list(pair) for pair in itertools.combinations(names, 2)]
     if len(names) > 2:
         firsts.append(names)
-    options = [[first, *[[n] for n in names if n not in first]] for first in firsts]
+    options = [
+        [first, *[[n] for n in order]]
+        for first in firsts
+        for order in itertools.permutations([n for n in names if n not in first])
+    ]
     snaps = evening.snapshots[checkpoint]
     for rest in itertools.product(options, repeat=len(evening.standings) - played):
         prize = {n: snaps[n][2] for n in names}

@@ -425,3 +425,11 @@ def test_halfway_projection_follows_the_tipoff_rule(overrides, expected):
     evening = sim.play(cfg, 2, sim.luck_for(442, 176))
     free = [f for _, _, f in sim.remaining_games(cfg, evening, "halfway", "p1")]
     assert max(free) == expected
+
+
+def test_halfway_projection_tries_every_placing_of_the_other_players():
+    evening = sim.play(BASE, 4, sim.luck_for(442, 0))
+    paths = sim.remaining_games(BASE, evening, "halfway", "p0")
+    orders = {tuple(map(tuple, s[2])) for s, _, _ in paths if s[2][0] == ["p0"]}
+    assert len(orders) == 6
+    assert sim.can_win(BASE, evening, "p0", "halfway")
