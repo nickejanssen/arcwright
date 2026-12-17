@@ -27,11 +27,13 @@ Each "if you say no" figure was measured with that one item changed and the othe
 |---|---|---|
 | 1 | **6 sleuths each, 1 for winning a mini-game** (no change) | Starting with 5 also passes all eight. Starting with 7 fails: the best detective wins too rarely, and at 3 and 4 players winning a mini-game stops being worth it |
 | 2 | **Battle of Wits pays 1, like the others** | Paying 2 as designed passes everything except one: at four players the best detective wins 37.5% against your 38%. A close call |
-| 3 | **Keep Tip-offs, as long as a Tip-off never points at something the player needs** | Turning them off also passes all eight. The last player can then still win in 81% / 75% / 72% of evenings instead of 96% / 94% / 93%. Your choice; see below |
+| 3 | **Keep Tip-offs: a free look at a random place nobody has searched** | Turning them off also passes all eight. The last player can then still win in 81% / 75% / 72% of evenings instead of 96% / 94% / 93%, and winning a mini-game is more reliably worth it (that bar holds in 93% / 76% / 62% of re-runs with different guesses, against 78% / 56% / 44% with them on). Your choice; see below |
 | 4 | **If two or more players solve, they play a sudden-death Battle of Wits for it** (changes D-125) | A shared win also passes all eight, but the night then ends with joint winners 25% / 48% / 68% of the time. Today's rule fails: the leader wins 68% / 60% / 58% |
 | 5 | **A tie for first in a mini-game pays nobody**, as your design says (changes D-126) | Paying everyone tied passes everything except one: at four players the best detective wins 37.3% against your 38% |
 
 **I recommend yes to all five.** Item 4 is the one that matters. The other four move the result by a few points.
+
+**One known risk if you say yes.** At two players, if one of them is much better at mini-games, that player wins the case 63% of the time, over your 60% bar. Item 4 causes part of it: with a shared win the same pair sits on the line at 60%. Cheap fixes we could try, none of them tested: keep the shared win for two-player nights only, make the sudden death a one-tap game that is closer to luck, or give the lifeline to whichever solver has won fewer mini-games.
 
 ## Item 4: the choice
 
@@ -43,8 +45,8 @@ All three columns use items 1, 2, 3 and 5 as recommended. Figures are 2 / 3 / 4 
 | Last player can still win before the sweep (min 60) | 96 / 94 / 93 | 96 / 94 / 93 | **47 / 33 / 21** |
 | Last player does win (min 30 / 20 / 15) | 43 / 29 / 22 | 43 / 29 / 22 | 31 / **18** / **10** |
 | Gain from losing game 1 on purpose (max +1) | -3 / -2 / -1 | -3 / -2 / -1 | -8 / -8 / -8 |
-| Winning game 1 against coming last in it (min +3) | +6 / +4 / +4 | +6 / +4 / +3 | +15 / +19 / +23 |
-| Finale prize changes the winner (max 10) | 4 / 4 / 4 | 6 / 7 / 7 | 5 / 5 / 4 |
+| Winning game 1 against coming last in it (min +3) | +6 / +4 / +4 | +6 / +4 / +3 | +15 / +19 / +22 |
+| Finale prize changes the winner (max 10) | 4 / 4 / 3 | 6 / 7 / 7 | 5 / 5 / 4 |
 | Best detective wins (min 65 / 48 / 38) | 67 / 49 / 38 | 66 / 49 / 38 | 65 / 48 / **37** |
 | A player with no wins can solve a fair case | yes | yes | yes |
 | Night ends with joint winners | 2 / 3 / 3 | 25 / 48 / 68 | 8 / 5 / 5 |
@@ -62,13 +64,20 @@ How I ran the sudden death: only the players who solved take part, and one game 
 The bars do not require you to drop your catch-up. With Tip-offs on or off, under sudden death or a shared win, all eight pass.
 
 - On: the last player can still win in 93% to 96% of evenings, against 72% to 81% with them off. They change who wins in about 4% of evenings.
-- The condition: a Tip-off has to be a look at a place nobody has searched, with no steer. When I made half of them point at something the player needs, losing on purpose started to pay at two and three players and winning a mini-game stopped being worth it.
-- Off is the safer choice if you expect Vesper's Tip-offs to drift into real hints.
+- The rule I measured: a look at a random place nobody has searched, with no steer. When I made half of them point at something the player needs, losing on purpose started to pay at two and three players and winning a mini-game stopped being worth it.
+- Keeping them unsteered removes the losing-on-purpose problem: that bar passed in 100% of re-runs at every player count, the same as with Tip-offs off. It does not remove the other cost. Winning a mini-game stayed worth it in 78% / 56% / 44% of re-runs, against 93% / 76% / 62% with Tip-offs off. (The independent reviewer's run: sudden death, the same 200 random combinations, 2,000 evenings each, seed 442. The presets command does not print it, because its random combinations also vary how often a Tip-off points at something useful.)
+- Off is the safer choice if you expect Vesper's Tip-offs to drift into real hints, or if a mini-game win mattering is more important to you than the catch-up.
+
+## What it costs in time
+
+Estimate, not measured. A solvers-only face-off should take about 2 minutes with its intro and staged result, or about 3 if the first attempt ties and they replay. That comes from the [evening minute by minute](evening-design.md#the-evening-minute-by-minute), which gives the lock race (25 to 60 seconds of play) a 2-minute slot, and from today's sudden-death game in the arc file, which is 20 seconds of play per attempt, two attempts at most.
+
+It fits on a four-player night, including the two in three that need it. That schedule reaches Play again at 45:30, against a target of 50 minutes within 5, so a face-off before the verdict moves Play again to about 47:30, or 48:30 with a replay. The schedule's own times are planned and haven't been timed with people, and today's sudden-death screens wait for the host to tap, so a slow host adds more. If the evening runs long, the first things to give up are the postmortem awards (1 minute) and the practice case for players who have done it (about 3 minutes).
 
 ## Read the passes with these in mind
 
 - **Bar 6 and the finale.** You approved bar 6 as "a 2-sleuth finale changes the winner in 10% of evenings or fewer". With a shared win that fails at three and four players (10.4% and 10.3%) and passes only because the finale pays 1. With sudden death it passes at 2 (7% / 7% / 5%).
-- **Bar 5 is forced first against forced last** in the first mini-game. Against playing that game normally, winning it is worth about +3 points at each player count.
+- **Bar 5 is forced first against forced last** in the first mini-game. Against playing that game normally, winning it is worth about +2.5 points at each player count.
 - **Bar 8 is true by construction.** It asks whether a player who never wastes a sleuth could solve on the starting 6, and the made-up cases need 5. The measured rate at which a player with no mini-game wins actually solves is 35% / 40% / 44%. The gap between the most and fewest sleuths players have received by the final sweep is 1 sleuth at two players and 2 at three and four (medians), 3 at the 95th percentile and 4 at most.
 - **Why today's rule fails.** Two or more players solve in 25% / 53% / 72% of evenings as designed. The leader and another player both solve in 18% / 29% / 35%. The leader wins every one of those, which follows from D-125 by construction.
 - **Some passes are thin.** The best detective at four players passes at 38.0%.
@@ -91,7 +100,7 @@ I had no playtest data for how good players are, how much they share or how big 
 The plan called a bar solid at 80% or more.
 
 - Solid: the leader, the last player's chances, the finale.
-- Depends on Tip-offs staying weak: bars 4 and 5. With Tip-offs off (and a shared win), bar 5 passed in 94% / 76% / 62% of the same kind of run.
+- Depends on Tip-offs: bar 4 needs them unsteered, and bar 5 holds less often with them on at all (see item 3 above). The low bar 5 figures in this table also include the runs where Tip-offs point at something useful.
 - Weak whatever we pick: the best detective winning clearly more. In an easy case most people solve, so being better shows up less. How hard the case is will matter more here than any sleuth number. Watch it in the friend playtest.
 
 The same test on the economy as designed passes bar 1 in only 11% to 33% of runs, so the main finding does not depend on the guesses.

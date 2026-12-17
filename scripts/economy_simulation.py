@@ -385,6 +385,8 @@ def play(
                     if place in proof_set:
                         p.known.add(place)
                         found.append((seat, place))
+                if p.looks_to_proof is None and p.known >= proof_set:
+                    p.looks_to_proof = p.paid_looks
             bonus = (
                 p_cfg["follow_board_bonus"]
                 if p.style == "follow"

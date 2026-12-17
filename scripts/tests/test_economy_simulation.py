@@ -190,6 +190,35 @@ def test_fewest_looks_is_costed_from_the_checkpoint_not_the_evening_as_played(
     assert not sim.can_win(cfg, evening, "p0", "sweep")
 
 
+def test_a_proof_completed_by_a_free_look_is_costed_before_any_more_paid_looks(
+    monkeypatch,
+):
+    # Four paid looks find four of the five, and the free look before the second
+    # hunt finds the last one. The proof cost four.
+    monkeypatch.setattr(
+        sim,
+        "pick_place",
+        lambda config, player, draw, aim, pool, wanted_from=None: min(
+            x for x in pool if x not in player.known
+        ),
+    )
+    monkeypatch.setattr(
+        sim, "to_spend", lambda style, remaining, hunt: {1: 4, 2: 1}.get(hunt, 0)
+    )
+    monkeypatch.setattr(
+        sim,
+        "tipoff_recipients",
+        lambda config, players, hunt: players[:1] if hunt == 2 else [],
+    )
+    cfg = config(
+        case__places=6,
+        players__share_probability=0.0,
+        rules__solver_tie_break="fewest_looks",
+    )
+    player = sim.play(cfg, 2, sim.luck_for(1, 0)).players[0]
+    assert (player.looks_to_proof, player.paid_looks) == (4, 4)
+
+
 SUDDEN = config(rules__solver_tie_break="sudden_death")
 
 
