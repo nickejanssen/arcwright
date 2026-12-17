@@ -2,7 +2,7 @@
 // surfaces, and a finding left open by the choices phase is shown once here.
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { act, StrictMode, createElement } from "react";
 
 import MiniGamePhone from "../src/screens/round/MiniGamePhone.js";
@@ -116,15 +116,19 @@ test("screen 10 explains when no mini-game is running", async () => {
   await page.unmount();
 });
 
-test("screen 10 distinguishes a network outage from a skipped mini-game", async () => {
+test("the TV says nothing about a failure under ten seconds and names the fix after", async () => {
+  const stuck =
+    "I can't reach the game. Host, open Menu on your phone and tap Cancel mini-game.";
   const services = fixtureServices();
   const fetcher = services.fetcher!;
+  let down = true;
   services.fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (String(input).endsWith("/mini-games/active/display")) {
+    if (down && String(input).endsWith("/mini-games/active/display")) {
       throw new TypeError("Failed to fetch");
     }
     return fetcher(input, init);
   }) as typeof fetch;
+  mock.timers.enable({ apis: ["setTimeout"] });
   const page = await mount(
     createElement(MiniGameTv, {
       ...base,
@@ -132,10 +136,30 @@ test("screen 10 distinguishes a network outage from a skipped mini-game", async 
       stageServices: services,
     }),
   );
+  const pass = async (ms: number) => {
+    await act(async () => {
+      mock.timers.tick(ms);
+    });
+    await settle();
+  };
+  try {
+    await settle();
+    assert.ok(!page.text().includes("Could not reach the mini-game."));
+    assert.ok(!page.text().includes("No mini-game in progress."));
+    await pass(9_000);
+    assert.ok(!page.text().includes(stuck));
+    assert.ok(!page.text().includes("Could not reach the mini-game."));
+    await pass(1_500);
+    assert.ok(page.text().includes(stuck), page.text());
 
-  assert.ok(page.text().includes("Could not reach the mini-game."));
-  assert.ok(!page.text().includes("No mini-game in progress."));
-  await page.unmount();
+    down = false;
+    await pass(1_500);
+    assert.ok(page.text().includes("Fixture shared view"));
+    assert.ok(!page.text().includes(stuck));
+  } finally {
+    await page.unmount();
+    mock.timers.reset();
+  }
 });
 
 test("screen 10 shows a fallback when the package definition cannot load", async () => {

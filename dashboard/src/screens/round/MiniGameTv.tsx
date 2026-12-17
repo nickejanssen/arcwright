@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
+import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
 import TvLayout from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
 import BriefingTv from "../briefing/BriefingTv";
@@ -34,7 +35,9 @@ export default function MiniGameTv(props: Props) {
 function RunningGame(props: Props) {
   const [loading, setLoading] = useState(true);
   const [idle, setIdle] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
+  const [failing, setFailing] = useState(false);
+  // A blip is not news. The room hears of it once it has lasted.
+  const stuck = useLasted(failing, TROUBLE_AFTER_MS);
   const [failed, setFailed] = useState(false);
   const stage = useRef<HTMLDivElement | null>(null);
   // A line a game gives the host to say about what just happened.
@@ -55,7 +58,6 @@ function RunningGame(props: Props) {
   const stageStateChanged = useCallback((state: string) => {
     setLoading(false);
     setIdle(state === "idle");
-    setUnavailable(state === "unavailable");
     setFailed(
       state !== "idle" &&
         state !== "unavailable" &&
@@ -65,7 +67,7 @@ function RunningGame(props: Props) {
   useEffect(() => {
     setLoading(true);
     setIdle(false);
-    setUnavailable(false);
+    setFailing(false);
     setFailed(false);
   }, [props.round.phaseEntry]);
 
@@ -76,7 +78,11 @@ function RunningGame(props: Props) {
     <TvLayout
       round={props.round}
       title={<TvTitle title={props.round.beatName} />}
-      vesper={said || (over ? copy.vesper.miniGameOver : copy.vesper.miniGame)}
+      vesper={
+        stuck
+          ? copy.vesper.miniGameUnreachable
+          : said || (over ? copy.vesper.miniGameOver : copy.vesper.miniGame)
+      }
       tune="quiz"
     >
       <div ref={stage} className="tv-mini-game tv-panel">
@@ -88,11 +94,6 @@ function RunningGame(props: Props) {
         {idle && (
           <p className="tv-mini-game-idle" role="status">
             {copy.round.noMiniGameInProgress}
-          </p>
-        )}
-        {unavailable && (
-          <p className="tv-mini-game-loading" role="alert">
-            {copy.round.miniGameUnavailable}
           </p>
         )}
         {failed && (
@@ -107,6 +108,7 @@ function RunningGame(props: Props) {
           participantId="display"
           characterId=""
           onStageState={stageStateChanged}
+          onReadFailing={setFailing}
           services={props.stageServices}
         />
       </div>

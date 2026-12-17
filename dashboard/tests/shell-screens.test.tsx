@@ -2,9 +2,9 @@
 // appears anywhere, and the TV shows nothing private.
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import type { LobbyState } from "../src/api/lobby.js";
 import type { RoundState } from "../src/api/round.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
@@ -154,6 +154,33 @@ test("the TV shows connecting, cannot-reach and game-gone states", async () => {
   const gone = await mount(tv(null, null, { gone: true }));
   assert.ok(gone.text().includes("This game is no longer running."));
   await gone.unmount();
+});
+
+test("one failed lobby poll puts no notice on the TV", async () => {
+  const stuck =
+    "I can't reach the laptop running tonight's game. Check that the game window is still open on it.";
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const page = await mount(tv(lobby(), null, { unreachable: true }));
+  const pass = async (ms: number) => {
+    await act(async () => {
+      mock.timers.tick(ms);
+    });
+  };
+  try {
+    assert.ok(!page.text().includes("Cannot reach the game."), page.text());
+    await pass(9_000);
+    assert.ok(!page.text().includes(stuck));
+    await pass(1_500);
+    assert.ok(page.text().includes(stuck), page.text());
+    await page.rerender(tv(lobby(), null));
+    assert.ok(!page.text().includes(stuck));
+    // The clock starts again with the next failure.
+    await page.rerender(tv(lobby(), null, { unreachable: true }));
+    assert.ok(!page.text().includes(stuck));
+  } finally {
+    await page.unmount();
+    mock.timers.reset();
+  }
 });
 
 test("screen 23 on the TV: Paused and the time left, from the engine's seconds", async () => {
