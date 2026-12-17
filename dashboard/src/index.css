@@ -117,6 +117,16 @@ html[data-reduce-motion="always"] *::after {
   color: var(--text-muted);
   line-height: 1.4;
 }
+.sh-host {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.sh-crown {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+}
 .sh-link {
   font-size: 0.95rem;
   word-break: break-all;
@@ -297,8 +307,25 @@ html:has(.tv-root) {
   line-height: 1.15;
   text-align: center;
 }
+.tv-sound-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-basis: 100%;
+}
+.tv-sound-ask-text {
+  flex-basis: 100%;
+  padding: 0.5rem 0.75rem;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 8px;
+}
 .tv-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
 }

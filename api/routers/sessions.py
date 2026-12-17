@@ -12,6 +12,7 @@ Endpoint summary (base path /v1/sessions):
   POST   /{id}/pause             seated player|host JWT  Pause arc + snapshot
   POST   /{id}/resume            seated player|host JWT  Resume arc from snapshot
   POST   /{id}/end               host seat|host JWT   End session
+  POST   /{id}/superseded-by     API key          Close a session a new one replaced
   POST   /{id}/replay-intent     host JWT         Record post-session replay intent
   GET    /{id}/join              public           Exchange join token for player JWT
   POST   /{id}/join              public           Same as above (nightcap-web sends POST)
@@ -45,6 +46,7 @@ from api.schemas import (
     JoinSessionResponse,
     ReplayIntentRequest,
     SessionStateResponse,
+    SupersedeSessionRequest,
 )
 from engine.db import get_async_session
 from engine.narrator.bridge import generate_narrator_bridge
@@ -115,6 +117,9 @@ async def _create_session_response(
     host_token = host_token_bytes.decode("utf-8")
 
     join_url = f"/v1/sessions/{session.session_id}/join"
+    # The dependency's own commit runs after the response has gone, and the
+    # caller reads this session straight away (AW-401).
+    await db.commit()
     return CreateSessionResponse(
         session_id=session.session_id,
         join_url=join_url,
@@ -221,6 +226,24 @@ async def end_session(
     except SessionStateError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     return await _session_to_state_response(db, session)
+
+
+@router.post("/{session_id}/superseded-by", status_code=204, response_model=None)
+async def supersede_session(
+    session_id: UUID,
+    body: SupersedeSessionRequest,
+    caller: ApiCaller = Depends(require_api_key),
+    db: AsyncSession = Depends(get_async_session),
+) -> None:
+    """Close a session because a newly created session has replaced it."""
+    try:
+        await _session_service.supersede_session(db, session_id, body.session_id)
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="Session not found")
+    except SessionStateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    # Phones read the lobby on a poll, so the change is saved before the reply.
+    await db.commit()
 
 
 @router.post("/{session_id}/replay-intent", status_code=204, response_model=None)

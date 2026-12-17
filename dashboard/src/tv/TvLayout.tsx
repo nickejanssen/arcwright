@@ -30,6 +30,8 @@ interface Props {
   // Given for a screen of a running game, so it can name who is awaited.
   round?: RoundState;
   tune?: Tune;
+  // True for the room before the game starts, where the TV asks about sound.
+  lobby?: boolean;
   className?: string;
   // The Agency Ledger. Without it the stage takes the strip's space.
   players?: ReactNode;
@@ -112,7 +114,7 @@ export default function TvLayout(props: Props) {
             {waiting}
           </p>
         )}
-        <TvControls />
+        <TvControls lobby={props.lobby} />
       </div>
     </div>
   );

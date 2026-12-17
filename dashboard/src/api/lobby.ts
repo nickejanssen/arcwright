@@ -15,6 +15,8 @@ export interface LobbyState {
   min_players: number;
   player_count: number;
   players: LobbyPlayer[];
+  // In a room that a new one replaced, the new room's code.
+  successor_join_code?: string | null;
 }
 
 export interface LobbyJoinResult {
@@ -42,14 +44,22 @@ export type JoinFailure =
   | "room_full"
   | "name_refused"
   | "name_too_long"
+  | "name_taken"
   | "failed";
 
 export class JoinError extends Error {
   readonly failure: JoinFailure;
-  constructor(failure: JoinFailure, status: number) {
+  // With "name_taken", a free name the engine offers, or null.
+  readonly suggestion: string | null;
+  constructor(
+    failure: JoinFailure,
+    status: number,
+    suggestion: string | null = null,
+  ) {
     super(`Join failed: ${status}`);
     this.name = "JoinError";
     this.failure = failure;
+    this.suggestion = suggestion;
   }
 }
 
@@ -82,6 +92,14 @@ export async function joinLobby(
   if (res.status === 404) throw new JoinError("bad_code", 404);
   if (res.status === 409) {
     const body = await res.json().catch(() => null);
+    if (body?.detail?.code === "name_taken") {
+      const suggestion: unknown = body.detail.suggestion;
+      throw new JoinError(
+        "name_taken",
+        409,
+        typeof suggestion === "string" && suggestion ? suggestion : null,
+      );
+    }
     throw new JoinError(
       body?.detail?.code === "room_full" ? "room_full" : "started",
       409,

@@ -86,7 +86,13 @@ export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
     return (
       <TvPage>
         <TvMessage
-          text={feed.unreachable ? copy.tv.cannotReach : copy.tv.connecting}
+          text={
+            feed.unreachable
+              ? copy.tv.cannotReach
+              : feed.opening
+                ? copy.tv.opening
+                : copy.tv.connecting
+          }
           vesper={
             feed.unreachable ? copy.vesper.cannotReach : copy.vesper.connecting
           }
@@ -184,6 +190,7 @@ function Lobby({
       aside={<span className="tv-agency">{copy.agency}</span>}
       vesper={enough ? copy.vesper.lobbyReady : copy.vesper.lobby}
       tune="lobby"
+      lobby
     >
       <div className="tv-lobby">
         <Art svg={OFFICE_SVG} className="tv-office" />
