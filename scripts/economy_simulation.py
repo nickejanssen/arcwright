@@ -584,7 +584,7 @@ def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> boo
     for standings, won, free in remaining_games(config, evening, checkpoint, name):
         correct = dict(evening.correct)
         correct[name] = best_cards(
-            known, (left + won + free) // config["economy"]["lookup_cost"], needs
+            known, (left + won) // config["economy"]["lookup_cost"] + free, needs
         )
         players = evening.players
         if config["rules"]["solver_tie_break"] == "fewest_looks":

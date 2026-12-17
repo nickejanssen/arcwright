@@ -433,3 +433,12 @@ def test_halfway_projection_tries_every_placing_of_the_other_players():
     orders = {tuple(map(tuple, s[2])) for s, _, _ in paths if s[2][0] == ["p0"]}
     assert len(orders) == 6
     assert sim.can_win(BASE, evening, "p0", "halfway")
+
+
+def test_a_free_look_is_a_whole_look_whatever_a_paid_one_costs():
+    cfg = config(economy__starting_budget=10, economy__lookup_cost=2)
+    rival_solved = [[["p0"], ["p1"]]] * 4
+    with_tipoff = evening_at_sweep({0, 1, 2, 3}, 0, 4, rival_solved, recipients=["p0"])
+    without = evening_at_sweep({0, 1, 2, 3}, 0, 4, rival_solved)
+    assert sim.can_win(cfg, with_tipoff, "p0", "sweep")
+    assert not sim.can_win(cfg, without, "p0", "sweep")
