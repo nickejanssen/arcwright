@@ -400,3 +400,28 @@ def test_forcing_seat_zero_keeps_the_opponents_ties():
         assert first == [["p0"], *others]
         assert last == [*others, ["p0"]]
     assert seen_tie
+
+
+def test_halfway_projection_drops_the_tipoff_that_winning_would_cost():
+    cfg = config(rules__solver_tie_break="fewest_looks")
+    evening = sim.play(cfg, 2, sim.luck_for(442, 176))
+    assert not sim.can_win(cfg, evening, "p1", "halfway")
+    paths = list(sim.remaining_games(cfg, evening, "halfway", "p1"))
+    win_both = [p for p in paths if all(s == [["p1"], ["p0"]] for s in p[0][2:])]
+    lose_both = [p for p in paths if all(s == [["p0"], ["p1"]] for s in p[0][2:])]
+    assert win_both[0][2] < lose_both[0][2]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"economy__tipoff__enabled": False}, 0),
+        ({"economy__tipoff__before_hunts": [2]}, 0),
+        ({"economy__tipoff__before_hunts": [4]}, 1),
+    ],
+)
+def test_halfway_projection_follows_the_tipoff_rule(overrides, expected):
+    cfg = config(**overrides)
+    evening = sim.play(cfg, 2, sim.luck_for(442, 176))
+    free = [f for _, _, f in sim.remaining_games(cfg, evening, "halfway", "p1")]
+    assert max(free) == expected

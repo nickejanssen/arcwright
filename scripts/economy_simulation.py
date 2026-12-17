@@ -18,6 +18,7 @@ import argparse
 import copy
 import hashlib
 import importlib.util
+import itertools
 import json
 import math
 import random
@@ -529,6 +530,42 @@ def best_cards(
     return best
 
 
+def remaining_games(
+    config: Config, evening: Evening, checkpoint: str, name: str
+) -> Iterable[tuple[list[Standing], int, int]]:
+    """Each way the rest of the evening's mini-games could go, as the standings, the
+    looks they pay ``name`` and the free looks ``name`` then gets.
+
+    Free looks depend on who is behind on prizes when they are handed out, so a player
+    who wins the remaining games can lose the last one.
+    """
+    looks = config["economy"]["tipoff"]["looks"]
+    if checkpoint == "sweep":
+        yield evening.standings, 0, looks if name in evening.recipients[4] else 0
+        return
+    played = 2
+    names = [p.name for p in evening.players]
+    firsts = [[n] for n in names]
+    firsts += [list(pair) for pair in itertools.combinations(names, 2)]
+    if len(names) > 2:
+        firsts.append(names)
+    options = [[first, *[[n] for n in names if n not in first]] for first in firsts]
+    snaps = evening.snapshots[checkpoint]
+    for rest in itertools.product(options, repeat=len(evening.standings) - played):
+        prize = {n: snaps[n][2] for n in names}
+        for slot, standing in enumerate(rest, start=played):
+            for winner in payees(config, standing):
+                prize[winner] += config["economy"]["prizes"][slot]
+        projected = [copy.copy(p) for p in evening.players]
+        for p in projected:
+            p.prize = prize[p.name]
+        free = looks if name in evening.recipients[3] else 0
+        if any(p.name == name for p in tipoff_recipients(config, projected, 4)):
+            free += looks
+        standings = [*evening.standings[:played], *rest]
+        yield standings, prize[name] - snaps[name][2], free
+
+
 def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> bool:
     """Could this player still win or share, with the best possible rest of the
     evening for them and every rival's cards left as they ended up?
@@ -537,43 +574,28 @@ def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> boo
     Only the player's own remaining looks count. Finds that others might share after
     the checkpoint are left out, so this is a lower bound on reachability.
     """
-    known, remaining, _, paid, proof_at = evening.snapshots[checkpoint][name]
-    standings = evening.standings
-    free = 0
-    if checkpoint == "sweep":
-        if name in evening.recipients[4]:
-            free = config["economy"]["tipoff"]["looks"]
-    else:
-        played = 2
-        standings = list(standings[:played]) + [
-            [[name]] + [[p.name] for p in evening.players if p.name != name]
-            for _ in standings[played:]
-        ]
-        remaining += sum(config["economy"]["prizes"][played:])
-        free = (
-            2
-            * config["economy"]["tipoff"]["looks"]
-            * config["economy"]["tipoff"]["enabled"]
-        )
-    remaining += free
+    known, left, _, paid, proof_at = evening.snapshots[checkpoint][name]
     needs = card_needs(config["case"]["proof_looks"])
-    correct = dict(evening.correct)
-    correct[name] = best_cards(
-        known, remaining // config["economy"]["lookup_cost"], needs
-    )
-    players = evening.players
-    if config["rules"]["solver_tie_break"] == "fewest_looks":
-        players = [copy.copy(p) for p in players]
-        for p in players:
-            if p.name != name:
-                continue
-            if proof_at is not None:
-                p.looks_to_proof = proof_at
-            else:
-                missing = len(frozenset(range(config["case"]["proof_looks"])) - known)
-                p.looks_to_proof = paid + max(0, missing - free)
-    outcome = decide(config, players, correct, standings)
-    return name in outcome.winners or name in outcome.contenders
+    missing = len(frozenset(range(config["case"]["proof_looks"])) - known)
+    for standings, won, free in remaining_games(config, evening, checkpoint, name):
+        correct = dict(evening.correct)
+        correct[name] = best_cards(
+            known, (left + won + free) // config["economy"]["lookup_cost"], needs
+        )
+        players = evening.players
+        if config["rules"]["solver_tie_break"] == "fewest_looks":
+            players = [copy.copy(p) for p in players]
+            for p in players:
+                if p.name == name:
+                    p.looks_to_proof = (
+                        proof_at
+                        if proof_at is not None
+                        else paid + max(0, missing - free)
+                    )
+        outcome = decide(config, players, correct, standings)
+        if name in outcome.winners or name in outcome.contenders:
+            return True
+    return False
 
 
 def trailing(evening: Evening, checkpoint: str) -> list[str]:
