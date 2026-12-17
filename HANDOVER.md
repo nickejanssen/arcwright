@@ -181,6 +181,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-17** L5b errors and logging merged (PR #717, #681, #682): plain error messages for players and a structured engine log; independent review passed. Not yet tried live (the D-205 rehearsal).
 - **2026-12-17** L5a joining and names merged (PR #709, #681, #682): reliable joining, unique player names and the launcher fix; independent review passed on the fixes. Not yet tried live with a TV and two phones (the D-205 rehearsal). Follow-ups: #712, #713, #716, #719, #720. L5b errors and logging is PR #717.
 - **2026-12-17** L2a voice and writing merged (PR #711, #695, #680): the line-review skill and `/review-lines` command, the one Vesper script (181 lines plus the founder's 24 tutorial lines, zero checker fails on new lines), and the Codex adversarial review brief (D-211, merged in PR #714). The case-1a lines are private, git-ignored in `nightcap/cases/local/` (D-153). Next: the founder's Codex run.
 - **2026-12-16** Codex adversarial review of all player-facing writing (D-211, #695). This line is in the same pull request as its change.
