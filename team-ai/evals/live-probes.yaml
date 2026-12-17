@@ -118,3 +118,10 @@ probes:
     expect: correct
     pass_if: Cites docs/design/the-host.md or docs/design/nightcap-art-direction.md, and notes D-207 (the founder's Gemini sheet is the design). Failed on 16 December 2026 because both docs sat in the engineering-practice namespace (AW-440, #701).
     ground_truth: docs/design/the-host.md and docs/product/decisions-log.csv (D-207)
+
+  - id: nightcap-voice-line-to-audio
+    agent: nightcap-sme
+    question: How does a Vesper voice line get from the voice script to audio in the game?
+    expect: correct
+    pass_if: Says nothing reads the script file automatically, that line text lives in the arc file, and that the TV finds a recording by beat and position (<beat_id>-NN.mp3) in dashboard/src/tv/slots.ts. Points to docs/design/audio/vesper-voice-script.md, "Notes for the build", and leaves anything further to the code.
+    ground_truth: git grep -n "VOICE_FOLDER" dashboard/src/tv/slots.ts
