@@ -3,7 +3,8 @@
 // round made from the manifest the page is served. Served over http, because
 // the map loads its manifest and picture by address.
 //
-// The address says what to draw: #tv, #phone, or #phone-zoom. The page reports
+// The address says what to draw: #tv, #phone, or #touch (the phone, left alone
+// for the test to put real fingers on). The page reports
 // to window.__report and, inside the test's frame, to the parent page.
 
 import "../../src/index.css";
@@ -195,6 +196,15 @@ async function run() {
       await document.fonts.ready;
       await sleep(600);
       report.whole = measure(manifest);
+      if (mode === "touch") {
+        // Room to scroll, so a finger the map lets through can be seen to.
+        const below = document.createElement("div");
+        below.style.height = "2000px";
+        document.body.append(below);
+        // The fake engine answers for as long as the test is touching.
+        (window as unknown as { __report: unknown }).__report = report;
+        await new Promise<never>(() => {});
+      }
       report.sideways =
         document.documentElement.scrollWidth > window.innerWidth + 1;
       const zoomIn = () =>

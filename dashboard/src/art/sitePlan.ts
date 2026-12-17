@@ -199,9 +199,11 @@ function read(source: Source): Promise<Read> {
   return pending;
 }
 
-// The map that pins these subjects, or null when no valid manifest does.
+// The map that pins these subjects, or null when no valid manifest does. A
+// retry asks quietly: the first try has already said so.
 export async function mapFor(
   subjects: readonly string[],
+  { quiet = false }: { quiet?: boolean } = {},
 ): Promise<LoadedMap | null> {
   const problems: string[] = [];
   for (const source of MAP_SOURCES) {
@@ -214,6 +216,7 @@ export async function mapFor(
     const pinned = answer.map.manifest.pins;
     if (pinned.some((pin) => subjects.includes(pin.subject))) return answer.map;
   }
+  if (quiet) return null;
   console.error(
     problems.length > 0
       ? `map manifest is not valid: ${problems.join("; ")}`

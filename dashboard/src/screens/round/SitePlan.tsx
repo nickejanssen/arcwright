@@ -372,7 +372,7 @@ function useMap(subjects: readonly string[]) {
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ask = (tries: number) =>
-      void mapFor(ids).then((found) => {
+      void mapFor(ids, { quiet: tries > 0 }).then((found) => {
         if (!current) return;
         setMap(found);
         if (!found && tries < MAP_RETRY_MS.length) {
@@ -419,6 +419,16 @@ function useZoom(aspect: number) {
     const element = frame.current;
     const outer = element?.closest(".cf-map-frame");
     if (!element || !outer) return;
+    // From a pointer going down until its click (or the next key), focus is the
+    // gesture's own: a tap focuses its pin only after the finger has lifted,
+    // and moving the map then would move the pin out from under the click.
+    let pointing = false;
+    const down = () => {
+      pointing = true;
+    };
+    const over = () => {
+      pointing = false;
+    };
     const unscroll = () => {
       for (const box of [outer, element]) {
         if (box.scrollLeft) box.scrollLeft = 0;
@@ -427,8 +437,7 @@ function useZoom(aspect: number) {
     };
     const show = (event: Event) => {
       unscroll();
-      // A finger on the map is already looking at what it touched.
-      if (fingers.current.size > 0) return;
+      if (pointing) return;
       const pin = (event.target as Element).closest(".rd-pin-spot .rd-pin");
       if (!pin) return;
       const box = element.getBoundingClientRect();
@@ -453,9 +462,27 @@ function useZoom(aspect: number) {
         ),
       );
     };
+    // Two fingers on the plate are a pinch, and are claimed before the browser
+    // can take them for a scroll. One finger is left to scroll the page.
+    const claim = (event: Event) => {
+      const touches = Array.from((event as TouchEvent).touches);
+      const here = touches.filter((t) => element.contains(t.target as Node));
+      if (here.length > 1 && event.cancelable) event.preventDefault();
+    };
+    const doc = element.ownerDocument;
+    element.addEventListener("touchstart", claim, { passive: false });
+    element.addEventListener("touchmove", claim, { passive: false });
+    element.addEventListener("pointerdown", down, true);
+    element.addEventListener("click", over, true);
+    doc.addEventListener("keydown", over, true);
     outer.addEventListener("scroll", unscroll, true);
     element.addEventListener("focusin", show);
     return () => {
+      element.removeEventListener("touchstart", claim);
+      element.removeEventListener("touchmove", claim);
+      element.removeEventListener("pointerdown", down, true);
+      element.removeEventListener("click", over, true);
+      doc.removeEventListener("keydown", over, true);
       outer.removeEventListener("scroll", unscroll, true);
       element.removeEventListener("focusin", show);
     };

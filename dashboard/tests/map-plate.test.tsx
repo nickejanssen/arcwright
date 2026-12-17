@@ -40,6 +40,7 @@ import SitePlan from "../src/screens/round/SitePlan.js";
 import type { PlanPin } from "../src/screens/round/SitePlan.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import { PORTRAIT_FOLDERS } from "../src/tv/slots.js";
+import { openChrome } from "./helpers/cdp.js";
 import {
   PRACTICE_FOLDER,
   committedManifest,
@@ -412,11 +413,16 @@ test("a manifest fetch that fails once is tried again and the map appears", asyn
       resetMaps();
       asked = 0;
       fails = Infinity;
+      let logged = 0;
+      console.error = (message: unknown) => {
+        if (String(message).includes("map manifest")) logged += 1;
+      };
       const dark = await mount(
         createElement(SitePlan, { pins: SUBJECTS.map((id) => pin(id)) }),
       );
       await wait(2600);
       assert.equal(asked, 1 + MAP_RETRY_MS.length);
+      assert.equal(logged, 1, "said once, not once per try");
       assert.equal(dark.container.querySelector(".sp-image"), null);
       await dark.unmount();
     });
@@ -640,15 +646,14 @@ interface Report {
   focused?: Array<{ scroll: number[]; inside: boolean }>;
 }
 
-// Draws one screen at one size, in a frame of exactly that size, and returns
-// what the page measured.
-async function draw(
-  browser: string,
-  mode: "tv" | "phone",
+// The map's test page, built and served: the address of each page, and how to
+// stop serving them.
+async function servePage(
+  mode: "tv" | "phone" | "touch",
   width: number,
   height: number,
   unpinned?: string,
-): Promise<Report> {
+) {
   const out = join(dashboard, "node_modules", ".cache", "map-plate");
   mkdirSync(out, { recursive: true });
   await build({
@@ -682,6 +687,7 @@ async function draw(
   const pages: Record<string, string> = {
     "/frame.html":
       '<!doctype html><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width">' +
       '<link rel="stylesheet" href="/page.css"><body>' +
       `<script>window.__cfg=${JSON.stringify(config)}</script>` +
       '<script src="/page.js"></script>',
@@ -722,6 +728,22 @@ async function draw(
     response.end(readFileSync(file));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return {
+    origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    close: () => void server.close(),
+  };
+}
+
+// Draws one screen at one size, in a frame of exactly that size, and returns
+// what the page measured.
+async function draw(
+  browser: string,
+  mode: "tv" | "phone",
+  width: number,
+  height: number,
+  unpinned?: string,
+): Promise<Report> {
+  const served = await servePage(mode, width, height, unpinned);
   const profile = mkdtempSync(join(tmpdir(), "map-plate-"));
   try {
     const stdout = await new Promise<string>((done, fail) => {
@@ -737,7 +759,7 @@ async function draw(
           "--window-size=2100,1400",
           "--virtual-time-budget=120000",
           "--dump-dom",
-          `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+          `${served.origin}/`,
         ],
         { stdio: ["ignore", "pipe", "ignore"], timeout: 180_000 },
       );
@@ -750,7 +772,7 @@ async function draw(
     assert.ok(found, `the browser gave no report for ${mode} at ${width}`);
     return JSON.parse(decodeURIComponent(found[1])) as Report;
   } finally {
-    server.close();
+    served.close();
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }
 }
@@ -878,4 +900,169 @@ test("in a real browser, a phone's pins stay on their spots whole and zoomed to 
     report.focused,
     whole.spots.map(() => ({ scroll: [0, 0, 0, 0], inside: true })),
   );
+});
+
+// Real fingers, over the DevTools protocol: what the browser claims for itself
+// and where a tap's focus lands cannot be told from events a page makes up.
+test("in a real browser, with real touches: one finger scrolls the page, a vertical pinch zooms, and a pin half off the frame opens without the map jumping", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const served = await servePage("touch", 375, 812);
+  const page = await openChrome(browser);
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  type Finger = [number, number];
+  const touch = (type: string, fingers: Finger[]) =>
+    page.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: fingers.map(([x, y], id) => ({ x, y, id })),
+    });
+  const drag = async (from: Finger[], to: Finger[]) => {
+    await touch("touchStart", from);
+    for (let i = 1; i <= 12; i += 1) {
+      await wait(40);
+      await touch(
+        "touchMove",
+        from.map(([x, y], f) => [
+          x + ((to[f][0] - x) * i) / 12,
+          y + ((to[f][1] - y) * i) / 12,
+        ]),
+      );
+    }
+    await wait(120);
+    await touch("touchEnd", []);
+    await wait(500);
+  };
+  const scale = () =>
+    page.run<number>(
+      `new DOMMatrix(getComputedStyle(document.querySelector(".sp-layer")).transform).a`,
+    );
+  try {
+    await page.send("Emulation.setDeviceMetricsOverride", {
+      width: 375,
+      height: 812,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await page.send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    await page.send("Page.navigate", {
+      url: `${served.origin}/frame.html#touch`,
+    });
+    for (let i = 0; i < 300; i += 1) {
+      if (await page.run<boolean>("!!window.__report").catch(() => false))
+        break;
+      await wait(200);
+    }
+    await page.run(
+      `window.scrollTo(0, document.querySelector(".sp-view").getBoundingClientRect().top + scrollY - 250)`,
+    );
+    await wait(500);
+    const frame = () =>
+      page.run<{ x: number; y: number; width: number; height: number }>(
+        `document.querySelector(".sp-view").getBoundingClientRect().toJSON()`,
+      );
+
+    let box = await frame();
+    const before = await page.run<number>("scrollY");
+    const bare: Finger = [box.x + 6, box.y + box.height - 6];
+    await drag([bare], [[bare[0], bare[1] - 150]]);
+    const after = await page.run<number>("scrollY");
+    assert.ok(after > before + 50, "one finger at 1x scrolls the page");
+    assert.equal(await scale(), 1);
+
+    await page.run(`window.scrollTo(0, ${before})`);
+    await wait(500);
+    box = await frame();
+    const mid = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // Two fingers spreading up and down: left to itself, pan-y lets the browser
+    // take that for a scroll.
+    await drag(
+      [
+        [mid, cy - 15],
+        [mid, cy + 15],
+      ],
+      [
+        [mid, cy - 90],
+        [mid, cy + 90],
+      ],
+    );
+    assert.ok((await scale()) > 1.5, "a vertical pinch from 1x zooms");
+    assert.equal(await page.run<number>("scrollY"), before);
+
+    // To 3x, then pan until a pin hangs 14px over the frame's left edge.
+    for (let i = 0; i < 4; i += 1) {
+      await page.run(
+        `document.querySelector('[aria-label="Zoom in"]').click()`,
+      );
+      await wait(300);
+    }
+    assert.equal(await scale(), 3);
+    await page.run(
+      `window.scrollTo(0, document.querySelector(".sp-view").getBoundingClientRect().top + scrollY - 200)`,
+    );
+    await wait(500);
+    const plan = await page.run<{ index: number; dx: number } | null>(`(() => {
+      const view = document.querySelector(".sp-view").getBoundingClientRect();
+      const layer = document.querySelector(".sp-layer").getBoundingClientRect();
+      const pins = [...document.querySelectorAll(".rd-pin-spot button.rd-pin")];
+      for (const [index, pin] of pins.entries()) {
+        const at = pin.getBoundingClientRect();
+        const dx = view.x - 14 - at.x;
+        const y = at.y + at.height / 2;
+        if (y < view.y + 30 || y > view.bottom - 30) continue;
+        if (Math.abs(dx) < 30 || Math.abs(dx) > 250) continue;
+        if (layer.x + dx > view.x || layer.right + dx < view.right) continue;
+        return { index, dx };
+      }
+      return null;
+    })()`);
+    assert.ok(plan, "a pin can be panned to the frame's edge");
+    box = await frame();
+    const startX = plan.dx < 0 ? box.x + box.width - 20 : box.x + 20;
+    await drag([[startX, box.y + 12]], [[startX + plan.dx, box.y + 12]]);
+    const edge = await page.run<{
+      over: number;
+      x: number;
+      y: number;
+    }>(`(() => {
+      const view = document.querySelector(".sp-view").getBoundingClientRect();
+      const at = document.querySelectorAll(".rd-pin-spot button.rd-pin")[${plan.index}].getBoundingClientRect();
+      window.__moves = [];
+      const layer = document.querySelector(".sp-layer");
+      let last = layer.style.transform;
+      new MutationObserver(() => {
+        if (layer.style.transform !== last) window.__moves.push(layer.style.transform);
+        last = layer.style.transform;
+      }).observe(layer, { attributes: true, attributeFilter: ["style"] });
+      return { over: view.x - at.x, x: (view.x + at.right) / 2, y: at.y + at.height / 2 };
+    })()`);
+    assert.ok(Math.abs(edge.over - 14) < 3, `the pin is ${edge.over}px over`);
+    assert.equal(
+      await page.run(`document.querySelector(".rd-place") !== null`),
+      false,
+    );
+    await touch("touchStart", [[edge.x, edge.y]]);
+    await wait(80);
+    await touch("touchEnd", []);
+    await wait(900);
+    assert.deepEqual(
+      await page.run("window.__moves"),
+      [],
+      "the view did not jump",
+    );
+    assert.ok(
+      await page.run(`document.querySelector(".rd-place") !== null`),
+      "the tap opened the place",
+    );
+  } finally {
+    await page.close();
+    served.close();
+  }
 });
