@@ -22,6 +22,7 @@ documented AC3 exception.
 from __future__ import annotations
 
 import random
+import re
 import secrets
 import string
 from datetime import datetime, timezone
@@ -101,6 +102,8 @@ class SessionCapacityError(Exception):
 
 def _free_name(name: str, taken: set[str]) -> str | None:
     """``name`` with the first letter from B that makes it free, inside the cap."""
+    # "Sam B" taken is offered "Sam C", not "Sam B B".
+    name = re.sub(r" [^\W\d_]$", "", name)
     for letter in string.ascii_uppercase[1:]:
         suffix = f" {letter}"
         candidate = name[: NAME_MAX_LENGTH - len(suffix)].rstrip() + suffix

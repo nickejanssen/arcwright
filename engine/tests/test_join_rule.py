@@ -280,6 +280,17 @@ class TestTakenNames:
         assert getattr(refused.value, "suggestion", None) == "Bartholomew Jo C"
 
     @pytest.mark.asyncio
+    async def test_a_taken_name_with_an_initial_is_offered_the_next_initial(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        svc, _, code = await lobby(db, registered)
+        for name in ("Atwater", "Atwater B"):
+            await svc.lobby_join(db, join_code=code, display_name=name)
+        with pytest.raises(SessionStateError) as refused:
+            await svc.lobby_join(db, join_code=code, display_name="Atwater B")
+        assert getattr(refused.value, "suggestion", None) == "Atwater C"
+
+    @pytest.mark.asyncio
     async def test_a_retry_of_the_same_join_is_not_a_duplicate(
         self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
     ) -> None:

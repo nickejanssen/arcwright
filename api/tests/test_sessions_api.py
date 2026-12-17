@@ -13,15 +13,18 @@ from __future__ import annotations
 import asyncio
 import json
 import sqlite3
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, MutableMapping
 from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal
+from pathlib import Path
 from secrets import token_hex
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
@@ -1004,8 +1007,12 @@ class TestJoinAfterTheStart:
 
 
 async def _rows_visible_as_the_response_leaves(
-    tmp_path, monkeypatch: pytest.MonkeyPatch, path: str, body: dict, query: str
-) -> tuple[int, list[tuple]]:
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    body: dict[str, Any],
+    query: str,
+) -> tuple[int, list[tuple[Any, ...]]]:
     """POST ``body`` to ``path`` over raw ASGI with the real session dependency,
     and run ``query`` on a second connection at the moment the body is sent."""
     database = tmp_path / "commit.db"
@@ -1044,15 +1051,15 @@ async def _rows_visible_as_the_response_leaves(
     requests = [{"type": "http.request", "body": payload, "more_body": False}]
     finished = asyncio.Event()
 
-    async def receive() -> dict:
+    async def receive() -> dict[str, Any]:
         if requests:
             return requests.pop()
         await finished.wait()
         return {"type": "http.disconnect"}
 
-    seen: dict = {}
+    seen: dict[str, Any] = {}
 
-    async def send(message: dict) -> None:
+    async def send(message: MutableMapping[str, Any]) -> None:
         if message["type"] == "http.response.start":
             seen["status"] = message["status"]
         elif message["type"] == "http.response.body" and "rows" not in seen:
@@ -1077,7 +1084,7 @@ async def _rows_visible_as_the_response_leaves(
 
 @pytest.mark.asyncio
 async def test_created_session_is_committed_before_the_response_is_sent(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     status, rows = await _rows_visible_as_the_response_leaves(
         tmp_path,
@@ -1092,7 +1099,7 @@ async def test_created_session_is_committed_before_the_response_is_sent(
 
 @pytest.mark.asyncio
 async def test_joined_seat_is_committed_before_the_response_is_sent(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     status, rows = await _rows_visible_as_the_response_leaves(
         tmp_path,
@@ -1118,14 +1125,16 @@ class TestSupersededRooms:
         return session_id, code
 
     @staticmethod
-    def _replace(client: TestClient, old: str, new: str):
-        return client.post(
+    def _replace(client: TestClient, old: str, new: str) -> httpx.Response:
+        response: httpx.Response = client.post(
             f"/v1/sessions/{old}/superseded-by", json={"session_id": new}
         )
+        return response
 
     @staticmethod
-    def _lobby(client: TestClient, session_id: str) -> dict:
-        return client.get(f"/v1/sessions/{session_id}/lobby").json()
+    def _lobby(client: TestClient, session_id: str) -> dict[str, Any]:
+        body: dict[str, Any] = client.get(f"/v1/sessions/{session_id}/lobby").json()
+        return body
 
     def test_a_superseded_room_reports_the_new_join_code(
         self, client: TestClient

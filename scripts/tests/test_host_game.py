@@ -712,3 +712,31 @@ def test_no_new_game_leaves_the_old_room_open(tmp_path):
     host.new_game()
 
     assert superseded_calls(server) == []
+
+
+@pytest.mark.parametrize("status", ["active", "paused"])
+def test_reopening_the_launcher_leaves_a_running_saved_game_alone(tmp_path, status):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    server.status = status
+
+    fresh, _, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert superseded_calls(server) == []
+    assert "/display/game-2?" in opened[-1]
+
+
+def test_a_confirmed_new_still_replaces_a_running_game(tmp_path):
+    server = FakeServer()
+    host, _, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.status = "active"
+
+    host.handle("new")
+    host.handle("new")
+
+    assert [path for path, _ in superseded_calls(server)] == [
+        "/v1/sessions/game-1/superseded-by"
+    ]

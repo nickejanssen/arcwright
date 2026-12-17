@@ -307,3 +307,26 @@ def test_free_text_does_not_get_the_name_allowance(scrambled: str) -> None:
     with pytest.raises(PlayerTextRefused) as refused:
         check_player_text(hidden(scrambled), max_length=200)
     assert refused.value.code == "blocked"
+
+
+@pytest.mark.parametrize(
+    "scrambled", ["fPhAgUbEcR", "fYhTfXl", "CBEApunv", "nGJNGRE B", "cravfgbaR"]
+)
+def test_an_allowed_name_in_odd_casing_gets_the_full_check(
+    monkeypatch: pytest.MonkeyPatch, scrambled: str
+) -> None:
+    checked: list[str] = []
+
+    def full_check(text: str, *, max_length: int) -> str:
+        checked.append(text)
+        return text
+
+    monkeypatch.setattr("engine.safety.player_text.check_player_text", full_check)
+    check_display_name(hidden(scrambled))
+    assert checked == [hidden(scrambled)]
+
+
+@pytest.mark.parametrize("scrambled", ["fphagubecr", "FYHGFXL", "cbeapunv O"])
+def test_an_allowed_name_in_lower_or_upper_case_passes(scrambled: str) -> None:
+    name = hidden(scrambled)
+    assert check_display_name(name) == name

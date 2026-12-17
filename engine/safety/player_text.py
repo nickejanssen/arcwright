@@ -246,12 +246,24 @@ def check_player_text(text: str, *, max_length: int) -> str:
 
 # Real names that contain a listed word and are allowed as a display name, on
 # their own or with one initial after them. Only plain letters and that one
-# space can match, and the longest match is inside the length cap, so a match
+# space can match, in lower, Title or UPPER case, and the longest match is inside the length cap, so a match
 # has nothing left for the length or link checks to refuse. Every other
 # spelling goes through the full check.
 _ALLOWED_NAMES = re.compile(
-    r"(?:atwater|lightwater|penistone|pornchai|pornthip|scunthorpe|slutsky)(?: [a-z])?",
-    re.IGNORECASE,
+    "(?:"
+    + "|".join(
+        f"{name}|{name.title()}|{name.upper()}"
+        for name in (
+            "atwater",
+            "lightwater",
+            "penistone",
+            "pornchai",
+            "pornthip",
+            "scunthorpe",
+            "slutsky",
+        )
+    )
+    + ")(?: [A-Za-z])?"
 )
 
 

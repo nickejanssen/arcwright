@@ -378,6 +378,14 @@ class Game:
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
+    def status_of(self, session_id: str) -> str:
+        state = self._http(
+            "GET",
+            f"{API}/v1/sessions/{session_id}",
+            headers={"X-Api-Key": self._env["ARCWRIGHT_API_KEY"]},
+        )
+        return str(state.get("status", ""))
+
     def supersede(self, previous: str) -> None:
         """Tell the engine the game just created has replaced ``previous``."""
         self._http(
@@ -470,6 +478,10 @@ class Host:
 
     def new_game(self) -> None:
         self._say("[..] Creating the game.")
+        # A game open here was replaced on purpose: new was typed twice. A game
+        # only found in the saved file may still be running, and is closed only
+        # if it never started.
+        confirmed = self.game.session_id is not None
         previous = self.game.last_session_id()
         try:
             self.game.create()
@@ -478,7 +490,8 @@ class Host:
             return
         if previous:
             try:
-                self.game.supersede(previous)
+                if confirmed or self.game.status_of(previous) == "created":
+                    self.game.supersede(previous)
             except HostError:
                 self._say(
                     "[!] Could not tell phones in the old room about this one. "

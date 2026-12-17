@@ -9,6 +9,7 @@ sensitivity: internal
 source: authored
 tags: [api, reliability, m7]
 supersedes: []
+x-scope-evidence: "none"
 ---
 
 # AW-443: Commit API Writes Before The Response Is Sent
