@@ -282,6 +282,100 @@ export async function bootMiniGameStage(
     }
   };
 
+  const fetchResultState = async (): Promise<MiniGameState | null> => {
+    readFailed = false;
+    try {
+      const result = await doFetch(
+        `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/result/display`,
+      );
+      if (result.status === 404) return null;
+      if (!result.ok) {
+        readFailed = true;
+        return null;
+      }
+      const data = (await result.json()) as {
+        run_id: string;
+        game_id: string;
+        definition_version: string;
+        phase_entry: number;
+        deadline_at: string | null;
+        standing: string[][];
+        landing_marks?: Record<string, number | (number | null)[]>;
+        claim_counts?: Record<string, number>;
+      };
+      let myReady = false;
+      let readyCount: number | undefined;
+      let playerCount: number | undefined;
+      let paused = false;
+      let secondsLeft: number | null = null;
+      {
+        const roomController = new AbortController();
+        let roomTimeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const room = await Promise.race([
+            doFetch(
+              `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/room`,
+              { signal: roomController.signal },
+            ),
+            new Promise<Response>((_, reject) => {
+              roomTimeout = setTimeout(() => {
+                roomController.abort();
+                reject(new Error("room lookup timed out"));
+              }, 1000);
+            }),
+          ]);
+          if (room.ok) {
+            const body = (await room.json()) as {
+              phase_entry?: number;
+              players?: Array<{ participant_id: string; ready: boolean }>;
+              ready_count?: number;
+              player_count?: number;
+              paused?: boolean;
+              seconds_left?: number | null;
+            };
+            if (body.phase_entry !== data.phase_entry) return null;
+            myReady =
+              body.phase_entry === data.phase_entry &&
+              body.players?.some(
+                (p) => p.participant_id === opts.participantId && p.ready,
+              ) === true;
+            readyCount = body.ready_count;
+            playerCount = body.player_count;
+            paused = body.paused === true;
+            secondsLeft = body.seconds_left ?? null;
+          }
+        } catch {
+          // The ready action remains idempotent when the room read fails.
+        } finally {
+          if (roomTimeout !== undefined) clearTimeout(roomTimeout);
+        }
+      }
+      return {
+        runId: data.run_id,
+        gameId: data.game_id,
+        definitionVersion: data.definition_version,
+        status: "completed",
+        deadlineAt: data.deadline_at,
+        resultHold: {
+          phaseEntry: data.phase_entry,
+          standing: data.standing,
+          landingMarks: data.landing_marks,
+          claimCounts: data.claim_counts,
+          myReady,
+          readyCount,
+          playerCount,
+          paused,
+          secondsLeft,
+        },
+        playerNames,
+        mySubmissions: [],
+      };
+    } catch {
+      readFailed = true;
+      return null;
+    }
+  };
+
   const fetchActiveState = async (): Promise<MiniGameState | null> => {
     readFailed = false;
     const url = `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/active${opts.token ? "" : "/display"}`;
@@ -292,98 +386,7 @@ export async function bootMiniGameStage(
       readFailed = true;
       return null;
     }
-    if (res.status === 404) {
-      try {
-        const result = await doFetch(
-          `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/result/display`,
-        );
-        if (result.status === 404) return null;
-        if (!result.ok) {
-          readFailed = true;
-          return null;
-        }
-        const data = (await result.json()) as {
-          run_id: string;
-          game_id: string;
-          definition_version: string;
-          phase_entry: number;
-          deadline_at: string | null;
-          standing: string[][];
-          landing_marks?: Record<string, number | (number | null)[]>;
-          claim_counts?: Record<string, number>;
-        };
-        let myReady = false;
-        let readyCount: number | undefined;
-        let playerCount: number | undefined;
-        let paused = false;
-        let secondsLeft: number | null = null;
-        {
-          const roomController = new AbortController();
-          let roomTimeout: ReturnType<typeof setTimeout> | undefined;
-          try {
-            const room = await Promise.race([
-              doFetch(
-                `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/room`,
-                { signal: roomController.signal },
-              ),
-              new Promise<Response>((_, reject) => {
-                roomTimeout = setTimeout(() => {
-                  roomController.abort();
-                  reject(new Error("room lookup timed out"));
-                }, 1000);
-              }),
-            ]);
-            if (room.ok) {
-              const body = (await room.json()) as {
-                phase_entry?: number;
-                players?: Array<{ participant_id: string; ready: boolean }>;
-                ready_count?: number;
-                player_count?: number;
-                paused?: boolean;
-                seconds_left?: number | null;
-              };
-              if (body.phase_entry !== data.phase_entry) return null;
-              myReady =
-                body.phase_entry === data.phase_entry &&
-                body.players?.some(
-                  (p) => p.participant_id === opts.participantId && p.ready,
-                ) === true;
-              readyCount = body.ready_count;
-              playerCount = body.player_count;
-              paused = body.paused === true;
-              secondsLeft = body.seconds_left ?? null;
-            }
-          } catch {
-            // The ready action remains idempotent when the room read fails.
-          } finally {
-            if (roomTimeout !== undefined) clearTimeout(roomTimeout);
-          }
-        }
-        return {
-          runId: data.run_id,
-          gameId: data.game_id,
-          definitionVersion: data.definition_version,
-          status: "completed",
-          deadlineAt: data.deadline_at,
-          resultHold: {
-            phaseEntry: data.phase_entry,
-            standing: data.standing,
-            landingMarks: data.landing_marks,
-            claimCounts: data.claim_counts,
-            myReady,
-            readyCount,
-            playerCount,
-            paused,
-            secondsLeft,
-          },
-          playerNames,
-          mySubmissions: [],
-        };
-      } catch {
-        readFailed = true;
-        return null;
-      }
-    }
+    if (res.status === 404) return fetchResultState();
     if (!res.ok) {
       readFailed = true;
       return null;
@@ -582,10 +585,18 @@ export async function bootMiniGameStage(
     }
   };
 
-  const refresh = async (): Promise<void> => {
+  // A held result belongs to a game that is over, so its poll reads the
+  // result route alone and asks for the active game again only once the
+  // result is gone. Stream events always take the full read.
+  const refresh = async (resultOnly = false): Promise<void> => {
     const mySeq = ++refreshSequence;
+    // A poll still waiting must not overtake this read.
+    if (resultPoll !== undefined) clearTimeout(resultPoll);
+    resultPoll = undefined;
     const previousState = lastState;
-    const state = await fetchActiveState();
+    let state = resultOnly ? await fetchResultState() : null;
+    if (isStale(mySeq)) return;
+    if (!state && !(resultOnly && readFailed)) state = await fetchActiveState();
     if (isStale(mySeq)) return;
     if (lastState?.runId !== state?.runId) {
       playerNames = {};
@@ -593,10 +604,9 @@ export async function bootMiniGameStage(
     }
     lastState = state;
     confirmedDone = !state && !readFailed;
-    if (resultPoll !== undefined) clearTimeout(resultPoll);
     resultPoll = state?.resultHold
       ? setTimeout(() => {
-          void refresh();
+          void refresh(true);
         }, 2000)
       : undefined;
     if (state) {
@@ -607,7 +617,7 @@ export async function bootMiniGameStage(
       if (readFailed && previousState?.resultHold) {
         lastState = previousState;
         resultPoll = setTimeout(() => {
-          void refresh();
+          void refresh(resultOnly);
         }, 1000);
         return;
       }
@@ -693,7 +703,7 @@ export async function bootMiniGameStage(
   };
 
   const controller: StageController = {
-    refresh,
+    refresh: () => refresh(),
     unmount: () => {
       stream.cancelled = true;
       if (namesRetry !== undefined) clearTimeout(namesRetry);
