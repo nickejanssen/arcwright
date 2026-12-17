@@ -338,56 +338,12 @@ class SessionService:
         *,
         completion_type: str = "full_arc",
         killer_identified: bool = False,
+        status: SessionStatus = SessionStatus.completed,
     ) -> Session:
-        orm = await self._require_session(db, session_id)
-        if orm.status in (
-            SessionStatus.completed.value,
-            SessionStatus.abandoned.value,
-        ):
-            raise SessionStateError(f"Session already ended with status {orm.status!r}")
-        await self._close_session(
-            db,
-            orm,
-            SessionStatus.completed,
-            completion_type=completion_type,
-            killer_identified=killer_identified,
-        )
-        await self._log_session_cost(db, session_id)
-        return _orm_session_to_pydantic(orm)
-
-    async def _log_session_cost(self, db: AsyncSession, session_id: UUID) -> None:
-        """One content-free line with what the session's model calls cost.
-
-        Counts the calls that succeeded, which are the ones with a row. Never
-        raises: the session has ended whether or not this can be written.
-        """
-        try:
-            from engine.telemetry.costs import get_cost_summary
-
-            # A savepoint, so a failed read does not undo the session ending.
-            async with db.begin_nested():
-                summary = await get_cost_summary(db, session_id=session_id)
-            structlog.get_logger().info(
-                "session_cost",
-                session=str(session_id),
-                calls=summary.total_generation_count,
-                tokens_in=summary.total_input_tokens,
-                tokens_out=summary.total_output_tokens,
-                est_cost_usd=float(summary.total_cost_usd),
-            )
-        except Exception:
-            pass
-
-    async def _close_session(
-        self,
-        db: AsyncSession,
-        orm: OrmSession,
-        status: SessionStatus,
-        *,
-        completion_type: str,
-        killer_identified: bool = False,
-    ) -> None:
         """Move an open session to a final status and log how it ended."""
+        orm = await self._require_session(db, session_id)
+        if orm.status in _OVER_STATUSES:
+            raise SessionStateError(f"Session already ended with status {orm.status!r}")
         orm.status = status.value
         orm.completed_at = datetime.now(tz=timezone.utc)
         from engine.session.obligations import expire_open_obligations
@@ -418,6 +374,31 @@ class SessionService:
             )
         )
         await db.flush()
+        await self._log_session_cost(db, session_id)
+        return _orm_session_to_pydantic(orm)
+
+    async def _log_session_cost(self, db: AsyncSession, session_id: UUID) -> None:
+        """One content-free line with what the session's model calls cost.
+
+        Counts the calls that succeeded, which are the ones with a row. Never
+        raises: the session has ended whether or not this can be written.
+        """
+        try:
+            from engine.telemetry.costs import get_cost_summary
+
+            # A savepoint, so a failed read does not undo the session ending.
+            async with db.begin_nested():
+                summary = await get_cost_summary(db, session_id=session_id)
+            structlog.get_logger().info(
+                "session_cost",
+                session=str(session_id),
+                calls=summary.total_generation_count,
+                tokens_in=summary.total_input_tokens,
+                tokens_out=summary.total_output_tokens,
+                est_cost_usd=float(summary.total_cost_usd),
+            )
+        except Exception:
+            pass
 
     async def supersede_session(
         self, db: AsyncSession, session_id: UUID, successor_id: UUID
@@ -455,8 +436,11 @@ class SessionService:
                 orm.status = SessionStatus.abandoned.value
                 orm.completed_at = datetime.now(tz=timezone.utc)
             else:
-                await self._close_session(
-                    db, orm, SessionStatus.abandoned, completion_type="abandoned"
+                await self.end_session(
+                    db,
+                    session_id,
+                    completion_type="abandoned",
+                    status=SessionStatus.abandoned,
                 )
             db.add(
                 Event(

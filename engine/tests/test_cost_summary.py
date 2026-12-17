@@ -308,3 +308,26 @@ async def test_a_cost_line_that_cannot_be_written_does_not_stop_the_session_endi
         ended = await SessionService().end_session(db, session.session_id)
 
     assert ended.status.value == "completed"
+
+
+@pytest.mark.asyncio
+async def test_a_replaced_started_game_logs_one_cost_line(db: AsyncSession) -> None:
+    old, successor = _make_session(), _make_session()
+    old.status = "active"
+    old.started_at = datetime.now(tz=timezone.utc)
+    db.add_all([old, successor])
+    await db.flush()
+    db.add(_make_log(old.session_id, cost_usd=Decimal("0.003")))
+    await db.flush()
+
+    with (
+        patch.object(SessionService, "_made_with_api_key", return_value=True),
+        structlog.testing.capture_logs() as logs,
+    ):
+        await SessionService().supersede_session(
+            db, old.session_id, successor.session_id
+        )
+
+    [line] = [entry for entry in logs if entry["event"] == "session_cost"]
+    assert line["session"] == str(old.session_id)
+    assert line["calls"] == 1
