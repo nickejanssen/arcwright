@@ -26,6 +26,8 @@ interface Config {
   manifest: string;
   // Short names for subjects, when the manifest has none.
   names?: Record<string, string>;
+  // A subject the round has and the manifest does not pin.
+  unpinned?: string;
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -86,12 +88,27 @@ async function run() {
           round: round({
             phase: "choices",
             plan: {
-              places: places.map((pin, i) => ({
-                subjectId: pin.subject,
+              places: [
+                ...places.map((pin) => ({
+                  subject: pin.subject,
+                  kind: pin.kind,
+                  name: nameOf(pin.subject),
+                })),
+                ...(config.unpinned
+                  ? [
+                      {
+                        subject: "practice_unpinned",
+                        kind: "place" as const,
+                        name: config.unpinned,
+                      },
+                    ]
+                  : []),
+              ].map((place, i) => ({
+                subjectId: place.subject,
                 number: i + 1,
-                kind: pin.kind,
-                label: nameOf(pin.subject),
-                name: nameOf(pin.subject),
+                kind: place.kind,
+                label: place.name,
+                name: place.name,
                 x: 50,
                 y: 50,
                 visitors: [],
@@ -113,6 +130,27 @@ async function run() {
     await document.fonts.ready;
     await sleep(600);
     report.whole = measure(manifest);
+    // Text counts as visible only inside the screen and inside every box
+    // around it that clips.
+    report.also = [
+      ...document.querySelectorAll(".sp-list-head, .sp-list-name"),
+    ].map((text) => {
+      const at = text.getBoundingClientRect();
+      let visible =
+        at.height > 0 &&
+        at.left >= 0 &&
+        at.top >= 0 &&
+        at.right <= window.innerWidth + 1 &&
+        at.bottom <= window.innerHeight + 1;
+      for (let box = text.parentElement; box; box = box.parentElement) {
+        if (getComputedStyle(box).overflowY === "visible") continue;
+        const clip = box.getBoundingClientRect();
+        if (at.top < clip.top - 1 || at.bottom > clip.bottom + 1) {
+          visible = false;
+        }
+      }
+      return { text: text.textContent, visible };
+    });
   } else {
     const items: FixtureItem[] = places.map((pin, i) => ({
       opportunity_id: `opp-${i}`,
@@ -169,6 +207,32 @@ async function run() {
       }
       report.zoomed = steps;
       report.stopsAt3 = zoomIn()?.disabled ?? false;
+
+      // At 3x most pins are outside the frame. Focus reaches each one.
+      const focused: unknown[] = [];
+      for (const target of document.querySelectorAll<HTMLElement>(
+        ".rd-pin-spot button.rd-pin",
+      )) {
+        target.focus();
+        await sleep(250);
+        const outer = document.querySelector(".cf-map-frame")!;
+        const view = document.querySelector(".sp-view")!;
+        const box = view.getBoundingClientRect();
+        const at = target.getBoundingClientRect();
+        const [x, y] = [at.left + at.width / 2, at.top + at.height / 2];
+        focused.push({
+          scroll: [
+            outer.scrollLeft,
+            outer.scrollTop,
+            view.scrollLeft,
+            view.scrollTop,
+          ],
+          inside:
+            x > box.left && x < box.right && y > box.top && y < box.bottom,
+        });
+        target.blur();
+      }
+      report.focused = focused;
 
       // A finger that drags across a pin pans the map and opens nothing.
       const pin = document.querySelector<HTMLElement>("button.rd-pin");

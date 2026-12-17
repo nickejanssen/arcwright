@@ -2095,7 +2095,13 @@ html:has(.tv-root) {
 }
 /* As wide as the stage's height allows the whole picture to be. */
 .tv-plan-wrap .rd-plan[data-map="picture"] {
-  width: min(100cqw, calc((100cqh - 2.75rem - 56px) * 16 / 9 + 2.25rem));
+  width: min(
+    100cqw,
+    calc(
+      (100cqh - 2.75rem - 56px - var(--sp-below, 0px)) * var(--sp-aspect) +
+        2.25rem
+    )
+  );
 }
 .tv-plan-side {
   flex: 1;

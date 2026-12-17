@@ -44,6 +44,11 @@ export const MAP_SOURCES: readonly Source[] = [
 ];
 
 const MANIFEST_FILE = "manifest.json";
+
+// How long to wait before each further try when no map could be read, so one
+// failed fetch does not leave a screen on the list for the rest of the round.
+// After the last of these the list stays.
+export const MAP_RETRY_MS: number[] = [2000, 5000, 15000];
 const FILE_NAME = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._ -]*$/;
 const KINDS = ["place", "person", "object"];
 const PIN_ICONS = ["painted", ...KINDS];

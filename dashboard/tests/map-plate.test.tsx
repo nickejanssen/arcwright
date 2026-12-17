@@ -24,11 +24,13 @@ import test from "node:test";
 import { build } from "esbuild";
 import { act, createElement } from "react";
 import {
+  MAP_RETRY_MS,
   WHOLE,
   clampView,
   manifestProblem,
   priceFor,
   ratioFits,
+  resetMaps,
   zoomTo,
 } from "../src/art/sitePlan.js";
 import type { MapManifest } from "../src/art/sitePlan.js";
@@ -368,6 +370,63 @@ test("with no manifest, or a bad one, every place is in a list and still opens",
   }
 });
 
+test("a manifest fetch that fails once is tried again and the map appears", async () => {
+  const delays = MAP_RETRY_MS.splice(0, MAP_RETRY_MS.length, 400, 400, 400);
+  const manifest = practiceManifest(SUBJECTS);
+  manifest.image = { ...manifest.image, width: 1600, height: 1200 };
+  const before = globalThis.fetch;
+  let asked = 0;
+  let fails = 1;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    if (!String(input).startsWith("/assets/maps/practice/")) {
+      return new Response("", { status: 404 });
+    }
+    asked += 1;
+    if (fails-- > 0) throw new TypeError("network down");
+    return new Response(JSON.stringify(manifest));
+  }) as typeof fetch;
+  resetMaps();
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  try {
+    await quietly(async () => {
+      const page = await mount(
+        createElement(SitePlan, { pins: SUBJECTS.map((id) => pin(id)) }),
+      );
+      assert.equal(asked, 1);
+      for (let i = 0; i < 120; i += 1) {
+        if (page.container.querySelector(".sp-image")) break;
+        await wait(25);
+      }
+      assert.ok(page.container.querySelector(".sp-image"));
+      assert.equal(asked, 2);
+      // The TV's height-fitting rule takes its shape from the manifest.
+      const plan = page.container.querySelector<HTMLElement>(".rd-plan")!;
+      assert.equal(
+        Number(plan.style.getPropertyValue("--sp-aspect")),
+        1600 / 1200,
+      );
+      await page.unmount();
+
+      // And it gives up: the first try and one per delay, then no more.
+      resetMaps();
+      asked = 0;
+      fails = Infinity;
+      const dark = await mount(
+        createElement(SitePlan, { pins: SUBJECTS.map((id) => pin(id)) }),
+      );
+      await wait(2600);
+      assert.equal(asked, 1 + MAP_RETRY_MS.length);
+      assert.equal(dark.container.querySelector(".sp-image"), null);
+      await dark.unmount();
+    });
+  } finally {
+    globalThis.fetch = before;
+    MAP_RETRY_MS.splice(0, MAP_RETRY_MS.length, ...delays);
+    resetMaps();
+  }
+});
+
 test("a picture that fails to load, or is the wrong shape, leaves the list", async () => {
   for (const event of ["error", "load"]) {
     await quietly(() =>
@@ -577,6 +636,8 @@ interface Report {
   sideways?: boolean;
   panOpened?: boolean;
   tapOpened?: boolean;
+  also?: Array<{ text: string; visible: boolean }>;
+  focused?: Array<{ scroll: number[]; inside: boolean }>;
 }
 
 // Draws one screen at one size, in a frame of exactly that size, and returns
@@ -586,6 +647,7 @@ async function draw(
   mode: "tv" | "phone",
   width: number,
   height: number,
+  unpinned?: string,
 ): Promise<Report> {
   const out = join(dashboard, "node_modules", ".cache", "map-plate");
   mkdirSync(out, { recursive: true });
@@ -615,6 +677,7 @@ async function draw(
   const config = {
     manifest: "/assets/maps/practice/manifest.json",
     names: Object.fromEntries(manifest.pins.map((p) => [p.subject, p.name])),
+    unpinned,
   };
   const pages: Record<string, string> = {
     "/frame.html":
@@ -751,6 +814,32 @@ for (const [width, height] of [
   });
 }
 
+for (const [width, height] of [
+  [1920, 1080],
+  [1280, 720],
+]) {
+  test(`in a real browser, a place the map has no pin for can be read on the TV at ${width} by ${height}`, async (t) => {
+    const browser = findBrowser();
+    if (!browser) {
+      assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+      t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+      return;
+    }
+    const { whole, also } = await draw(
+      browser,
+      "tv",
+      width,
+      height,
+      "The back porch",
+    );
+    assert.deepEqual(offSpot(whole, `${width}`), []);
+    assert.deepEqual(also, [
+      { text: "Also here", visible: true },
+      { text: "The back porch", visible: true },
+    ]);
+  });
+}
+
 test("in a real browser, a phone's pins stay on their spots whole and zoomed to 3x, and a pan opens nothing", async (t) => {
   const browser = findBrowser();
   if (!browser) {
@@ -783,4 +872,10 @@ test("in a real browser, a phone's pins stay on their spots whole and zoomed to 
   assert.equal(report.sideways, false, "the page does not scroll sideways");
   assert.equal(report.panOpened, false, "a pan opens no place");
   assert.equal(report.tapOpened, true, "a tap opens the place");
+  // Keyboard or screen-reader focus on a pin outside the zoomed frame moves the
+  // view to the pin, and leaves nothing scrolled that the pan cannot undo.
+  assert.deepEqual(
+    report.focused,
+    whole.spots.map(() => ({ scroll: [0, 0, 0, 0], inside: true })),
+  );
 });

@@ -8,10 +8,11 @@
 // plain list, so the game stays playable.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import Art from "../../art/Art";
 import { drawingFor } from "../../art/objects";
 import {
+  MAP_RETRY_MS,
   MAX_ZOOM,
   WHOLE,
   clampView,
@@ -369,11 +370,19 @@ function useMap(subjects: readonly string[]) {
     const ids = JSON.parse(wanted) as string[];
     if (ids.length === 0) return;
     let current = true;
-    void mapFor(ids).then((found) => {
-      if (current) setMap(found);
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = (tries: number) =>
+      void mapFor(ids).then((found) => {
+        if (!current) return;
+        setMap(found);
+        if (!found && tries < MAP_RETRY_MS.length) {
+          timer = setTimeout(() => ask(tries + 1), MAP_RETRY_MS[tries]);
+        }
+      });
+    ask(0);
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, [wanted]);
   return map;
@@ -385,6 +394,7 @@ function useZoom(aspect: number) {
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [view, setView] = useState<View>(WHOLE);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
   const height = width / aspect;
   useLayoutEffect(() => {
     const element = frame.current;
@@ -402,7 +412,55 @@ function useZoom(aspect: number) {
     return () => watcher.disconnect();
   }, [aspect]);
 
-  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  // A browser brings a focused pin into view by scrolling the clipped boxes
+  // around it, which would leave part of the picture out of the pan's reach.
+  // The scroll is put back and the view moves instead.
+  useLayoutEffect(() => {
+    const element = frame.current;
+    const outer = element?.closest(".cf-map-frame");
+    if (!element || !outer) return;
+    const unscroll = () => {
+      for (const box of [outer, element]) {
+        if (box.scrollLeft) box.scrollLeft = 0;
+        if (box.scrollTop) box.scrollTop = 0;
+      }
+    };
+    const show = (event: Event) => {
+      unscroll();
+      // A finger on the map is already looking at what it touched.
+      if (fingers.current.size > 0) return;
+      const pin = (event.target as Element).closest(".rd-pin-spot .rd-pin");
+      if (!pin) return;
+      const box = element.getBoundingClientRect();
+      const at = pin.getBoundingClientRect();
+      if (
+        at.x >= box.x &&
+        at.x + at.width <= box.x + box.width &&
+        at.y >= box.y &&
+        at.y + at.height <= box.y + box.height
+      ) {
+        return;
+      }
+      setView((now) =>
+        clampView(
+          {
+            scale: now.scale,
+            x: now.x + box.x + box.width / 2 - at.x - at.width / 2,
+            y: now.y + box.y + box.height / 2 - at.y - at.height / 2,
+          },
+          element.clientWidth,
+          element.clientWidth / aspect,
+        ),
+      );
+    };
+    outer.addEventListener("scroll", unscroll, true);
+    element.addEventListener("focusin", show);
+    return () => {
+      outer.removeEventListener("scroll", unscroll, true);
+      element.removeEventListener("focusin", show);
+    };
+  }, [aspect]);
+
   const start = useRef<{
     view: View;
     x: number;
@@ -627,6 +685,7 @@ export default function SitePlan(props: {
 }) {
   const map = useMap(props.pins.map((pin) => pin.id));
   const [broken, setBroken] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const usable = map && map.imageUrl !== broken ? map : null;
   const known = new Set(usable?.manifest.pins.map((pin) => pin.subject));
   const unpinned = usable
@@ -636,9 +695,47 @@ export default function SitePlan(props: {
   useEffect(() => {
     if (missing) console.warn(`the map has no pin for: ${missing}`);
   }, [missing]);
+  // A screen that fits the map to its height leaves room for the list under it.
+  useLayoutEffect(() => {
+    const element = root.current;
+    const list = missing
+      ? element?.querySelector<HTMLElement>(".sp-list")
+      : null;
+    if (!element || !list) return;
+    const measure = () => {
+      const gap =
+        parseFloat(
+          element.ownerDocument.defaultView?.getComputedStyle(element).rowGap ??
+            "",
+        ) || 0;
+      element.style.setProperty(
+        "--sp-below",
+        `${Math.ceil(list.offsetHeight + gap)}px`,
+      );
+    };
+    measure();
+    const watcher =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(measure);
+    watcher?.observe(list);
+    return () => {
+      watcher?.disconnect();
+      element.style.removeProperty("--sp-below");
+    };
+  }, [missing]);
   return (
     <div
+      ref={root}
       className="rd-plan"
+      style={
+        usable
+          ? ({
+              "--sp-aspect":
+                usable.manifest.image.width / usable.manifest.image.height,
+            } as CSSProperties)
+          : undefined
+      }
       data-testid="site-plan"
       data-map={usable ? "picture" : map === undefined ? "loading" : "list"}
     >
