@@ -1184,6 +1184,37 @@ class TestSupersededRooms:
         assert after["status"] == "completed"
         assert after["successor_join_code"] is None
 
+    @pytest.mark.parametrize(
+        ("started", "expected"), [(True, ["abandoned"]), (False, [])]
+    )
+    def test_only_a_game_that_started_is_logged_as_abandoned(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        started: bool,
+        expected: list[str],
+    ) -> None:
+        old, _ = self._room(client)
+        if started:
+            assert client.post(f"/v1/sessions/{old}/start").status_code == 200
+        new, _ = self._room(client)
+        assert self._replace(client, old, new).status_code == 204
+        # A retry finds the room already closed and logs nothing more.
+        assert self._replace(client, old, new).status_code == 204
+
+        async def completion_types() -> list[str]:
+            async with db_factory() as db:
+                payloads = await db.scalars(
+                    select(Event.payload).where(
+                        Event.session_id == UUID(old),
+                        Event.event_type == "session_completed",
+                    )
+                )
+                return [p["completion_type"] for p in payloads]
+
+        logged = asyncio.get_event_loop().run_until_complete(completion_types())
+        assert logged == expected
+
     def test_a_room_cannot_replace_itself_or_be_replaced_by_one_under_way(
         self, client: TestClient
     ) -> None:

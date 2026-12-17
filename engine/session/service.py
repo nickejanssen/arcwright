@@ -344,13 +344,32 @@ class SessionService:
             SessionStatus.abandoned.value,
         ):
             raise SessionStateError(f"Session already ended with status {orm.status!r}")
-        orm.status = SessionStatus.completed.value
+        await self._close_session(
+            db,
+            orm,
+            SessionStatus.completed,
+            completion_type=completion_type,
+            killer_identified=killer_identified,
+        )
+        return _orm_session_to_pydantic(orm)
+
+    async def _close_session(
+        self,
+        db: AsyncSession,
+        orm: OrmSession,
+        status: SessionStatus,
+        *,
+        completion_type: str,
+        killer_identified: bool = False,
+    ) -> None:
+        """Move an open session to a final status and log how it ended."""
+        orm.status = status.value
         orm.completed_at = datetime.now(tz=timezone.utc)
         from engine.session.obligations import expire_open_obligations
 
         # Spec 0065 default: unresolved obligations expire at completion so
         # lifecycle telemetry can distinguish delivered from dropped payoffs.
-        await expire_open_obligations(db, session_id)
+        await expire_open_obligations(db, orm.session_id)
         await db.flush()
         total_duration_seconds = 0
         if orm.started_at is not None:
@@ -362,7 +381,7 @@ class SessionService:
             total_duration_seconds = int((completed_at - started_at).total_seconds())
         db.add(
             Event(
-                session_id=session_id,
+                session_id=orm.session_id,
                 event_type="session_completed",
                 payload=build_session_completed_payload(
                     completion_type=completion_type,
@@ -374,7 +393,6 @@ class SessionService:
             )
         )
         await db.flush()
-        return _orm_session_to_pydantic(orm)
 
     async def supersede_session(
         self, db: AsyncSession, session_id: UUID, successor_id: UUID
@@ -406,8 +424,15 @@ class SessionService:
                     "A session can only be replaced by another session of the "
                     "same arc that has not started"
                 )
-            orm.status = SessionStatus.abandoned.value
-            orm.completed_at = datetime.now(tz=timezone.utc)
+            if orm.started_at is None:
+                # A room nobody started is closed without a completion signal:
+                # it was never a game, and would count against completion rate.
+                orm.status = SessionStatus.abandoned.value
+                orm.completed_at = datetime.now(tz=timezone.utc)
+            else:
+                await self._close_session(
+                    db, orm, SessionStatus.abandoned, completion_type="abandoned"
+                )
             db.add(
                 Event(
                     session_id=session_id,

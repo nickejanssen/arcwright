@@ -57,7 +57,7 @@ Base path: `/v1/`. All endpoints require auth (API key for developer calls; sess
 
 #### A session replaced by a new one
 
-When a host makes a new room, the launcher calls `superseded-by` for the old one. The old session moves to `abandoned` and a `session_superseded` event records the new session. `GET /v1/sessions/{id}/lobby` for the old session then carries `successor_join_code`: the new room's join code, followed through any later replacements, or null once the newest room is over. Nothing else about the new session is returned. Phones in the old room see that the room has closed and the new code, with a Join link.
+When a host makes a new room, the launcher calls `superseded-by` for the old one. The old session moves to `abandoned` and a `session_superseded` event records the new session. If the old session had started, `session_completed` is logged with `completion_type: "abandoned"`; a room that never started logs no completion. `GET /v1/sessions/{id}/lobby` for the old session then carries `successor_join_code`: the new room's join code, followed through any later replacements, or null once the newest room is over. Nothing else about the new session is returned. Phones in the old room see that the room has closed and the new code, with a Join link.
 
 A session that is already completed or abandoned is left as it is. Both sessions must have been created with the API key (a session owned by a signed-in host answers 404), must share an arc, and the new one must not have started (otherwise 409).
 
