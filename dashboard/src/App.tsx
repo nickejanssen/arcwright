@@ -35,7 +35,12 @@ export default function App() {
   }
   return (
     <div className="tv-center">
-      <p className="sh-line">{copy.home}</p>
+      <p className="sh-line">
+        <a href={copy.home.phonePath}>{copy.home.phone}</a>
+      </p>
+      <p className="sh-line">
+        {copy.home.tv} <code>{copy.home.tvPath}</code>
+      </p>
     </div>
   );
 }

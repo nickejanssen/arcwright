@@ -153,13 +153,13 @@ test("an unread reward leaves investigation, mini-game and Last Call controls us
 
       engine.rewards.push({ ...grant, grant_id: "grant_internal_2" });
       await page.rerender(screen(15, "commit"));
-      await page.click("Lock my report");
-      const confirm = page.button("Lock my report");
+      await page.click("Seal my report");
+      const confirm = page.button("Seal my report");
       assert.ok(page.text().includes(earned));
       await page.click("OK");
-      assert.equal(page.button("Lock my report"), confirm);
+      assert.equal(page.button("Seal my report"), confirm);
       assert.ok(!page.text().includes(earned));
-      await page.click("Lock my report");
+      await page.click("Seal my report");
       assert.equal(locks, 1);
     } finally {
       await page.unmount();

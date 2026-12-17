@@ -382,7 +382,7 @@ test("a phone with no locked theory says so and marks nothing", async () => {
         phone(round({ phase: "recap", players, closing })),
       );
       try {
-        assert.match(page.text(), /No report was locked\./);
+        assert.match(page.text(), /No report was sealed\./);
         assert.equal(
           page.container.querySelectorAll(".endgame-slot").length,
           0,

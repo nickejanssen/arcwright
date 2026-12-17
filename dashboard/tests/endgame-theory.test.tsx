@@ -129,7 +129,7 @@ test("without an account the phone renders every slot in route order", async () 
       (item) => item.getAttribute("aria-label"),
     );
     assert.deepEqual(labels, ["First", "Second", "Proof"]);
-    assert.equal(page.button("Lock my report").disabled, true);
+    assert.equal(page.button("Seal my report").disabled, true);
   } finally {
     await page.unmount();
     globalThis.fetch = previous;
@@ -186,7 +186,7 @@ test("a closed no-theory form explains its state and cannot be edited", async ()
     }),
   );
   try {
-    assert.match(page.text(), /No report was locked/);
+    assert.match(page.text(), /No report was sealed/);
     assert.ok(
       Array.from(page.container.querySelectorAll("select")).every(
         (item) => item.disabled,
@@ -397,7 +397,7 @@ test("saving, confirming and locking a theory use the player's private route", a
     }),
   );
   try {
-    assert.equal(page.button("Lock my report").disabled, true);
+    assert.equal(page.button("Seal my report").disabled, true);
     const select = page.container.querySelector(
       'select[aria-label="Person"]',
     ) as HTMLSelectElement;
@@ -416,17 +416,17 @@ test("saving, confirming and locking a theory use the player's private route", a
     });
     await settle();
     assert.equal(theory.proof, "p");
-    await page.click("Lock my report");
-    assert.match(page.text(), /Lock it\?/);
+    await page.click("Seal my report");
+    assert.match(page.text(), /Seal it\?/);
     assert.ok(!calls.some((call) => call.startsWith("POST")));
     await act(async () => {
       proof.value = "";
       proof.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await settle();
-    assert.doesNotMatch(page.text(), /Lock it\?/);
-    await page.click("Lock my report");
-    await page.click("Lock my report");
+    assert.doesNotMatch(page.text(), /Seal it\?/);
+    await page.click("Seal my report");
+    await page.click("Seal my report");
     assert.match(page.text(), /Locked in/);
     assert.equal(
       (
@@ -507,7 +507,7 @@ test("a reconnect restores a locked theory without allowing edits", async () => 
       ),
     );
     assert.equal(
-      page.buttons().some((button) => button.textContent === "Lock my report"),
+      page.buttons().some((button) => button.textContent === "Seal my report"),
       false,
     );
   } finally {
