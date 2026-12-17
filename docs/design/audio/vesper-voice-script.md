@@ -144,8 +144,8 @@ One line per round card, one tease a minute before each mini-game.
 | RND-09 | Round 2 card, page two of the file | Separate shared knowledge from private | Round two. This is what the table knows. What you know is your own affair. | yes | same | Measured |
 | RND-10 | Round 3 card | Raise the urgency | Round three. The police are on their way, and I should like to solve it before they can take the credit. | yes | same | Quicker, amused |
 | RND-11 | One minute before Search and Find | Warn and name the game | One minute, then Search and Find. Spend your sleuths now. You can win more in the game. | yes | same | Brisk |
-| RND-12 | One minute before Alibi Hour | Warn and name the game | One minute, then Alibi Hour. Start thinking of something plausible to say about your friends. | yes | same | Sly |
-| RND-13 | One minute before the lock race | Warn and name the game | One minute, then there's a lock to open. Finish what you're reading. | yes | same | Brisk |
+| RND-12 | One minute before Alibi Hour | Warn and name the game | One minute, then Alibi Hour, with a sleuth for whoever wins. Start thinking of something plausible to say about your friends. | yes | same | Sly |
+| RND-13 | One minute before the lock race | Warn and name the game | One minute, then there's a lock to open, with a sleuth for whoever opens it best. Finish what you're reading. | yes | same | Brisk |
 | RND-14 | One minute before Battle of Wits | Warn, name the game, state that the prize is the biggest | One minute, then Battle of Wits. It pays the most of anything tonight. | yes | same | A little grand |
 
 ## HUNT: Reactions while players search
@@ -154,7 +154,7 @@ At most one line every 40 seconds. When a pool is empty he says nothing.
 
 | ID | Plays when | Intent | Caption | Voiced | You say | Say it like |
 |---|---|---|---|---|---|---|
-| HUNT-03 | First find of the evening. Pool: HUNT-03, 04, 05 | Mark that the case has started moving | That's our first find of the night. It's in your notebook. | yes | same | Interested |
+| HUNT-03 | First find of a round. Pool: HUNT-03, 04, 05 | Mark that the case has started moving | That's our first find of the round. It's in your notebook. | yes | same | Interested |
 | HUNT-04 | First find of a round. Pool: HUNT-03, 04, 05 | Mark the first find | Somebody has found something already. The rest of you may begin. | yes | same | Dry |
 | HUNT-05 | First find of a round. Pool: HUNT-03, 04, 05 | Mark the first find | And we have a find. Read all of it before you believe it. | yes | same | Advising |
 | HUNT-01 | Hunt, the moment a player shows a find to the table. One of a pool of at least 3 | Get heads up to the TV to read what was shared | Ada has shared a find. It's on the TV, so have a read. | yes | One of you has shared a find. It's on the TV, so have a read. | Interested, unhurried. He wants to read it too |
@@ -167,11 +167,11 @@ At most one line every 40 seconds. When a pool is empty he says nothing.
 | HUNT-12 | A player has done nothing for a while. Pool: HUNT-11, 12, 13 | Unstick a player | If you're stuck, try talking to somebody on the map. People tell you things. | yes | same | Confiding |
 | HUNT-13 | A player has done nothing for a while. Pool: HUNT-11, 12, 13 | Unstick a player | Read your notebook again. There's usually a name in it you've skated over. | yes | same | Quiet |
 | HUNT-02 | Round card, a Tip-off goes to whoever has won the fewest prizes. One of a pool of at least 3 | Say who is getting help, why, and what it is, so it doesn't feel rigged | Ben has won the least so far, so the agency is paying for a search. Try somewhere nobody has looked. | yes | One of you has won the least so far, so the agency is paying for a search. Try somewhere nobody has looked. | Kind, a little formal. He is pressing a tip into someone's hand |
-| HUNT-14 | A Tip-off is handed out. Pool: HUNT-02, 14, 15 | Say who is helped and why | A tip from the agency, for a detective who hasn't won a game yet. It's on your telephone. | yes | same | Discreet |
+| HUNT-14 | A Tip-off is handed out. Pool: HUNT-02, 14, 15 | Say who is helped and why | A tip from the agency, for a detective who has won the least so far. It's on your telephone. | yes | same | Discreet |
 | HUNT-15 | A Tip-off is handed out. Pool: HUNT-02, 14, 15 | Say who is helped and why | The games haven't been kind to one of you, so this search is free. Use it well. | yes | same | Kind, formal |
-| HUNT-16 | A player runs out of sleuths. Pool: HUNT-16, 17, 18 | Say what they can still do | You're out of sleuths until you win some. You can still read, share and think. | yes | same | Plain |
-| HUNT-17 | A player runs out of sleuths. Pool: HUNT-16, 17, 18 | Say how to get more | That's your last sleuth spent. Win the next game and you'll have another. | yes | same | Plain |
-| HUNT-18 | A player runs out of sleuths. Pool: HUNT-16, 17, 18 | Mark it and point to the notebook | Somebody has spent everything. I recognise the look from several heirs I have dressed. | yes | same | Fond, weary |
+| HUNT-16 | A player runs out of sleuths in rounds one to three; silent in the final search. Pool: HUNT-16, 17, 18 | Say what they can still do | You're out of sleuths until you win some. You can still read, share and think. | yes | same | Plain |
+| HUNT-17 | A player runs out of sleuths in rounds one to three; silent in the final search. Pool: HUNT-16, 17, 18 | Say how to get more | That's your last sleuth spent. Win the next game and you'll have another. | yes | same | Plain |
+| HUNT-18 | A player runs out of sleuths in rounds one to three; silent in the final search. Pool: HUNT-16, 17, 18 | Mark it and point to the notebook | Somebody has spent everything. I recognise the look from several heirs I have dressed. | yes | same | Fond, weary |
 
 ## SNF: Search and Find
 
@@ -254,11 +254,22 @@ Fourteen questions, so he doesn't speak after every one. When a pool is empty he
 | BOW-26 | A player loses their last heart. Pool: BOW-25, 26, 27 | Explain the van | Out, and into the van. You still get every question, and I still keep score. | yes | same | Brisk |
 | BOW-27 | A player loses their last heart. Pool: BOW-25, 26, 27 | Explain the van | Off to the van with you. You can keep answering. There's a blanket. | yes | same | Fond |
 | BOW-28 | Game winner announced. Pool: BOW-28, 29, 30 | Crown the winner and name the prize | Ada wins Battle of Wits, and two sleuths for the final search. | yes | We have the winner of Battle of Wits. That's two sleuths for the final search. | Full announcer |
-| BOW-29 | Game winner announced. Pool: BOW-28, 29, 30 | Crown the winner | Ada is the last detective standing. Two sleuths. | yes | The last detective standing. Two sleuths. | Full announcer |
+| BOW-29 | Game winner announced, only when one player is left with hearts. Pool: BOW-28, 29, 30 | Crown the winner | Ada is the last detective standing. Two sleuths. | yes | The last detective standing. Two sleuths. | Full announcer |
 | BOW-30 | Game winner announced. Pool: BOW-28, 29, 30 | Crown the winner | Ada wins. Somebody has been reading in my library. | yes | We have a winner. Somebody has been reading in my library. | Proud, suspicious |
+| BOW-34 | Battle of Wits ends on the question limit with players who can't be separated | Announce a shared win | That's every question, and I can't separate you. You share it. | yes | same | Impressed |
 | BOW-31 | Best score in the van, at the end. Pool: BOW-31, 32, 33 | Credit the van without implying a prize | And the best detective in the van is Ben. It wins you nothing at all, and it was magnificent. | yes | And we have the best detective in the van. It wins you nothing at all, and it was magnificent. | Ceremonial |
 | BOW-32 | Best score in the van, at the end. Pool: BOW-31, 32, 33 | Credit the van | Ben had the best score in the van. Very well played. | yes | And somebody had the best score in the van. Very well played. | Warm |
 | BOW-33 | Best score in the van, at the end. Pool: BOW-31, 32, 33 | Credit the van | Ben kept getting them right long after it stopped mattering. | yes | One of you kept getting them right long after it stopped mattering. | Wry |
+
+## TIE: A mini-game nobody wins
+
+Any of the four games, when it ends level and nobody gets the prize.
+
+| ID | Plays when | Intent | Caption | Voiced | You say | Say it like |
+|---|---|---|---|---|---|---|
+| TIE-01 | A mini-game ends with no winner. Pool: TIE-01, 02, 03 | Say plainly that nobody gets the prize | That's a tie, so nobody gets the prize this time. | yes | same | Plain |
+| TIE-02 | A mini-game ends with no winner. Pool: TIE-01, 02, 03 | Say plainly that nobody gets the prize | Dead level. No winner, and no prize. | yes | same | Brisk |
+| TIE-03 | A mini-game ends with no winner. Pool: TIE-01, 02, 03 | Say plainly that nobody gets the prize | A draw. I shall keep the prize somewhere safe, about my person. | yes | same | Level |
 
 ## SWP: Final search
 
@@ -291,34 +302,42 @@ The Truth itself is in the private case script.
 
 | ID | Plays when | Intent | Caption | Voiced | You say | Say it like |
 |---|---|---|---|---|---|---|
-| END-09 | All accusations flip, everyone named the same person. Pool: END-09, 10, 11 | React to the spread without hinting whether it's right | You all named the same person. You are either very good or very contagious. | yes | same | Level |
-| END-10 | All accusations flip, the room is split. Pool: END-09, 10, 11 | React to the spread without hinting | You don't agree. Look at each other's answers for a moment before I say anything. | yes | same | Slow |
-| END-11 | All accusations flip. Pool: END-09, 10, 11 | React to the spread without hinting | There they are. You may begin blaming one another. | yes | same | Pleasant |
-| END-12 | Solved, before The Truth plays | Hand over to The Truth | Sit still for this part. Somebody deserves to have it told properly. | yes | same | Grave |
+| END-09 | All accusations flip and everyone named the same person. Pool: END-09, 26, 27 | React to the spread without hinting whether it's right | You all named the same person. You are either very good or very contagious. | yes | same | Level |
+| END-10 | All accusations flip and the room is split. Pool: END-10, 11, 28 | React to the spread without hinting | You don't agree. Look at each other's answers for a moment before I say anything. | yes | same | Slow |
+| END-11 | All accusations flip and the room is split. Pool: END-10, 11, 28 | React to the spread without hinting | There they are. You may begin blaming one another. | yes | same | Pleasant |
+| END-26 | All accusations flip and everyone named the same person. Pool: END-09, 26, 27 | React to a unanimous room without hinting whether it's right | One name, from all of you. Let's see. | yes | same | Quiet |
+| END-27 | All accusations flip and everyone named the same person. Pool: END-09, 26, 27 | React to a unanimous room without hinting | You agree. I find that deeply unnerving. | yes | same | Level |
+| END-28 | All accusations flip and the room is split. Pool: END-10, 11, 28 | React to a split room without hinting | More than one name up there. Somebody is about to be unbearable. | yes | same | Anticipating |
+| END-12 | Somebody named the culprit, before The Truth plays | Hand over to The Truth | Sit still for this part. Somebody deserves to have it told properly. | yes | same | Grave |
 | END-08 | Verdict, the case was solved | Give the win its weight and close what the cold open started | You got them. In the morning I shall telephone that family, and because of you I'll have a name to give them. Well done. | yes | same | Quiet. Proud of them and slightly annoyed to be moved. "Well done" almost under his breath |
 | END-13 | Verdict, solved. Pool: END-08, 13, 14 | Give the win its weight | That's the one. All those scraps, and you made them into the truth. I'm proud of you. | yes | same | Quiet, sincere |
 | END-14 | Verdict, solved. Pool: END-08, 13, 14 | Give the win its weight | Solved. Go and have a drink, detectives. You've earned the good glasses. | yes | same | Warm |
 | END-15 | Winner, one solver. Pool: END-15, 16, 17 | Say who won and why | Ada named all four, so the evening is Ada's. | yes | One of you named all four, so the evening is theirs. | Clear |
 | END-16 | Winner, one solver. Pool: END-15, 16, 17 | Say who won and why | Four cards, four right. Ada wins. | yes | Four cards, four right. We have our detective. | Clear |
 | END-17 | Winner, one solver. Pool: END-15, 16, 17 | Say who won and why | Only Ada had the whole of it. Stand up, please, I want to do this correctly. | yes | Only one of you had the whole of it. Stand up, please, I want to do this correctly. | Ceremonial |
-| END-18 | Winner, several solvers, decided on mini-games. Pool: END-18, 19, 20 | Say who won and why | More than one of you solved it. Ada won more of the games, so the evening goes to Ada. | yes | More than one of you solved it, so it goes to whoever won more of the games. | Clear |
-| END-19 | Winner, several solvers. Pool: END-18, 19, 20 | Say who won and why | More than one of you had it. It comes down to the games, and the games say Ada. | yes | More than one of you had it. It comes down to the games. | Clear |
-| END-20 | Winner, several solvers. Pool: END-18, 19, 20 | Say who won and why | An embarrassment of detectives. Ada takes it on the games. | yes | An embarrassment of detectives. This one is settled on the games. | Delighted |
+| END-18 | Verdict, several solvers and one of them won more mini-games. Pool: END-18, 19, 20 | Say who won and why | More than one of you solved it. Ada won more of the games, so the evening goes to Ada. | yes | More than one of you solved it, so it goes to whoever won more of the games. | Clear |
+| END-19 | Verdict, several solvers and one of them won more mini-games. Pool: END-18, 19, 20 | Say who won and why | More than one of you had it. It comes down to the games, and the games say Ada. | yes | More than one of you had it. It comes down to the games. | Clear |
+| END-20 | Verdict, several solvers and one of them won more mini-games. Pool: END-18, 19, 20 | Say who won and why | An embarrassment of detectives. Ada takes it on the games. | yes | An embarrassment of detectives. This one is settled on the games. | Delighted |
+| END-21 | Verdict, decided on placings: several solvers with the same number of game wins | Say how the tie was broken | More than one of you solved it and you won the same number of games, so it goes to whoever placed higher in them. | yes | same | Clear |
+| END-22 | Verdict, several solvers who can't be separated | Announce a shared win | More than one of you solved it, and I can't put a card between you. You share the evening. | yes | same | Pleased |
+| END-23 | Verdict, culprit named but nobody got all four, one player closest. Pool: END-23, 24, 25 | Name the closest detective as the winner | You found them, but nobody had the whole case. Ada had the most, so Ada takes the evening. | yes | You found them, but nobody had the whole case. One of you had the most, and takes the evening. | Even |
+| END-24 | Verdict, culprit named but nobody got all four, one player closest. Pool: END-23, 24, 25 | Name the closest detective as the winner | Right person, unfinished case. Ada came closest, and the evening is Ada's. | yes | Right person, unfinished case. One of you came closest, and the evening is theirs. | Grudging |
+| END-25 | Verdict, culprit named but nobody got all four, one player closest. Pool: END-23, 24, 25 | Name the closest detective as the winner | They won't be sleeping at home tonight, thanks largely to Ada. We'll do the paperwork properly next time. | yes | They won't be sleeping at home tonight, thanks largely to one of you. We'll do the paperwork properly next time. | Dry |
 
 ## GOT: They got away
 
-Nothing here may hint at who it was or which cards were right (D-192). The sample's GOT-03 is the pool's first line.
+These play only when nobody named the culprit, except GOT-08 to 10. If anybody named them, The Truth plays and the verdict comes from the END section (D-192). Nothing here may hint at who it was or which cards were right. The sample's GOT-03 is the pool's first line.
 
 | ID | Plays when | Intent | Caption | Voiced | You say | Say it like |
 |---|---|---|---|---|---|---|
-| GOT-04 | Escape scene, over the door swinging | Announce the escape | They've gone. | yes | same | Flat. Let the door finish |
-| GOT-05 | The file is stamped CASE STILL OPEN | State that the answer stays secret | I know who it was, and I'm not going to tell you. You'll have to come back and catch them. | yes | same | Low, then a challenge |
-| GOT-03 | Verdict, the culprit got away and one player came closest. One of a pool of at least 3 | Announce a loss with a winner in it, without hinting at the answer | They got away. Ada got closer than the rest of you, so the evening is Ada's. I have never been so moderately proud. | yes | They got away. One of you got closer than the rest, so the evening is theirs. I have never been so moderately proud. | Flat disappointment, then warm up only as far as "moderately" |
-| GOT-06 | Verdict, unsolved, one player closest. Pool: GOT-03, 06, 07 | Name the closest detective as the winner | Nobody had all of it. Ben had the most, so Ben takes the evening. | yes | Nobody had all of it. One of you had the most, so the evening is theirs. | Even |
-| GOT-07 | Verdict, unsolved, one player closest. Pool: GOT-03, 06, 07 | Name the closest detective as the winner | Unsolved. But Ben was nearly a detective, and tonight nearly is enough. | yes | Unsolved. But one of you was nearly a detective, and tonight nearly is enough. | Grudging, fond |
-| GOT-08 | Verdict, unsolved, nobody got two cards. Pool: GOT-08, 09, 10 | Say nobody won and why | Nobody got two cards right, so nobody wins tonight. | yes | same | Plain |
-| GOT-09 | Verdict, unsolved, nobody got two cards. Pool: GOT-08, 09, 10 | Say nobody won | No winner this evening. It was a good case. It deserved a second look. | yes | same | Gentle |
-| GOT-10 | Verdict, unsolved, nobody got two cards. Pool: GOT-08, 09, 10 | Say nobody won | Nobody wins. I shall tell the neighbours you were all taken ill. | yes | same | Level |
+| GOT-04 | Escape scene (nobody named the culprit), over the door swinging | Announce the escape | They've gone. | yes | same | Flat. Let the door finish |
+| GOT-05 | The file is stamped CASE STILL OPEN (nobody named the culprit) | State that the answer stays secret | I know who it was, and I'm not going to tell you. You'll have to come back and catch them. | yes | same | Low, then a challenge |
+| GOT-03 | Verdict, nobody named the culprit and one player came closest. Pool: GOT-03, 06, 07 | Announce a loss with a winner in it, without hinting at the answer | They got away. Ada got closer than the rest of you, so the evening is Ada's. I have never been so moderately proud. | yes | They got away. One of you got closer than the rest, so the evening is theirs. I have never been so moderately proud. | Flat disappointment, then warm up only as far as "moderately" |
+| GOT-06 | Verdict, nobody named the culprit and one player came closest. Pool: GOT-03, 06, 07 | Name the closest detective as the winner | Nobody had all of it. Ben had the most, so Ben takes the evening. | yes | Nobody had all of it. One of you had the most, so the evening is theirs. | Even |
+| GOT-07 | Verdict, nobody named the culprit and one player came closest. Pool: GOT-03, 06, 07 | Name the closest detective as the winner | Unsolved. But Ben was nearly a detective, and tonight nearly is enough. | yes | Unsolved. But one of you was nearly a detective, and tonight nearly is enough. | Grudging, fond |
+| GOT-08 | Verdict, nobody got two cards right, whether or not the culprit was named. Pool: GOT-08, 09, 10 | Say nobody won and why | Nobody got two cards right, so nobody wins tonight. | yes | same | Plain |
+| GOT-09 | Verdict, nobody got two cards right, whether or not the culprit was named. Pool: GOT-08, 09, 10 | Say nobody won | No winner this evening. It was a good case. It deserved a second look. | yes | same | Gentle |
+| GOT-10 | Verdict, nobody got two cards right, whether or not the culprit was named. Pool: GOT-08, 09, 10 | Say nobody won | Nobody wins. I shall tell the neighbours you were all taken ill. | yes | same | Level |
 
 ## SD: Sudden death
 
@@ -352,6 +371,9 @@ Two or three play per evening, from what the engine recorded. Each award has its
 | AWD-13 | Boldest wrong accusation. Pool: AWD-13, 14, 15. Solved case only | Give the award | Ben named somebody nobody else did, and was entirely wrong. | yes | One of you named somebody nobody else did, and was entirely wrong. | Even |
 | AWD-14 | Boldest wrong accusation. Pool: AWD-13, 14, 15. Solved case only | Give the award | For courage in the face of the evidence: Ben. | yes | And the award for courage in the face of the evidence. | Ceremonial |
 | AWD-15 | Boldest wrong accusation. Pool: AWD-13, 14, 15. Solved case only | Give the award | Ben owes somebody an apology. I can draft it. | yes | One of you owes somebody an apology. I can draft it. | Helpful |
+| AWD-16 | Called it from the briefing. Pool: AWD-16, 17, 18. Solved case only | Give the award | Ada called it in the briefing, before anybody had searched anything. | yes | One of you called it in the briefing, before anybody had searched anything. | Impressed |
+| AWD-17 | Called it from the briefing. Pool: AWD-16, 17, 18. Solved case only | Give the award | For being right on absolutely no evidence: Ada. | yes | And the award for being right on absolutely no evidence. | Ceremonial |
+| AWD-18 | Called it from the briefing. Pool: AWD-16, 17, 18. Solved case only | Give the award | Ada knew from the start. I should like to know how. | yes | One of you knew from the start. I should like to know how. | Suspicious |
 
 ## AGN: Play again
 
