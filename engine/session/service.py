@@ -337,32 +337,12 @@ class SessionService:
         *,
         completion_type: str = "full_arc",
         killer_identified: bool = False,
+        status: SessionStatus = SessionStatus.completed,
     ) -> Session:
-        orm = await self._require_session(db, session_id)
-        if orm.status in (
-            SessionStatus.completed.value,
-            SessionStatus.abandoned.value,
-        ):
-            raise SessionStateError(f"Session already ended with status {orm.status!r}")
-        await self._close_session(
-            db,
-            orm,
-            SessionStatus.completed,
-            completion_type=completion_type,
-            killer_identified=killer_identified,
-        )
-        return _orm_session_to_pydantic(orm)
-
-    async def _close_session(
-        self,
-        db: AsyncSession,
-        orm: OrmSession,
-        status: SessionStatus,
-        *,
-        completion_type: str,
-        killer_identified: bool = False,
-    ) -> None:
         """Move an open session to a final status and log how it ended."""
+        orm = await self._require_session(db, session_id)
+        if orm.status in _OVER_STATUSES:
+            raise SessionStateError(f"Session already ended with status {orm.status!r}")
         orm.status = status.value
         orm.completed_at = datetime.now(tz=timezone.utc)
         from engine.session.obligations import expire_open_obligations
@@ -393,6 +373,7 @@ class SessionService:
             )
         )
         await db.flush()
+        return _orm_session_to_pydantic(orm)
 
     async def supersede_session(
         self, db: AsyncSession, session_id: UUID, successor_id: UUID
@@ -430,8 +411,11 @@ class SessionService:
                 orm.status = SessionStatus.abandoned.value
                 orm.completed_at = datetime.now(tz=timezone.utc)
             else:
-                await self._close_session(
-                    db, orm, SessionStatus.abandoned, completion_type="abandoned"
+                await self.end_session(
+                    db,
+                    session_id,
+                    completion_type="abandoned",
+                    status=SessionStatus.abandoned,
                 )
             db.add(
                 Event(
