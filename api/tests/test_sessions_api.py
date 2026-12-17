@@ -24,7 +24,6 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
-import httpx
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
@@ -1125,8 +1124,8 @@ class TestSupersededRooms:
         return session_id, code
 
     @staticmethod
-    def _replace(client: TestClient, old: str, new: str) -> httpx.Response:
-        response: httpx.Response = client.post(
+    def _replace(client: TestClient, old: str, new: str) -> Any:
+        response = client.post(
             f"/v1/sessions/{old}/superseded-by", json={"session_id": new}
         )
         return response
@@ -1204,7 +1203,7 @@ class TestSupersededRooms:
 
         async def completion_types() -> list[str]:
             async with db_factory() as db:
-                payloads = await db.scalars(
+                payloads: Any = await db.scalars(
                     select(Event.payload).where(
                         Event.session_id == UUID(old),
                         Event.event_type == "session_completed",
