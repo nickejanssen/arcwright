@@ -15,7 +15,8 @@ const read = (...path: string[]) =>
   readFileSync(join(dashboard, ...path), "utf8").replace(/\r\n/g, "\n");
 
 const tokens = read("src", "styles", "tokens.css");
-const css = read("src", "index.css");
+// The screens' stylesheet and the shared design system's.
+const css = read("src", "index.css") + read("src", "styles", "case-file.css");
 
 const colours = new Map(
   [...tokens.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map(
@@ -161,7 +162,6 @@ const GROUNDS: Record<string, string[]> = {
   ".sh-error": ["--bg", "--surface"],
   ".sh-label": ["--bg", "--surface"],
   ".sh-button-quiet": ["--bg", "--surface"],
-  ".tv-host-name": ["--venom-deep"],
   ".tv-waiting": ["--bg-2"],
   ".tv-brand": ["--bg-2"],
   ".tv-agency": ["--bg-2"],
@@ -217,6 +217,13 @@ const GROUNDS: Record<string, string[]> = {
   '.snf-feedback[data-kind="hint"]': ["--bg"],
   ".snf-list-head": ["--plum"],
   ".mg-intro-kicker": ["--bg", "--bg-2"],
+  ".cf-token[data-disabled]": ["--bg", "--bg-2", "--surface"],
+  ".cf-map-title": ["--surface"],
+  ".cf-map-legend": ["--surface"],
+  ".cf-vesper-label": ["--bg-2"],
+  ".cf-ledger-counts": ["--surface-2"],
+  ".cf-ledger-counts strong": ["--surface-2"],
+  ".cf-sheet-title": ["--surface"],
 };
 
 const squash = (selector: string) => selector.replace(/\s+/g, " ");

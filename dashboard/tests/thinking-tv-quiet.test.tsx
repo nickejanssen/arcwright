@@ -91,6 +91,6 @@ test("the thinking-time TV's only picture is the host's face in his box", async 
     "img, video, audio, canvas, svg",
   );
   assert.equal(pictures.length, 1);
-  assert.ok(pictures[0].closest(".tv-host-face"));
+  assert.ok(pictures[0].closest(".cf-vesper-face"));
   await page.unmount();
 });

@@ -177,6 +177,28 @@
   generated_on: "2026-09-20"
   answer_evidence: Arcwright deterministically resolves authored state
 
+- id: eval.nightcap.gemini-drafts
+  question: Where are the founder's Gemini drafts kept, including the mini-game mock-ups?
+  expect_namespace: nightcap
+  expect_paths: [design/fun-redesign/evening-design.md]
+  expect_route: nightcap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/fun-redesign/evening-design.md
+  generated_on: "2026-12-16"
+  answer_evidence: Your Gemini drafts are in the art inbox on your computer
+
+- id: eval.nightcap.mini-game-bar
+  question: What must a Nightcap mini-game pass before it ships?
+  expect_namespace: nightcap
+  expect_paths: [design/fun-redesign/mini-game-bar.md]
+  expect_route: nightcap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/fun-redesign/mini-game-bar.md
+  generated_on: "2026-12-16"
+  answer_evidence: turns that into eleven checks a person can answer after one play
+
 - id: eval.couch-race.archive
   question: Should the old variant document be treated as the current design authority?
   expect_namespace: nightcap-couch-race

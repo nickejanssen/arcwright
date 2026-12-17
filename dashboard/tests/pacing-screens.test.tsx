@@ -172,7 +172,7 @@ for (const phase of ["scene", "bridge", "recap"] as const) {
       try {
         assert.ok(tv.text().includes(text));
         if (phase === "recap") {
-          assert.ok(!tv.container.querySelector(".tv-host-line"));
+          assert.ok(!tv.container.querySelector(".tv-host .cf-vesper-line"));
         }
         assert.deepEqual(
           {
@@ -264,7 +264,7 @@ test("the timed Truth is narrated once and does not ask the host to tap Next", a
     }),
   );
   try {
-    assert.ok(!page.container.querySelector(".tv-host-line"));
+    assert.ok(!page.container.querySelector(".tv-host .cf-vesper-line"));
     assert.doesNotMatch(page.text(), /tap Next/);
     assert.match(page.text(), /The gulls held their meeting/);
   } finally {
