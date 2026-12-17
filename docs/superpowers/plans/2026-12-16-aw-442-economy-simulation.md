@@ -3,7 +3,7 @@ id: engineeringpractice.superpowers.plans.2026-12-16-aw-442-economy-simulation
 namespace: engineering-practice
 title: AW-442 Simulate The Sleuth Economy And Tune Catch-Up
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
@@ -13,7 +13,7 @@ supersedes: []
 
 # AW-442 Simulate the sleuth economy and tune catch-up: plan
 
-**Status:** waiting for the founder's yes. Nothing is built. Issue [#705](https://github.com/nickejanssen/arcwright/issues/705), task record `docs/roadmap/tasks/AW-442-simulate-the-sleuth-economy-and-tune-catch-up.md`.
+**Status:** approved by the founder on 16 December 2026 ("Yes, approve the simulation plan with 60%", recorded on #705) and built. Results: `docs/design/fun-redesign/sleuth-economy-simulation.md`, which also lists where the build differs from this plan. The resulting economy numbers need his separate yes. Issue [#705](https://github.com/nickejanssen/arcwright/issues/705), task record `docs/roadmap/tasks/AW-442-simulate-the-sleuth-economy-and-tune-catch-up.md`.
 
 ## The short version
 

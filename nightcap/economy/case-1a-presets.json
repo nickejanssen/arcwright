@@ -1,0 +1,115 @@
+{
+  "_about": "Inputs for scripts/economy_simulation.py (AW-442). Numbers only, no case content. The economy block is what is being tuned; everything under case, players and rules is a modelling assumption.",
+  "defaults": {
+    "economy": {
+      "starting_budget": 6,
+      "prizes": [1, 1, 1, 2],
+      "tie_pays": "top_tier",
+      "lookup_cost": 1,
+      "tipoff": {
+        "enabled": true,
+        "before_hunts": [2, 3, 4],
+        "looks": 1,
+        "max_recipients": null,
+        "hit_rate": 0.0
+      }
+    },
+    "case": {
+      "places": 24,
+      "proof_looks": 5,
+      "options_per_card": 4
+    },
+    "players": {
+      "profile": "equal",
+      "aim": 0.5,
+      "read": 0.9,
+      "ace_aim_bonus": 0.2,
+      "ace_read_bonus": 0.06,
+      "ace_game_weight": 2.5,
+      "ladder_aim": [0.15, 0.05, -0.05, -0.15],
+      "ladder_read": [0.05, 0.02, -0.03, -0.08],
+      "ladder_game_weight": [2.0, 1.4, 1.0, 0.7],
+      "skill_correlation": 0.0,
+      "styles": ["spread", "hoard", "follow"],
+      "board_bonus": 0.03,
+      "follow_board_bonus": 0.08,
+      "share_probability": 0.3,
+      "share_credit": 0.5
+    },
+    "rules": {
+      "lifeline_boost": 1.3,
+      "partial_tie_probability": 0.15,
+      "room_tie_probability": 0.05,
+      "duel_shared_probability": 0.1,
+      "solver_tie_break": "mini_games"
+    },
+    "run": {
+      "evenings": 20000,
+      "seed": 442
+    }
+  },
+  "player_counts": [2, 3, 4],
+  "options": [
+    {"id": "A", "label": "As designed", "set": {}},
+    {"id": "B", "label": "No Tip-offs", "set": {"economy.tipoff.enabled": false}},
+    {"id": "C", "label": "Finale pays 1", "set": {"economy.prizes": [1, 1, 1, 1]}},
+    {"id": "D", "label": "No Tip-off at round 2", "set": {"economy.tipoff.before_hunts": [3, 4]}},
+    {"id": "E", "label": "Tip-off only if one player is alone in last", "set": {"economy.tipoff.max_recipients": 1}},
+    {"id": "F5", "label": "Start with 5", "set": {"economy.starting_budget": 5}},
+    {"id": "F7", "label": "Start with 7", "set": {"economy.starting_budget": 7}},
+    {"id": "G", "label": "Solver ties go to fewest sleuths used to get the proof", "set": {"rules.solver_tie_break": "fewest_looks"}},
+    {"id": "H", "label": "Solver ties are shared", "set": {"rules.solver_tie_break": "shared"}},
+    {"id": "A-tie", "label": "As designed, a tied mini-game pays nobody", "set": {"economy.tie_pays": "nobody"}},
+    {"id": "I", "label": "Solver ties shared, finale pays 1", "set": {"rules.solver_tie_break": "shared", "economy.prizes": [1, 1, 1, 1]}},
+    {"id": "J", "label": "Solver ties shared, finale pays 1, no Tip-offs", "set": {"rules.solver_tie_break": "shared", "economy.prizes": [1, 1, 1, 1], "economy.tipoff.enabled": false}},
+    {"id": "J-tie", "label": "J, and a tied mini-game pays nobody", "set": {"rules.solver_tie_break": "shared", "economy.prizes": [1, 1, 1, 1], "economy.tipoff.enabled": false, "economy.tie_pays": "nobody"}},
+    {"id": "K", "label": "I, with a Tip-off that always finds something needed", "set": {"rules.solver_tie_break": "shared", "economy.prizes": [1, 1, 1, 1], "economy.tipoff.hit_rate": 1.0}}
+  ],
+  "difficulties": [
+    {"label": "hard case", "set": {"players.aim": 0.3, "players.read": 0.8}},
+    {"label": "middle case", "set": {}},
+    {"label": "easy case", "set": {"players.aim": 0.7, "players.read": 0.96}}
+  ],
+  "curve_options": ["A", "G", "H", "J"],
+  "grid": {
+    "options": ["A", "J", "J-tie"],
+    "combinations": 200,
+    "evenings": 2000,
+    "one_at_a_time": {
+      "players.aim": [0.3, 0.7],
+      "players.read": [0.8, 0.96],
+      "players.board_bonus": [0.0, 0.06],
+      "players.share_probability": [0.0, 0.7],
+      "players.share_credit": [0.0, 1.0],
+      "case.places": [16, 36],
+      "case.proof_looks": [4, 6],
+      "rules.partial_tie_probability": [0.0, 0.35],
+      "rules.lifeline_boost": [1.0, 1.6],
+      "economy.tipoff.hit_rate": [0.0, 0.5],
+      "players.ace_aim_bonus": [0.1, 0.3]
+    },
+    "random": {
+      "players.aim": [0.3, 0.7],
+      "players.read": [0.8, 0.96],
+      "players.board_bonus": [0.0, 0.06],
+      "players.share_probability": [0.0, 0.7],
+      "players.share_credit": [0.0, 1.0],
+      "case.places": [16, 36],
+      "case.proof_looks": [4, 6],
+      "rules.partial_tie_probability": [0.0, 0.35],
+      "rules.lifeline_boost": [1.0, 1.6],
+      "economy.tipoff.hit_rate": [0.0, 0.5],
+      "players.ace_aim_bonus": [0.1, 0.3]
+    }
+  },
+  "bars": [
+    {"id": 1, "label": "Mini-game leader wins the case", "metric": "leader_wins", "op": "<", "by_players": {"2": 0.6, "3": 0.5, "4": 0.5}, "inclusive_at": [2]},
+    {"id": 2, "label": "Last player can still win at the sweep", "metric": "trailing_can", "op": ">=", "by_players": {"2": 0.6, "3": 0.6, "4": 0.6}},
+    {"id": 3, "label": "Last player at the sweep does win", "metric": "trailing_wins", "op": ">=", "by_players": {"2": 0.3, "3": 0.2, "4": 0.15}},
+    {"id": 4, "label": "Gain from throwing mini-game 1", "metric": "throw_gain", "op": "<=", "by_players": {"2": 0.01, "3": 0.01, "4": 0.01}},
+    {"id": 5, "label": "Gain from winning mini-game 1", "metric": "win_first_gain", "op": ">=", "by_players": {"2": 0.03, "3": 0.03, "4": 0.03}},
+    {"id": 6, "label": "Finale's 2 sleuths change the winner", "metric": "finale_changes", "op": "<=", "by_players": {"2": 0.1, "3": 0.1, "4": 0.1}},
+    {"id": 7, "label": "Best detective wins", "metric": "ace_wins", "op": ">=", "by_players": {"2": 0.65, "3": 0.48, "4": 0.38}},
+    {"id": 8, "label": "A player with no wins can solve", "metric": "solvable", "op": ">=", "by_players": {"2": 1.0, "3": 1.0, "4": 1.0}}
+  ]
+}
