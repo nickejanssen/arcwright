@@ -57,7 +57,7 @@ I pick sudden death because it gets nearly all the fairness of sharing and still
 
 Two things count against it. It adds a short game to about half of three-player nights and two thirds of four-player nights, and I haven't checked that the evening has the time. And it gives some of the advantage back to a strong gamer. With equal players a face-off is close to a coin flip, which flatters it. With one player winning mini-games at about 2.5 times the others' rate, that leader wins 63% at two players, over your 60% bar, and 5 points more than under a shared win at three and four. Shared also misses at two players with that player, by a hair.
 
-How I ran the sudden death: only the players who solved take part, and one game decides it. If the top two tie, those two play once more. If that ties too, they share. That is the same "two attempts, then shared" you set in D-187. I assumed a tie in 1 attempt in 5. For "can the last player still win", reaching a sudden death counts as yes.
+How I ran the sudden death: only the players who solved take part, and one game decides it. If the top two tie, those two play once more. If that ties too, they share. That is the same "two attempts, then shared" you set in D-187. I assumed a tie in 1 attempt in 5. For "can the last player still win", reaching a sudden death counts as yes. That measure counts only what the player could find with their own remaining sleuths. It ignores proof another player might share later, so it undercounts: the true figure can be higher, in every column.
 
 ## Item 3: Tip-offs are a real choice
 

@@ -533,6 +533,8 @@ def can_win(config: Config, evening: Evening, name: str, checkpoint: str) -> boo
     evening for them and every rival's cards left as they ended up?
 
     Reaching a sudden death they take part in counts as yes, because they can win it.
+    Only the player's own remaining looks count. Finds that others might share after
+    the checkpoint are left out, so this is a lower bound on reachability.
     """
     known, remaining, _, paid, proof_at = evening.snapshots[checkpoint][name]
     standings = evening.standings
