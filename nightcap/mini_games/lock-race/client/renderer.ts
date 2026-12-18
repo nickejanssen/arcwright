@@ -52,7 +52,11 @@ const FLASH_MS = 2_400;
 // said once a game. She teases the agent, never the person (D-081).
 const VESPER = {
   count: ["Four pins. One lock. Try not to embarrass the agency."],
-  first: ["First pin to {name}. Do carry on."],
+  first: [
+    "First pin to {name}. Do carry on.",
+    "{name} sets the first pin. The rest are still deciding.",
+    "First pin to {name}. The others are watching.",
+  ],
   drop: [
     "{name} dropped a pin. It rolled under my desk.",
     "Careless, {name}. Pins cost money.",
@@ -61,17 +65,29 @@ const VESPER = {
   jam: [
     "Jammed. {name}, count to two. Slowly.",
     "{name} snapped a pick. Two seconds to reflect.",
+    "{name} is jammed. Two seconds. No fidgeting.",
   ],
   last: [
     "{name} has one pin left. Do be quiet, the rest of you.",
     "One pin to go for {name}. How tense.",
+    "{name} is one pin from the lock. Nobody breathe on them.",
   ],
   open: ["{name} is through. I shall lock my desk."],
   hurry: ["Ten seconds. Most pins wins. Do try."],
-  level: ["A tie. I'll keep the sleuth, then."],
+  level: [
+    "A tie. I'll keep the sleuth, then.",
+    "Level. The sleuth stays in my drawer.",
+    "A tie. Nobody earns the sleuth.",
+  ],
   crowned: ["Nimble fingers. Take your prize and go."],
 };
 type Moment = keyof typeof VESPER;
+
+function nameList(names: string[]): string {
+  return names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 export function pinPosition(sinceLive: number, period: number): number {
   const phase = sinceLive % period;
@@ -448,7 +464,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       },
       headline: level
         ? "A tie. Nobody gets the sleuth."
-        : `${top.map((seat) => name(racerOf(seat))).join(" and ")} ${top.length > 1 ? "win" : "wins"}. +1 sleuth`,
+        : `${nameList(top.map((seat) => name(racerOf(seat))))} ${top.length > 1 ? "win" : "wins"}. +1 sleuth`,
       nobody: level,
       elapsedMs: Date.now() - resultStart.time,
       timers: standingTimers,

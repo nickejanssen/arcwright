@@ -1,7 +1,7 @@
 {
   "title": "The Lock Race",
   "prize": "One extra sleuth for whoever opens the lock first, or sets the most pins",
-  "host_line": "Four pins, one lock. Open it first.",
+  "host_line": "Set all four pins before anyone else. Most pins at time wins.",
   "rules": [
     "Everyone picks the same lock on their phone.",
     "A needle sweeps the track. Tap when it is on the gold line.",
