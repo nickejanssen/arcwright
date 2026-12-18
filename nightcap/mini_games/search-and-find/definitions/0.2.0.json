@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "game_id": "search-and-find",
+  "mechanic_type": "evidence-search-race",
+  "participation_mode": "individual",
+  "content_mode": "authored",
+  "min_players": 2,
+  "max_players": 4,
+  "behavioral_outputs": [],
+  "clue_fallback": {
+    "delay_seconds": 0,
+    "clue_variant": "reduced",
+    "host_override": false
+  },
+  "version": "0.2.0",
+  "duration_seconds": 93,
+  "rules": {
+    "scoring": "wanted_board",
+    "wanted_count": 3,
+    "grace_ms": 300,
+    "freeze_ms": 1500,
+    "lead_ms": 3000,
+    "double_ms": 15000,
+    "hit_radius": 0.065,
+    "object_gap": 2.2,
+    "aspect": 1.7777777777777777
+  },
+  "authored_content": {
+    "items": [
+      {
+        "id": "duck",
+        "label": "Rubber Duck"
+      },
+      {
+        "id": "goggles",
+        "label": "Swim Goggles"
+      },
+      {
+        "id": "towel",
+        "label": "Striped Beach Towel"
+      },
+      {
+        "id": "sunscreen",
+        "label": "Sunscreen Bottle"
+      },
+      {
+        "id": "flipflops",
+        "label": "Pair of Flip-Flops"
+      },
+      {
+        "id": "lifering",
+        "label": "Life Ring"
+      },
+      {
+        "id": "beachball",
+        "label": "Beach Ball"
+      },
+      {
+        "id": "microphone",
+        "label": "Classic Microphone"
+      },
+      {
+        "id": "trumpet",
+        "label": "Brass Trumpet"
+      },
+      {
+        "id": "papercup",
+        "label": "Striped Paper Cup"
+      },
+      {
+        "id": "sheetmusic",
+        "label": "Sheet Music Page"
+      },
+      {
+        "id": "sodabottle",
+        "label": "Glass Soda Bottle"
+      },
+      {
+        "id": "flashlight",
+        "label": "Flashlight"
+      },
+      {
+        "id": "poolnoodle",
+        "label": "Blue Pool Noodle"
+      },
+      {
+        "id": "shoe",
+        "label": "High-Heel Shoe"
+      },
+      {
+        "id": "starfish",
+        "label": "Starfish"
+      },
+      {
+        "id": "bowtie",
+        "label": "Silk Bow Tie"
+      },
+      {
+        "id": "record",
+        "label": "Vinyl Record"
+      },
+      {
+        "id": "sunglasses",
+        "label": "Vintage Sunglasses"
+      },
+      {
+        "id": "whistle",
+        "label": "Silver Whistle"
+      },
+      {
+        "id": "partyhorn",
+        "label": "Striped Party Horn"
+      },
+      {
+        "id": "stopwatch",
+        "label": "Pocket Stopwatch"
+      }
+    ]
+  }
+}

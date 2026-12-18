@@ -277,18 +277,28 @@ const hold = (standing: string[][]) => ({
     ),
   },
 });
+const FLOOR_IDS = [
+  "duck",
+  "trumpet",
+  "starfish",
+  "shoe",
+  "sunglasses",
+  "whistle",
+];
 const FLOOR = {
-  items: EVERYONE.concat(["p4", "p5"]).map((_, i) => ({
-    id: `t${i}`,
-    label: "Thing",
-    glyph: "\u{1F511}",
+  items: FLOOR_IDS.map((id, i) => ({
+    id,
+    label: id,
+    x: 0.1 + (i % 3) * 0.3,
+    y: 0.25 + Math.floor(i / 3) * 0.4,
   })),
-  floor: Array.from({ length: 30 }, (_, i) => ({
-    id: `t${i}`,
-    glyph: "\u{1F9E6}",
-  })),
-  claims: { t0: "p0", t1: "p1", t2: "p2", t3: "p3" },
+  wanted: ["duck", "trumpet", "starfish"],
+  claims: { shoe: ["p0"], whistle: ["p1"] },
+  points: { p0: 3, p1: 2, p2: 1, p3: 0 },
   racers: EVERYONE,
+  seats: Object.fromEntries(EVERYONE.map((id, i) => [id, i])),
+  freeze_ms: 1500,
+  misses: {},
 };
 
 const GAMES: Screen[] = (
@@ -345,12 +355,7 @@ const GAMES: Screen[] = (
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
-    [
-      "search floor",
-      search,
-      { runtimeState: FLOOR },
-      ["left to find", NAMES[3]],
-    ],
+    ["search floor", search, { runtimeState: FLOOR }, [NAMES[3]]],
     [
       "search result",
       search,
