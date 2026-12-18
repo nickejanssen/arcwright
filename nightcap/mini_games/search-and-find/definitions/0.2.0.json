@@ -39,84 +39,84 @@
         "label": "Swim Goggles"
       },
       {
-        "id": "towel",
-        "label": "Striped Beach Towel"
-      },
-      {
-        "id": "sunscreen",
-        "label": "Sunscreen Bottle"
+        "id": "lifering",
+        "label": "Life Ring"
       },
       {
         "id": "flipflops",
-        "label": "Pair of Flip-Flops"
-      },
-      {
-        "id": "lifering",
-        "label": "Life Ring"
+        "label": "Flip-Flops"
       },
       {
         "id": "beachball",
         "label": "Beach Ball"
       },
       {
-        "id": "microphone",
-        "label": "Classic Microphone"
-      },
-      {
-        "id": "trumpet",
-        "label": "Brass Trumpet"
-      },
-      {
-        "id": "papercup",
-        "label": "Striped Paper Cup"
-      },
-      {
-        "id": "sheetmusic",
-        "label": "Sheet Music Page"
-      },
-      {
-        "id": "sodabottle",
-        "label": "Glass Soda Bottle"
-      },
-      {
-        "id": "flashlight",
-        "label": "Flashlight"
+        "id": "whistle",
+        "label": "Whistle"
       },
       {
         "id": "poolnoodle",
-        "label": "Blue Pool Noodle"
+        "label": "Pool Noodle"
       },
       {
-        "id": "shoe",
-        "label": "High-Heel Shoe"
+        "id": "towel",
+        "label": "Striped Towel"
       },
       {
-        "id": "starfish",
-        "label": "Starfish"
+        "id": "sunglasses",
+        "label": "Sunglasses"
       },
       {
-        "id": "bowtie",
-        "label": "Silk Bow Tie"
+        "id": "pocketwatch",
+        "label": "Pocket Watch"
       },
       {
         "id": "record",
         "label": "Vinyl Record"
       },
       {
-        "id": "sunglasses",
-        "label": "Vintage Sunglasses"
-      },
-      {
-        "id": "whistle",
-        "label": "Silver Whistle"
-      },
-      {
         "id": "partyhorn",
-        "label": "Striped Party Horn"
+        "label": "Party Horn"
+      },
+      {
+        "id": "sodabottle",
+        "label": "Soda Bottle"
+      },
+      {
+        "id": "bowtie",
+        "label": "Bow Tie"
+      },
+      {
+        "id": "heel",
+        "label": "High-Heel Shoe"
+      },
+      {
+        "id": "sheetmusic",
+        "label": "Sheet Music"
+      },
+      {
+        "id": "sailboat",
+        "label": "Toy Sailboat"
       },
       {
         "id": "stopwatch",
-        "label": "Pocket Stopwatch"
+        "label": "Stopwatch"
+      },
+      {
+        "id": "papercup",
+        "label": "Paper Cup"
+      },
+      {
+        "id": "flashlight",
+        "label": "Flashlight"
+      },
+      {
+        "id": "sunscreen",
+        "label": "Sunscreen Bottle"
+      },
+      {
+        "id": "starfish",
+        "label": "Starfish"
       }
     ]
   }

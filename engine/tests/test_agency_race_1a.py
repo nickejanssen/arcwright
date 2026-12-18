@@ -304,7 +304,9 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             assert run is not None
             played.append(run)
             board = game._mechanic_state(run)
-            first = board.get("spots", {}).get(board.get("wanted", [None])[0])
+            first = (
+                board.get("spots", {}).get(board.get("wanted", [None])[0]) or [None]
+            )[0]
             press = (
                 {"action": "tap", "x": first[0], "y": first[1]}
                 if first is not None

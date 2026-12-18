@@ -848,6 +848,12 @@ test("no object, card or word on the board is a stock emoji (#691)", () => {
   const pictures = [...tv.root.querySelectorAll(".snf-card-art")];
   assert.ok(pictures.length >= 3);
   for (const picture of pictures) {
+    // A case's own painted icon first; a failed load drops to the committed prop.
+    assert.match(
+      picture.getAttribute("src") ?? "",
+      /^\/assets\/local-case\/search-scene\/icons\/\w+\.png$/,
+    );
+    (picture as HTMLImageElement).onerror?.(new Event("error"));
     assert.match(picture.getAttribute("src") ?? "", /^data:image\/svg\+xml,/);
   }
   tv.view.unmount();

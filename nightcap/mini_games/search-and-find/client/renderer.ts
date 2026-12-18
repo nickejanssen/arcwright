@@ -47,6 +47,7 @@ const SCENE_FOLDERS = [
   "/assets/local-case/search-scene/",
   "/assets/search-scene/practice/",
 ];
+const ICON_FOLDER = "/assets/local-case/search-scene/icons/";
 // How soon after the start a screen still says "go"; later is a reload.
 const START_GRACE_MS = 5_000;
 // How long "Go!" stays over the board once the count-in ends.
@@ -594,7 +595,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         row.dataset.item = id;
         const picture = append(row, "img", "snf-card-art");
         picture.alt = "";
-        picture.src = OBJECT_ART[id] ?? "";
+        // A case's own painted icon first; the committed prop when it has none.
+        const own = `${ICON_FOLDER}${id}.png`;
+        picture.onerror = () => {
+          picture.onerror = null;
+          picture.src = OBJECT_ART[id] ?? "";
+        };
+        picture.src = own;
         append(row, "span", "snf-card-label", label(id));
       }
     }

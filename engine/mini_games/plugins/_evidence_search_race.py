@@ -59,37 +59,57 @@ def _distance(a: tuple[float, float], b: tuple[float, float], aspect: float) -> 
 _ROOT = Path(__file__).resolve().parents[3]
 
 
+Area = tuple[float, float, float]
+
+
 def _load_hotspots(
     files: list[str], default_reach: float
-) -> dict[str, tuple[float, float, float]]:
+) -> tuple[dict[str, list[Area]], list[Area]]:
     """Where each object sits in the picture: the first of ``files`` (paths from
-    the repo root) that exists. Each hotspot is the object's centre as 0..1 of
-    the picture, and how far from it a tap still counts, in picture heights."""
+    the repo root) that exists. An area is a centre as 0..1 of the picture and
+    how far from it a tap still counts, in picture heights. One object may have
+    several areas (the same thing painted twice, or a long thing), and a
+    ``decoy`` area marks a look-alike that is not the object: a tap there does
+    nothing and costs nothing."""
     for relative in files:
         path = _ROOT / relative
         if not path.is_file():
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
-        spots: dict[str, tuple[float, float, float]] = {}
+        spots: dict[str, list[Area]] = {}
+        decoys: list[Area] = []
         for entry in data.get("hotspots", []):
             x, y = float(entry["x"]), float(entry["y"])
             reach = float(entry.get("r", default_reach))
             if not (0 <= x <= 1 and 0 <= y <= 1 and reach > 0):
                 raise ValueError(f"hotspot {entry.get('id')!r} is off the picture")
-            spots[str(entry["id"])] = (x, y, reach)
-        return spots
+            if entry.get("decoy"):
+                decoys.append((x, y, reach))
+            else:
+                spots.setdefault(str(entry["id"]), []).append((x, y, reach))
+        return spots, decoys
     raise ValueError("no hotspot file found for the search picture")
 
 
-def _object_at(state: dict[str, Any], x: float, y: float) -> str | None:
-    """The nearest object whose own reach covers a tap, if any."""
+def _object_at(
+    state: dict[str, Any], x: float, y: float
+) -> tuple[str | None, Area | None, bool]:
+    """What a tap landed on: the nearest area whose own reach covers it. Returns
+    the object id and its area, or ``(None, None, True)`` for a look-alike."""
     aspect = float(state.get("aspect", 16 / 9))
-    best: tuple[float, str] | None = None
-    for item_id, (cx, cy, reach) in state.get("spots", {}).items():
+    best: tuple[float, str | None, Area] | None = None
+    for item_id, areas in state.get("spots", {}).items():
+        for cx, cy, reach in areas:
+            gap = _distance((x, y), (cx, cy), aspect)
+            if gap <= reach and (best is None or gap < best[0]):
+                best = (gap, item_id, (cx, cy, reach))
+    for cx, cy, reach in state.get("decoys", []):
         gap = _distance((x, y), (cx, cy), aspect)
         if gap <= reach and (best is None or gap < best[0]):
-            best = (gap, item_id)
-    return best[1] if best else None
+            best = (gap, None, (cx, cy, reach))
+    if best is None:
+        return None, None, False
+    return best[1], best[2], best[1] is None
 
 
 class EvidenceSearchRacePlugin:
@@ -371,7 +391,7 @@ class EvidenceSearchRacePlugin:
         if now.tzinfo is None:
             now = now.replace(tzinfo=timezone.utc)
         aspect = float(rules.get("aspect", 16 / 9))
-        spots = _load_hotspots(
+        spots, decoys = _load_hotspots(
             [str(path) for path in rules.get("hotspot_files", [])],
             float(rules.get("hit_radius", 0.04)),
         )
@@ -409,7 +429,8 @@ class EvidenceSearchRacePlugin:
                 },
                 # Where each object is, kept on the server: a phone is told
                 # where a thing was only once somebody has found it.
-                "spots": {k: list(v) for k, v in spots.items()},
+                "spots": {k: [list(a) for a in v] for k, v in spots.items()},
+                "decoys": [list(a) for a in decoys],
                 "found": {},
                 "aspect": aspect,
                 "grace_ms": int(rules.get("grace_ms", 300)),
@@ -447,7 +468,12 @@ class EvidenceSearchRacePlugin:
         if until is not None and now < datetime.fromisoformat(until):
             raise ValueError("still frozen from a miss")
 
-        hit = _object_at(state, float(payload["x"]), float(payload["y"]))
+        hit, area, look_alike = _object_at(
+            state, float(payload["x"]), float(payload["y"])
+        )
+        if look_alike:
+            # A look-alike is not the thing, but it is not a wrong tap either.
+            return MechanicProgress(state=state)
         claims: dict[str, list[str]] = {
             item: list(takers) for item, takers in state.get("claims", {}).items()
         }
@@ -476,7 +502,7 @@ class EvidenceSearchRacePlugin:
         finds[character] = finds.get(character, 0) + 1
         deck = list(state.get("deck", []))
         found = dict(state.get("found", {}))
-        found.setdefault(hit, list(state.get("spots", {}).get(hit, [])[:2]))
+        found.setdefault(hit, list(area[:2]) if area else [])
         if not dead_heat:
             wanted.remove(hit)
             if deck:

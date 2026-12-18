@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -81,7 +82,7 @@ def tap(snapshot, state, who, x, y, at):
 
 
 def spot(state, item_id):
-    x, y, _ = state["spots"][item_id]
+    x, y, _ = state["spots"][item_id][0]
     return x, y
 
 
@@ -92,7 +93,8 @@ def empty_spot(state):
             x, y = gx / 40, gy / 20
             if all(
                 math.hypot((x - cx) * state["aspect"], y - cy) > reach * 1.5
-                for cx, cy, reach in state["spots"].values()
+                for areas in state["spots"].values()
+                for cx, cy, reach in areas
             ):
                 return x, y
     raise AssertionError("no empty spot")
@@ -111,9 +113,11 @@ def test_every_object_has_its_own_hotspot_and_three_are_wanted():
     assert all(set(item) == {"id", "label"} for item in state["items"])
     spots = state["spots"]
     assert set(spots) == {i["id"] for i in state["items"]}
-    for cx, cy, reach in spots.values():
+    for cx, cy, reach in (a for areas in spots.values() for a in areas):
         assert 0 <= cx <= 1 and 0 <= cy <= 1 and 0 < reach <= 0.06
-    centres = [(cx * state["aspect"], cy, r) for cx, cy, r in spots.values()]
+    centres = [
+        (cx * state["aspect"], cy, r) for areas in spots.values() for cx, cy, r in areas
+    ]
     # Hit circles never overlap, so a tap names one object.
     for n, (ax, ay, ar) in enumerate(centres):
         for bx, by, br in centres[n + 1 :]:
@@ -144,7 +148,7 @@ def test_a_tap_must_land_on_the_painted_object_not_beside_it():
     snapshot, state = board()
     who = str(PLAYERS[0][0])
     target = state["wanted"][0]
-    cx, cy, reach = state["spots"][target]
+    cx, cy, reach = state["spots"][target][0]
     # Just outside its reach is a miss that freezes; just inside is a find.
     outside = tap(snapshot, state, who, cx + (reach * 1.3) / state["aspect"], cy, 5)
     assert state["wanted"] == outside.state["wanted"]
@@ -430,3 +434,45 @@ async def test_a_wrong_tap_tells_every_screen(db):  # noqa: F811
     )
     assert [event.event_type for event in progress.events] == ["mini_game_miss"]
     assert progress.state["misses"] == {str(bo): 1}
+
+
+def lookalike_board(tmp_path):
+    """A picture where the duck is painted twice and a decoy looks like the starfish."""
+    from engine.mini_games.plugins import _evidence_search_race as race
+
+    data = json.loads((race._ROOT / PRACTICE).read_text(encoding="utf-8"))
+    hotspots = [h for h in data["hotspots"] if h["id"] != "duck"]
+    hotspots += [
+        {"id": "duck", "x": 0.30, "y": 0.30, "r": 0.03},
+        {"id": "duck", "x": 0.70, "y": 0.30, "r": 0.03},
+        {"id": "look-alike", "decoy": True, "x": 0.50, "y": 0.90, "r": 0.03},
+    ]
+    (tmp_path / "look.json").write_text(json.dumps({"hotspots": hotspots}))
+    race._ROOT, kept = tmp_path.parent, race._ROOT
+    try:
+        return board(hotspot_files=[f"{tmp_path.name}/look.json"])
+    finally:
+        race._ROOT = kept
+
+
+def test_an_object_painted_twice_is_found_at_either_painting(tmp_path):
+    snapshot, state = lookalike_board(tmp_path)
+    assert len(state["spots"]["duck"]) == 2
+    state = {**state, "wanted": ["duck", *state["wanted"][1:]]}
+    who = str(PLAYERS[0][0])
+    for x in (0.30, 0.70):
+        after = tap(snapshot, state, who, x, 0.30, 0).state
+        assert after["points"] == {who: 1}
+        assert after["found"]["duck"] == [x, 0.30]
+        assert not after.get("misses")
+
+
+def test_a_tap_on_a_look_alike_costs_nothing_and_freezes_nobody(tmp_path):
+    snapshot, state = lookalike_board(tmp_path)
+    who = str(PLAYERS[0][0])
+    after = tap(snapshot, state, who, 0.50, 0.90, 0).state
+    assert not after.get("misses")
+    assert not after.get("frozen_until")
+    assert after["points"] in ({}, {who: 0})
+    # Where the look-alikes are stays on the server.
+    assert "decoys" not in PLUGIN.audience_rule.public_state
