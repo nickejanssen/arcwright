@@ -382,7 +382,7 @@ test("a phone with no locked theory says so and marks nothing", async () => {
         phone(round({ phase: "recap", players, closing })),
       );
       try {
-        assert.match(page.text(), /No report was locked\./);
+        assert.match(page.text(), /No report was sealed\./);
         assert.equal(
           page.container.querySelectorAll(".endgame-slot").length,
           0,
@@ -568,7 +568,7 @@ function pick(page: Mounted, question: string, answer: string) {
 async function fill(page: Mounted) {
   await pick(page, "How fun was it?", "4");
   await pick(page, "Did you feel like a detective?", "5");
-  await pick(page, "Play again?", "Maybe");
+  await pick(page, "Would you play again?", "Maybe");
   await settle();
 }
 
@@ -587,7 +587,7 @@ test("survey: three answers and an optional comment, retried after a failure, th
       assert.doesNotMatch(page.text(), /Sent\./);
       await page.click("Send");
       assert.match(page.text(), /Sent\./);
-      await pick(page, "Play again?", "Yes");
+      await pick(page, "Would you play again?", "Yes");
       await settle();
       assert.doesNotMatch(page.text(), /Sent\./);
       await page.click("Send");

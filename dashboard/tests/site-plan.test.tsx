@@ -319,7 +319,7 @@ test("a finding is pinned on the plan with its drawing and can be shown to the r
     assert.ok(page.text().includes("Shown on the TV."));
 
     // Back on the plan, that pin is filled and wears the drawing.
-    await page.click("Back to the plan");
+    await page.click("Back to the map");
     const found = page.container.querySelector(".rd-pin-found");
     assert.ok(found, "the pin is filled once something is found");
     assert.equal(nameOf(found!), "Boiler");
