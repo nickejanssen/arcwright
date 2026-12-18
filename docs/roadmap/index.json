@@ -719,7 +719,8 @@
         "AW-438",
         "AW-439",
         "AW-441",
-        "AW-442"
+        "AW-442",
+        "AW-448"
       ],
       "github": {
         "issue_number": 373,
@@ -4692,6 +4693,20 @@
       "github": {
         "issue_number": 713,
         "url": "https://github.com/nickejanssen/arcwright/issues/713"
+      }
+    },
+    {
+      "id": "AW-448",
+      "title": "Design a Distinct Sudden-Death Mini-game",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-448-distinct-sudden-death-mini-game.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 729,
+        "url": "https://github.com/nickejanssen/arcwright/issues/729"
       }
     }
   ],
