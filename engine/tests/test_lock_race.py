@@ -225,6 +225,15 @@ def test_the_first_to_set_the_last_pin_wins_and_the_race_closes_after_the_settle
     )
 
 
+def test_a_late_first_finish_cannot_stretch_the_run():
+    snap, state = race()
+    state, at = set_pins(snap, state, 0, 3, 60300)
+    at = find_hit(snap, state, 0, at)
+    assert at + snap.rules["settle_ms"] > snap.duration_seconds * 1000
+    progress = tap(snap, state, 0, at)
+    assert progress.deadline <= START + timedelta(seconds=snap.duration_seconds)
+
+
 def test_a_finish_inside_the_heat_of_the_first_is_a_dead_heat_that_pays_nobody():
     snap, state = race()
     progress, at = run_to_finish(snap, state, 0)

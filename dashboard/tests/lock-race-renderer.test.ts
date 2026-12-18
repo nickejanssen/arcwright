@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Window as HappyWindow } from "happy-dom";
 
-import renderer from "../../nightcap/mini_games/lock-race/client/renderer.ts";
+import renderer, {
+  goldCentre,
+  pinPosition,
+} from "../../nightcap/mini_games/lock-race/client/renderer.ts";
 import definition from "../../nightcap/mini_games/lock-race/definitions/0.1.0.json";
 import type {
   MiniGameContext,
@@ -200,7 +203,7 @@ test("the result says pins and time, never raw numbers, and a tie pays nobody", 
     },
   );
   const text = won.root.textContent ?? "";
-  assert.match(text, /Name a cracked it! \+1 sleuth/);
+  assert.match(text, /Name a wins\. \+1 sleuth/);
   assert.match(text, /4 pins in 31\.2 s/);
   assert.match(text, /3 pins/);
   won.view.unmount();
@@ -221,4 +224,30 @@ test("no emoji and nothing fetched from the web", () => {
   );
   assert.equal(/https?:/.test(tv.root.innerHTML), false);
   tv.view.unmount();
+});
+
+// The same numbers the engine's own functions give for the same inputs
+// (engine/mini_games/plugins/_lock_race.py gold_centre and _precision_tap pin_position).
+test("the drawn gold line and needle match the engine's formulas", () => {
+  const pins = (
+    definition.rules as { pins: Parameters<typeof goldCentre>[0][] }
+  ).pins;
+  const gold = [
+    [0, 0, 609],
+    [1, 12345, 670],
+    [2, 40000, 662],
+    [3, 63000, 361],
+  ];
+  for (const [pin, at, expected] of gold) {
+    assert.equal(goldCentre(pins[pin], 120, at), expected);
+  }
+  const needle = [
+    [2564, 0, 0],
+    [1905, 777, 815],
+    [1515, 12345, 297],
+    [1235, 61999, 403],
+  ];
+  for (const [period, at, expected] of needle) {
+    assert.equal(pinPosition(at, period), expected);
+  }
 });

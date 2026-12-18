@@ -52,7 +52,7 @@ const FLASH_MS = 2_400;
 // said once a game. She teases the agent, never the person (D-081).
 const VESPER = {
   count: ["Four pins. One lock. Try not to embarrass the agency."],
-  first: ["First pin. Don't let it go to your head, {name}."],
+  first: ["First pin to {name}. Do carry on."],
   drop: [
     "{name} dropped a pin. It rolled under my desk.",
     "Careless, {name}. Pins cost money.",
@@ -60,25 +60,25 @@ const VESPER = {
   ],
   jam: [
     "Jammed. {name}, count to two. Slowly.",
-    "{name} snapped a pick. Dig out the steel.",
+    "{name} snapped a pick. Two seconds to reflect.",
   ],
   last: [
-    "{name} has one pin left. Nobody breathe.",
+    "{name} has one pin left. Do be quiet, the rest of you.",
     "One pin to go for {name}. How tense.",
   ],
   open: ["{name} is through. I shall lock my desk."],
   hurry: ["Ten seconds. Most pins wins. Do try."],
-  level: ["Level on the keyhole. I'll keep the sleuth, then."],
+  level: ["A tie. I'll keep the sleuth, then."],
   crowned: ["Nimble fingers. Take your prize and go."],
 };
 type Moment = keyof typeof VESPER;
 
-function pinPosition(sinceLive: number, period: number): number {
+export function pinPosition(sinceLive: number, period: number): number {
   const phase = sinceLive % period;
   return TRACK - Math.abs(Math.floor((2 * TRACK * phase) / period) - TRACK);
 }
 
-function goldCentre(pin: PinRule, seed: number, atMs: number): number {
+export function goldCentre(pin: PinRule, seed: number, atMs: number): number {
   const cycle = atMs / pin.drift_ms + (pin.phase + seed) / 1000;
   const raw = TRACK / 2 + pin.drift * Math.sin(2 * Math.PI * cycle);
   const margin = pin.half_width + 40;
@@ -110,7 +110,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let whistled = false;
   let lastCount = 0;
   let started = false;
-  let sending = false;
   let readyRequested = false;
   let resultStart: { phaseEntry: number; time: number } | undefined;
   const standingTimers: ReturnType<typeof setTimeout>[] = [];
@@ -197,17 +196,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   async function tap(): Promise<void> {
-    if (!phone || sending || state.status !== "active" || counting()) return;
+    if (!phone || state.status !== "active" || counting()) return;
     const me = ctx.characterId;
     if (blocked(me)) return;
     fx.tap();
-    sending = true;
     try {
       await ctx.submit({ tap: true });
     } catch {
       // A refused tap (jammed, early) simply does nothing.
-    } finally {
-      sending = false;
     }
   }
 
@@ -278,6 +274,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       button.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         void tap();
+      });
+      // Keyboard and switch users: a click with no pointer (detail 0).
+      button.addEventListener("click", (event) => {
+        if (event.detail === 0) void tap();
       });
     }
     const go = append(panel, "div", "lr-go");
@@ -448,7 +448,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       },
       headline: level
         ? "A tie. Nobody gets the sleuth."
-        : `${top.map((seat) => name(racerOf(seat))).join(" and ")} cracked it! +1 sleuth`,
+        : `${top.map((seat) => name(racerOf(seat))).join(" and ")} ${top.length > 1 ? "win" : "wins"}. +1 sleuth`,
       nobody: level,
       elapsedMs: Date.now() - resultStart.time,
       timers: standingTimers,

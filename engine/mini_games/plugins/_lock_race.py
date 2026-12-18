@@ -236,7 +236,13 @@ class LockRacePlugin:
                 copy["finish"][racer] = at
                 kind = "open"
                 if len(copy["finish"]) == 1:
-                    deadline = now + timedelta(milliseconds=rules["settle_ms"])
+                    # Never later than the run's own end: a late finish must not stretch it.
+                    run_end = datetime.fromisoformat(state["started_at"]) + timedelta(
+                        seconds=snapshot.duration_seconds
+                    )
+                    deadline = min(
+                        now + timedelta(milliseconds=rules["settle_ms"]), run_end
+                    )
         else:
             copy["misses"][racer] += 1
             copy["streak"][racer] += 1

@@ -489,7 +489,7 @@ const SCREENS: Screen[] = [
       },
       ...hold(RANKED),
     },
-    [`${NAMES[0]} cracked it! +1 sleuth`, "4 pins in 31.2 s"],
+    [`${NAMES[0]} wins. +1 sleuth`, "4 pins in 31.2 s"],
   ),
   lockScreen("lock race tie", { runtimeState: LOCK, ...hold([EVERYONE]) }, [
     "Nobody gets the sleuth",

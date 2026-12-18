@@ -33,6 +33,13 @@ Python owns the rules: `engine/mini_games/plugins/_lock_race.py`. The phone send
 
 Judging uses the engine's arrival time. A phone on a slow link loses a few tens of milliseconds to a phone on a fast one. `grace` (18 per mille of the track) widens the gold a little and `heat_ms` calls near-simultaneous finishes level. The drawn needle on a phone depends on the clock sample the server sends with each state.
 
+## Known limits to decide on before an arc binds it
+
+- **Judging time.** The engine judges at the moment it handles the tap (after the run lock), not at the moment the network delivered it. Under a lock queue the later tap can be judged a little later. The reviewer flagged that a 100 ms phone delay already shifts a pin-4 tap by about a third of its gold. Options when this matters: clamp a phone-estimated server time into the window `[received_at - cap, received_at]`, or subtract a measured half round trip. Not done: the founder's rule is that the phone never supplies a time, so this is a decision for him, after a live test on a throttled phone.
+- **Pause.** The game clock is wall time. A pause during the count-in or a jam lets it run on. Not handled here.
+- **Dropped pin and the tie-break.** `reached` is reset when a pin drops, so the "got there first" tie-break counts from the last change in pin count.
+- **Tie list.** When the top two tie, the TV lists all racers together, because the engine reports no places on a tied lead (D-212 to D-214).
+
 ## Not tried live
 
 A real phone session, sound, the real Vesper portrait, touch and pinch behaviour, reduced motion, and pausing mid-race.
