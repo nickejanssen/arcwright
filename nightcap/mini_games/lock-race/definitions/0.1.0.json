@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "game_id": "lock-race",
+  "version": "0.1.0",
+  "mechanic_type": "lock-race",
+  "participation_mode": "group",
+  "content_mode": "authored",
+  "min_players": 2,
+  "max_players": 4,
+  "duration_seconds": 63,
+  "rules": {
+    "lead_ms": 3000,
+    "jam_ms": 2000,
+    "snap_ms": 220,
+    "heat_ms": 50,
+    "grace": 18,
+    "pins": [
+      {
+        "period_ms": 2564,
+        "half_width": 95,
+        "drift": 119,
+        "drift_ms": 2857,
+        "phase": 64
+      },
+      {
+        "period_ms": 1905,
+        "half_width": 78,
+        "drift": 187,
+        "drift_ms": 2083,
+        "phase": 271
+      },
+      {
+        "period_ms": 1515,
+        "half_width": 63,
+        "drift": 238,
+        "drift_ms": 1613,
+        "phase": 462
+      },
+      {
+        "period_ms": 1235,
+        "half_width": 50,
+        "drift": 272,
+        "drift_ms": 1282,
+        "phase": 653
+      }
+    ]
+  },
+  "authored_content": {},
+  "behavioral_outputs": [],
+  "clue_fallback": {
+    "delay_seconds": 0,
+    "clue_variant": "reduced",
+    "host_override": false
+  }
+}
