@@ -83,10 +83,16 @@ const STAGE_STATE_ATTR = "data-mini-game-state";
 // attribute keeps saying what is drawn; this says whether it is current.
 export const READ_FAILED_ATTR = "data-mini-game-read-failed";
 const READ_FAILED = Symbol("read-failed");
-type ReadResult = MiniGameState | null | typeof READ_FAILED;
+const READ_UNAUTHORIZED = Symbol("read-unauthorized");
+type ReadResult =
+  | MiniGameState
+  | null
+  | typeof READ_FAILED
+  | typeof READ_UNAUTHORIZED;
 const DEFAULT_RECONNECT_MAX_RETRIES = 3;
 const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 250;
 const BROKEN_STREAM_RETRY_MS = 1000;
+const MAX_READ_RETRY_MS = 10_000;
 
 // State-transition event types that drive a stage refresh.
 const STATE_TRANSITION_EVENT_TYPES = new Set([
@@ -166,6 +172,7 @@ export async function bootMiniGameStage(
   let namesRetry: ReturnType<typeof setTimeout> | undefined;
   let namesAbort: AbortController | undefined;
   let resultPoll: ReturnType<typeof setTimeout> | undefined;
+  let unauthorizedReads = 0;
   let streamRunning = false;
   // Both reads answered 404: no run is live and no result is held. Nothing to
   // poll for until the live stream announces a new run.
@@ -295,6 +302,8 @@ export async function bootMiniGameStage(
         `${baseUrl}/v1/sessions/${encodeURIComponent(opts.sessionId)}/mini-games/result/display`,
       );
       if (result.status === 404) return null;
+      if (result.status === 401 && opts.surface === "phone")
+        return READ_UNAUTHORIZED;
       if (!result.ok) return READ_FAILED;
       const data = (await result.json()) as {
         run_id: string;
@@ -387,6 +396,8 @@ export async function bootMiniGameStage(
       return READ_FAILED;
     }
     if (res.status === 404) return fetchResultState();
+    if (res.status === 401 && opts.surface === "phone")
+      return READ_UNAUTHORIZED;
     if (!res.ok) return READ_FAILED;
     let body: unknown;
     try {
@@ -600,15 +611,24 @@ export async function bootMiniGameStage(
     if (isStale(mySeq)) return;
     if (state === null) state = await fetchActiveState();
     if (isStale(mySeq)) return;
-    if (state === READ_FAILED) {
+    if (state === READ_FAILED || state === READ_UNAUTHORIZED) {
       // Whatever is on screen stays there, and the same read is tried again.
       confirmedDone = false;
-      stage.setAttribute(READ_FAILED_ATTR, "");
+      unauthorizedReads =
+        state === READ_UNAUTHORIZED ? unauthorizedReads + 1 : 0;
+      stage.setAttribute(
+        READ_FAILED_ATTR,
+        unauthorizedReads > maxRetries ? "unauthorized" : "",
+      );
+      const retryMs = unauthorizedReads
+        ? Math.min(MAX_READ_RETRY_MS, 1000 * 2 ** (unauthorizedReads - 1))
+        : 1000;
       resultPoll = setTimeout(() => {
         void refresh(resultOnly);
-      }, 1000);
+      }, retryMs);
       return;
     }
+    unauthorizedReads = 0;
     if (stage.hasAttribute(READ_FAILED_ATTR)) {
       stage.removeAttribute(READ_FAILED_ATTR);
       // The stream gives up after a few tries, so an outage may have ended it.
@@ -645,10 +665,16 @@ export async function bootMiniGameStage(
     await mountRenderer(state, mySeq);
   };
 
+  const refreshFromStream = async (): Promise<void> => {
+    // An event or reconnect must not bypass the authorization backoff.
+    if (unauthorizedReads) return;
+    await refresh();
+  };
+
   const maybeReactToStateTransition = (event: ContentEvent): void => {
     if (event.category !== "state_transition") return;
     if (STATE_TRANSITION_EVENT_TYPES.has(event.event_type)) {
-      void refresh();
+      void refreshFromStream();
     }
   };
 
@@ -670,7 +696,7 @@ export async function bootMiniGameStage(
         continue;
       }
       retries = 0;
-      if (!confirmedDone) await refresh();
+      if (!confirmedDone) await refreshFromStream();
       stream.reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = "";
@@ -711,7 +737,7 @@ export async function bootMiniGameStage(
       // known to be over, then reconnect.
       await delay(broke ? BROKEN_STREAM_RETRY_MS : initialDelayMs, view);
       if (stream.cancelled) return;
-      if (!confirmedDone) await refresh();
+      if (!confirmedDone) await refreshFromStream();
     }
   };
 
@@ -721,7 +747,7 @@ export async function bootMiniGameStage(
       streamRunning = false;
       // Out of retries: a read finds out whether the engine is there, and
       // keeps asking if it is not.
-      if (!stream.cancelled) void refresh();
+      if (!stream.cancelled) void refreshFromStream();
     });
   };
 

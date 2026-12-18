@@ -266,6 +266,51 @@ test("screen 11 uses this seat's sign-in on the player route", async () => {
   await page.unmount();
 });
 
+test("screen 11 slows persistent unauthorized reads, explains rejoining, and recovers", async () => {
+  const services = fixtureServices();
+  const fetcher = services.fetcher!;
+  let denied = true;
+  let reads = 0;
+  services.fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/mini-games/active")) {
+      reads += 1;
+      if (denied) return new Response(null, { status: 401 });
+    }
+    return fetcher(input, init);
+  }) as typeof fetch;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const page = await mount(
+    createElement(MiniGamePhone, {
+      ...base,
+      round: round({ phase: "mini_game", phaseEntry: 12 }),
+      stageServices: services,
+    }),
+  );
+  const pass = async (ms: number) => {
+    await act(async () => {
+      mock.timers.tick(ms);
+    });
+    await settle();
+  };
+  try {
+    for (let i = 0; i < 10; i++) await pass(1000);
+    assert.match(page.text(), /Rejoin the game if this continues/);
+    const before = reads;
+    for (let i = 0; i < 5; i++) await pass(1000);
+    assert.ok(
+      reads <= before + 1,
+      "persistent 401s are no longer read every second",
+    );
+    denied = false;
+    for (let i = 0; i < 10; i++) await pass(1000);
+    assert.ok(page.text().includes("Fixture phone view"));
+    assert.doesNotMatch(page.text(), /Rejoin the game if this continues/);
+  } finally {
+    await page.unmount();
+    mock.timers.reset();
+  }
+});
+
 test("screen 11 retries a failed token refresh and clears the error on recovery", async () => {
   const seen: string[] = [];
   let tokenCalls = 0;
