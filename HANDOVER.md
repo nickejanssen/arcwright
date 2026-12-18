@@ -181,6 +181,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-17** AW-446 (#719): the phone backs off after unauthorized mini-game reads, advises rejoining and recovers when access returns. Focused tests passed; D-205 live rehearsal pending.
 - **2026-12-17** L5b errors and logging merged (PR #717): phones and TV stop polling the active game while a result is held (#658 item 9), the TV handles transport errors (#682), and one log line per model call plus one cost line per evening (#690); independent review passed. Not yet tried live (the D-205 rehearsal).
 - **2026-12-17** L5a joining and names merged (PR #709, #681, #682): reliable joining, unique player names and the launcher fix; independent review passed on the fixes. Not yet tried live with a TV and two phones (the D-205 rehearsal). Follow-ups: #712, #713, #716, #719, #720. L5b errors and logging is PR #717.
 - **2026-12-17** AW-447 (#720): reopening the host preserves the live saved game and directs the host to --continue; the engine checks replacement under the session lock. Focused tests passed; D-205 live rehearsal pending.

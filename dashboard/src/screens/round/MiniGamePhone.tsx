@@ -55,15 +55,15 @@ function RunningGame(props: Props) {
   const [tokenFailed, setTokenFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stageMessage, setStageMessage] = useState<
-    "idle" | "unavailable" | "failed" | null
+    "idle" | "unavailable" | "unauthorized" | "failed" | null
   >(null);
   const stageStateChanged = useCallback((state: string) => {
     setLoading(false);
     setStageMessage(
       state === "idle"
         ? "idle"
-        : state === "unavailable"
-          ? "unavailable"
+        : state === "unavailable" || state === "unauthorized"
+          ? state
           : !state.startsWith("active:")
             ? "failed"
             : null,
@@ -149,6 +149,11 @@ function RunningGame(props: Props) {
         {stageMessage === "unavailable" && (
           <p className="sh-error" role="alert">
             {copy.round.miniGameUnavailable}
+          </p>
+        )}
+        {stageMessage === "unauthorized" && (
+          <p className="sh-error" role="alert">
+            {copy.round.miniGameUnauthorized}
           </p>
         )}
         {token && seat && (
