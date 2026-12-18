@@ -467,7 +467,7 @@ test("in a real browser, no TV words are cut off or overlap at either size", asy
   assert.deepEqual(paged[1], paged[0], "both sizes page the same words alike");
 });
 
-test("in a real browser, the site plan's shapes hold their numbers and names, whole and apart, on phones and the TV", async (t) => {
+test("in a real browser, the site plan's pins are on the map and big enough to tap on phones", async (t) => {
   const browser = findBrowser();
   if (!browser) {
     assert.ok(!process.env.CI, "CI must have a Chrome to measure with");

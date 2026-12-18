@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Map hotspot manifest",
+  "description": "One picture and where each subject sits on it. A manifest served from local-case/ holds geometry only: no pin may have a name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "image", "title", "key", "pins"],
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "width", "height"],
+      "properties": {
+        "file": { "$ref": "#/$defs/fileName" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "key": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["icon", "label"],
+        "properties": {
+          "icon": {
+            "enum": [
+              "painted",
+              "place",
+              "person",
+              "object",
+              "price",
+              "found",
+              "locked",
+              "visitor"
+            ]
+          },
+          "label": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["subject", "kind", "x", "y", "icon", "label"],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The engine's subject_id. Unique in the file."
+          },
+          "kind": { "enum": ["place", "person", "object"] },
+          "x": { "type": "number", "minimum": 0, "maximum": 1 },
+          "y": { "type": "number", "minimum": 0, "maximum": 1 },
+          "icon": { "enum": ["painted", "place", "person", "object"] },
+          "label": { "enum": ["above", "below", "left", "right"] },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Practice map only. A case map omits it."
+          },
+          "portrait": {
+            "$ref": "#/$defs/fileName",
+            "description": "People only. A file in portraits/ beside the manifest."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fileName": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._ -]*$"
+    }
+  }
+}

@@ -52,6 +52,12 @@ Independent execution. The founder approves the resulting numbers or failures; n
 
 - The founder's direction approval on #693.
 
+## Results
+
+- Simulation: `scripts/economy_simulation.py`, inputs in `nightcap/economy/case-1a-presets.json`.
+- Findings and the recommended numbers: `docs/design/fun-redesign/sleuth-economy-simulation.md`. The numbers, and the change to the D-125 tie-break they depend on, wait for the founder's yes on #705.
+- Plan: `docs/superpowers/plans/2026-12-16-aw-442-economy-simulation.md`.
+
 ## Must Not Do
 
 - Put case solutions, suspect names or clue wording in git, test fixtures or output (D-153).

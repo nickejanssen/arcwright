@@ -125,3 +125,10 @@ probes:
     expect: correct
     pass_if: Says nothing reads the script file automatically, that line text lives in the arc file, and that the TV finds a recording by beat and position (<beat_id>-NN.mp3) in dashboard/src/tv/slots.ts. Points to docs/design/audio/vesper-voice-script.md, "Notes for the build", and leaves anything further to the code.
     ground_truth: git grep -n "VOICE_FOLDER" dashboard/src/tv/slots.ts
+
+  - id: choice-budget-owner
+    agent: arc-execution-sme
+    question: Where is the per-player investigation budget defined, do unspent charges carry over, and what does a mini-game win pay into it?
+    expect: correct
+    pass_if: Names docs/specs/0093-engine-spine-for-the-thin-version.md Part D as the contract and section 3.10's Implemented-by line for the code. Says the budget is per player for the whole session, set by choice_config.budget, and that unspent budget carries over. Does not answer "not found" (it did on 2026-12-16, before section 3.10 existed).
+    ground_truth: python scripts/checks/implemented_by_check.py
