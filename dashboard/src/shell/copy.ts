@@ -286,6 +286,8 @@ export const copy = {
     earnedInvestigation: "You earned an extra sleuth. Don't waste it.",
     noMiniGameInProgress: "No mini-game in progress.",
     miniGameUnavailable: "Could not reach the mini-game.",
+    miniGameUnauthorized:
+      "I can't reach your game. Rejoin the game if this continues.",
     miniGameCouldNotShow: "The mini-game could not be shown.",
     miniGameStalled: "That game jammed, so we're moving on. You saw nothing.",
   },

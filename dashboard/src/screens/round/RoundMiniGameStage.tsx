@@ -47,7 +47,13 @@ export default function RoundMiniGameStage(props: Props) {
     const observer = new MutationObserver(() => {
       const state = stage.dataset.miniGameState ?? "idle";
       const failing = stage.hasAttribute(READ_FAILED_ATTR);
-      props.onStageState(state === "idle" && failing ? "unavailable" : state);
+      props.onStageState(
+        stage.getAttribute(READ_FAILED_ATTR) === "unauthorized"
+          ? "unauthorized"
+          : state === "idle" && failing
+            ? "unavailable"
+            : state,
+      );
       props.onReadFailing?.(failing);
     });
     observer.observe(stage, {
