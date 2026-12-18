@@ -225,10 +225,13 @@ class EvidenceSearchRacePlugin:
             # would have beaten nobody and won nothing.
             if not any(counts.values()):
                 return []
-            return [
+            tiers = [
                 [racer for racer, count in counts.items() if count == score]
                 for score in sorted(set(counts.values()), reverse=True)
             ]
+            # A tie for the lead pays nobody (D-212 to D-214): with places
+            # shared at the top, a trailing racer would still make it "a win".
+            return [] if len(tiers[0]) > 1 else tiers
         finder = outcome.get("finder-character-id")
         return [[str(finder)]] if finder else []
 

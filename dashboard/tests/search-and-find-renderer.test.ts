@@ -231,6 +231,9 @@ test("the TV crowns a clear winner, and a tie wins nothing", () => {
   assert.match(won, /2\. Name b: 0/);
   finish([["a", "b"]]);
   assert.equal(winner(), "A tie. Nobody gets the sleuth.");
+  // The engine sends no places when the lead is shared, with or without a tail.
+  finish([]);
+  assert.equal(winner(), "A tie. Nobody gets the sleuth.");
   tv.view.unmount();
 });
 

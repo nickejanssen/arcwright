@@ -303,7 +303,10 @@ def test_a_tap_that_is_not_a_place_on_the_board_is_refused():
     "counts,tiers",
     [
         ({"a": 1, "b": 3}, [["b"], ["a"]]),
-        ({"a": 2, "b": 2}, [["a", "b"]]),
+        ({"a": 2, "b": 2}, []),
+        ({"a": 2, "b": 2, "c": 0}, []),
+        ({"a": 1, "b": 3, "c": 3, "d": 0}, []),
+        ({"a": 3, "b": 2, "c": 2}, [["a"], ["b", "c"]]),
         ({"a": 0, "b": 4}, [["b"], ["a"]]),
         ({"a": 0, "b": 0}, []),
     ],
@@ -314,6 +317,9 @@ def test_the_most_claims_wins_and_a_tie_wins_nothing(counts, tiers):
     )
     assert standing == tiers
     assert run_winners(standing) == (tiers[0] if len(tiers) > 1 else [])
+    # Nobody is paid when the lead is shared, however many trail it.
+    if not tiers:
+        assert run_winners(standing) == []
 
 
 def test_the_one_real_object_shape_refuses_a_miss():

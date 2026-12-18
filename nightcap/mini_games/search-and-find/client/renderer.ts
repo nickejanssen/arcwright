@@ -742,7 +742,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       say(vesper(level ? "level" : "crowned"));
     }
     showStandings(parent, {
-      standing: held.standing,
+      // No places means a shared lead: list everyone together under the tie.
+      standing:
+        held.standing.length > 0 || !floor.racers?.length
+          ? held.standing
+          : [floor.racers],
       name: (id) => {
         const mark = finds(id, racerOf(id));
         return mark === undefined ? name(id) : `${name(id)}: ${mark}`;

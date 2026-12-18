@@ -9,3 +9,5 @@ A race on the one shared map. Three things are wanted at once. Tap one first and
 - Object positions are generic and seeded; no case data is in this package.
 
 Not built here: the sleuth payout (#721) and the host-line, tease and prize fields L3b will read (#699).
+
+Known limits: taps are ordered by when the server receives them, not by the phone's clock, so a phone with more than 300 ms of extra lag can lose a near-simultaneous tap. The 300 ms dead-heat window softens this. The window does not open for the very last wanted thing (only reachable when the 19-card deck runs out).
