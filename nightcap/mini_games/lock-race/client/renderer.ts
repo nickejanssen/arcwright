@@ -1,0 +1,585 @@
+// The Lock Race: every agent works the same row of pins. A marker sweeps a
+// brass track and a gold line drifts across it; tap while the marker is on the
+// gold to set the pin. The engine judges every tap by the time it arrived and
+// says where each racer stands. This screen only draws the sweep from the
+// engine's clock and shows what it was told: it sends "tap" and nothing else.
+
+import {
+  defineRenderer,
+  formatRemaining,
+  hostSays,
+  phoneFx,
+  showStandings,
+  tvCue,
+  useCountdown,
+  type MiniGameContext,
+  type MiniGameCue,
+  type SurfaceLifecycle,
+} from "@arcwright/mini-game-kit";
+
+type PinRule = {
+  period_ms: number;
+  half_width: number;
+  drift: number;
+  drift_ms: number;
+  phase: number;
+};
+type Lock = {
+  racers?: string[];
+  seats?: Record<string, string>;
+  total?: number;
+  seed?: number;
+  opens_at?: string;
+  pins?: Record<string, number>;
+  since?: Record<string, number>;
+  jam_until?: Record<string, number>;
+  lock_until?: Record<string, number>;
+  finish?: Record<string, number>;
+  hits?: Record<string, number>;
+  misses?: Record<string, number>;
+  last?: Record<string, [number, string]>;
+};
+
+const GAME_ID = "lock-race";
+const TRACK = 1000;
+// The one thing to do, in eight words or fewer: the phone's, then the TV's.
+const HINT = "Tap when the needle hits gold.";
+const TV_VERB = "Set all four pins first!";
+const HURRY_MS = 10_000;
+const FLASH_MS = 2_400;
+
+// Vesper on the TV, in her box. DRAFT lines for the founder's review. Each is
+// said once a game. She teases the agent, never the person (D-081).
+const VESPER = {
+  count: ["Four pins. One lock. Try not to embarrass the agency."],
+  first: ["First pin. Don't let it go to your head, {name}."],
+  drop: [
+    "{name} dropped a pin. It rolled under my desk.",
+    "Careless, {name}. Pins cost money.",
+    "A miss. Down one pin, {name}.",
+  ],
+  jam: [
+    "Jammed. {name}, count to two. Slowly.",
+    "{name} snapped a pick. Dig out the steel.",
+  ],
+  last: [
+    "{name} has one pin left. Nobody breathe.",
+    "One pin to go for {name}. How tense.",
+  ],
+  open: ["{name} is through. I shall lock my desk."],
+  hurry: ["Ten seconds. Most pins wins. Do try."],
+  level: ["Level on the keyhole. I'll keep the sleuth, then."],
+  crowned: ["Nimble fingers. Take your prize and go."],
+};
+type Moment = keyof typeof VESPER;
+
+function pinPosition(sinceLive: number, period: number): number {
+  const phase = sinceLive % period;
+  return TRACK - Math.abs(Math.floor((2 * TRACK * phase) / period) - TRACK);
+}
+
+function goldCentre(pin: PinRule, seed: number, atMs: number): number {
+  const cycle = atMs / pin.drift_ms + (pin.phase + seed) / 1000;
+  const raw = TRACK / 2 + pin.drift * Math.sin(2 * Math.PI * cycle);
+  const margin = pin.half_width + 40;
+  return Math.round(Math.max(margin, Math.min(TRACK - margin, raw)));
+}
+
+function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
+  const doc = root.ownerDocument;
+  const view = doc.defaultView;
+  const phone = ctx.surface === "phone";
+  const rules = ctx.definition.rules as {
+    lead_ms?: number;
+    jam_ms?: number;
+    pins?: PinRule[];
+  };
+  const pinRules: PinRule[] = rules.pins ?? [];
+  let state = ctx.state;
+  let lock: Lock = {};
+  let live = true;
+  let drawn = "";
+  let paint: (() => void) | undefined;
+  let countdown: ReturnType<typeof useCountdown> | undefined;
+  let frame: number | undefined;
+  let feedback = "";
+  let feedbackKind = "";
+  let flash = "";
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  let hurried = false;
+  let whistled = false;
+  let lastCount = 0;
+  let started = false;
+  let sending = false;
+  let readyRequested = false;
+  let resultStart: { phaseEntry: number; time: number } | undefined;
+  const standingTimers: ReturnType<typeof setTimeout>[] = [];
+  const said = new Map<Moment, number>();
+  const fx = phoneFx(view);
+
+  function append<K extends keyof HTMLElementTagNameMap>(
+    parent: HTMLElement,
+    tag: K,
+    className = "",
+    text = "",
+  ): HTMLElementTagNameMap[K] {
+    const element = doc.createElement(tag);
+    if (className) element.className = className;
+    element.textContent = text;
+    parent.append(element);
+    return element;
+  }
+
+  const cue = (name: MiniGameCue): void => {
+    if (!phone) tvCue(root, name);
+  };
+
+  function say(moment: Moment, who = ""): void {
+    const index = said.get(moment) ?? 0;
+    said.set(moment, index + 1);
+    const line = (VESPER[moment][index] ?? "").replace("{name}", who);
+    if (!phone && line) hostSays(root, line);
+  }
+
+  // Deadlines are the server's, so never compare them with the device's clock.
+  function serverNow(): number {
+    const sample = state.clock;
+    return sample
+      ? sample.serverMs + (view ?? window).performance.now() - sample.localMs
+      : Date.now();
+  }
+
+  const name = (id: string) => state.playerNames?.[id] ?? "Agent";
+  const racerOf = (seat: string) => lock.seats?.[seat] ?? seat;
+  const lead = () => rules.lead_ms ?? 3000;
+  const startMs = () =>
+    lock.opens_at ? Date.parse(lock.opens_at) - lead() : serverNow();
+  const clockMs = () => serverNow() - startMs();
+  const pinsOf = (id: string) => lock.pins?.[id] ?? 0;
+  const total = () => lock.total ?? pinRules.length;
+  const colour = (id: string) =>
+    `lr-p${Math.max(0, (lock.racers ?? []).indexOf(id)) % 4}`;
+  const counting = () => state.status === "active" && clockMs() < lead();
+
+  // Where a racer's marker and the gold line are now, per mille of the track.
+  function sweep(id: string): { marker: number; gold: number; pin: number } {
+    const pin = Math.min(pinsOf(id), pinRules.length - 1);
+    const rule = pinRules[pin];
+    const now = clockMs();
+    if (!rule) return { marker: 0, gold: 500, pin };
+    const since = lock.since?.[id] ?? lead();
+    return {
+      marker: pinPosition(Math.max(0, now - since), rule.period_ms),
+      gold: goldCentre(rule, lock.seed ?? 0, now),
+      pin,
+    };
+  }
+
+  function blocked(id: string): boolean {
+    const now = clockMs();
+    return (
+      now < (lock.jam_until?.[id] ?? 0) ||
+      now < (lock.lock_until?.[id] ?? 0) ||
+      lock.finish?.[id] !== undefined
+    );
+  }
+
+  const jammed = (id: string) => clockMs() < (lock.jam_until?.[id] ?? 0);
+
+  function announce(line: string): void {
+    flash = line;
+    paint?.();
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => {
+      flash = "";
+      paint?.();
+    }, FLASH_MS);
+  }
+
+  async function tap(): Promise<void> {
+    if (!phone || sending || state.status !== "active" || counting()) return;
+    const me = ctx.characterId;
+    if (blocked(me)) return;
+    fx.tap();
+    sending = true;
+    try {
+      await ctx.submit({ tap: true });
+    } catch {
+      // A refused tap (jammed, early) simply does nothing.
+    } finally {
+      sending = false;
+    }
+  }
+
+  function buildLane(
+    parent: HTMLElement,
+    id: string,
+    big: boolean,
+  ): { paint: () => void } {
+    const lane = append(parent, "div", `lr-lane ${colour(id)}`);
+    const head = append(lane, "div", "lr-lane-head");
+    const who = append(head, "span", "lr-name");
+    const note = append(head, "span", "lr-note");
+    const lamps = append(head, "span", "lr-lamps");
+    const lamp: HTMLElement[] = [];
+    for (let i = 0; i < pinRules.length; i += 1) {
+      lamp.push(append(lamps, "span", "lr-lamp"));
+    }
+    const track = append(
+      lane,
+      "div",
+      big ? "lr-track lr-track-big" : "lr-track",
+    );
+    const gold = append(track, "div", "lr-gold");
+    const needle = append(track, "div", "lr-needle");
+    return {
+      paint() {
+        who.textContent = phone && id === ctx.characterId ? "You" : name(id);
+        const set = pinsOf(id);
+        lamp.forEach((el, index) => {
+          el.classList.toggle("lr-set", index < set);
+          el.classList.toggle("lr-next", index === set && set < total());
+        });
+        const { marker, gold: centre, pin } = sweep(id);
+        const rule = pinRules[pin];
+        const half = rule ? rule.half_width : 80;
+        gold.style.insetInlineStart = `${(centre - half) / 10}%`;
+        gold.style.inlineSize = `${(half * 2) / 10}%`;
+        needle.style.insetInlineStart = `${marker / 10}%`;
+        const done = lock.finish?.[id] !== undefined;
+        lane.classList.toggle("lr-jam", jammed(id));
+        lane.classList.toggle("lr-done", done);
+        lane.classList.toggle("lr-wait", counting());
+        note.textContent = done ? "Lock open!" : jammed(id) ? "Jammed." : "";
+      },
+    };
+  }
+
+  function buildBoard(panel: HTMLElement): () => void {
+    const head = append(panel, "header", "lr-head");
+    const kicker = append(head, "p", "lr-kicker", phone ? HINT : TV_VERB);
+    const timer = append(head, "p", "lr-timer");
+    timer.setAttribute("aria-label", "Time remaining");
+    const lanes = append(panel, "div", "lr-lanes");
+    const racers = lock.racers ?? [];
+    const shown = phone ? [ctx.characterId] : racers;
+    const built = shown
+      .filter((id) => racers.includes(id) || phone)
+      .map((id) => buildLane(lanes, id, phone));
+    let button: HTMLButtonElement | undefined;
+    let line: HTMLElement | undefined;
+    let strip: HTMLElement | undefined;
+    if (phone) {
+      strip = append(panel, "div", "lr-strip");
+      line = append(panel, "p", "lr-feedback");
+      line.setAttribute("aria-live", "polite");
+      button = append(panel, "button", "lr-tap", "TAP");
+      button.type = "button";
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        void tap();
+      });
+    }
+    const go = append(panel, "div", "lr-go");
+    const goNum = append(go, "p", "lr-go-num");
+    const banner = phone ? undefined : append(panel, "p", "lr-flash");
+
+    built.forEach((entry) => entry.paint());
+    const loop = (): void => {
+      if (!live) return;
+      built.forEach((entry) => entry.paint());
+      const left = Math.max(0, lead() - clockMs());
+      const number = Math.ceil(left / 1000);
+      if (left > 0 && state.status === "active") {
+        goNum.textContent = String(number);
+        if (number !== lastCount) {
+          lastCount = number;
+          cue("tick");
+        }
+        go.classList.add("lr-counting");
+      } else {
+        if (go.classList.contains("lr-counting") && !started) {
+          started = true;
+          cue("go");
+        }
+        go.classList.remove("lr-counting");
+      }
+      if (button) {
+        const stuck = blocked(ctx.characterId) || counting();
+        button.disabled = state.status !== "active" || stuck;
+        button.classList.toggle("lr-jammed", jammed(ctx.characterId));
+        button.textContent = jammed(ctx.characterId)
+          ? "JAMMED"
+          : counting()
+            ? "GET READY"
+            : "TAP";
+      }
+      frame = (view ?? window).requestAnimationFrame(loop);
+    };
+    if (frame !== undefined) (view ?? window).cancelAnimationFrame(frame);
+    loop();
+
+    return () => {
+      kicker.textContent = flash || (phone ? HINT : TV_VERB);
+      kicker.classList.toggle("lr-kicker-flash", flash !== "");
+      if (banner) banner.textContent = "";
+      if (line) {
+        line.textContent = feedback;
+        line.dataset.kind = feedbackKind;
+      }
+      if (strip) {
+        strip.replaceChildren();
+        for (const id of racers) {
+          if (id === ctx.characterId) continue;
+          const chip = append(strip, "span", `lr-chip ${colour(id)}`);
+          append(chip, "span", "lr-chip-name", name(id));
+          append(chip, "span", "lr-chip-pins", `${pinsOf(id)}/${total()}`);
+        }
+      }
+      countdown?.cancel();
+      if (state.status === "active" && state.deadlineAt) {
+        countdown = useCountdown({
+          deadlineAt: state.deadlineAt,
+          view,
+          now: serverNow,
+          onTick: (remaining) => {
+            const play = Math.min(
+              remaining,
+              Date.parse(state.deadlineAt ?? "") -
+                (lock.opens_at ? Date.parse(lock.opens_at) : 0),
+            );
+            timer.textContent = formatRemaining(
+              Number.isFinite(play) ? Math.max(0, play) : remaining,
+            );
+            panel.classList.toggle("lr-hurry", remaining <= HURRY_MS);
+            if (!phone) countDown(remaining);
+          },
+        });
+      }
+    };
+  }
+
+  function countDown(remaining: number): void {
+    if (remaining > 0 && remaining <= HURRY_MS && !hurried) {
+      hurried = true;
+      if (remaining > HURRY_MS - 2_000) say("hurry");
+    }
+    if (remaining <= 0 && !whistled) {
+      whistled = true;
+      cue("time-up");
+    }
+  }
+
+  // The result, by pins: "4 pins in 31.2 s" for a lock opened, else "3 pins".
+  function summary(seat: string): string {
+    const id = racerOf(seat);
+    const done = lock.finish?.[id];
+    const set = pinsOf(id);
+    const pins = `${set} ${set === 1 ? "pin" : "pins"}`;
+    return done === undefined
+      ? pins
+      : `${pins} in ${((done - lead()) / 1000).toFixed(1)} s`;
+  }
+
+  function renderResult(
+    parent: HTMLElement,
+    held: NonNullable<MiniGameContext["state"]["resultHold"]>,
+  ): void {
+    append(parent, "p", "lr-kicker", "Time. Hands off.");
+    const top = held.standing[0] ?? [];
+    const level = held.standing.length < 2;
+    const mine = held.claimCounts?.[ctx.participantId];
+    if (phone) {
+      append(
+        parent,
+        "p",
+        "lr-tally",
+        mine === undefined
+          ? ""
+          : `You set ${mine} ${mine === 1 ? "pin" : "pins"}.`,
+      );
+      append(
+        parent,
+        "p",
+        "",
+        level
+          ? "A tie. Nobody gets the sleuth."
+          : "Eyes on the TV for the standing.",
+      );
+      if (readyRequested || held.myReady === true) {
+        append(parent, "p", "locked-in", "✓ You're ready.");
+      } else if (ctx.markReady) {
+        const ready = append(parent, "button", "", "I'm ready");
+        ready.type = "button";
+        ready.disabled = held.paused === true;
+        ready.addEventListener("click", () => {
+          readyRequested = true;
+          render();
+          void ctx.markReady?.(held.phaseEntry).catch(() => {
+            readyRequested = false;
+            render();
+          });
+        });
+      }
+      return;
+    }
+    if (!whistled) {
+      whistled = true;
+      cue("time-up");
+    }
+    if (resultStart?.phaseEntry !== held.phaseEntry) {
+      resultStart = { phaseEntry: held.phaseEntry, time: Date.now() };
+      say(level ? "level" : "crowned");
+    }
+    showStandings(parent, {
+      standing:
+        held.standing.length > 0 || !lock.racers?.length
+          ? held.standing
+          : [lock.racers],
+      name: (seat) => {
+        const counts = held.claimCounts?.[seat];
+        const text = summary(seat);
+        // The engine's count, if the screen missed the last tap.
+        const pins =
+          counts !== undefined && counts !== pinsOf(racerOf(seat))
+            ? `${counts} ${counts === 1 ? "pin" : "pins"}`
+            : text;
+        return `${name(racerOf(seat))}: ${pins}`;
+      },
+      headline: level
+        ? "A tie. Nobody gets the sleuth."
+        : `${top.map((seat) => name(racerOf(seat))).join(" and ")} cracked it! +1 sleuth`,
+      nobody: level,
+      elapsedMs: Date.now() - resultStart.time,
+      timers: standingTimers,
+    });
+  }
+
+  function render(): void {
+    if (!live) return;
+    const held = state.resultHold;
+    const next = held
+      ? JSON.stringify([
+          "result",
+          held.standing,
+          held.claimCounts,
+          held.myReady,
+          held.paused,
+          state.playerNames,
+          readyRequested,
+          lock.finish,
+        ])
+      : lock.racers
+        ? ["board", lock.racers.join(",")].join(":")
+        : "wait";
+    if (next !== drawn) {
+      drawn = next;
+      countdown?.cancel();
+      standingTimers.splice(0).forEach(clearTimeout);
+      if (frame !== undefined) (view ?? window).cancelAnimationFrame(frame);
+      frame = undefined;
+      paint = undefined;
+      root.replaceChildren();
+      const panel = append(
+        root,
+        "section",
+        `lr ${phone ? "lr-phone" : "lr-tv"}`,
+      );
+      if (held) renderResult(panel, held);
+      else if (lock.racers) paint = buildBoard(panel);
+      else
+        append(panel, "p", "lr-wait-line", "Hold still. I am oiling the lock.");
+    }
+    paint?.();
+  }
+
+  function update(next: MiniGameContext["state"]): void {
+    state = next;
+    const incoming = next.runtimeState as Lock | undefined;
+    if (incoming?.racers) {
+      const before = lock;
+      const known = before.racers !== undefined;
+      lock = incoming;
+      if (known) react(before, incoming);
+    }
+    render();
+  }
+
+  // What changed since the last state: feedback for the player, cues and
+  // Vesper for the room.
+  function react(before: Lock, now: Lock): void {
+    for (const id of now.racers ?? []) {
+      const was = before.last?.[id]?.[0] ?? 0;
+      const [seq, kind] = now.last?.[id] ?? [0, ""];
+      if (seq === was || !kind) continue;
+      const mine = id === ctx.characterId;
+      if (phone && mine) {
+        if (kind === "hit") {
+          fx.right();
+          feedback = `Pin ${pinsOf(id)} set!`;
+          feedbackKind = "good";
+        } else if (kind === "open") {
+          fx.right();
+          feedback = "Lock open!";
+          feedbackKind = "good";
+        } else if (kind === "jam") {
+          fx.wrong();
+          feedback = "Two misses in a row. Jammed for two seconds.";
+          feedbackKind = "bad";
+        } else {
+          fx.wrong();
+          feedback =
+            kind === "drop" ? "Missed. You dropped a pin." : "Missed the gold.";
+          feedbackKind = "bad";
+        }
+      }
+      if (!phone) {
+        const who = name(id);
+        if (kind === "open") {
+          announce(`${who} opened the lock!`);
+          cue("lock");
+          say("open", who);
+        } else if (kind === "hit") {
+          cue("right");
+          const first =
+            Object.values(now.hits ?? {}).reduce((a, b) => a + b, 0) === 1;
+          if (first) say("first", who);
+          else if (pinsOf(id) === total() - 1) {
+            announce(`${who}: one pin left!`);
+            say("last", who);
+          }
+        } else if (kind === "jam") {
+          cue("wrong");
+          announce(`${who} is jammed!`);
+          say("jam", who);
+        } else {
+          cue("wrong");
+          say("drop", who);
+        }
+      }
+    }
+  }
+
+  update(state);
+  if (!phone && !state.resultHold && !said.has("count")) say("count");
+  return {
+    update,
+    handleEvent() {},
+    unmount() {
+      live = false;
+      clearTimeout(flashTimer);
+      standingTimers.splice(0).forEach(clearTimeout);
+      if (frame !== undefined) (view ?? window).cancelAnimationFrame(frame);
+      if (!phone) hostSays(root, "");
+      countdown?.cancel();
+      root.replaceChildren();
+    },
+  };
+}
+
+export default defineRenderer({
+  gameId: GAME_ID,
+  phone: { mount },
+  sharedDisplay: { mount },
+  host: { mount },
+});

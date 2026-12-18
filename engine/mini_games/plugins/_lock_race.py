@@ -50,7 +50,7 @@ def _check(rules: dict[str, Any], duration_ms: int) -> None:
             or not 0 <= entry["drift"] < TRACK // 2
         ):
             raise ValueError("invalid lock race pin")
-    for key in ("lead_ms", "jam_ms", "snap_ms", "heat_ms", "grace"):
+    for key in ("lead_ms", "jam_ms", "snap_ms", "heat_ms", "settle_ms", "grace"):
         if type(rules.get(key)) is not int or rules[key] < 0:
             raise ValueError(f"lock race needs {key}")
     if rules["lead_ms"] >= duration_ms:
@@ -213,8 +213,9 @@ class LockRacePlugin:
             raise ValueError("this lock is already open")
         if at < state["jam_until"][racer] or at < state["lock_until"][racer]:
             raise ValueError("your pick is jammed")
-        # Taps after the first finisher's heat window are not judged: the
-        # deadline closes the race, and a tap arriving later is refused there.
+        # After the first finish the race stays open for ``settle_ms``, so every
+        # screen sees the finish and a later finisher still ranks. The deadline
+        # then closes it, and a tap arriving later is refused.
         copy = {
             key: (dict(value) if isinstance(value, dict) else value)
             for key, value in state.items()
@@ -235,7 +236,7 @@ class LockRacePlugin:
                 copy["finish"][racer] = at
                 kind = "open"
                 if len(copy["finish"]) == 1:
-                    deadline = now + timedelta(milliseconds=rules["heat_ms"])
+                    deadline = now + timedelta(milliseconds=rules["settle_ms"])
         else:
             copy["misses"][racer] += 1
             copy["streak"][racer] += 1
@@ -290,6 +291,8 @@ class LockRacePlugin:
         state: dict[str, Any],
     ) -> dict[str, Any]:
         return {
+            # The seats' pin counts, in the field the result screens read.
+            "claim-counts": dict(state["pins"]),
             "pins": dict(state["pins"]),
             "finish": dict(state["finish"]),
             "reached": dict(state["reached"]),

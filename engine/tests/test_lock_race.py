@@ -205,12 +205,12 @@ def standing_of(snap, state):
     return PLUGIN.standing(snap, [], outcome)
 
 
-def test_the_first_to_set_the_last_pin_wins_and_the_race_closes_after_the_heat():
+def test_the_first_to_set_the_last_pin_wins_and_the_race_closes_after_the_settle():
     snap, state = race()
     progress, at = run_to_finish(snap, state, 0)
     assert progress.state["finish"] == {racer(0): at}
     assert progress.deadline == START + timedelta(
-        milliseconds=at + snap.rules["heat_ms"]
+        milliseconds=at + snap.rules["settle_ms"]
     )
     assert progress.finalize_status is None
     state = progress.state
@@ -324,10 +324,10 @@ async def test_through_the_runtime_a_finish_closes_the_race_and_pays_the_winner(
         await runtime.submit_action(run_id, f"s{count}", chars[0], {"tap": True})
         at += snap.rules["snap_ms"] + 5
     assert count == 4
-    # Still open for the heat window; then the deadline closes it.
+    # Still open while the settle runs; then the deadline closes it.
     assert (await runtime.get_active_run(session_id)) is not None
     state = runtime._mechanic_state(await runtime._load_run(run_id))
-    clock["now"] = clock["now"] + timedelta(milliseconds=snap.rules["heat_ms"] + 1)
+    clock["now"] = clock["now"] + timedelta(milliseconds=snap.rules["settle_ms"] + 1)
     await runtime.check_timeout(run_id)
     finished = (
         await db.execute(
