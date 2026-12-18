@@ -1,0 +1,250 @@
+.ah,
+.ah * {
+  box-sizing: border-box;
+}
+.ah {
+  --gold: #ffcd79;
+  --ink: #311934;
+  --jade: #8ee5dc;
+  --paper: #fff1d3;
+  font:
+    600 1.65vw/1.2 "DM Sans",
+    sans-serif;
+  color: var(--paper);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.52em;
+  padding: 1em 1.55em;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d7a967;
+  border-radius: 0.65em;
+  box-shadow:
+    inset 0 0 0 0.22em #29152d,
+    inset 0 0 0 0.26em #a77557;
+  background:
+    radial-gradient(ellipse at 50% 110%, #583050, transparent 72%),
+    repeating-linear-gradient(115deg, #ffffff03 0 1px, transparent 1px 7px),
+    linear-gradient(130deg, #28142d, #401931 55%, #152d37);
+}
+.ah-tv {
+  aspect-ratio: 16/9;
+  max-height: 100%;
+  container-type: inline-size;
+}
+.ah-head,
+.ah-foot,
+.ah-rail,
+.ah-seat {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.ah-head {
+  font:
+    800 1.3em "Cinzel",
+    serif;
+  color: var(--gold);
+  border-bottom: 1px solid #ffcd7966;
+  padding-bottom: 0.34em;
+}
+.ah-index {
+  margin-left: auto;
+  color: var(--jade);
+  font:
+    700 0.72em "DM Sans",
+    sans-serif;
+}
+.ah-clock {
+  font:
+    900 1em "DM Sans",
+    sans-serif;
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 1.8em;
+  line-height: 1.8;
+}
+.ah-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.62em;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+  padding: 0.85em 1.15em;
+  background: linear-gradient(115deg, #fde5b9, #fff5df 60%, #f3d7aa);
+  color: var(--ink);
+  border-radius: 0.18em;
+  box-shadow:
+    0 0.25em 0.45em #10041466,
+    inset 0 0 0 0.21em #f6deb5,
+    inset 0 0 0 0.25em #ad7854;
+}
+.ah-stamp {
+  border: 0.12em solid currentColor;
+  border-radius: 0.2em;
+  transform: rotate(-2deg);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #872e3d;
+  padding: 0.23em 0.62em;
+  font-weight: 900;
+  max-width: 100%;
+  animation: ah-drop 0.24s ease-out;
+}
+.ah-title {
+  font:
+    850 2.18em/1.08 "DM Sans",
+    sans-serif;
+  max-width: 24em;
+  text-wrap: balance;
+  margin: 0;
+  color: var(--ink);
+}
+.ah-verb,
+.ah-standing {
+  font-size: 1.35em;
+  color: #075454;
+}
+.ah-foot {
+  justify-content: center;
+  font:
+    italic 600 1.32em/1.05 "Cormorant Garamond",
+    Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.ah-face {
+  flex: none;
+  width: 2.55em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: center/cover;
+}
+.ah-rail {
+  justify-content: center;
+}
+.ah-seat {
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  background: #1f1226;
+  border: 1px solid #bb8f61;
+  border-radius: 0.32em;
+  padding: 0.45em 0.7em;
+  overflow-wrap: anywhere;
+}
+.ah-seat b {
+  color: var(--gold);
+  font-size: 1.3em;
+}
+.ah-done {
+  background: #084648;
+  color: var(--jade);
+}
+.ah-phone {
+  font-size: 16px;
+  padding: 14px;
+  gap: 11px;
+}
+.ah-phone .ah-head {
+  font-size: 1.05em;
+}
+.ah-phone .ah-title {
+  font-size: 1.42em;
+}
+.ah-phone .ah-stamp {
+  font-size: 0.8em;
+}
+.ah-phone .ah-body {
+  padding: 19px 12px;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ah-phone .ah-verb {
+  font-size: 1.1em;
+}
+.ah .ah-answer,
+.ah .ah-pick {
+  min-width: 0;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 9px;
+  border: 2px solid #653745;
+  font:
+    700 17px/1.25 "DM Sans",
+    sans-serif;
+  padding: 11px;
+  background: #fffbf2;
+  color: var(--ink);
+}
+.ah .ah-pick {
+  background: #095555;
+  color: white;
+  border-color: #033f40;
+  box-shadow: 0 3px #022c30;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ah-pick:active {
+  transform: translateY(3px);
+}
+.ah .ah-pick:disabled {
+  background: #625464;
+  cursor: default;
+}
+.ah-phone .ah-foot {
+  font-size: 1.14em;
+  text-align: left;
+}
+.ah-phone .ah-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 14px;
+}
+.ah-error {
+  color: #832637;
+}
+@keyframes ah-drop {
+  from {
+    opacity: 0.1;
+    transform: scale(1.32) rotate(-9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah .ah-stamp {
+    animation: none;
+  }
+  .ah .ah-pick:active {
+    transform: none;
+  }
+}
+
+.ah-finale .ah-title {
+  font-size: 3em;
+  color: #075454;
+}
+.ah-phone.ah-finale .ah-title {
+  font-size: 1.8em;
+}
+.ah-finale .ah-body {
+  background: radial-gradient(ellipse at center, #fff8e6 35%, #f6cf87);
+  box-shadow:
+    inset 0 0 0 0.3em #f4d6a1,
+    inset 0 0 0 0.38em #a16533,
+    0 0 1em #ffcd7944;
+}
+.ah-finale .ah-stamp {
+  font-size: 1.15em;
+}
+.ah-phone.ah-finale .ah-stamp {
+  font-size: 0.86em;
+}

@@ -1,0 +1,23 @@
+{
+  "game_id": "alibi-hour",
+  "version": "0.1.0",
+  "mechanic_type": "alibi-vote",
+  "participation_mode": "group",
+  "content_mode": "authored",
+  "min_players": 2,
+  "max_players": 4,
+  "duration_seconds": 220,
+  "rules": {
+    "write_seconds": 25,
+    "vote_seconds": 10
+  },
+  "authored_content": {
+    "server_content_path": "server/questions.json"
+  },
+  "behavioral_outputs": [],
+  "clue_fallback": {
+    "delay_seconds": 30,
+    "clue_variant": "reduced",
+    "host_override": true
+  }
+}

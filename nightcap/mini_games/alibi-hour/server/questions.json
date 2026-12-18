@@ -1,0 +1,52 @@
+{
+  "questions": [
+    [
+      "What would you order at midnight?",
+      "Garlic bread",
+      "A full breakfast",
+      "Chips with gravy",
+      "A slice of cake",
+      "Cold noodles"
+    ],
+    [
+      "What would you keep in a secret drawer?",
+      "Hotel pens",
+      "Emergency biscuits",
+      "A spare key",
+      "Old receipts",
+      "A smaller drawer"
+    ],
+    [
+      "What would you buy with your first million?",
+      "A houseboat",
+      "A private cinema",
+      "A bakery",
+      "A very good chair",
+      "A swimming pool"
+    ],
+    [
+      "What would you pack for a desert island?",
+      "A hammock",
+      "A fishing rod",
+      "A satellite phone",
+      "A return ticket",
+      "A deck of cards"
+    ],
+    [
+      "What would you rescue from a power cut?",
+      "The ice cream",
+      "My phone",
+      "The fish tank",
+      "The Wi-Fi router",
+      "The leftovers"
+    ],
+    [
+      "What would you put on a pizza?",
+      "Roast potatoes",
+      "Hot honey",
+      "Extra cheese",
+      "Pickles",
+      "Absolutely everything"
+    ]
+  ]
+}
