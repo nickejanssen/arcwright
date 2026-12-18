@@ -1,3 +1,16 @@
+---
+id: engineeringpractice.superpowers.plans.2026-12-17-l3a-minigame-ports
+namespace: engineering-practice
+title: "L3a plan: port MG-1, MG-3 and MG-2 (issue #657)"
+owner: Nico Janssen
+status: draft
+review_by: "2027-02-03"
+sensitivity: internal
+source: authored
+tags: []
+supersedes: []
+---
+
 # L3a plan: port MG-1, MG-3 and MG-2 (issue #657)
 
 Status: draft for the founder's yes. No code is written until he approves.

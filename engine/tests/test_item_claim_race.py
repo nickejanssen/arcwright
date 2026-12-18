@@ -300,6 +300,21 @@ def test_a_dead_heat_pays_both_in_either_order_and_a_late_tap_costs_nothing():
         tap(snapshot, mid, ann, *where, 5.1)
 
 
+def test_a_dead_heat_across_the_double_mark_pays_both_the_same():
+    snapshot, state = board()
+    ann, bo = str(PLAYERS[0][0]), str(PLAYERS[1][0])
+    target = state["wanted"][0]
+    where = spot(state, target)
+    # Ann is just before the 75 s mark, Bo just after, inside the grace.
+    mid = tap(snapshot, state, ann, *where, 74.9).state
+    end = tap(snapshot, mid, bo, *where, 75.1).state
+    assert end["points"] == {ann: 1, bo: 1}
+    # And the other way round: the first taker was after the mark.
+    mid = tap(snapshot, state, bo, *where, 75.0).state
+    end = tap(snapshot, mid, ann, *where, 75.2).state
+    assert end["points"] == {ann: 2, bo: 2}
+
+
 def test_the_last_fifteen_seconds_pay_double():
     snapshot, state = board()
     who = str(PLAYERS[0][0])

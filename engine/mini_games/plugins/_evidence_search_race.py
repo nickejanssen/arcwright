@@ -493,8 +493,15 @@ class EvidenceSearchRacePlugin:
             return EvidenceSearchRacePlugin._miss(state, frozen, character, now)
 
         double = state.get("double_at")
-        worth = 2 if double and now >= datetime.fromisoformat(double) else 1
+        worths: dict[str, int] = dict(state.get("worths", {}))
         dead_heat = hit in claims
+        # Everyone who takes an object in a dead heat gets what the first
+        # taker got, even when the double-points mark falls between them.
+        if dead_heat and hit in worths:
+            worth = int(worths[hit])
+        else:
+            worth = 2 if double and now >= datetime.fromisoformat(double) else 1
+            worths[hit] = worth
         claims.setdefault(hit, []).append(character)
         points = dict(state.get("points", {}))
         points[character] = points.get(character, 0) + worth
@@ -520,6 +527,7 @@ class EvidenceSearchRacePlugin:
                 "deck": deck,
                 "closing": closing,
                 "found": found,
+                "worths": worths,
             },
             finalize_status="completed" if not wanted else None,
             events=(
