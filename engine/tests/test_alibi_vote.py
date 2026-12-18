@@ -169,3 +169,35 @@ def test_audience_views_do_not_leak_drafts_votes_or_card_owners():
             & audience.keys()
         )
         assert "author" not in str(audience)
+
+
+def test_truth_survives_duplicate_lies_regardless_of_arrival_order():
+    initial = start(4)
+    a, b, c, d = initial["players"]
+    answers = {a: "Pizza", b: "  PIZZA ", c: "Fish   pie", d: "fish pie"}
+
+    def play(order):
+        s = initial
+        for player in order:
+            s = send(s, player, text=answers[player])
+        assert s["reasons"] == dict.fromkeys([b, c, d], "duplicate")
+        assert len({card["text"].casefold() for card in s["deck"]}) == 4
+        truth = next(card for card in s["deck"] if card["truth"])
+        assert truth["author"] == a and truth["text"] == "Pizza"
+        assert all(card["author"] is None or card["truth"] for card in s["deck"])
+        decoy = next(card for card in s["deck"] if not card["truth"])
+        for player in [b, c, d]:
+            s = send(s, player, card=decoy["id"])
+        assert sum(finish_turn(s)["scores"].values()) == 0
+        return s["deck"]
+
+    assert play(list(answers)) == play(list(reversed(answers)))
+
+
+def test_two_matching_answers_leave_a_real_choice():
+    s = start(2)
+    a, b = s["players"]
+    s = send(send(s, b, text="one"), a, text="One")
+    assert len({card["text"].casefold() for card in s["deck"]}) == 3
+    truth = next(card for card in s["deck"] if card["truth"])
+    assert finish_turn(send(s, b, card=truth["id"]))["scores"] == {a: 0, b: 1}

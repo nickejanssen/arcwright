@@ -1,5 +1,6 @@
 """Simultaneous writing and secret ballots, with server-timed reveals."""
 
+from collections import Counter
 from copy import deepcopy
 from datetime import datetime, timedelta
 from random import Random
@@ -56,10 +57,15 @@ def _ballot(state: State, now: datetime) -> MechanicProgress:
     players = state["players"]
     pool = state["bank"][state["turn"]][1:]
     rng.shuffle(pool)
-    used = {text.casefold() for text in state["answers"].values() if text}
+    # Compare only after writing closes. A fast submission never reserves a lie.
+    counts = Counter(text.casefold() for text in state["answers"].values() if text)
+    used = set(counts)
     cards = []
     for author in [*players, *([None] if len(players) == 2 else [])]:
         text = state["answers"].get(author)
+        if text and author != state["subject"] and counts[text.casefold()] > 1:
+            state["reasons"][author] = "duplicate"
+            text = None
         if not text:
             text = next(item for item in pool if item.casefold() not in used)
             used.add(text.casefold())
