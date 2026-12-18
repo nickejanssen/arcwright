@@ -81,7 +81,7 @@ function RunningGame(props: Props) {
       vesper={
         stuck && !over
           ? copy.vesper.miniGameUnreachable
-          : said || (over ? copy.vesper.miniGameOver : copy.vesper.miniGame)
+          : said || (over ? copy.vesper.miniGameOver : null)
       }
       tune="quiz"
     >
