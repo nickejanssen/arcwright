@@ -276,6 +276,7 @@ def test_a_fresh_game_prints_its_own_phone_link_after_continuing_the_first(tmp_p
     resumed.continue_game()
 
     fresh, fresh_said, fresh_tv = make_host(tmp_path, server)
+    server.status = "completed"
     fresh.new_game()
 
     def phone_line(messages):
@@ -670,7 +671,7 @@ def test_new_tells_the_engine_the_old_room_was_replaced(tmp_path):
             "/v1/sessions/game-1/superseded-by",
             {
                 "headers": {"X-Api-Key": "invented-api-key"},
-                "body": {"session_id": "game-2"},
+                "body": {"session_id": "game-2", "allow_running": True},
             },
         )
     ]
@@ -721,11 +722,56 @@ def test_reopening_the_launcher_leaves_a_running_saved_game_alone(tmp_path, stat
     first.new_game()
     server.status = status
 
-    fresh, _, opened = make_host(tmp_path, server)
+    original = (tmp_path / ".host-game" / "game.json").read_bytes()
+    fresh, said, opened = make_host(tmp_path, server)
     fresh.new_game()
 
     assert superseded_calls(server) == []
-    assert "/display/game-2?" in opened[-1]
+    assert server.games == 1
+    assert not opened
+    assert "--continue" in "\n".join(said)
+    assert (tmp_path / ".host-game" / "game.json").read_bytes() == original
+    fresh.continue_game()
+    assert "/display/game-1?" in opened[-1]
+
+
+def test_reopening_when_the_saved_status_cannot_be_read_preserves_the_game(tmp_path):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    saved = tmp_path / ".host-game" / "game.json"
+    original = saved.read_bytes()
+    server.fail_on = "/v1/sessions/game-1"
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert server.games == 1
+    assert not opened
+    assert "--continue" in "\n".join(said)
+    assert saved.read_bytes() == original
+
+
+def test_a_game_that_starts_after_the_status_read_is_not_replaced(tmp_path):
+    class StartingServer(FakeServer):
+        def __call__(self, method, url, **kwargs):
+            if url.endswith("/superseded-by"):
+                assert kwargs["body"]["allow_running"] is False
+                self.status = "active"
+                raise host_game.HostError("HTTP 409: game already running")
+            return super().__call__(method, url, **kwargs)
+
+    server = StartingServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    saved = tmp_path / ".host-game" / "game.json"
+    original = saved.read_bytes()
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert not opened
+    assert fresh.game.session_id is None
+    assert "--continue" in "\n".join(said)
+    assert saved.read_bytes() == original
 
 
 def test_a_confirmed_new_still_replaces_a_running_game(tmp_path):
