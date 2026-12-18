@@ -9,7 +9,8 @@
   "duration_seconds": 220,
   "rules": {
     "write_seconds": 25,
-    "vote_seconds": 10
+    "vote_seconds": 10,
+    "min_choices": 3
   },
   "authored_content": {
     "server_content_path": "server/questions.json"

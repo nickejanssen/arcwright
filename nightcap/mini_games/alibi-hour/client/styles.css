@@ -248,3 +248,173 @@
 .ah-phone.ah-finale .ah-stamp {
   font-size: 0.86em;
 }
+
+.ah-tv .ah-files {
+  display: flex;
+  gap: 1em;
+  width: 96%;
+  justify-content: center;
+  margin-top: 1.1em;
+}
+.ah-file {
+  flex: 1;
+  max-width: 13em;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.55em;
+  background: repeating-linear-gradient(#fff8e7 0 1.25em, #e4d9c2 1.25em 1.3em);
+  border: 1px solid #b4895a;
+  border-top: 0.24em solid #b4895a;
+  padding: 0.8em 0.4em;
+  box-shadow: 0 0.16em 0.24em #3f16232b;
+  transform: rotate(-1.4deg);
+  position: relative;
+}
+.ah-file:nth-child(even) {
+  transform: rotate(1.6deg);
+}
+.ah-file b {
+  font:
+    800 1.12em/1.1 "DM Sans",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.ah-file span {
+  font-size: 0.95em;
+  color: #775849;
+  padding: 0.2em 0.35em;
+  border: 2px dashed #b99b7b;
+  justify-self: center;
+}
+.ah-file.ah-filed {
+  border-top-color: #09615b;
+}
+.ah-filed span {
+  color: #075454;
+  border: 0.14em double currentColor;
+  transform: rotate(-5deg);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.ah-tv[data-card] .ah-body {
+  background: radial-gradient(ellipse at center, #fffaf0, #f9e3b8);
+  border-left: 0.6em solid #872e3d;
+}
+.ah-tv[data-card="truth"] .ah-body {
+  border-left-color: #075454;
+}
+.ah-tv[data-card="truth"] .ah-stamp {
+  color: #075454;
+}
+.ah-tv[data-card] .ah-stamp {
+  font:
+    900 1.55em "Cinzel",
+    serif;
+  border: 0.15em double currentColor;
+  transform: rotate(-5deg);
+  line-height: 1.1;
+}
+.ah-tv[data-card] .ah-title {
+  font:
+    italic 700 2.42em/1.05 "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+.ah-tv .ah-votes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.ah-tv .ah-votes b {
+  color: #fff1d3;
+  background: #48203a;
+  border-radius: 0.2em;
+  font-weight: 750;
+  padding: 0.22em 0.62em;
+  overflow-wrap: anywhere;
+}
+.ah-tv[data-card="truth"] .ah-votes b {
+  background: #075454;
+}
+.ah-tv[data-card="truth"] .ah-face {
+  border-color: var(--jade);
+  transform: rotate(6deg);
+}
+.ah-tv[data-card="lie"] .ah-face {
+  transform: rotate(-10deg);
+}
+.ah-tv[data-card="decoy"] .ah-face {
+  box-shadow:
+    0 0 0 0.1em #381537,
+    0 0 0 0.17em var(--gold);
+}
+@keyframes ah-ink {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(2);
+    filter: blur(0.15em);
+  }
+  45% {
+    opacity: 1;
+    transform: rotate(-5deg) scale(0.93);
+    text-shadow: 0 0 0.28em currentColor;
+    box-shadow: 0 0 0.25em currentColor;
+  }
+  100% {
+    transform: rotate(-5deg) scale(1);
+    text-shadow: 0 0 0 currentColor;
+  }
+}
+@keyframes ah-sign {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ah-nod {
+  50% {
+    transform: translateY(0.24em) rotate(14deg);
+  }
+}
+@keyframes ah-lean {
+  50% {
+    transform: translateX(-0.2em) rotate(-18deg);
+  }
+}
+@keyframes ah-pop {
+  50% {
+    transform: scale(1.13);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ah-tv[data-card].ah-arrival .ah-stamp,
+  .ah-filed.ah-arrival span {
+    animation: ah-ink 0.48s ease-out both;
+  }
+  .ah-tv.ah-arrival .ah-votes b {
+    animation: ah-sign 0.32s ease-out 0.25s both;
+  }
+  .ah-tv.ah-arrival .ah-votes b:nth-of-type(2) {
+    animation-delay: 0.36s;
+  }
+  .ah-tv.ah-arrival .ah-votes b:nth-of-type(3) {
+    animation-delay: 0.47s;
+  }
+  .ah-tv.ah-arrival[data-card="truth"] .ah-face {
+    animation: ah-nod 0.55s ease-in-out;
+  }
+  .ah-tv.ah-arrival[data-card="lie"] .ah-face {
+    animation: ah-lean 0.5s ease-out;
+  }
+  .ah-tv.ah-arrival[data-card="decoy"] .ah-face {
+    animation: ah-pop 0.46s ease-out;
+  }
+}

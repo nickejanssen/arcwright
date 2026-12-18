@@ -49,6 +49,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const comments = new Map<string, string>();
   let retry: { action: string; id: string } | undefined;
   let liveControls = "";
+  let previousReady = new Set<string>();
   let shownSubject = "";
   const frame = doc.createElement("section");
   frame.className = "ah " + (phone ? "ah-phone" : "ah-tv");
@@ -130,7 +131,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     liveControls = controls;
     const active = doc.activeElement === frame.querySelector("input");
     const cursor = frame.querySelector("input")?.selectionStart;
-    frame.classList.remove("ah-finale");
+    delete frame.dataset.card;
+    frame.classList.remove("ah-finale", "ah-arrival");
     frame.replaceChildren();
     timer = undefined;
     const head = add(frame, "header", "ah-head");
@@ -192,7 +194,17 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
     const key = s.turn + "/" + s.phase + "/" + s.revealed.length;
     const changed = scene !== key;
+    const lastCard = s.revealed[s.revealed.length - 1];
+    if (s.phase === "reveal" && lastCard) {
+      frame.dataset.card = lastCard.truth
+        ? "truth"
+        : lastCard.author
+          ? "lie"
+          : "decoy";
+    }
+    frame.classList.toggle("ah-arrival", changed);
     if (changed) {
+      previousReady.clear();
       scene = key;
       lastSecond = -1;
       error = "";
@@ -204,7 +216,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
             : s.phase === "suspense"
               ? "tension"
               : s.phase === "reveal"
-                ? "reveal"
+                ? lastCard?.truth
+                  ? "right"
+                  : "reveal"
                 : s.phase === "vote"
                   ? "question"
                   : "go",
@@ -284,6 +298,20 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
               ? "Type the truth."
               : "Type a believable lie about " + subject + "."
             : "Type your answer on your phone.";
+      if (!phone && s.phase === "write") {
+        const files = add(body, "div", "ah-files");
+        files.setAttribute("aria-live", "polite");
+        for (const id of s.players) {
+          const ready = s.ready.includes(id);
+          const file = add(files, "div", "ah-file");
+          add(file, "b", "", name(id));
+          add(file, "span", "", ready ? "✓ Locked in" : "Writing…");
+          file.classList.toggle("ah-filed", ready);
+          file.classList.toggle("ah-arrival", ready && !previousReady.has(id));
+        }
+        if (s.ready.some((id) => !previousReady.has(id))) tvCue(root, "lock");
+        previousReady = new Set(s.ready);
+      }
       if (phone && locked) {
         add(
           body,
@@ -354,14 +382,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         "ah-verb",
         card.author ? name(card.author) : "No points",
       );
-      add(
-        body,
-        "div",
-        "ah-votes",
-        card.voters.length
-          ? "Picked by " + card.voters.map(name).join(", ")
-          : "No votes",
-      );
+      const votes = add(body, "div", "ah-votes");
+      if (!card.voters.length) votes.textContent = "No votes";
+      else if (phone)
+        votes.textContent = "Picked by " + card.voters.map(name).join(", ");
+      else {
+        add(votes, "span", "", card.truth ? "Saw through it" : "Fooled");
+        for (const voter of card.voters) add(votes, "b", "", name(voter));
+      }
       const who = card.author ? name(card.author) : "I";
       line(
         card.truth

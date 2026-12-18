@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from random import Random
 from secrets import token_hex
 from typing import Any
+from unicodedata import category, normalize
 from uuid import UUID
 
 from engine.db.orm import MiniGameSubmission
@@ -52,29 +53,43 @@ def _turn(state: State, now: datetime) -> MechanicProgress:
     return _progress(state, now, 3)
 
 
+def _answer_key(text: str) -> str:
+    """Compare spellings without changing what appears on the cards."""
+    letters = normalize("NFKC", text).casefold()
+    words = "".join(
+        " " if category(ch).startswith("P") else ch for ch in letters
+    ).split()
+    if len(words) > 1 and words[0] in {"a", "an", "the"}:
+        words = words[1:]
+    return " ".join(words)
+
+
 def _ballot(state: State, now: datetime) -> MechanicProgress:
     rng = Random(f"{state['seed']}:{state['turn']}")
     players = state["players"]
     pool = state["bank"][state["turn"]][1:]
     rng.shuffle(pool)
     # Compare only after writing closes. A fast submission never reserves a lie.
-    counts = Counter(text.casefold() for text in state["answers"].values() if text)
-    used = set(counts)
+    counts = Counter(_answer_key(text) for text in state["answers"].values() if text)
+    # One replacement per missing or repeated answer, plus the table's extra cards.
+    # The validated pool covers a full deck and up to two excluded duplicate pairs.
+    spares = [item for item in pool if _answer_key(item) not in counts]
+    size = max(len(players), state["min_choices"] + 1)
     cards = []
-    for author in [*players, *([None] if len(players) == 2 else [])]:
-        text = state["answers"].get(author)
-        if text and author != state["subject"] and counts[text.casefold()] > 1:
-            state["reasons"][author] = "duplicate"
-            text = None
+    for player in players:
+        text = state["answers"].get(player)
         if not text:
-            text = next(item for item in pool if item.casefold() not in used)
-            used.add(text.casefold())
-            if author:
-                state["reasons"].setdefault(author, "missing")
-            author = None
-        cards.append(
-            {"author": author, "text": text, "truth": author == state["subject"]}
-        )
+            state["reasons"].setdefault(player, "missing")
+        elif player != state["subject"] and counts[_answer_key(text)] > 1:
+            state["reasons"][player] = "duplicate"
+        else:
+            cards.append(
+                {"author": player, "text": text, "truth": player == state["subject"]}
+            )
+    cards.extend(
+        {"author": None, "text": text, "truth": False}
+        for text in spares[: size - len(cards)]
+    )
     rng.shuffle(cards)
     for i, card in enumerate(cards):
         card["id"] = i
@@ -161,6 +176,9 @@ class AlibiVotePlugin:
         run_id: UUID,
         participants: list[tuple[UUID, UUID]],
     ) -> ResolvedMiniGameSnapshot:
+        minimum = snapshot.rules.get("min_choices")
+        if type(minimum) is not int or not 2 <= minimum <= 5:
+            raise ValueError("min_choices must be an integer from 2 to 5")
         bank = snapshot.resolved_content.get("questions")
         if (
             not 2 <= len(participants) <= 4
@@ -168,9 +186,10 @@ class AlibiVotePlugin:
             or len(bank) < len(participants)
             or any(
                 not isinstance(row, list)
-                or len(row) < 5
+                or len(row) < 9
                 or not all(isinstance(s, str) and s.strip() for s in row)
-                or len({s.casefold() for s in row[1:]}) < 4
+                or any(not _answer_key(item) or len(item) > 40 for item in row[1:])
+                or len({_answer_key(item) for item in row[1:]}) != len(row) - 1
                 for row in bank
             )
         ):
@@ -211,6 +230,7 @@ class AlibiVotePlugin:
                 scores=dict.fromkeys(players, 0),
                 seed=seed,
                 bank=bank,
+                min_choices=snapshot.rules["min_choices"],
                 write_seconds=snapshot.rules["write_seconds"],
                 vote_seconds=snapshot.rules["vote_seconds"],
             ),
