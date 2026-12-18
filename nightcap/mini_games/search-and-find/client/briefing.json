@@ -3,7 +3,7 @@
   "prize": "One extra sleuth for whoever scores the most",
   "host_line": "Grubby work, detectives. Find my lost property before your colleagues do. Tap the wrong thing and I will freeze your fingers.",
   "rules": [
-    "Everyone gets the same map, with lost things scattered over it.",
+    "Everyone searches the same picture, with lost things hidden in it.",
     "Three things are wanted. Tap one first and it is yours.",
     "Tap anything else and you freeze for a second and a half.",
     "90 seconds. The last 15 are worth double. Most points wins one extra sleuth."
@@ -14,7 +14,7 @@
     "answer": 0,
     "steps": [
       "The wanted things show on every phone.",
-      "Spot one on the map. Zoom in to look closer.",
+      "Spot one in the picture. Zoom in to look closer.",
       "Tap it first and it is yours."
     ]
   }

@@ -26,9 +26,11 @@ tap the game refused never counts.
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -54,43 +56,39 @@ def _distance(a: tuple[float, float], b: tuple[float, float], aspect: float) -> 
     return math.hypot((a[0] - b[0]) * aspect, a[1] - b[1])
 
 
-def _unit(seed: str, key: str) -> float:
-    return (
-        int(sha256(f"{seed}:{key}".encode("utf-8")).hexdigest()[:8], 16) / 0x100000000
-    )
+_ROOT = Path(__file__).resolve().parents[3]
 
 
-def _place(
-    ids: list[str], *, seed: str, aspect: float, gap: float
-) -> dict[str, tuple[float, float]]:
-    """A seeded spread of points over the board, no two closer than ``gap``
-    (relaxed a little after many tries, so a crowded board still lays out)."""
-    placed: dict[str, tuple[float, float]] = {}
-    for item_id in ids:
-        spot = (0.5, 0.5)
-        for attempt in range(60):
-            relaxed = gap * (1 - 0.5 * attempt / 60)
-            spot = (
-                round(0.05 + 0.90 * _unit(seed, f"{item_id}:x:{attempt}"), 4),
-                round(0.08 + 0.84 * _unit(seed, f"{item_id}:y:{attempt}"), 4),
-            )
-            if all(
-                _distance(spot, other, aspect) >= relaxed for other in placed.values()
-            ):
-                break
-        placed[item_id] = spot
-    return placed
+def _load_hotspots(
+    files: list[str], default_reach: float
+) -> dict[str, tuple[float, float, float]]:
+    """Where each object sits in the picture: the first of ``files`` (paths from
+    the repo root) that exists. Each hotspot is the object's centre as 0..1 of
+    the picture, and how far from it a tap still counts, in picture heights."""
+    for relative in files:
+        path = _ROOT / relative
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        spots: dict[str, tuple[float, float, float]] = {}
+        for entry in data.get("hotspots", []):
+            x, y = float(entry["x"]), float(entry["y"])
+            reach = float(entry.get("r", default_reach))
+            if not (0 <= x <= 1 and 0 <= y <= 1 and reach > 0):
+                raise ValueError(f"hotspot {entry.get('id')!r} is off the picture")
+            spots[str(entry["id"])] = (x, y, reach)
+        return spots
+    raise ValueError("no hotspot file found for the search picture")
 
 
 def _object_at(state: dict[str, Any], x: float, y: float) -> str | None:
-    """The nearest object within reach of a tap, if any."""
+    """The nearest object whose own reach covers a tap, if any."""
     aspect = float(state.get("aspect", 16 / 9))
-    radius = float(state.get("radius", 0.065))
     best: tuple[float, str] | None = None
-    for item in state.get("items", []):
-        reach = _distance((x, y), (item["x"], item["y"]), aspect)
-        if reach <= radius and (best is None or reach < best[0]):
-            best = (reach, item["id"])
+    for item_id, (cx, cy, reach) in state.get("spots", {}).items():
+        gap = _distance((x, y), (cx, cy), aspect)
+        if gap <= reach and (best is None or gap < best[0]):
+            best = (gap, item_id)
     return best[1] if best else None
 
 
@@ -110,8 +108,7 @@ class EvidenceSearchRacePlugin:
             "opens_at",
             "double_at",
             "misses",
-            "radius",
-            "aspect",
+            "found",
         ),
         own_state=("frozen_until",),
     )
@@ -374,20 +371,16 @@ class EvidenceSearchRacePlugin:
         if now.tzinfo is None:
             now = now.replace(tzinfo=timezone.utc)
         aspect = float(rules.get("aspect", 16 / 9))
-        radius = float(rules.get("hit_radius", 0.065))
-        placed = _place(
-            [item["id"] for item in authored],
-            seed=now.isoformat(),
-            aspect=aspect,
-            gap=float(rules.get("object_gap", 2.2)) * radius,
+        spots = _load_hotspots(
+            [str(path) for path in rules.get("hotspot_files", [])],
+            float(rules.get("hit_radius", 0.04)),
         )
+        missing = [item["id"] for item in authored if item["id"] not in spots]
+        if missing:
+            raise ValueError(f"no hotspot for {missing[0]!r}")
+        # The picture has the objects painted in: only names go to the phones.
         items = [
-            {
-                "id": item["id"],
-                "label": item.get("label", item["id"]),
-                "x": placed[item["id"]][0],
-                "y": placed[item["id"]][1],
-            }
+            {"id": item["id"], "label": item.get("label", item["id"])}
             for item in authored
         ]
         order = sorted(
@@ -414,7 +407,10 @@ class EvidenceSearchRacePlugin:
                     str(participant): str(character)
                     for character, participant in participants
                 },
-                "radius": radius,
+                # Where each object is, kept on the server: a phone is told
+                # where a thing was only once somebody has found it.
+                "spots": {k: list(v) for k, v in spots.items()},
+                "found": {},
                 "aspect": aspect,
                 "grace_ms": int(rules.get("grace_ms", 300)),
                 "freeze_ms": int(rules.get("freeze_ms", 1500)),
@@ -479,6 +475,8 @@ class EvidenceSearchRacePlugin:
         finds = dict(state.get("finds", {}))
         finds[character] = finds.get(character, 0) + 1
         deck = list(state.get("deck", []))
+        found = dict(state.get("found", {}))
+        found.setdefault(hit, list(state.get("spots", {}).get(hit, [])[:2]))
         if not dead_heat:
             wanted.remove(hit)
             if deck:
@@ -495,6 +493,7 @@ class EvidenceSearchRacePlugin:
                 "wanted": wanted,
                 "deck": deck,
                 "closing": closing,
+                "found": found,
             },
             finalize_status="completed" if not wanted else None,
             events=(

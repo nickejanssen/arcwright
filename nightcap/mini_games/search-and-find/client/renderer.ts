@@ -13,7 +13,7 @@ import {
 
 import { OBJECT_ART } from "./art.js";
 
-type Item = { id: string; label: string; x: number; y: number };
+type Item = { id: string; label: string };
 // The engine owns every position and every judgement: a phone sends where it
 // tapped and this screen draws what the engine says happened.
 type Board = {
@@ -28,8 +28,8 @@ type Board = {
   opens_at?: string;
   double_at?: string | null;
   misses?: Record<string, number>;
-  radius?: number;
-  aspect?: number;
+  // Where a thing was found, told to everybody only once somebody has it.
+  found?: Record<string, [number, number]>;
 };
 type Flash = { tone: string; line: string };
 type Feedback = { kind: "" | "found" | "junk" | "slow"; text: string };
@@ -38,9 +38,15 @@ const HINT = "Spot the wanted things. Tap them first.";
 const TV_VERB = "Find the wanted things first!";
 
 const GAME_ID = "search-and-find";
-// The one map (L1b): a case's own picture is tried first, then the practice
-// house. With neither, the board is a painted dark green and the game plays on.
-const MAP_FOLDERS = ["/assets/local-case/map/", "/assets/maps/practice/"];
+// The picture is always widescreen; the server judges taps by the same shape.
+const SCENE_ASPECT = 16 / 9;
+// The search picture, with every object painted into it: a case's own is tried
+// first, then the committed practice one. With neither, the board is a painted
+// dark green and the game plays on. Where things are lives on the server.
+const SCENE_FOLDERS = [
+  "/assets/local-case/search-scene/",
+  "/assets/search-scene/practice/",
+];
 // How soon after the start a screen still says "go"; later is a reload.
 const START_GRACE_MS = 5_000;
 // How long "Go!" stays over the board once the count-in ends.
@@ -53,7 +59,7 @@ const SHAKE_MS = 450;
 // How far a finger may move and still count as a tap, not a drag.
 const TAP_SLOP_PX = 10;
 const MAX_ZOOM = 4;
-const START_ZOOM = 1.6;
+const START_ZOOM = 1.9;
 
 // Vesper on the TV, in her own box, reacting to what just happened. DRAFT lines for the
 // founder's review. Each is said once a game and then never again; a pool that
@@ -194,15 +200,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   // A stamp's words: "You" on your own phone, otherwise the claimer's name.
-  // A stamp is small, so it takes the first letters: two on the TV, where the
-  // letters are big and the whole ring also turns the claimer's colour.
-  const stamp = (owner: string, short = false) =>
-    phone && owner === ctx.characterId
-      ? "You"
-      : short
-        ? name(owner).slice(0, phone ? 3 : 2)
-        : name(owner);
-
   async function send(payload: Record<string, unknown>): Promise<boolean> {
     try {
       return (await ctx.submit(payload)).isAccepted;
@@ -367,9 +364,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     let next = 0;
     const win = view ?? window;
     const probe = (): void => {
-      const folder = MAP_FOLDERS[next++];
+      const folder = SCENE_FOLDERS[next++];
       if (folder === undefined) return;
-      const url = `${folder}map.jpg`;
+      const url = `${folder}scene.jpg`;
       const image = new win.Image();
       image.onload = () => {
         if (live) target.style.backgroundImage = `url("${url}")`;
@@ -415,18 +412,21 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const viewport = append(frame, "div", "snf-viewport");
     const map = append(viewport, "div", "snf-map");
     paintMap(map);
+    // Nothing is drawn over the picture until somebody finds a thing: then a
+    // ring in the finder's colour goes where the server says it was.
     const things = new Map<string, { box: HTMLElement; tag: HTMLElement }>();
-    for (const thing of floor.items ?? []) {
-      const box = append(map, "span", "snf-obj");
-      box.dataset.item = thing.id;
-      box.style.left = `${thing.x * 100}%`;
-      box.style.top = `${thing.y * 100}%`;
-      const picture = append(box, "img");
-      picture.alt = "";
-      picture.draggable = false;
-      picture.src = OBJECT_ART[thing.id] ?? "";
-      things.set(thing.id, { box, tag: append(box, "span", "snf-owner") });
-    }
+    const marker = (id: string, at: [number, number]) => {
+      let entry = things.get(id);
+      if (!entry) {
+        const box = append(map, "span", "snf-obj");
+        box.dataset.item = id;
+        box.style.left = `${at[0] * 100}%`;
+        box.style.top = `${at[1] * 100}%`;
+        entry = { box, tag: append(box, "span", "snf-owner") };
+        things.set(id, entry);
+      }
+      return entry;
+    };
     // The 3-2-1, over the board until it opens, so nobody aims early.
     const go = append(frame, "div", "snf-go");
     go.setAttribute("aria-live", "assertive");
@@ -480,7 +480,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const { w, h } = bounds();
       if (!w || !h) return;
       const mapW = w * zoom;
-      const mapH = (w / (floor.aspect ?? 16 / 9)) * zoom;
+      const mapH = (w / SCENE_ASPECT) * zoom;
       panX = mapW <= w ? (w - mapW) / 2 : Math.min(0, Math.max(w - mapW, panX));
       panY = mapH <= h ? (h - mapH) / 2 : Math.min(0, Math.max(h - mapH, panY));
     }
@@ -612,17 +612,17 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       status.textContent = paused ? "Paused" : feedback.text || HINT;
       status.dataset.kind = paused ? "" : idle ? "hint" : feedback.kind;
       paintCards();
-      for (const [id, { box, tag }] of things) {
+      for (const [id, at] of Object.entries(floor.found ?? {})) {
         const owner = taker(id);
-        box.classList.toggle("snf-taken", owner !== undefined);
-        if (owner) {
-          for (const cls of ["snf-p0", "snf-p1", "snf-p2", "snf-p3"])
-            box.classList.remove(cls);
-          box.classList.add(colour(owner));
-          box.classList.toggle("snf-mine", owner === ctx.characterId);
-          // On the TV the ring colour matches the name chip; initials only clip.
-          if (phone) tag.textContent = stamp(owner, true);
-        }
+        if (owner === undefined) continue;
+        const { box, tag } = marker(id, at);
+        box.classList.add("snf-taken");
+        for (const cls of ["snf-p0", "snf-p1", "snf-p2", "snf-p3"])
+          box.classList.remove(cls);
+        box.classList.add(colour(owner));
+        box.classList.toggle("snf-mine", owner === ctx.characterId);
+        // The ring colour matches the finder's name chip; no words on the picture.
+        tag.textContent = "";
       }
       const leader = Math.max(0, ...(floor.racers ?? []).map(points));
       // The strip never reorders: a chip that jumps is a chip nobody can find.

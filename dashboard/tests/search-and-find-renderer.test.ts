@@ -15,13 +15,13 @@ import type {
 } from "../src/mini-game-kit/index.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
 
-// Every object has a place on the board; the first three are the wanted ones.
+// The picture has every object painted in; phones get names only. The first three are wanted.
 const items = [
-  { id: "duck", label: "Rubber duck", x: 0.2, y: 0.3 },
-  { id: "trumpet", label: "Brass trumpet", x: 0.5, y: 0.5 },
-  { id: "starfish", label: "Starfish", x: 0.8, y: 0.3 },
-  { id: "shoe", label: "High-heel shoe", x: 0.3, y: 0.8 },
-  { id: "sunglasses", label: "Sunglasses", x: 0.7, y: 0.8 },
+  { id: "duck", label: "Rubber duck" },
+  { id: "trumpet", label: "Brass trumpet" },
+  { id: "starfish", label: "Starfish" },
+  { id: "shoe", label: "High-heel shoe" },
+  { id: "sunglasses", label: "Sunglasses" },
 ];
 const wanted = ["duck", "trumpet", "starfish"];
 
@@ -58,8 +58,6 @@ function mount(
       points: {},
       racers,
       freeze_ms: 1500,
-      radius: 0.065,
-      aspect: 16 / 9,
       ...extra,
     },
     mySubmissions: [],
@@ -178,30 +176,34 @@ test("the TV flashes who got what, then clears it", (t) => {
   tv.view.unmount();
 });
 
-test("a find rings the object in place: nothing is rebuilt or moved", () => {
+test("nothing is drawn over the picture until a find, then a ring goes where it was", () => {
   const tv = mount("shared_display", ["a", "b"]);
-  const objects = () => [...tv.root.querySelectorAll(".snf-obj")];
-  const before = objects();
-  assert.equal(before.length, items.length);
+  const rings = () => [...tv.root.querySelectorAll(".snf-obj")];
+  assert.equal(rings().length, 0);
   assert.equal(tv.root.querySelectorAll(".snf-card").length, 3);
-  tv.view.update({
+  const after = {
     ...tv.state,
     runtimeState: {
       ...tv.state.runtimeState,
       claims: { duck: ["a"] },
+      found: { duck: [0.25, 0.4] },
       points: { a: 1 },
       // The engine wants the next thing as soon as one is taken.
       wanted: ["trumpet", "starfish", "shoe"],
     },
-  });
-  const after = objects();
-  after.forEach((object, index) => assert.equal(object, before[index]));
-  const duck = after[0];
+  };
+  tv.view.update(after);
+  const [duck] = rings() as HTMLElement[];
+  assert.equal(rings().length, 1);
   assert.equal(duck.classList.contains("snf-taken"), true);
   assert.equal(duck.classList.contains("snf-p0"), true);
+  assert.equal(duck.style.left, "25%");
+  assert.equal(duck.style.top, "40%");
   // On the TV the ring colour matches the name chip; initials only clip.
   assert.equal(duck.querySelector(".snf-owner")?.textContent, "");
-  assert.equal(after[1].classList.contains("snf-taken"), false);
+  // A later paint moves nothing.
+  tv.view.update({ ...after });
+  assert.equal(rings()[0], duck);
   const cards = [...tv.root.querySelectorAll(".snf-card")].map(
     (card) => card.textContent,
   );
@@ -842,9 +844,9 @@ test("no object, card or word on the board is a stock emoji (#691)", () => {
   const emoji = /\p{Extended_Pictographic}/u;
   assert.equal(emoji.test(tv.root.textContent ?? ""), false);
   assert.equal(emoji.test(JSON.stringify(definition)), false);
-  // Every object on the board, and every card, is a picture of its own.
-  const pictures = [...tv.root.querySelectorAll(".snf-obj img, .snf-card-art")];
-  assert.ok(pictures.length >= items.length);
+  // Every card is a picture of its own.
+  const pictures = [...tv.root.querySelectorAll(".snf-card-art")];
+  assert.ok(pictures.length >= 3);
   for (const picture of pictures) {
     assert.match(picture.getAttribute("src") ?? "", /^data:image\/svg\+xml,/);
   }

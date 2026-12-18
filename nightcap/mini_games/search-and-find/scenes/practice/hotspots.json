@@ -1,0 +1,139 @@
+{
+  "scene": "practice",
+  "stand_in": true,
+  "note": "Generic stand-in hotspots for the practice picture. Centre is 0..1 of the picture; r is the tap reach in picture heights.",
+  "hotspots": [
+    {
+      "id": "duck",
+      "x": 0.328,
+      "y": 0.288,
+      "r": 0.036
+    },
+    {
+      "id": "goggles",
+      "x": 0.192,
+      "y": 0.418,
+      "r": 0.034
+    },
+    {
+      "id": "towel",
+      "x": 0.072,
+      "y": 0.348,
+      "r": 0.044
+    },
+    {
+      "id": "sunscreen",
+      "x": 0.888,
+      "y": 0.231,
+      "r": 0.036
+    },
+    {
+      "id": "flipflops",
+      "x": 0.251,
+      "y": 0.602,
+      "r": 0.036
+    },
+    {
+      "id": "lifering",
+      "x": 0.641,
+      "y": 0.509,
+      "r": 0.046
+    },
+    {
+      "id": "beachball",
+      "x": 0.905,
+      "y": 0.377,
+      "r": 0.042
+    },
+    {
+      "id": "microphone",
+      "x": 0.142,
+      "y": 0.682,
+      "r": 0.034
+    },
+    {
+      "id": "trumpet",
+      "x": 0.859,
+      "y": 0.684,
+      "r": 0.04
+    },
+    {
+      "id": "papercup",
+      "x": 0.401,
+      "y": 0.289,
+      "r": 0.032
+    },
+    {
+      "id": "sheetmusic",
+      "x": 0.629,
+      "y": 0.316,
+      "r": 0.036
+    },
+    {
+      "id": "sodabottle",
+      "x": 0.769,
+      "y": 0.233,
+      "r": 0.034
+    },
+    {
+      "id": "flashlight",
+      "x": 0.413,
+      "y": 0.438,
+      "r": 0.034
+    },
+    {
+      "id": "poolnoodle",
+      "x": 0.556,
+      "y": 0.225,
+      "r": 0.04
+    },
+    {
+      "id": "shoe",
+      "x": 0.42,
+      "y": 0.697,
+      "r": 0.036
+    },
+    {
+      "id": "starfish",
+      "x": 0.326,
+      "y": 0.462,
+      "r": 0.034
+    },
+    {
+      "id": "bowtie",
+      "x": 0.142,
+      "y": 0.239,
+      "r": 0.032
+    },
+    {
+      "id": "record",
+      "x": 0.577,
+      "y": 0.43,
+      "r": 0.04
+    },
+    {
+      "id": "sunglasses",
+      "x": 0.792,
+      "y": 0.622,
+      "r": 0.032
+    },
+    {
+      "id": "whistle",
+      "x": 0.561,
+      "y": 0.672,
+      "r": 0.03
+    },
+    {
+      "id": "partyhorn",
+      "x": 0.767,
+      "y": 0.419,
+      "r": 0.034
+    },
+    {
+      "id": "stopwatch",
+      "x": 0.26,
+      "y": 0.336,
+      "r": 0.032
+    }
+  ]
+}

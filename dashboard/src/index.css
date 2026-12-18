@@ -3116,7 +3116,7 @@ html:has(.tv-root) {
 .snf-viewport {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   touch-action: none;
 }
 .snf-map {
@@ -3134,30 +3134,16 @@ html:has(.tv-root) {
   position: absolute;
   display: grid;
   place-items: center;
-  inline-size: 7.6%;
+  inline-size: 5.5%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.snf-obj img {
-  grid-area: 1 / 1;
-  inline-size: 100%;
-  block-size: 100%;
-  filter: drop-shadow(0 0.1rem 0.15rem var(--shadow));
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.snf-lights-out .snf-obj img {
-  filter: drop-shadow(0 0 0.35rem var(--accent));
-}
-/* A found thing is ringed in its finder's colour and dimmed, never hidden. */
+/* A found thing is ringed in its finder's colour where it was painted. */
 .snf-obj.snf-taken {
   border: 0.2rem solid var(--ring, var(--accent));
   border-radius: 50%;
   box-shadow: 0 0 0.6rem var(--ring, var(--accent));
-}
-.snf-obj.snf-taken img {
-  filter: brightness(0.6) saturate(0.5);
 }
 .snf-obj .snf-owner {
   grid-area: 1 / 1;
@@ -3268,8 +3254,8 @@ html:has(.tv-root) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.1rem;
-  padding: 0.25rem;
+  gap: 0;
+  padding: 0.15rem;
   background: var(--bone);
   color: var(--paper-ink);
   border: 2px solid var(--brown);
@@ -3282,8 +3268,8 @@ html:has(.tv-root) {
   }
 }
 .snf-card-art {
-  inline-size: 3rem;
-  block-size: 3rem;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
 }
 .snf-card-label {
   max-inline-size: 100%;
@@ -3334,7 +3320,7 @@ html:has(.tv-root) {
 }
 .snf-tv .snf-stage {
   grid-area: stage;
-  block-size: 34rem;
+  block-size: 37rem;
 }
 .snf-tv .snf-board {
   block-size: 100%;
@@ -3356,23 +3342,23 @@ html:has(.tv-root) {
 }
 .snf-tv .snf-card {
   flex-direction: row;
-  gap: 1rem;
-  padding: 0.4rem 0.75rem;
+  gap: 0.6rem;
+  padding: 0.2rem 0.6rem;
   border-width: 0.2rem;
 }
 .snf-tv .snf-card-art {
   flex: none;
-  inline-size: 5.5rem;
-  block-size: 5.5rem;
+  inline-size: 4rem;
+  block-size: 4rem;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-card-label {
-  font-size: 2.75rem !important;
+  font-size: 2.5rem !important;
   text-align: start;
 }
 .snf-tv .snf-race {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
   margin: 0;
 }
 .snf-tv .snf-race .snf-chip {

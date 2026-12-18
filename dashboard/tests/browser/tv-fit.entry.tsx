@@ -286,14 +286,10 @@ const FLOOR_IDS = [
   "whistle",
 ];
 const FLOOR = {
-  items: FLOOR_IDS.map((id, i) => ({
-    id,
-    label: id,
-    x: 0.1 + (i % 3) * 0.3,
-    y: 0.25 + Math.floor(i / 3) * 0.4,
-  })),
+  items: FLOOR_IDS.map((id) => ({ id, label: id })),
   wanted: ["duck", "trumpet", "starfish"],
   claims: { shoe: ["p0"], whistle: ["p1"] },
+  found: { shoe: [0.3, 0.6], whistle: [0.6, 0.6] },
   points: { p0: 3, p1: 2, p2: 1, p3: 0 },
   racers: EVERYONE,
   seats: Object.fromEntries(EVERYONE.map((id, i) => [id, i])),

@@ -49,10 +49,14 @@ START = aware(T0)
 PLUGIN = EvidenceSearchRacePlugin()
 
 
+PRACTICE = "nightcap/mini_games/search-and-find/scenes/practice/hotspots.json"
+
+
 def board(players: int = 2, now: datetime = START, **rules):
     snapshot = race_snapshot()
-    if rules:
-        snapshot = snapshot.model_copy(update={"rules": {**snapshot.rules, **rules}})
+    # Always the committed practice picture, never a local one on this machine.
+    rules = {"hotspot_files": [PRACTICE], **rules}
+    snapshot = snapshot.model_copy(update={"rules": {**snapshot.rules, **rules}})
     progress = PLUGIN.initialize_state(
         snapshot, participants=PLAYERS[:players], now=now
     )
@@ -77,8 +81,8 @@ def tap(snapshot, state, who, x, y, at):
 
 
 def spot(state, item_id):
-    item = next(i for i in state["items"] if i["id"] == item_id)
-    return item["x"], item["y"]
+    x, y, _ = state["spots"][item_id]
+    return x, y
 
 
 def empty_spot(state):
@@ -87,9 +91,8 @@ def empty_spot(state):
         for gy in range(1, 20):
             x, y = gx / 40, gy / 20
             if all(
-                math.hypot((x - i["x"]) * state["aspect"], y - i["y"])
-                > state["radius"] * 1.5
-                for i in state["items"]
+                math.hypot((x - cx) * state["aspect"], y - cy) > reach * 1.5
+                for cx, cy, reach in state["spots"].values()
             ):
                 return x, y
     raise AssertionError("no empty spot")
@@ -99,22 +102,57 @@ def decoy_id(state):
     return next(i["id"] for i in state["items"] if i["id"] not in state["wanted"])
 
 
-def test_every_object_is_placed_apart_and_three_are_wanted():
+def test_every_object_has_its_own_hotspot_and_three_are_wanted():
     _, state = board(4)
     assert len(state["items"]) == 22
     assert len(state["wanted"]) == 3 and len(set(state["wanted"])) == 3
     assert set(state["wanted"]).isdisjoint(state["deck"])
-    for item in state["items"]:
-        assert 0.05 <= item["x"] <= 0.95 and 0.08 <= item["y"] <= 0.92
-    centres = [(i["x"] * state["aspect"], i["y"]) for i in state["items"]]
-    nearest = min(
-        math.dist(a, b) for n, a in enumerate(centres) for b in centres[n + 1 :]
-    )
+    # Phones are told names only; where things are stays on the server.
+    assert all(set(item) == {"id", "label"} for item in state["items"])
+    spots = state["spots"]
+    assert set(spots) == {i["id"] for i in state["items"]}
+    for cx, cy, reach in spots.values():
+        assert 0 <= cx <= 1 and 0 <= cy <= 1 and 0 < reach <= 0.06
+    centres = [(cx * state["aspect"], cy, r) for cx, cy, r in spots.values()]
     # Hit circles never overlap, so a tap names one object.
-    assert nearest > state["radius"] * 2
-    # The layout is the run's own: the same start gives the same board.
-    assert board(4)[1]["items"] == state["items"]
-    assert board(4, now=START + timedelta(seconds=9))[1]["items"] != state["items"]
+    for n, (ax, ay, ar) in enumerate(centres):
+        for bx, by, br in centres[n + 1 :]:
+            assert math.dist((ax, ay), (bx, by)) > ar + br
+    audience = PLUGIN.audience_rule
+    assert "spots" not in audience.public_state and "deck" not in audience.public_state
+    # The same picture gives the same board.
+    assert board(4)[1]["spots"] == state["spots"]
+    assert board(4, now=START + timedelta(seconds=9))[1]["wanted"] != state["wanted"]
+
+
+def test_a_missing_hotspot_file_or_a_missing_hotspot_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="no hotspot file"):
+        board(hotspot_files=["nowhere/at/all.json"])
+    short = tmp_path / "short.json"
+    short.write_text('{"hotspots": [{"id": "duck", "x": 0.5, "y": 0.5}]}')
+    from engine.mini_games.plugins import _evidence_search_race as race
+
+    race._ROOT, kept = tmp_path.parent, race._ROOT
+    try:
+        with pytest.raises(ValueError, match="no hotspot for"):
+            board(hotspot_files=[f"{tmp_path.name}/short.json"])
+    finally:
+        race._ROOT = kept
+
+
+def test_a_tap_must_land_on_the_painted_object_not_beside_it():
+    snapshot, state = board()
+    who = str(PLAYERS[0][0])
+    target = state["wanted"][0]
+    cx, cy, reach = state["spots"][target]
+    # Just outside its reach is a miss that freezes; just inside is a find.
+    outside = tap(snapshot, state, who, cx + (reach * 1.3) / state["aspect"], cy, 5)
+    assert state["wanted"] == outside.state["wanted"]
+    assert who in outside.state["frozen_until"]
+    inside = tap(snapshot, state, who, cx + (reach * 0.8) / state["aspect"], cy, 5)
+    assert target in inside.state["claims"]
+    # A find shows its place to everybody, and only that one.
+    assert inside.state["found"] == {target: [cx, cy]}
 
 
 @pytest.mark.parametrize("players", [2, 3, 4])

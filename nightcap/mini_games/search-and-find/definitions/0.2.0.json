@@ -21,9 +21,12 @@
     "freeze_ms": 1500,
     "lead_ms": 3000,
     "double_ms": 15000,
-    "hit_radius": 0.065,
-    "object_gap": 2.2,
-    "aspect": 1.7777777777777777
+    "hit_radius": 0.04,
+    "aspect": 1.7777777777777777,
+    "hotspot_files": [
+      "nightcap/cases/local/search-and-find/hotspots.json",
+      "nightcap/mini_games/search-and-find/scenes/practice/hotspots.json"
+    ]
   },
   "authored_content": {
     "items": [

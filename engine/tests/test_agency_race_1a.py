@@ -304,12 +304,9 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             assert run is not None
             played.append(run)
             board = game._mechanic_state(run)
-            first = next(
-                (i for i in board.get("items", []) if i["id"] == board["wanted"][0]),
-                None,
-            )
+            first = board.get("spots", {}).get(board.get("wanted", [None])[0])
             press = (
-                {"action": "tap", "x": first["x"], "y": first["y"]}
+                {"action": "tap", "x": first[0], "y": first[1]}
                 if first is not None
                 # Steady Hands counts in for three seconds before its first pin.
                 else {"tap": True, "offset_ms": 3400}
