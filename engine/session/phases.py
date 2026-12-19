@@ -642,6 +642,13 @@ async def _enter(
         )
     if briefing:
         return state
+    if (
+        definition.kind is PhaseKind.choices
+        and beat_id in arc.choice_config.free_look_beats
+    ):
+        from engine.session.choices import grant_free_looks
+
+        await grant_free_looks(db, orm, arc, state, now, publish)
     if definition.kind is PhaseKind.commit:
         await _begin_commit(db, orm, arc)
     if definition.kind in _CLOSING_PHASES:

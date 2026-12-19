@@ -379,6 +379,9 @@ class ChoiceConfig(BaseModel):
     budget: int = Field(default=6, ge=0)
     """Paid choices each participant may make over the whole game."""
 
+    free_look_beats: list[str] = Field(default_factory=list)
+    """Beats offering a free random unvisited place to players with fewest prizes."""
+
 
 class BeatDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -579,6 +582,43 @@ class ArcDefinition(BaseModel):
     arc's beats are bound to (spec 0093, Part E). One folder per game, named by
     its game ID."""
     choice_config: ChoiceConfig = Field(default_factory=ChoiceConfig)
+    solver_tie_break: Literal["mini_game_wins", "sudden_death"] = "mini_game_wins"
+
+    @model_validator(mode="after")
+    def validate_economy_configuration(self) -> "ArcDefinition":
+        choice_beats = {
+            beat.beat_id
+            for beat in self.beats
+            if any(phase.kind is PhaseKind.choices for phase in beat.phases or [])
+        }
+        if not set(self.choice_config.free_look_beats) <= choice_beats:
+            raise ValueError("free_look_beats must name beats with a choices phase")
+        if self.solver_tie_break == "sudden_death":
+            contest_steps: list[str | int] = []
+            for beat in self.beats:
+                bindings = iter(beat.mini_games or [])
+                for phase in beat.phases or []:
+                    if phase.kind in (PhaseKind.result, PhaseKind.winner):
+                        contest_steps.append(phase.kind.value)
+                    if (
+                        phase.kind is PhaseKind.mini_game
+                        and beat.mini_game_pick == "listed"
+                    ):
+                        binding = next(bindings, None)
+                        if (
+                            binding is not None
+                            and binding.tie_break_attempt is not None
+                        ):
+                            if binding.reward is not None or binding.release_content:
+                                raise ValueError(
+                                    "a sudden-death contest cannot award budget or content"
+                                )
+                            contest_steps.append(binding.tie_break_attempt)
+            if contest_steps != ["result", 1, 2, "winner"]:
+                raise ValueError(
+                    "sudden death needs two ordered contest attempts between result and winner"
+                )
+        return self
 
     @property
     def is_phased(self) -> bool:

@@ -104,7 +104,7 @@ def test_registered_schedule():
         assert (binding.reward.kind, binding.reward.amount, binding.reward.to) == (
             "investigation",
             1,
-            "top_ranked",
+            "sole_winner",
         )
         loaded = load_mini_game_package(MINI_GAMES / binding.game_id)
         assert loaded.definition.version == binding.version
@@ -198,7 +198,7 @@ def synthetic_case(tmp_path: Path) -> Path:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("players", [2, 4])
-async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
+async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
     db: AsyncSession,
     registered: Callable[[ArcDefinition], None],
     monkeypatch: pytest.MonkeyPatch,
@@ -212,7 +212,7 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
         Path(__file__).parent / "fixtures" / "mini_games" / "battle-of-wits",
         games / "battle-of-wits",
     )
-    for game_id in ("search-and-find", "steady-hands"):
+    for game_id in ("search-and-find", "steady-hands", "pin-precision"):
         shutil.copytree(MINI_GAMES / game_id, games / game_id)
     arc = agency_arc().model_copy(
         update={
@@ -338,12 +338,16 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
         ("finale", "scene"),
         ("finale", "commit"),
     ]
+    contenders = seated.participants if players == 2 else seated.participants[:3]
     for player in seated.participants:
         await save_theory_draft(
             db,
             seated.session_id,
             player,
-            {"slot_who": "marlowe", "slot_how": "c_how_true"},
+            {
+                "slot_who": "marlowe" if player in contenders else "pinecone",
+                "slot_how": "c_how_true",
+            },
             "c_how_true",
             now,
             rec,
@@ -360,12 +364,43 @@ async def test_1a_plays_the_whole_evening_and_uses_the_quiz_standing(
             await mark_ready(db, seated.session_id, player, now, rec)
         await expect(beat, kind)  # only the host moves the ending
         await host_move_on(db, seated.session_id, now, rec, phase_entry=state.entry)
+        if (beat, kind) == ("verdict", "result"):
+            briefing = await expect("contest", "mini_game", briefing=True)
+            assert set(briefing.result_eligible) == {
+                str(player) for player in contenders
+            }
+            for player in contenders:
+                await mark_ready(db, seated.session_id, player, now, rec)
+            await expect("contest", "mini_game")
+            game = MiniGameRuntime(
+                db, SessionEventBus(), default_registry(), clock=lambda: now
+            )
+            run = await game.get_active_run(seated.session_id)
+            assert run is not None
+            start = now
+            for player, offset in zip(contenders, (570, 1500, 1800)):
+                now = start + timedelta(milliseconds=offset)
+                index = seated.participants.index(player)
+                reply = await game.submit_action(
+                    run.run_id,
+                    f"tie-{index}",
+                    seated.characters[index],
+                    {"tap": True, "offset_ms": offset},
+                    participant_id=player,
+                )
+                assert reply.is_accepted
+            await tick(db, seated.session_id, now, rec)
+            held = await current_phase(db, seated.session_id)
+            assert held is not None and held.result_run_id == str(run.run_id)
+            await host_move_on(db, seated.session_id, now, rec, phase_entry=held.entry)
     verdict = rec.of_type("endgame_result")[0].payload
-    assert verdict["decided_by"] == "mini_game_wins"
+    assert verdict["decided_by"] == "solver_tie"
     assert verdict["winners"] == []
+    assert set(verdict["contenders"]) == {str(player) for player in contenders}
     winner = rec.of_type("endgame_winner")[0].payload
+    assert winner["decided_by"] == "duel"
     assert [player["participant_id"] for player in winner["winners"]] == [
-        str(seated.participants[0])
+        str(seated.participants[1])
     ]
     assert await where(db, seated.session_id) == ("closing", "recap", "ended")
 

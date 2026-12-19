@@ -16,8 +16,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from random import Random
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +34,7 @@ from engine.session.case_seating import session_case
 from engine.session.mini_game_reward import RewardGrant, rewards_from_rows
 from engine.session.models import SessionStatus
 from engine.session.phases import (
+    PhaseState,
     Publish,
     RoundError,
     content_event,
@@ -45,6 +47,7 @@ from engine.session.phases import (
 CHOICE_DECISION = "choice"
 BUDGET_GRANT_DECISION = "budget_grant"
 MENU_SHOWN_DECISION = "menu_shown"
+FREE_LOOK_BATCH = "free_look_batch"
 SHARE_DECISION = "finding_shared"
 CONFRONT_DECISION = "confrontation"
 
@@ -709,56 +712,192 @@ async def choose(
         if cost > left:
             raise RoundError("budget_exhausted")
 
-        gave = list(opportunity.gives) if first_time else []
-        db.add(
-            Decision(
-                session_id=session_id,
-                timestamp=now,
-                decision_type=CHOICE_DECISION,
-                context={
-                    "choice_id": choice_id,
-                    "participant_id": str(participant_id),
-                    "beat_id": beat_id,
-                    "phase_entry": state.entry if state else None,
-                    "offered": [item.opportunity_id for item in menu],
-                    "opportunity_id": opportunity_id,
-                    "subject_id": opportunity.subject_id,
-                    "subject_kind": _subject_kind(ctx.case, opportunity.subject_id),
-                },
-                outcome={
-                    "cost": cost,
-                    "gave": gave,
-                    "first_time": first_time,
-                    "allowance": budget_allowance(ctx.arc, granted=ledger.granted),
-                    "spent_after": ledger.spent + cost,
-                },
-            )
-        )
-        await db.flush()
-        if first_time:
-            texts = {c.concept_id: c.text for c in ctx.case.concepts}
-            for concept_id in gave:
-                await grant_concept(
-                    db,
-                    session_id=session_id,
-                    character_id=ctx.character_id,
-                    concept_id=concept_id,
-                    text=texts[concept_id],
-                )
-        left -= cost
-        result = ChoiceResult(
-            choice_id=choice_id,
-            opportunity_id=opportunity_id,
-            content=opportunity.content,
-            gave=shown_ids(ctx.case, gave),
+        return await _record_choice(
+            db,
+            ctx,
+            ledger,
+            participant_id,
+            choice_id,
+            opportunity,
+            menu,
+            state,
+            now,
+            publish,
             cost=cost,
             first_time=first_time,
-            replayed=False,
-            remaining_budget=left,
-            found=found_objects(ctx.case, opportunity.gives),
         )
-        await _announce(publish, session_id, participant_id, beat_id, result, now)
-        return result
+
+
+async def _record_choice(
+    db: AsyncSession,
+    ctx: _Context,
+    ledger: _Ledger,
+    participant_id: UUID,
+    choice_id: str,
+    opportunity: AuthoredOpportunity,
+    menu: list[MenuItem],
+    state: PhaseState | None,
+    now: datetime,
+    publish: Publish,
+    *,
+    cost: int,
+    first_time: bool,
+    source: str = "player",
+) -> ChoiceResult:
+    session_id = ctx.orm.session_id
+    beat_id = ctx.orm.current_beat_id
+    opportunity_id = opportunity.opportunity_id
+    gave = list(opportunity.gives) if first_time else []
+    db.add(
+        Decision(
+            session_id=session_id,
+            timestamp=now,
+            decision_type=CHOICE_DECISION,
+            context={
+                "choice_id": choice_id,
+                "participant_id": str(participant_id),
+                "beat_id": beat_id,
+                "phase_entry": state.entry if state else None,
+                **({"source": source} if source != "player" else {}),
+                "offered": [item.opportunity_id for item in menu],
+                "opportunity_id": opportunity_id,
+                "subject_id": opportunity.subject_id,
+                "subject_kind": _subject_kind(ctx.case, opportunity.subject_id),
+            },
+            outcome={
+                "cost": cost,
+                "gave": gave,
+                "first_time": first_time,
+                "allowance": budget_allowance(ctx.arc, granted=ledger.granted),
+                "spent_after": ledger.spent + cost,
+            },
+        )
+    )
+    await db.flush()
+    if first_time:
+        texts = {c.concept_id: c.text for c in ctx.case.concepts}
+        for concept_id in gave:
+            await grant_concept(
+                db,
+                session_id=session_id,
+                character_id=ctx.character_id,
+                concept_id=concept_id,
+                text=texts[concept_id],
+            )
+    left = budget_allowance(ctx.arc, granted=ledger.granted) - ledger.spent - cost
+    result = ChoiceResult(
+        choice_id=choice_id,
+        opportunity_id=opportunity_id,
+        content=opportunity.content,
+        gave=shown_ids(ctx.case, gave),
+        cost=cost,
+        first_time=first_time,
+        replayed=False,
+        remaining_budget=left,
+        found=found_objects(ctx.case, opportunity.gives),
+    )
+    await _announce(publish, session_id, participant_id, beat_id, result, now)
+    return result
+
+
+async def grant_free_looks(
+    db: AsyncSession,
+    orm: OrmSession,
+    arc: ArcDefinition,
+    state: PhaseState,
+    now: datetime,
+    publish: Publish,
+) -> None:
+    """Resolve one authored catch-up look per trailing player under the session lock.
+
+    A saved batch makes retries and another entry into the same hunt a no-op.
+    Only currently offered paid place choices are eligible; no answer or concept
+    standing is an input to the random selection. A place is globally visited
+    as soon as a player takes its first choice, including an earlier free look.
+    """
+    if state.beat_id not in arc.choice_config.free_look_beats:
+        return
+    session_id = orm.session_id
+    rows = list(
+        (
+            await db.scalars(
+                select(Decision).where(
+                    Decision.session_id == session_id,
+                    Decision.decision_type.in_([FREE_LOOK_BATCH, CHOICE_DECISION]),
+                )
+            )
+        ).all()
+    )
+    if any(
+        row.decision_type == FREE_LOOK_BATCH
+        and row.context.get("beat_id") == state.beat_id
+        for row in rows
+    ):
+        return
+    visited = {
+        row.context.get("subject_id")
+        for row in rows
+        if row.decision_type == CHOICE_DECISION and row.outcome.get("first_time")
+    }
+    ledgers = {
+        player: await _ledger(db, session_id, player)
+        for player in await human_player_ids(db, session_id)
+    }
+    if not ledgers:
+        return
+    prizes = {
+        player: sum(reward.amount for reward in ledger.rewards)
+        for player, ledger in ledgers.items()
+    }
+    lowest = min(prizes.values())
+    seed = uuid5(session_id, f"free-look:{state.beat_id}")
+    rng = Random(seed.int)
+    recipients = sorted(player for player, total in prizes.items() if total == lowest)
+    rng.shuffle(recipients)
+    for player in recipients:
+        ledger = ledgers[player]
+        ctx = await _context(db, orm, player)
+        held = await _held_with_opening(db, ctx, locked=True)
+        menu = _menu_items(ctx.case, state.beat_id, held, ledger.taken)
+        candidates: dict[str, MenuItem] = {}
+        for item in sorted(menu, key=lambda item: item.opportunity_id):
+            if (
+                item.subject_kind == "place"
+                and item.cost == 1
+                and not item.taken
+                and item.subject_id not in visited
+            ):
+                candidates.setdefault(item.subject_id, item)
+        if not candidates:
+            continue
+        place = rng.choice(sorted(candidates))
+        opportunity = _opportunity(ctx.case, candidates[place].opportunity_id)
+        await _record_choice(
+            db,
+            ctx,
+            ledger,
+            player,
+            str(uuid5(seed, str(player))),
+            opportunity,
+            menu,
+            state,
+            now,
+            publish,
+            cost=0,
+            first_time=True,
+            source="free_look",
+        )
+        visited.add(place)
+    db.add(
+        Decision(
+            session_id=session_id,
+            timestamp=now,
+            decision_type=FREE_LOOK_BATCH,
+            context={"beat_id": state.beat_id},
+            outcome={},
+        )
+    )
+    await db.flush()
 
 
 async def _announce(
