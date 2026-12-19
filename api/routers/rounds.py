@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -37,6 +38,7 @@ from api.routers.events import _get_or_create_session_state
 from api.routers.mini_games import ParticipantContext, require_valid_participant
 from api.schemas import (
     AccountPartResponse,
+    BriefPinRequest,
     ChoiceRequest,
     ChoiceResponse,
     ClosingResponse,
@@ -67,10 +69,19 @@ from api.schemas import (
     TheoryOptionResponse,
     TheoryResponse,
     TheorySlotResponse,
+    TimedResponseRequest,
 )
 from engine.db import get_async_session
 from engine.events.models import ContentEvent
-from engine.session import choices, closing, commit_phase, conversation, phases
+from engine.session import (
+    case_brief,
+    choices,
+    closing,
+    commit_phase,
+    conversation,
+    phases,
+    timed_responses,
+)
 from engine.session.phases import RoundError
 
 router = APIRouter(prefix="/sessions", tags=["rounds"])
@@ -165,6 +176,83 @@ async def get_round(
         player_count=view.player_count,
         lines=list(view.lines),
     )
+
+
+@router.get("/{session_id}/case-brief")
+async def read_public_case_brief(
+    session_id: UUID,
+    db: AsyncSession = Depends(get_async_session),
+) -> dict[str, Any] | None:
+    """Public opening page and shared findings, with no private first reads."""
+    try:
+        return await case_brief.public(db, session_id, _now())
+    except RoundError as error:
+        raise _refuse(error)
+
+
+@router.get("/{session_id}/me/case-brief")
+async def read_case_brief(
+    session_id: UUID,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> dict[str, Any] | None:
+    assert who.claims.player_id is not None
+    try:
+        return await case_brief.private(db, session_id, who.claims.player_id, _now())
+    except RoundError as error:
+        raise _refuse(error)
+
+
+@router.post("/{session_id}/me/case-brief/pin")
+async def pin_case_brief(
+    session_id: UUID,
+    body: BriefPinRequest,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> dict[str, Any]:
+    assert who.claims.player_id is not None
+    try:
+        return await case_brief.set_pin(
+            db, session_id, who.claims.player_id, body.cast_id, _now()
+        )
+    except RoundError as error:
+        raise _refuse(error)
+
+
+@router.get("/{session_id}/me/timed-responses")
+async def read_timed_responses(
+    session_id: UUID,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> dict[str, Any]:
+    assert who.claims.player_id is not None
+    try:
+        return await timed_responses.read(db, session_id, who.claims.player_id, _now())
+    except RoundError as error:
+        raise _refuse(error)
+
+
+@router.post("/{session_id}/me/timed-responses")
+async def submit_timed_response(
+    session_id: UUID,
+    body: TimedResponseRequest,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> dict[str, Any]:
+    assert who.claims.player_id is not None
+    try:
+        return await timed_responses.submit(
+            db,
+            session_id,
+            who.claims.player_id,
+            body.phase_entry,
+            body.response_id,
+            body.option,
+            body.request_id,
+            _now(),
+        )
+    except RoundError as error:
+        raise _refuse(error)
 
 
 @router.get("/{session_id}/me/menu", response_model=MenuResponse)

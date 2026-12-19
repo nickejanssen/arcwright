@@ -200,6 +200,26 @@ class AuthoredSlot(_Strict):
         return self
 
 
+class BriefPerson(_Strict):
+    cast_id: str
+    description: str
+    line: int = Field(ge=0)
+
+
+class BriefPage(_Strict):
+    """Opening facts written by the case author, suitable for all seats."""
+
+    summary: str
+    where: str
+    when: str
+    people: list[BriefPerson]
+    summary_line: int = Field(default=0, ge=0)
+    where_line: int = Field(default=0, ge=0)
+    when_line: int = Field(default=0, ge=0)
+    questions_line: int | None = Field(default=None, ge=0)
+    tonight_line: int | None = Field(default=None, ge=0)
+
+
 class AuthoredCase(_Strict):
     """A whole written case."""
 
@@ -227,12 +247,41 @@ class AuthoredCase(_Strict):
     )
     """How long each briefing line's recorded voice lasts, in order; null or a
     shorter list for lines with none."""
+    brief_page: BriefPage | None = None
 
     @model_validator(mode="after")
     def _voices_belong_to_briefing_lines(self) -> AuthoredCase:
         if len(self.briefing_voice_ms) > len(self.briefing):
             msg = "briefing_voice_ms is longer than briefing"
             raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _brief_people_belong_to_cast(self) -> AuthoredCase:
+        if self.brief_page is not None:
+            cast = {person.cast_id for person in self.cast if person.nameable}
+            people = self.brief_page.people
+            if len({person.cast_id for person in people}) != len(people):
+                raise ValueError("brief page repeats a person")
+            if any(
+                person.cast_id not in cast or person.line >= len(self.briefing)
+                for person in people
+            ):
+                raise ValueError(
+                    "brief page refers to an unknown person or narration line"
+                )
+            positions = [
+                self.brief_page.summary_line,
+                self.brief_page.where_line,
+                self.brief_page.when_line,
+                self.brief_page.questions_line,
+                self.brief_page.tonight_line,
+            ]
+            if any(
+                position is not None and position >= len(self.briefing)
+                for position in positions
+            ):
+                raise ValueError("brief page refers to a missing narration line")
         return self
 
     @property

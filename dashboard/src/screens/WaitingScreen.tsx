@@ -15,6 +15,7 @@ import { ApiError } from "../api/lobby";
 import type { FeedState } from "../shell/feed";
 import { copy } from "../shell/copy";
 import PhoneFrame from "../shell/PhoneFrame";
+import { OpeningChoice } from "../shell/StartMenu";
 import { HostAction, WaitingLine } from "../shell/PhoneWaiting";
 import { resolveScreen } from "../shell/phaseScreens";
 import type { SlotTable } from "../shell/phaseScreens";
@@ -197,6 +198,7 @@ export function PhoneView(props: PhoneViewProps) {
               enough={lobby.player_count >= lobby.min_players}
               minPlayers={lobby.min_players}
               controls={props.controls}
+              hasAlternateOpening={!!lobby.has_alternate_opening}
             />
           ) : (
             <p className="sh-line">{copy.seated.waitingForHost}</p>
@@ -257,6 +259,7 @@ export function PhoneView(props: PhoneViewProps) {
               briefing: Boolean(round?.briefing),
               playerCount: lobby.player_count,
               minPlayers: lobby.min_players,
+              hasAlternateOpening: lobby.has_alternate_opening,
               controls: props.controls,
               canHandOver: handOverAvailable(),
             }
@@ -303,19 +306,22 @@ function HostLobby({
   enough,
   minPlayers,
   controls,
+  hasAlternateOpening,
 }: {
   enough: boolean;
   minPlayers: number;
   controls: Controls;
+  hasAlternateOpening: boolean;
 }) {
   const [starting, setStarting] = useState(false);
+  const [firstTime, setFirstTime] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
 
   async function start() {
     setStarting(true);
     setMessage(null);
     try {
-      await controls.start();
+      await controls.start(!firstTime);
     } catch (error) {
       const denied =
         error instanceof ApiError &&
@@ -341,6 +347,13 @@ function HostLobby({
         </svg>
         <span>{copy.seated.youAreHost}</span>
       </p>
+      {hasAlternateOpening && (
+        <OpeningChoice
+          firstTime={firstTime}
+          onChange={setFirstTime}
+          disabled={starting}
+        />
+      )}
       <button
         type="button"
         className="sh-button"

@@ -319,6 +319,13 @@ class TestAPlayerSignIn:
         signed.participant_id = ids[2]
         refused = client.post(url(signed, path))
         assert refused.status_code == 403
+        if path == "/start":
+            assert (
+                client.post(
+                    url(signed, path), json={"alternate_opening": True}
+                ).status_code
+                == 403
+            )
         assert client.get(url(signed, "/room")).json()["phase"] == "scene"
 
     @pytest.mark.asyncio
@@ -362,6 +369,12 @@ class TestAPlayerSignIn:
         signed.role = "display"
         for path in ["/pause", "/resume", *HOST_ONLY]:
             assert client.post(url(signed, path)).status_code == 403, path
+        assert (
+            client.post(
+                url(signed, "/start"), json={"alternate_opening": True}
+            ).status_code
+            == 403
+        )
 
     @pytest.mark.asyncio
     async def test_a_token_for_another_session_is_refused(

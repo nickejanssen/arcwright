@@ -162,6 +162,32 @@ def ready(client: TestClient, who: Who, entry: int | None = None) -> Any:
 
 class TestRoundState:
     @pytest.mark.asyncio
+    async def test_unconfigured_scene_refuses_timed_responses_and_brief_pins(
+        self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
+    ) -> None:
+        await seed(db_factory, who)
+        empty = client.get(url(who, "/me/timed-responses"))
+        assert empty.status_code == 200 and empty.json()["responses"] == []
+        assert client.get(url(who, "/case-brief")).json() is None
+        entry = client.get(url(who, "/round")).json()["phase_entry"]
+        rejected = client.post(
+            url(who, "/me/timed-responses"),
+            json={
+                "phase_entry": entry,
+                "response_id": "made-up",
+                "option": "yes",
+                "request_id": str(uuid4()),
+            },
+        )
+        assert rejected.status_code == 409
+        assert (
+            client.post(
+                url(who, "/me/case-brief/pin"), json={"cast_id": "made-up"}
+            ).status_code
+            == 409
+        )
+
+    @pytest.mark.asyncio
     async def test_the_round_route_names_beat_phase_deadline_and_lines(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
     ) -> None:

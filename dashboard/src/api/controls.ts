@@ -5,7 +5,7 @@
 import { ApiError } from "./lobby";
 
 export interface Controls {
-  start(): Promise<void>;
+  start(alternateOpening?: boolean): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
   // With the phase entry the host saw, a late or repeated tap does nothing
@@ -55,7 +55,11 @@ export function createControls(
   }
 
   return {
-    start: async () => void (await post("/start")),
+    start: async (alternateOpening) =>
+      void (await post(
+        "/start",
+        alternateOpening ? { alternate_opening: true } : undefined,
+      )),
     pause: async () => void (await post("/pause")),
     resume: async () => void (await post("/resume")),
     moveOn: async (phaseEntry) =>

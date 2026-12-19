@@ -438,6 +438,16 @@ class TestStartSession:
         resp = client.post(f"/v1/sessions/{session_id}/start")
         assert resp.status_code == 409
 
+    def test_unsupported_alternate_opening_does_not_start_session(
+        self, client: TestClient
+    ) -> None:
+        session_id = _create_session(client)
+        resp = client.post(
+            f"/v1/sessions/{session_id}/start", json={"alternate_opening": True}
+        )
+        assert resp.status_code == 409
+        assert client.post(f"/v1/sessions/{session_id}/start").status_code == 200
+
 
 class TestPauseResumeSession:
     def test_resume_emits_narrator_bridge_event(self, client: TestClient) -> None:

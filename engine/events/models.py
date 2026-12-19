@@ -48,6 +48,8 @@ class PresentationHints(BaseModel):
     voice_ms: Optional[int] = Field(default=None, gt=0)
     """How long the line's recorded voice lasts, so the hold outlasts it. A
     surface may play it, starting after ``pause_before_ms``."""
+    voice_rate: float = Field(default=1.0, ge=0.75, le=1.5)
+    """Authored pitch-preserving playback rate for the recorded line."""
 
 
 class ContentEvent(BaseModel):

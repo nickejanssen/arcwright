@@ -209,6 +209,8 @@ class PhaseLine(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1)
+    caption: str | None = None
+    """Optional display wording, with an authored {seat_name} placeholder."""
     speaker: Optional[str] = None
     hints: PresentationHints = Field(default_factory=PresentationHints)
 
@@ -283,6 +285,59 @@ class RecapConfig(BaseModel):
     fallbacks: List[RecapFallback] = Field(min_length=1)
 
 
+class TimedResponse(BaseModel):
+    """An authored action available during a timed scene, measured from its start."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    response_id: str = Field(min_length=1, max_length=100)
+    label: str = Field(min_length=1)
+    start_ms: int = Field(ge=0)
+    start_line: int = Field(default=0, ge=0)
+    duration_ms: int = Field(gt=0, le=20_000)
+    retry_start_line: int | None = Field(default=None, ge=0)
+    retry_start_ms: int = Field(default=0, ge=0)
+    retry_duration_ms: int | None = Field(default=None, gt=0, le=20_000)
+    options: dict[str, str] = Field(min_length=1)
+    kind: Literal["single", "repeat"] = "single"
+    max_count: int = Field(default=80, ge=1, le=200)
+    requires: str | None = None
+    public_after_ms: int | None = Field(default=None, ge=0)
+    public_after_line: int | None = Field(default=None, ge=0)
+    correct_option: str | None = None
+    show_picks: bool = False
+    answer_delay_ms: int = Field(default=0, ge=0, le=5000)
+    success_line: str | None = None
+    other_line: str | None = None
+    finding: str | None = None
+    publish_option: str | None = None
+    cost: int = Field(default=0, ge=0)
+    reward: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def validate_response(self) -> "TimedResponse":
+        if (self.retry_start_line is None) != (self.retry_duration_ms is None):
+            raise ValueError("retry window needs a start line and duration")
+        if self.retry_start_line is not None and self.kind != "single":
+            raise ValueError("retry windows are only for single responses")
+        if any(not key or len(key) > 100 for key in self.options):
+            raise ValueError("timed response option IDs must be 1 to 100 characters")
+        if self.correct_option is not None and self.correct_option not in self.options:
+            raise ValueError("correct option must be an authored option")
+        if self.publish_option is not None and self.publish_option not in self.options:
+            raise ValueError("publish option must be an authored option")
+        if (
+            self.public_after_ms is not None
+            and self.public_after_line is None
+            and self.start_line == 0
+            and self.public_after_ms < self.start_ms + self.duration_ms
+        ):
+            raise ValueError(
+                "public results must wait until the response window closes"
+            )
+        return self
+
+
 class PhaseDefinition(BaseModel):
     """One step of a beat. ``seconds`` is the authored time limit and is
     required, so no room can wait forever on a phase."""
@@ -293,6 +348,10 @@ class PhaseDefinition(BaseModel):
     seconds: int = Field(gt=0)
     audience: AudienceTarget = AudienceTarget.shared_display
     lines: List[PhaseLine] = Field(default_factory=list)
+    alternate_opening_lines: List[PhaseLine] = Field(default_factory=list)
+    """An optional shorter opening selected by the host when starting a session."""
+    timed_responses: list[TimedResponse] = Field(default_factory=list)
+    response_budget: int | None = Field(default=None, ge=0)
     source: Literal["arc", "case_closing", "case_briefing"] = "arc"
     """``case_closing`` on a ``scene`` phase takes its lines from the case's
     written ``closing``, so the arc file never holds them. ``case_briefing``
@@ -341,6 +400,55 @@ class PhaseDefinition(BaseModel):
 
     @model_validator(mode="after")
     def validate_lines_and_audience(self) -> "PhaseDefinition":
+        if self.timed_responses:
+            if (
+                self.kind is not PhaseKind.scene
+                or self.advance != "timed"
+                or self.source != "arc"
+            ):
+                raise ValueError("timed responses require a timed scene")
+            ids = [response.response_id for response in self.timed_responses]
+            if len(set(ids)) != len(ids):
+                raise ValueError("timed response IDs must be unique")
+            for response in self.timed_responses:
+                if (
+                    response.start_line >= len(self.lines)
+                    or (
+                        response.retry_start_line is not None
+                        and response.retry_start_line >= len(self.lines)
+                    )
+                    or (
+                        response.public_after_line is not None
+                        and response.public_after_line >= len(self.lines)
+                    )
+                ):
+                    raise ValueError("timed response references a missing line")
+                if (
+                    response.requires is not None
+                    and response.requires not in ids[: ids.index(response.response_id)]
+                ):
+                    raise ValueError(
+                        "a timed response dependency must be an earlier response"
+                    )
+                if (response.cost or response.reward) and self.response_budget is None:
+                    raise ValueError("response costs and rewards require a budget")
+                if response.reward and response.kind != "repeat":
+                    raise ValueError("response reward requires a repeat competition")
+        if self.alternate_opening_lines and (
+            self.kind is not PhaseKind.scene
+            or self.advance != "timed"
+            or self.source != "arc"
+        ):
+            raise ValueError("alternate opening requires an authored timed scene")
+        if self.alternate_opening_lines:
+            if any(
+                line.hints.scene_id is None for line in self.alternate_opening_lines
+            ):
+                raise ValueError("alternate opening requires staged lines")
+            if [line.text for line in self.alternate_opening_lines] == [
+                line.text for line in self.lines
+            ]:
+                raise ValueError("alternate opening must have distinct lines")
         if (self.result_hold_seconds is not None) != self.result_public:
             raise ValueError("result hold requires an explicitly public result")
         if self.result_public and self.kind is not PhaseKind.mini_game:
@@ -624,6 +732,11 @@ class ArcDefinition(BaseModel):
     def is_phased(self) -> bool:
         """True when beats are divided into phases that move by rule."""
         return any(beat.phases is not None for beat in self.beats)
+
+    @property
+    def has_alternate_opening(self) -> bool:
+        opening = self.beats[0].phases
+        return bool(opening and opening[0].alternate_opening_lines)
 
     @model_validator(mode="after")
     def validate_commit_phase_has_a_case(self) -> "ArcDefinition":

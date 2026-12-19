@@ -99,7 +99,12 @@ export default function EyesUpPhone(props: SlotProps) {
           }}
         />
       ) : showing ? (
-        <PhoneShot showing={showing} />
+        <PhoneShot
+          showing={showing}
+          sessionId={sessionId}
+          phaseEntry={round.phaseEntry}
+          getToken={getToken}
+        />
       ) : (
         <p className="sh-title">{copy.round.eyesUp}</p>
       )}

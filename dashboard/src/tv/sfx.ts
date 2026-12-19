@@ -53,12 +53,12 @@ let tune: Tune | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let beat = 0;
 let bed: Playing | null = null;
-let voice: Playing | null = null;
+let voice: { stop: () => void } | null = null;
 // Goes up whenever the voice stops, so a line that loads late is not spoken.
 let speaking = 0;
 // The line on screen and when its recording should have begun, kept so that
 // turning sound on part-way speaks the rest of it.
-let wanted: { url: string; zeroAt: number } | null = null;
+let wanted: { url: string; zeroAt: number; rate: number } | null = null;
 // A start this late is a slow load, not a late arrival: speak it whole. It fits
 // in the quiet a hold leaves after its line.
 const WHOLE_IF_LATE_SECONDS = 0.5;
@@ -423,8 +423,9 @@ export function playTune(next: Tune | null): void {
 
 function hush(): void {
   speaking += 1;
-  voice?.source.stop();
+  const previous = voice;
   voice = null;
+  previous?.stop();
   levelBed();
 }
 
@@ -437,8 +438,57 @@ export function stopVoice(): void {
 function speak(): void {
   hush();
   if (!on || !wanted) return;
-  const { url, zeroAt } = wanted;
+  const { url, zeroAt, rate } = wanted;
   const asked = speaking;
+  if (rate !== 1 && context && output) {
+    const audio = new Audio(url);
+    audio.preload = "auto";
+    audio.playbackRate = rate;
+    audio.preservesPitch = true;
+    const source = context.createMediaElementSource(audio);
+    const gain = context.createGain();
+    gain.gain.value = VOICE_VOLUME;
+    source.connect(gain);
+    gain.connect(output);
+    const active = {
+      stop: () => {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        source.disconnect();
+        gain.disconnect();
+      },
+    };
+    const finish = () => {
+      if (voice !== active) return;
+      voice = null;
+      active.stop();
+      levelBed();
+    };
+    voice = active;
+    audio.addEventListener(
+      "loadedmetadata",
+      () => {
+        if (asked !== speaking || voice !== active) return;
+        const late = Math.max(0, (Date.now() - zeroAt) / 1000);
+        const from = late < WHOLE_IF_LATE_SECONDS ? 0 : late * rate;
+        if (
+          from >= audio.duration ||
+          (from > 0 && (audio.duration - from) / rate < LEAST_LEFT_SECONDS)
+        ) {
+          finish();
+          return;
+        }
+        audio.currentTime = from;
+        void audio.play().catch(finish);
+      },
+      { once: true },
+    );
+    audio.addEventListener("ended", finish, { once: true });
+    audio.addEventListener("error", finish, { once: true });
+    levelBed();
+    return;
+  }
   void loadSound(url).then((buffer) => {
     if (asked !== speaking || !buffer) return;
     const late = Math.max(0, (Date.now() - zeroAt) / 1000);
@@ -446,9 +496,10 @@ function speak(): void {
     if (from > 0 && buffer.duration - from < LEAST_LEFT_SECONDS) return;
     const line = playBuffer(buffer, VOICE_VOLUME, false, from);
     if (!line) return;
-    voice = line;
+    const active = { stop: () => line.source.stop() };
+    voice = active;
     line.source.onended = () => {
-      if (voice !== line) return;
+      if (voice !== active) return;
       voice = null;
       levelBed();
     };
@@ -458,8 +509,12 @@ function speak(): void {
 
 // Speaks a line's file over lowered music, joining it part-way if it should
 // already be under way. A file that is not there is silence.
-export function playVoice(url: string, zeroAt: number = Date.now()): void {
-  wanted = { url, zeroAt };
+export function playVoice(
+  url: string,
+  zeroAt: number = Date.now(),
+  rate = 1,
+): void {
+  wanted = { url, zeroAt, rate };
   speak();
 }
 

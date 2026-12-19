@@ -124,6 +124,10 @@ class CharacterKnowledgeResponse(BaseModel):
     facts: list[KnowledgeFactResponse]
 
 
+class StartSessionRequest(BaseModel):
+    alternate_opening: bool = False
+
+
 class EndSessionRequest(BaseModel):
     completion_type: Literal["full_arc", "interrupted", "abandoned"] = "full_arc"
     killer_identified: bool = False
@@ -349,6 +353,7 @@ class LobbyStateResponse(BaseModel):
     is_terminal: bool
     min_players: int
     player_count: int
+    has_alternate_opening: bool = False
     players: list[LobbyPlayerEntry]
     successor_join_code: Optional[str] = None
 
@@ -390,6 +395,17 @@ class RoundStateResponse(BaseModel):
     ready_count: int = 0
     player_count: int = 0
     lines: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class TimedResponseRequest(BaseModel):
+    phase_entry: int = Field(ge=1)
+    response_id: str = Field(min_length=1, max_length=100)
+    option: str = Field(min_length=1, max_length=100)
+    request_id: UUID
+
+
+class BriefPinRequest(BaseModel):
+    cast_id: str = Field(min_length=1, max_length=100)
 
 
 class ReadyRequest(BaseModel):

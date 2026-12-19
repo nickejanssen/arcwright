@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { RoundState } from "../../api/round";
+import type { CaseBrief } from "../briefing/CaseBriefPage";
 
 export interface PhonePanel {
   note?: string;
@@ -21,6 +22,25 @@ export interface SceneData {
   slots?: string[];
   sleuths?: number;
   phone?: PhonePanel;
+  interactive?: boolean;
+  teaching_stage?: number;
+  mute_old_voice?: boolean;
+}
+
+export interface PublicResponse {
+  label: string;
+  finding?: string;
+  options?: Record<string, string>;
+  picks?: Array<{ name: string; option: string | null }>;
+  correct_option?: string | null;
+  kind?: "single" | "repeat" | "summary";
+  winners?: string[];
+  tied?: boolean;
+  reward?: number;
+  count?: number;
+  correct_count?: number;
+  response_count?: number;
+  reaction?: string | null;
 }
 
 export interface Shot {
@@ -31,6 +51,10 @@ export interface Shot {
   ms: number;
   // How long the line's recorded voice lasts, if it has one.
   voiceMs?: number | null;
+  voiceRate?: number;
+  publicResponses?: PublicResponse[];
+  caseBrief?: CaseBrief | null;
+  caption?: string;
 }
 
 // The shots, or none when these lines are not staged.
@@ -42,6 +66,7 @@ export function readShots(raw: Array<Record<string, unknown>>): Shot[] {
       scene_data?: unknown;
       duration_ms?: unknown;
       voice_ms?: unknown;
+      voice_rate?: unknown;
     };
     if (
       typeof line.text !== "string" ||
@@ -57,6 +82,10 @@ export function readShots(raw: Array<Record<string, unknown>>): Shot[] {
       data: (hints.scene_data ?? {}) as SceneData,
       ms: hints.duration_ms,
       voiceMs: typeof hints.voice_ms === "number" ? hints.voice_ms : null,
+      voiceRate: typeof hints.voice_rate === "number" ? hints.voice_rate : 1,
+      publicResponses: (line.public_responses ?? []) as PublicResponse[],
+      caseBrief: (line.case_brief ?? null) as CaseBrief | null,
+      caption: typeof line.caption === "string" ? line.caption : undefined,
     });
   }
   return shots;

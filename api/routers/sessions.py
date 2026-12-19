@@ -46,6 +46,7 @@ from api.schemas import (
     JoinSessionResponse,
     ReplayIntentRequest,
     SessionStateResponse,
+    StartSessionRequest,
     SupersedeSessionRequest,
 )
 from engine.db import get_async_session
@@ -146,13 +147,16 @@ async def get_session(
 @router.post("/{session_id}/start", response_model=SessionStateResponse)
 async def start_session(
     session_id: UUID,
+    body: StartSessionRequest | None = None,
     claims: JwtClaims = Depends(require_host_control),
     db: AsyncSession = Depends(get_async_session),
 ) -> SessionStateResponse:
     """Start the session arc; triggers the introduction beat."""
     _require_session_claim_match(session_id, claims)
     try:
-        session = await _session_service.start_session(db, session_id)
+        session = await _session_service.start_session(
+            db, session_id, alternate_opening=bool(body and body.alternate_opening)
+        )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Session not found")
     except SessionStateError as exc:

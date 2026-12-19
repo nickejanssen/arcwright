@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator, Callable
 from datetime import timedelta
 from math import ceil
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
@@ -15,13 +16,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.models import ArcDefinition, PhaseDefinition, reading_ms
 from engine.arc.registry import load_arc_definition
+from engine.db.orm import Decision
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.bus import SessionEventBus
 from engine.mini_games.loader import load_mini_game_package
 from engine.mini_games.plugins import default_registry
 from engine.mini_games.runtime import MiniGameRuntime
-from engine.session.choices import choose, remaining_budget
+from engine.session import case_brief, timed_responses
+from engine.session.choices import choose, remaining_budget, share_finding
 from engine.session.phases import (
+    RoundError,
     current_phase,
     freeze_phase,
     host_move_on,
@@ -33,6 +37,7 @@ from engine.session.phases import (
     tick,
 )
 from engine.session.room_view import room_view
+from engine.session.service import SessionService
 from engine.tests.rounds_support import VALID_CASE, Recorder, at, seat_session, where
 from engine.tests.test_battle_of_wits import aware, choice
 from engine.tests.test_spine_headless import entered_once, phase_order
@@ -70,7 +75,10 @@ def agency_arc() -> ArcDefinition:
 
 
 def staged_seconds(phase: PhaseDefinition) -> int:
-    return ceil(sum(reading_ms(line.text) for line in phase.lines) / 1000)
+    return ceil(
+        sum(line.hints.duration_ms or reading_ms(line.text) for line in phase.lines)
+        / 1000
+    )
 
 
 def test_registered_schedule():
@@ -465,10 +473,258 @@ async def test_resume_mid_tutorial_replays_it_with_its_whole_time(
     total = (aware(started.deadline_at) - at(0)).total_seconds()
     assert total >= arc.beats[0].phases[0].seconds  # type: ignore[index]
     await freeze_phase(db, seated.session_id, at(100))
+    with pytest.raises(RoundError, match="session_paused"):
+        await timed_responses.submit(
+            db,
+            seated.session_id,
+            seated.participants[0],
+            started.entry,
+            "hunch_nancy",
+            "suspicious",
+            uuid4(),
+            at(100),
+        )
     await thaw_phase(db, seated.session_id, at(500))
     state = await current_phase(db, seated.session_id)
     assert state is not None and state.beat_id == "how_to_play"
     assert aware(state.deadline_at) == at(500) + timedelta(seconds=total)
+
+
+@pytest.mark.asyncio
+async def test_returning_players_get_twenty_second_alternate_opening(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+):
+    arc = briefing_arc(tmp_path, [])
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    await SessionService().start_session(db, seated.session_id, alternate_opening=True)
+    rec = Recorder()
+    await tick(db, seated.session_id, at(0), rec)
+    view = await round_view(db, seated.session_id, at(0))
+    assert view.seconds_left == 20
+    assert len(view.lines) == 1
+    assert "Previously" in view.lines[0]["text"]
+    await tick(db, seated.session_id, at(20), rec)
+    state = await current_phase(db, seated.session_id)
+    assert state is not None and state.beat_id == "briefing_room"
+
+
+@pytest.mark.asyncio
+async def test_practice_has_a_phone_job_even_when_every_tap_is_missed(
+    db, registered, tmp_path
+):
+    arc = briefing_arc(tmp_path, [])
+    registered(arc)
+    seated = await seat_session(db, arc, players=2)
+    session_id, player = seated.session_id, seated.participants[0]
+    rec = Recorder()
+    await tick(db, session_id, at(0), rec)
+    state = await current_phase(db, session_id)
+    assert state is not None and state.deadline_at is not None
+    definition = timed_responses._resolve_windows(arc.beats[0].phases[0])
+    lines = (await round_view(db, session_id, at(0))).lines
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + line["hints"]["duration_ms"])
+    for taps in (False, True):
+        records = []
+        last_job = 0
+        previous = None
+        for elapsed in range(0, starts[-1], 1000):
+            index = next(i for i in range(len(lines)) if elapsed < starts[i + 1])
+            data = lines[index]["hints"]["scene_data"]
+            panel = (data.get("label", "Practice case"), data.get("body"))
+            view = timed_responses._view(definition, records, player, elapsed, True)
+            open_actions = [action for action in view["responses"] if action["open"]]
+            if (
+                panel != previous
+                or open_actions
+                or view["completed"]
+                or view["findings"]
+            ):
+                last_job = elapsed
+            assert elapsed - last_job <= 20_000, (taps, elapsed)
+            previous = panel
+            if taps:
+                for action in open_actions:
+                    if any(r.context["response_id"] == action["id"] for r in records):
+                        continue
+                    records.append(
+                        Decision(
+                            context={
+                                "participant_id": str(player),
+                                "response_id": action["id"],
+                            },
+                            outcome={"option": next(iter(action["options"]))},
+                        )
+                    )
+    retry = await timed_responses.read(db, session_id, player, at(135))
+    assert any(
+        action["id"] == "investigate" and action["open"]
+        for action in retry["responses"]
+    )
+    await tick(db, session_id, aware(state.deadline_at), rec)
+    assert (await current_phase(db, session_id)).beat_id == "briefing_room"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("players", [2, 4])
+async def test_practice_actions_are_private_until_the_authored_reveal(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+    players: int,
+):
+    arc = briefing_arc(tmp_path, []).model_copy(deep=True)
+    for response in arc.beats[0].phases[0].timed_responses:
+        if response.kind == "repeat":
+            response.max_count = 2
+    registered(arc)
+    seated = await seat_session(db, arc, players=players)
+    session_id = seated.session_id
+    rec = Recorder()
+    await tick(db, session_id, at(0), rec)
+    state = await current_phase(db, session_id)
+    assert state is not None
+    definition = timed_responses._resolve_windows(arc.beats[0].phases[0])
+    prompts = {prompt.response_id: prompt for prompt in definition.timed_responses}
+    assert 39_000 <= prompts["hunch_nancy"].start_ms <= 41_000
+    assert state.deadline_at is not None
+    assert 170 <= (aware(state.deadline_at) - at(0)).total_seconds() <= 200
+    opening = await round_view(db, session_id, at(0))
+    assert max(line["hints"]["duration_ms"] for line in opening.lines) <= 20_000
+    first, second = seated.participants[:2]
+
+    async def tap(player, prompt_id, option, request=None):
+        prompt = prompts[prompt_id]
+        return await timed_responses.submit(
+            db,
+            session_id,
+            player,
+            state.entry,
+            prompt_id,
+            option,
+            request or uuid4(),
+            at(prompt.start_ms / 1000 + 0.1),
+        )
+
+    await tap(first, "hunch_nancy", "suspicious")
+    with pytest.raises(RoundError, match="timed_response_recorded"):
+        await tap(first, "hunch_nancy", "not_them")
+    reloaded = await timed_responses.read(
+        db, session_id, first, at(prompts["hunch_nancy"].start_ms / 1000 + 0.2)
+    )
+    assert reloaded["responses"][0]["selected"] == "suspicious"
+    assert (
+        await timed_responses.read(
+            db, session_id, second, at(prompts["hunch_nancy"].start_ms / 1000 + 0.1)
+        )
+    )["responses"][0]["selected"] is None
+    for prompt_id in ("hunch_nigel", "hunch_lula", "hunch_freddy"):
+        for player in seated.participants:
+            await tap(player, prompt_id, "not_them")
+    for player in seated.participants:
+        request = uuid4()
+        investigate = prompts["investigate"]
+        when = (
+            at((investigate.retry_start_ms + 100) / 1000)
+            if player == second
+            else at((investigate.start_ms + 100) / 1000)
+        )
+        await timed_responses.submit(
+            db,
+            session_id,
+            player,
+            state.entry,
+            "investigate",
+            "practice_bathroom",
+            request,
+            when,
+        )
+        view = await timed_responses.submit(
+            db,
+            session_id,
+            player,
+            state.entry,
+            "investigate",
+            "practice_bathroom",
+            request,
+            when,
+        )
+        assert view["balance"] == 1 and len(view["findings"]) == 1
+    await tap(first, "share", "keep")
+    public = await round_view(
+        db, session_id, at(prompts["share"].start_ms / 1000 + 0.1)
+    )
+    assert all(not line.get("public_responses") for line in public.lines)
+    await tap(second, "share", "show")
+    public = await round_view(
+        db, session_id, at(prompts["share"].start_ms / 1000 + 0.1)
+    )
+    assert len(public.lines[0]["public_responses"]) == 1
+    for player in seated.participants:
+        await tap(player, "accuse", "cleaning_team")
+    before = await round_view(db, session_id, at(prompts["accuse"].start_ms / 1000 + 1))
+    assert all("picks" not in result for result in before.lines[0]["public_responses"])
+    after = await round_view(
+        db, session_id, at(prompts["accuse"].public_after_ms / 1000 + 0.1)
+    )
+    accusation = next(
+        result for result in after.lines[0]["public_responses"] if result.get("picks")
+    )
+    assert accusation["correct_option"] is None
+    after = await round_view(
+        db, session_id, at(prompts["accuse"].public_after_ms / 1000 + 1.6)
+    )
+    accusation = next(
+        result for result in after.lines[0]["public_responses"] if result.get("picks")
+    )
+    assert accusation["correct_count"] == players
+    hunches = [
+        result
+        for result in after.lines[0]["public_responses"]
+        if result["label"].startswith("Your first hunch")
+    ]
+    assert len(hunches) == 4
+    assert sorted(result["response_count"] for result in hunches) == [
+        1,
+        players,
+        players,
+        players,
+    ]
+    summary = next(
+        result
+        for result in after.lines[0]["public_responses"]
+        if result.get("kind") == "summary"
+    )
+    assert summary["response_count"] == 1 + 3 * players
+    assert summary["correct_count"] == 3 * players
+    await tap(first, "race", "flush")
+    await tap(first, "race", "flush")
+    with pytest.raises(RoundError, match="timed_response_limit"):
+        await tap(first, "race", "flush")
+    await tap(second, "race", "flush")
+    if players == 4:
+        await tap(second, "race", "flush")
+    after_race = await timed_responses.read(
+        db, session_id, first, at(prompts["race"].start_ms / 1000 + 10)
+    )
+    assert after_race["balance"] == (2 if players == 2 else 1)
+    assert len(after_race["earned"]) == (1 if players == 2 else 0)
+    assert await remaining_budget(db, session_id, first) == arc.choice_config.budget
+    with pytest.raises(RoundError):
+        await timed_responses.submit(
+            db,
+            session_id,
+            first,
+            state.entry,
+            "investigate",
+            "practice_bathroom",
+            uuid4(),
+            at(0),
+        )
 
 
 @pytest.mark.asyncio
@@ -504,6 +760,82 @@ async def test_a_case_briefing_is_read_to_seated_players_and_kept_out_of_the_arc
     # The public arc file holds none of it, and only its generic fallback.
     public = Path(__file__).parents[2] / "nightcap" / "agency-race-1a.arc.json"
     assert "lighthouse" not in public.read_text(encoding="utf-8")
+
+
+@pytest.mark.asyncio
+async def test_one_page_brief_and_pin_are_progressive_and_private(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+):
+    arc = briefing_arc(tmp_path, BRIEFING_LINES)
+    path = Path(arc.case_file)
+    written = json.loads(path.read_text(encoding="utf-8"))
+    written["brief_page"] = {
+        "summary": "An incident needs investigating.",
+        "where": "A fictional lighthouse",
+        "when": "At dusk",
+        "people": [
+            {"cast_id": "marlowe", "description": "A visitor", "line": 0},
+            {"cast_id": "pinecone", "description": "A guest", "line": 1},
+        ],
+    }
+    path.write_text(json.dumps(written), encoding="utf-8")
+    registered(arc)
+    seated = await seat_session(db, arc, players=2, start=False)
+    await SessionService().start_session(db, seated.session_id, alternate_opening=True)
+    rec = Recorder()
+    await tick(db, seated.session_id, at(0), rec)
+    assert await case_brief.public(db, seated.session_id, at(0)) is None
+    await tick(db, seated.session_id, at(20), rec)
+    first, second = seated.participants
+    initial = await case_brief.public(db, seated.session_id, at(20))
+    assert [person["id"] for person in initial["people"]] == ["marlowe"]
+    assert "pin" not in initial and not initial["questions_visible"]
+    await case_brief.set_pin(db, seated.session_id, first, "marlowe", at(20))
+    assert (await case_brief.private(db, seated.session_id, first, at(20)))[
+        "pin"
+    ] == "marlowe"
+    assert (await case_brief.private(db, seated.session_id, second, at(20)))[
+        "pin"
+    ] is None
+    first_line = (await round_view(db, seated.session_id, at(20))).lines[0]
+    next_line = at(20 + first_line["hints"]["duration_ms"] / 1000 + 0.1)
+    await case_brief.set_pin(db, seated.session_id, first, "pinecone", next_line)
+    assert (await case_brief.private(db, seated.session_id, first, next_line))[
+        "pin"
+    ] == "pinecone"
+    assert "pin" not in await case_brief.public(db, seated.session_id, next_line)
+    state = await current_phase(db, seated.session_id)
+    assert state is not None and state.deadline_at is not None
+    await tick(db, seated.session_id, aware(state.deadline_at), rec)
+    page = await case_brief.private(
+        db, seated.session_id, first, aware(state.deadline_at)
+    )
+    assert page["pin"] is None and page["questions_visible"]
+    assert page["sleuths"] == arc.choice_config.budget
+    assert await case_brief.read_pin(db, seated.session_id, first) == "pinecone"
+    with pytest.raises(RoundError, match="invalid_response"):
+        await case_brief.set_pin(
+            db, seated.session_id, first, "marlowe", aware(state.deadline_at)
+        )
+    now = aware(state.deadline_at) + timedelta(seconds=1)
+    await host_move_on(db, seated.session_id, now, rec)
+    await choose(db, seated.session_id, first, "brief-ledger", "o_ledger", now, rec)
+    assert (await case_brief.public(db, seated.session_id, now))["shared"] == []
+    assert (await case_brief.private(db, seated.session_id, first, now))[
+        "find_count"
+    ] > 0
+    await share_finding(db, seated.session_id, first, "o_ledger", now, rec)
+    public = await case_brief.public(db, seated.session_id, now)
+    assert (
+        public["shared_count"] > 0
+        and "pin" not in public
+        and "find_count" not in public
+    )
+    assert (await case_brief.private(db, seated.session_id, second, now))[
+        "shared"
+    ] == public["shared"]
 
 
 def test_the_public_briefing_beat_holds_only_the_generic_fallback():

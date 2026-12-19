@@ -736,6 +736,17 @@ async def phase_lines(
         lines = definition.unsolved_lines
     else:
         lines = definition.lines
+    if definition.alternate_opening_lines:
+        selected = await db.scalar(
+            select(Decision.decision_id)
+            .where(
+                Decision.session_id == session_id,
+                Decision.decision_type == "alternate_opening",
+            )
+            .limit(1)
+        )
+        if selected is not None:
+            lines = definition.alternate_opening_lines
     if definition.source == "case_briefing":
         case = await session_case(db, session_id, arc)
         if case is not None and case.briefing:
@@ -751,6 +762,30 @@ async def phase_lines(
                 )
                 for text, voice_ms in zip_longest(case.briefing, case.briefing_voice_ms)
             ]
+    if any(line.caption and "{seat_name}" in line.caption for line in lines):
+        name = await db.scalar(
+            select(SessionParticipant.display_name)
+            .where(
+                SessionParticipant.session_id == session_id,
+                SessionParticipant.surface_type == "player",
+                SessionParticipant.is_ai_controlled.is_(False),
+                SessionParticipant.display_name.is_not(None),
+            )
+            .order_by(SessionParticipant.participant_id)
+            .limit(1)
+        )
+        lines = [
+            line.model_copy(
+                update={
+                    "caption": line.caption.replace(
+                        "{seat_name}", name or "some of you"
+                    )
+                }
+            )
+            if line.caption
+            else line
+            for line in lines
+        ]
     if definition.advance != "timed":
         return lines
     return [_with_duration(line) for line in lines]
@@ -761,7 +796,9 @@ def _with_duration(line: PhaseLine) -> PhaseLine:
         return line
     hold = line.hints.duration_ms or reading_ms(line.text)
     if line.hints.voice_ms is not None:
-        spoken = line.hints.pause_before_ms + line.hints.voice_ms
+        spoken = line.hints.pause_before_ms + ceil(
+            line.hints.voice_ms / line.hints.voice_rate
+        )
         hold = max(hold, spoken + VOICE_TAIL_MS)
     hints = line.hints.model_copy(update={"duration_ms": hold})
     return line.model_copy(update={"hints": hints})
@@ -770,7 +807,17 @@ def _with_duration(line: PhaseLine) -> PhaseLine:
 def _phase_seconds(definition: PhaseDefinition, lines: list[PhaseLine]) -> int:
     """The authored time, stretched when staged lines need longer to all play."""
     staged = sum(line.hints.duration_ms or 0 for line in lines)
+    if alternate_opening_lines(definition, lines):
+        return ceil(staged / 1000)
     return max(definition.seconds, ceil(staged / 1000))
+
+
+def alternate_opening_lines(
+    definition: PhaseDefinition, lines: list[PhaseLine]
+) -> bool:
+    return bool(definition.alternate_opening_lines) and [
+        line.text for line in lines
+    ] == [line.text for line in definition.alternate_opening_lines]
 
 
 async def _begin_commit(db: AsyncSession, orm: OrmSession, arc: ArcDefinition) -> None:
@@ -1660,14 +1707,29 @@ async def round_view(db: AsyncSession, session_id: UUID, now: datetime) -> Round
     if arc is not None and arc.is_phased:
         definition = _phases(_beat(arc, state.beat_id))[state.phase_index]
         if definition.audience in _PUBLIC_AUDIENCES:
+            from engine.session import timed_responses
+
+            public_responses = await timed_responses.public_results(
+                db, session_id, arc, definition, state, now
+            )
             lines = tuple(
                 {
                     "text": line.text,
                     "speaker": line.speaker,
                     "hints": line.hints.model_dump(),
+                    **({"caption": line.caption} if line.caption else {}),
                 }
                 for line in await phase_lines(db, session_id, arc, definition)
             )
+            if definition.timed_responses:
+                for line in lines:
+                    line["public_responses"] = public_responses
+            if definition.source == "case_briefing":
+                from engine.session import case_brief
+
+                page = await case_brief.public(db, session_id, now)
+                for line in lines:
+                    line["case_brief"] = page
     if state.phase == PhaseKind.commit.value and not state.briefing:
         ready = await commit_phase.locked_ids(db, session_id, state.entry)
     else:
