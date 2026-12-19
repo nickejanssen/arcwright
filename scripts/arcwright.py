@@ -295,6 +295,10 @@ def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
             "Use room access options with play.",
             "Omit --join-code and --local for other commands.",
         )
+    if options.screen and (
+        options.verb != "edit" or options.package != "battle-of-wits"
+    ):
+        raise ValueError("Use --screen with minigame edit battle-of-wits.")
     if options.verb in READINESS_VERBS:
         return readiness_command(root, options)
     if any(getattr(options, key) for key in READINESS_OPTIONS):
@@ -344,6 +348,31 @@ def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
         ) from exc
     try:
         package = safe_path(package)
+        if options.screen:
+            if any(
+                (
+                    options.version,
+                    options.set,
+                    options.content,
+                    options.apply,
+                    options.to,
+                    options.title,
+                    options.file,
+                    options.source,
+                    options.licence,
+                    options.port,
+                    options.check,
+                    options.simulate,
+                    options.reload,
+                    options.json,
+                )
+            ):
+                raise ValueError(
+                    "Open the question editor without other edit or room options."
+                )
+            from scripts.toolkit_question_editor import launch
+
+            return launch(root, package)
         if options.verb in CHANGE_VERBS:
             if (
                 options.port is not None
@@ -867,6 +896,9 @@ def build_parser() -> StartParser:
         help="Change a setting such as rules.lives=3",
     )
     parser.add_argument(
+        "--screen", action="store_true", help="Open the local question editor"
+    )
+    parser.add_argument(
         "--content", type=Path, help="JSON file with replacement authored content"
     )
     parser.add_argument("--file", type=Path, help="Asset file to add")
@@ -956,6 +988,8 @@ def main(argv: list[str] | None = None) -> int:
                 parser.print_help()
                 return 0
             data = {"help": parser.format_help()}
+        elif options.screen and options.command != "minigame":
+            raise ValueError("Use --screen with minigame edit battle-of-wits.")
         elif (options.archived_on or options.reason) and (
             options.command != "playtest" or options.verb != "archive"
         ):

@@ -365,6 +365,10 @@ def save_package_edit(
             },
         )
         try:
+            if package_fingerprint(package) != before:
+                raise ValueError(
+                    "The draft changed during apply. Review a fresh preview."
+                )
             swap_package(staged, package, package_lock / "original")
         except BaseException:
             restore_receipt(receipt, saved)
