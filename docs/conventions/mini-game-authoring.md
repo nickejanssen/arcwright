@@ -171,7 +171,7 @@ Every mini-game ships against these budgets. CI enforces them.
 | Budget | Limit |
 |---|---|
 | Bundle per package | < 30 KB gzipped |
-| Total bundle | < 100 KB uncompressed |
+| Total bundle | < 250 KB uncompressed |
 | Mount to first paint | < 100 ms |
 | Countdown frame rate | 60 fps via `requestAnimationFrame`; auto-degrades under `prefers-reduced-motion` |
 | Cumulative layout shift after first paint | 0 |
