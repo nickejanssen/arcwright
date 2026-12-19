@@ -126,6 +126,11 @@ One JSON file per written case, in the game's own folder. The arc file names it.
 - A4. Any misleading concept has nothing that exposes it, or what exposes it cannot be obtained.
 - A5. Any opportunity can never become available, or any round offers a fresh player fewer than two choices.
 - A6. Any accepted answer in `solution` uses a concept that cannot be obtained, or any slot has fewer than two obtainable wrong answers. A slot with only right answers on offer would solve the case for the player.
+- A7. The plan must fit and its places must remain tappable.
+- A8. Conversations must meet the authored fairness constraints.
+- A9. Opening concepts granted to every player must not complete any route to an essential truth or prove any accepted answer (D-218). Search choices, including free choices, are excluded.
+
+Map visibility is tested in L4b (#633), not by this check. The post-solve loose ends list is later L4c scope (D-218).
 
 **Two reports.** The check prints a full report for the case's author, and a summary for the founder that holds only each rule's name, pass or fail, and counts. The summary never prints a label, a text or an ID from the case file (spec 0092, Q7 spoiler rule).
 
