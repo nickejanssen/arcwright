@@ -15,6 +15,7 @@ export interface StartMenuInfo {
   briefing?: boolean;
   playerCount: number;
   minPlayers: number;
+  hasAlternateOpening?: boolean;
   controls: Controls;
   // False until the engine has a hand-over route (AW-331).
   canHandOver: boolean;
@@ -28,6 +29,40 @@ interface StartMenuProps extends StartMenuInfo {
 
 type Confirming = "moveOn" | "end" | null;
 
+export function OpeningChoice({
+  firstTime,
+  onChange,
+  disabled,
+}: {
+  firstTime: boolean;
+  onChange: (firstTime: boolean) => void;
+  disabled: boolean;
+}) {
+  return (
+    <fieldset className="sh-opening-choice" disabled={disabled}>
+      <legend>First time for anyone?</legend>
+      <label>
+        <input
+          type="radio"
+          name="opening"
+          checked={firstTime}
+          onChange={() => onChange(true)}
+        />
+        Yes, play the practice case
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="opening"
+          checked={!firstTime}
+          onChange={() => onChange(false)}
+        />
+        No, skip the practice case
+      </label>
+    </fieldset>
+  );
+}
+
 // The phase whose move-on locks every saved theory.
 const LAST_CALL_PHASE = "commit";
 const MINI_GAME_PHASE = "mini_game";
@@ -35,6 +70,7 @@ const MINI_GAME_PHASE = "mini_game";
 export default function StartMenu(props: StartMenuProps) {
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [firstTime, setFirstTime] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Confirming>(null);
 
@@ -108,7 +144,12 @@ export default function StartMenu(props: StartMenuProps) {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={copy.menu.title}>
+    <div
+      className="sh-start-menu"
+      role="dialog"
+      aria-modal="true"
+      aria-label={copy.menu.title}
+    >
       <h2 className="sh-heading">{copy.menu.title}</h2>
 
       {live &&
@@ -120,11 +161,21 @@ export default function StartMenu(props: StartMenuProps) {
 
       {isHost && notStarted && (
         <>
+          {props.hasAlternateOpening && (
+            <OpeningChoice
+              firstTime={firstTime}
+              onChange={setFirstTime}
+              disabled={busy}
+            />
+          )}
           {item(
             starting ? copy.menu.starting : copy.menu.startGame,
             () => {
               setStarting(true);
-              void run(props.controls.start, copy.menu.startFailed);
+              void run(
+                () => props.controls.start(!firstTime),
+                copy.menu.startFailed,
+              );
             },
             !enoughPlayers,
           )}

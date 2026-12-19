@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator, Callable
+from math import ceil
 
 import pytest
 import pytest_asyncio
@@ -83,7 +84,9 @@ async def test_no_written_line_has_a_voice_longer_than_its_hold(
             for line in await phase_lines(db, seated.session_id, arc, phase):
                 if line.hints.voice_ms is None:
                     continue
-                spoken = line.hints.pause_before_ms + line.hints.voice_ms
+                spoken = line.hints.pause_before_ms + ceil(
+                    line.hints.voice_ms / line.hints.voice_rate
+                )
                 assert spoken <= line.hints.duration_ms, line.text
 
 

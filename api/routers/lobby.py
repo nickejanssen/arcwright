@@ -68,6 +68,9 @@ async def get_lobby_state(
         ),
         min_players=arc_definition.min_players if arc_definition is not None else 1,
         player_count=orm.player_count,
+        has_alternate_opening=bool(
+            arc_definition and arc_definition.has_alternate_opening
+        ),
         players=[
             LobbyPlayerEntry(
                 participant_id=p.participant_id,

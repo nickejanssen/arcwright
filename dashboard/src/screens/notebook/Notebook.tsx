@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Holding } from "../../api/player";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
+import { CaseBriefPage, usePrivateCaseBrief } from "../briefing/CaseBriefPage";
 
 interface Group {
   // The subject's label, or null for what was held at the start.
@@ -38,6 +39,7 @@ export default function Notebook({ sessionId, getToken }: Props) {
   const [held, setHeld] = useState<Holding[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const { page } = usePrivateCaseBrief(sessionId, getToken);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,10 +117,11 @@ export default function Notebook({ sessionId, getToken }: Props) {
         )}
       </header>
 
+      {page && <CaseBriefPage page={page} />}
       {brief && (
         <details className="rd-brief">
           <summary className="rd-summary">
-            {copy.notebook.brief(brief.items.length)}
+            {page ? "Opening facts" : copy.notebook.brief(brief.items.length)}
           </summary>
           {notes(brief)}
         </details>

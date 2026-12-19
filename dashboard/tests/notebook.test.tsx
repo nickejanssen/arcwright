@@ -5,11 +5,51 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import Notebook from "../src/screens/notebook/Notebook.js";
+import { CaseBriefPage } from "../src/screens/briefing/CaseBriefPage.js";
 import { mount } from "./helpers/dom.js";
 import { OPENING, fakeEngine, withFetch } from "./helpers/round-fixtures.js";
 import type { FixtureHolding } from "./helpers/round-fixtures.js";
+
+test("the case-file page keeps the report redacted and lets the player pin their first read", async () => {
+  const pinned: string[] = [];
+  const page = await mount(
+    createElement(CaseBriefPage, {
+      page: {
+        title: "A fictional lighthouse",
+        summary: "An incident needs investigating.",
+        where: "Lighthouse",
+        when: "Dusk",
+        people: [
+          { id: "visitor", name: "A visitor", description: "On holiday" },
+        ],
+        shared: ["A shared note"],
+        shared_count: 2,
+        shared_board: ["A shared note", "Another shared note"],
+        pin_open: true,
+        questions_visible: true,
+        tonight: [{ game: "practice-game", prize: 1 }],
+        sleuths: 4,
+        find_count: 2,
+        pin: null,
+      },
+      onPin: (id: string) => pinned.push(id),
+    }),
+  );
+  assert.equal(page.container.querySelectorAll(".cf-redacted").length, 4);
+  assert.ok(page.text().includes("4"));
+  assert.ok(page.text().includes("+1 more"));
+  const pin = page.container.querySelector<HTMLButtonElement>(
+    '[aria-label="Pin first read: A visitor"]',
+  );
+  assert.ok(pin);
+  await act(async () => {
+    pin.click();
+  });
+  assert.deepEqual(pinned, ["visitor"]);
+  await page.unmount();
+});
 
 function found(
   id: number,

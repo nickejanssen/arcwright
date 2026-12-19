@@ -39,6 +39,7 @@ from engine.db.orm import (
     Account,
     ArcBeatState,
     Character,
+    Decision,
     Event,
 )
 from engine.db.orm import (
@@ -198,7 +199,9 @@ class SessionService:
         arc_definition = load_arc_definition(arc_id)
         return arc_definition is not None and is_terminal_beat(arc_definition, beat_id)
 
-    async def start_session(self, db: AsyncSession, session_id: UUID) -> Session:
+    async def start_session(
+        self, db: AsyncSession, session_id: UUID, *, alternate_opening: bool = False
+    ) -> Session:
         # The same lock as ``lobby_join``, so a join in flight cannot add a seat
         # after the start (AW-331, choice H).
         from engine.session.phases import session_lock
@@ -206,14 +209,29 @@ class SessionService:
         async with session_lock(db, session_id) as orm:
             if orm is None:
                 raise SessionNotFoundError(session_id)
-            return await self._start_locked(db, session_id, orm)
+            return await self._start_locked(db, session_id, orm, alternate_opening)
 
     async def _start_locked(
-        self, db: AsyncSession, session_id: UUID, orm: OrmSession
+        self,
+        db: AsyncSession,
+        session_id: UUID,
+        orm: OrmSession,
+        alternate_opening: bool = False,
     ) -> Session:
         if orm.status != SessionStatus.created.value:
             raise SessionStateError(f"Cannot start session in status {orm.status!r}")
         arc_definition = load_arc_definition(orm.arc_id)
+        if alternate_opening:
+            if arc_definition is None or not arc_definition.has_alternate_opening:
+                raise SessionStateError("This arc has no alternative opening")
+            db.add(
+                Decision(
+                    session_id=session_id,
+                    decision_type="alternate_opening",
+                    context={},
+                    outcome={},
+                )
+            )
         if arc_definition is not None:
             from engine.session.case_seating import (
                 CaseRefusedAtStartError,

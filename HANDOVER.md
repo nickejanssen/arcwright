@@ -181,6 +181,7 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-18** L4a (AW-420, #679): interactive practice, host skip and one-page brief with private first-read pins built on the merged #728 economy. The real case page is prepared in the ignored local case pending file; apply it only after merge. The synthetic screenshot set and focused checks are for founder approval and Claude review, with physical TV/phone and revised voice delivery still unverified.
 - **2026-12-18** #721: sleuth economy build plan drafted for D-212 to D-214; founder chose temporary pin precision; permanent distinct game tracked as AW-448 (#729). Plan approved; Python economy rules and conditional solver contest implemented. Fourth slot and round-flow presentation wait for L3b/L4b; no live verification yet.
 - **2026-12-17** AW-446 (#719): the phone backs off after unauthorized mini-game reads, advises rejoining and recovers when access returns. Focused tests passed; D-205 live rehearsal pending.
 - **2026-12-17** L5b errors and logging merged (PR #717): phones and TV stop polling the active game while a result is held (#658 item 9), the TV handles transport errors (#682), and one log line per model call plus one cost line per evening (#690); independent review passed. Not yet tried live (the D-205 rehearsal).

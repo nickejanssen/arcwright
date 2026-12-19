@@ -22,6 +22,15 @@ def test_the_public_arc_holds_no_cast_name_or_briefing_line():
     case = json.loads(CASE.read_text(encoding="utf-8"))
     private = [member["display_name"] for member in case["cast"]]
     private += case.get("briefing", [])
+    brief = case.get("brief_page") or {}
+    private += [
+        brief[field] for field in ("summary", "where", "when") if brief.get(field)
+    ]
+    private += [
+        person["description"]
+        for person in brief.get("people", [])
+        if person.get("description")
+    ]
     assert private, "the case file gave nothing to look for"
     arc = json.loads(ARC.read_text(encoding="utf-8"))
     public = json.dumps(arc, ensure_ascii=False).casefold()

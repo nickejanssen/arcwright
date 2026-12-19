@@ -101,6 +101,32 @@ test("the menu swaps when the role changes", async () => {
   await page.unmount();
 });
 
+test("the host can select the shorter opening when the arc offers it", async () => {
+  const { controls } = fakeControls();
+  const requests: Array<boolean | undefined> = [];
+  const page = await mount(
+    menu(
+      { role: "host", sessionStatus: "created", hasAlternateOpening: true },
+      {
+        ...controls,
+        start: async (alternate) => {
+          requests.push(alternate);
+        },
+      },
+    ),
+  );
+  const radios = page.container.querySelectorAll<HTMLInputElement>(
+    "input[name=opening]",
+  );
+  assert.equal(radios.length, 2);
+  await act(async () => {
+    radios[1].click();
+  });
+  await page.click("Start game");
+  assert.deepEqual(requests, [true]);
+  await page.unmount();
+});
+
 test("Start game waits for the route's minimum, then calls start once and closes", async () => {
   const { calls, controls } = fakeControls();
   const closed: string[] = [];

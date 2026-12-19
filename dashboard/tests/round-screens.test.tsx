@@ -12,6 +12,7 @@ import { TvView } from "../src/screens/DisplayScreen.js";
 import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
+import TimedResponsePanel from "../src/screens/round/TimedResponsePanel.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import {
   LINE_MAX_CHARS,
@@ -34,6 +35,53 @@ import {
 
 const getToken = async () => "player-sign-in";
 const seat = { participantId: ME, displayName: "Jordan" };
+
+test("the practice phone sends its authored hunch and displays the saved response", async () => {
+  const original = globalThis.fetch;
+  const sent: Array<Record<string, unknown>> = [];
+  const view = (selected: string | null) => ({
+    responses: [
+      {
+        id: "hunch",
+        label: "Your first hunch",
+        options: { yes: "Suspicious", no: "Not them" },
+        selected,
+        count: selected ? 1 : 0,
+        cost: 0,
+        open: !selected,
+      },
+    ],
+    findings: [],
+    balance: 2,
+  });
+  let selected: string | null = null;
+  globalThis.fetch = (async (_input, init) => {
+    if (init?.method === "POST") {
+      const body = JSON.parse(String(init.body));
+      sent.push(body);
+      selected = body.option;
+    }
+    return new Response(JSON.stringify(view(selected)), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const page = await mount(
+      createElement(TimedResponsePanel, {
+        sessionId: "fixture",
+        phaseEntry: 3,
+        getToken,
+      }),
+    );
+    await settle();
+    await page.click("Suspicious");
+    assert.equal(sent[0].phase_entry, 3);
+    assert.equal(sent[0].option, "yes");
+    assert.equal(page.button("Suspicious").disabled, true);
+    assert.ok(page.text().includes("Recorded"));
+    await page.unmount();
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 
 function slotProps(over: Record<string, unknown> = {}) {
   return {

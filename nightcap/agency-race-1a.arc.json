@@ -33,7 +33,7 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 192,
+          "seconds": 169,
           "advance": "timed",
           "lines": [
             {
@@ -43,8 +43,12 @@
                 "voice_ms": 13036,
                 "scene_id": "door",
                 "scene_data": {
-                  "label": "Upstairs"
-                }
+                  "label": "Upstairs",
+                  "interactive": true,
+                  "teaching_stage": 1
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 9734
               }
             },
             {
@@ -55,8 +59,12 @@
                 "scene_id": "flush",
                 "pause_before_ms": 2240,
                 "scene_data": {
-                  "flushes": 5
-                }
+                  "flushes": 5,
+                  "interactive": true,
+                  "teaching_stage": 2
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 3400
               }
             },
             {
@@ -66,8 +74,12 @@
                 "voice_ms": 14629,
                 "scene_id": "door",
                 "scene_data": {
-                  "label": "Upstairs"
-                }
+                  "label": "Upstairs",
+                  "interactive": true,
+                  "teaching_stage": 3
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 9992
               }
             },
             {
@@ -78,8 +90,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Cleaning team",
-                  "body": "Hold breath → Clean → Back out"
-                }
+                  "body": "Hold breath → Clean → Back out",
+                  "interactive": true,
+                  "teaching_stage": 3
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 10766
               }
             },
             {
@@ -90,8 +106,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Downstairs",
-                  "body": "Nancy · Working from home"
-                }
+                  "body": "Nancy · Working from home",
+                  "interactive": true,
+                  "teaching_stage": 4
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 9218
               }
             },
             {
@@ -102,8 +122,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Nancy → Nigel",
-                  "body": "Text sent"
-                }
+                  "body": "Text sent",
+                  "interactive": true,
+                  "teaching_stage": 5
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 4315
               }
             },
             {
@@ -114,8 +138,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Nigel → Nancy",
-                  "body": "Text received"
-                }
+                  "body": "Text received",
+                  "interactive": true,
+                  "teaching_stage": 6
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 6895
               }
             },
             {
@@ -126,8 +154,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Nancy",
-                  "body": "Possible suspect"
-                }
+                  "body": "Possible suspect",
+                  "interactive": true,
+                  "teaching_stage": 7
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 5347
               }
             },
             {
@@ -138,8 +170,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Lula",
-                  "body": "Boxer"
-                }
+                  "body": "Boxer",
+                  "interactive": true,
+                  "teaching_stage": 8
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 7670
               }
             },
             {
@@ -150,8 +186,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Freddy",
-                  "body": "Doodle"
-                }
+                  "body": "Doodle",
+                  "interactive": true,
+                  "teaching_stage": 9
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 6638
               }
             },
             {
@@ -162,8 +202,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Nigel",
-                  "body": "Sweet angel man"
-                }
+                  "body": "Sweet angel man",
+                  "interactive": true,
+                  "teaching_stage": 10
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 6638
               }
             },
             {
@@ -174,8 +218,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Nancy",
-                  "body": "Four or five times"
-                }
+                  "body": "Four or five times",
+                  "interactive": true,
+                  "teaching_stage": 11
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 7154
               }
             },
             {
@@ -186,8 +234,12 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Incoming case",
-                  "body": "Who Pooped the Toilet?"
-                }
+                  "body": "Who Pooped the Toilet?",
+                  "interactive": true,
+                  "teaching_stage": 12
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 6379
               }
             },
             {
@@ -208,13 +260,11 @@
                       "active": true
                     }
                   ],
-                  "sleuths": 6,
-                  "phone": {
-                    "title": "Map",
-                    "text": "Upstairs · Bathroom",
-                    "action": "Interview the cleaning team"
-                  }
-                }
+                  "interactive": true,
+                  "teaching_stage": 13
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 7928
               }
             },
             {
@@ -235,13 +285,11 @@
                       "active": true
                     }
                   ],
-                  "sleuths": 5,
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains.",
-                    "note": "Notebook · Finding saved"
-                  }
-                }
+                  "interactive": true,
+                  "teaching_stage": 13
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 3400
               }
             },
             {
@@ -262,14 +310,11 @@
                       "active": true
                     }
                   ],
-                  "sleuths": 5,
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains.",
-                    "note": "Notebook",
-                    "action": "Show everyone"
-                  }
-                }
+                  "interactive": true,
+                  "teaching_stage": 13
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 5605
               }
             },
             {
@@ -279,33 +324,30 @@
                 "voice_ms": 3814,
                 "scene_id": "card",
                 "scene_data": {
-                  "label": "Cleaning team’s account · Shared",
-                  "body": "They flushed five times after finding the stains.",
-                  "sleuths": 5,
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains.",
-                    "action": "Shown on the TV"
-                  }
-                }
+                  "label": "Practice case",
+                  "interactive": true,
+                  "teaching_stage": 14
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 3400
               }
             },
             {
-              "text": "You can keep a finding to yourself or put it in front of the whole room. Sometimes sharing helps everyone catch up (if you’re a sweet angel like Nico). If at times you’re inclined to be a little naughty like Lula, you can share something you found with everyone to cause chaos, confusion, and awe at your brilliance.",
+              "text": "You can keep a finding to yourself or put it in front of the whole room. Sometimes sharing helps everyone catch up (if you’re a sweet angel like some of you). If at times you’re inclined to be a little naughty like Lula, you can share something you found with everyone to cause chaos, confusion, and awe at your brilliance.",
               "speaker": "Vesper",
               "hints": {
                 "voice_ms": 19671,
                 "scene_id": "card",
                 "scene_data": {
-                  "label": "Cleaning team’s account · Shared",
-                  "body": "They flushed five times after finding the stains.",
-                  "sleuths": 5,
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains."
-                  }
-                }
-              }
+                  "label": "Practice case",
+                  "interactive": true,
+                  "teaching_stage": 14,
+                  "mute_old_voice": true
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 16444
+              },
+              "caption": "You can keep a finding to yourself or put it in front of the whole room. Sometimes sharing helps everyone catch up (if you’re a sweet angel like {seat_name}). If at times you’re inclined to be a little naughty like Lula, you can share something you found with everyone to cause chaos, confusion, and awe at your brilliance."
             },
             {
               "text": "Who flushed five times?",
@@ -314,14 +356,12 @@
                 "voice_ms": 2613,
                 "scene_id": "card",
                 "scene_data": {
-                  "label": "Cleaning team’s account · Shared",
-                  "body": "They flushed five times after finding the stains.",
-                  "mark": "They",
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains."
-                  }
-                }
+                  "label": "Practice case",
+                  "interactive": true,
+                  "teaching_stage": 15
+                },
+                "duration_ms": 10000,
+                "voice_rate": 1.25
               }
             },
             {
@@ -331,14 +371,12 @@
                 "voice_ms": 5512,
                 "scene_id": "card",
                 "scene_data": {
-                  "label": "Cleaning team’s account · Shared",
-                  "body": "Cleaning team",
-                  "mark": "Cleaning team",
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains."
-                  }
-                }
+                  "label": "Practice case",
+                  "interactive": true,
+                  "teaching_stage": 16
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 4057
               }
             },
             {
@@ -350,13 +388,11 @@
                 "scene_data": {
                   "label": "Investigation",
                   "body": "Findings stay in your Notebook",
-                  "sleuths": 0,
-                  "phone": {
-                    "title": "Cleaning team’s account",
-                    "text": "They flushed five times after finding the stains.",
-                    "note": "Notebook"
-                  }
-                }
+                  "interactive": true,
+                  "teaching_stage": 16
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 3541
               }
             },
             {
@@ -368,11 +404,11 @@
                 "scene_data": {
                   "label": "Mini-game result",
                   "body": "Bonus sleuth",
-                  "sleuths": 1,
-                  "phone": {
-                    "title": "+1 sleuth"
-                  }
-                }
+                  "interactive": true,
+                  "teaching_stage": 17
+                },
+                "duration_ms": 10000,
+                "voice_rate": 1.25
               }
             },
             {
@@ -388,11 +424,11 @@
                     "Method",
                     "Evidence"
                   ],
-                  "phone": {
-                    "title": "Last Call",
-                    "text": "File your case"
-                  }
-                }
+                  "interactive": true,
+                  "teaching_stage": 17
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 6379
               }
             },
             {
@@ -403,11 +439,160 @@
                 "scene_id": "card",
                 "scene_data": {
                   "label": "Briefing room",
-                  "body": "Real case folder"
+                  "body": "Real case folder",
+                  "interactive": true,
+                  "teaching_stage": 18
+                },
+                "voice_rate": 1.25,
+                "duration_ms": 3541
+              }
+            }
+          ],
+          "alternate_opening_lines": [
+            {
+              "text": "Previously at The Redacted Group. Spend sleuths, share findings, win more sleuths in mini-games, and file your case at Last Call.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "slots",
+                "duration_ms": 20000,
+                "scene_data": {
+                  "slots": [
+                    "Sleuth",
+                    "Share",
+                    "Win sleuths",
+                    "Last Call"
+                  ],
+                  "phone": {
+                    "title": "Previously at The Redacted Group",
+                    "text": "Sleuth · Share · Win sleuths · Last Call"
+                  }
                 }
               }
             }
-          ]
+          ],
+          "timed_responses": [
+            {
+              "response_id": "hunch_nancy",
+              "label": "Your first hunch: Nancy",
+              "start_line": 4,
+              "start_ms": 0,
+              "duration_ms": 16000,
+              "options": {
+                "suspicious": "Suspicious",
+                "not_them": "Not them"
+              },
+              "public_after_line": 19,
+              "public_after_ms": 0,
+              "correct_option": "not_them",
+              "answer_delay_ms": 1500
+            },
+            {
+              "response_id": "hunch_nigel",
+              "label": "Your first hunch: Nigel",
+              "start_line": 6,
+              "start_ms": 0,
+              "duration_ms": 16000,
+              "options": {
+                "suspicious": "Suspicious",
+                "not_them": "Not them"
+              },
+              "public_after_line": 19,
+              "public_after_ms": 0,
+              "correct_option": "not_them",
+              "answer_delay_ms": 1500
+            },
+            {
+              "response_id": "hunch_lula",
+              "label": "Your first hunch: Lula",
+              "start_line": 8,
+              "start_ms": 0,
+              "duration_ms": 16000,
+              "options": {
+                "suspicious": "Suspicious",
+                "not_them": "Not them"
+              },
+              "public_after_line": 19,
+              "public_after_ms": 0,
+              "correct_option": "not_them",
+              "answer_delay_ms": 1500
+            },
+            {
+              "response_id": "hunch_freddy",
+              "label": "Your first hunch: Freddy",
+              "start_line": 9,
+              "start_ms": 0,
+              "duration_ms": 16000,
+              "options": {
+                "suspicious": "Suspicious",
+                "not_them": "Not them"
+              },
+              "public_after_line": 19,
+              "public_after_ms": 0,
+              "correct_option": "not_them",
+              "answer_delay_ms": 1500
+            },
+            {
+              "response_id": "investigate",
+              "label": "Sleuth one place",
+              "start_line": 13,
+              "start_ms": 0,
+              "duration_ms": 16000,
+              "options": {
+                "practice_bathroom": "Bathroom"
+              },
+              "cost": 1,
+              "finding": "The cleaning team account: they flushed five times after finding the stains."
+            },
+            {
+              "response_id": "share",
+              "label": "Keep or Show everyone",
+              "start_line": 15,
+              "start_ms": 0,
+              "duration_ms": 20000,
+              "options": {
+                "keep": "Keep",
+                "show": "Show everyone"
+              },
+              "requires": "investigate",
+              "publish_option": "show"
+            },
+            {
+              "response_id": "accuse",
+              "label": "Who flushed five times?",
+              "start_line": 18,
+              "start_ms": 0,
+              "duration_ms": 10000,
+              "options": {
+                "nancy": "Nancy",
+                "nigel": "Nigel",
+                "lula": "Lula",
+                "freddy": "Freddy",
+                "cleaning_team": "Cleaning team"
+              },
+              "public_after_line": 19,
+              "public_after_ms": 0,
+              "correct_option": "cleaning_team",
+              "show_picks": true,
+              "answer_delay_ms": 1500,
+              "success_line": "Most of you got it. That is more or less the whole job.",
+              "other_line": "That’s quite all right. You know how it works now, which was rather the point."
+            },
+            {
+              "response_id": "race",
+              "label": "Practice flush race",
+              "start_line": 21,
+              "start_ms": 0,
+              "duration_ms": 10000,
+              "options": {
+                "flush": "Flush!"
+              },
+              "kind": "repeat",
+              "reward": 1,
+              "public_after_line": 22,
+              "public_after_ms": 0
+            }
+          ],
+          "response_budget": 2
         }
       ]
     },
