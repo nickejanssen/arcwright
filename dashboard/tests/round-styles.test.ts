@@ -91,7 +91,7 @@ test("nothing on the thinking-time TV is animated", () => {
     for (const selector of rule[1].split(",").map((part) => part.trim())) {
       assert.match(
         selector,
-        /^(?:\.snf-|\.snf\b|\.tv-mini-game \.mini-game-stage \.snf)/,
+        /^(?:\.snf-|\.snf\b|(?:\.tv-mini-game )?\.mini-game-stage \.)/,
         `${selector} animates outside a mini-game`,
       );
     }

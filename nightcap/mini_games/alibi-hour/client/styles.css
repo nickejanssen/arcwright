@@ -1,0 +1,527 @@
+.ah,
+.ah * {
+  box-sizing: border-box;
+}
+.ah {
+  --gold: #ffcd79;
+  --ink: #311934;
+  --jade: #8ee5dc;
+  --paper: #fff1d3;
+  font:
+    600 1.65vw/1.2 "DM Sans",
+    sans-serif;
+  color: var(--paper);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.52em;
+  padding: 1em 1.55em;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d7a967;
+  border-radius: 0.65em;
+  box-shadow:
+    inset 0 0 0 0.22em #29152d,
+    inset 0 0 0 0.26em #a77557;
+  background:
+    radial-gradient(ellipse at 50% 110%, #583050, transparent 72%),
+    repeating-linear-gradient(115deg, #ffffff03 0 1px, transparent 1px 7px),
+    linear-gradient(130deg, #28142d, #401931 55%, #152d37);
+}
+.ah-tv {
+  height: 100%;
+  min-height: 0;
+  container-type: inline-size;
+}
+/* The frame takes the panel's height, so the head and the rail never run
+   past it. */
+.tv-mini-game:has(.ah-tv) .mini-game-stage {
+  flex: 1;
+  min-height: 0;
+}
+/* The stage sets every size on a TV, so the spacing is set in the screen's
+   own unit too, leaving the room to the answer. */
+.tv-mini-game .ah-tv {
+  gap: 0.4rem;
+  padding: 0.6rem 1.5rem;
+}
+.tv-mini-game .ah-tv .ah-head {
+  padding-bottom: 0.1rem;
+}
+.tv-mini-game .ah-tv .ah-body {
+  gap: 0.4rem;
+  padding: 0.4rem 1rem;
+}
+.tv-mini-game .ah-tv .ah-stamp {
+  padding: 0.1rem 0.8rem;
+}
+.tv-mini-game .ah-tv .ah-seat {
+  padding: 0.15rem 0.8rem;
+}
+.tv-mini-game .ah-tv .ah-foot .ah-face {
+  width: 4.5rem;
+}
+.tv-mini-game .ah-tv .ah-files {
+  margin-top: 0.4rem;
+}
+.ah-head,
+.ah-foot,
+.ah-rail,
+.ah-seat {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.ah-head {
+  font:
+    800 1.3em "Cinzel",
+    serif;
+  color: var(--gold);
+  border-bottom: 1px solid #ffcd7966;
+  padding-bottom: 0.34em;
+}
+.ah-index {
+  margin-left: auto;
+  color: var(--jade);
+  font:
+    700 0.72em "DM Sans",
+    sans-serif;
+}
+.ah-clock {
+  font:
+    900 1em "DM Sans",
+    sans-serif;
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 1.8em;
+  line-height: 1.8;
+}
+.ah-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.62em;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+  padding: 0.85em 1.15em;
+  background: linear-gradient(115deg, #fde5b9, #fff5df 60%, #f3d7aa);
+  color: var(--ink);
+  border-radius: 0.18em;
+  box-shadow:
+    0 0.25em 0.45em #10041466,
+    inset 0 0 0 0.21em #f6deb5,
+    inset 0 0 0 0.25em #ad7854;
+}
+.ah-stamp {
+  border: 0.12em solid currentColor;
+  border-radius: 0.2em;
+  transform: rotate(-2deg);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #872e3d;
+  padding: 0.23em 0.62em;
+  font-weight: 900;
+  max-width: 100%;
+  animation: ah-drop 0.24s ease-out;
+}
+.ah-title {
+  font:
+    850 2.18em/1.08 "DM Sans",
+    sans-serif;
+  max-width: 24em;
+  text-wrap: balance;
+  margin: 0;
+  color: var(--ink);
+}
+.ah-verb,
+.ah-standing {
+  font-size: 1.35em;
+  color: #075454;
+}
+.ah-foot {
+  justify-content: center;
+  font:
+    italic 600 1.32em/1.05 "Cormorant Garamond",
+    Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.ah-face {
+  flex: none;
+  width: 2.55em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: center/cover;
+}
+.ah-rail {
+  justify-content: center;
+}
+.ah-seat {
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  background: #1f1226;
+  border-inline-start: 0.34em solid var(--seat, #bb8f61);
+  border-radius: 0.32em;
+  padding: 0.45em 0.7em;
+  overflow-wrap: anywhere;
+}
+.ah-seat:nth-child(4n + 1) {
+  --seat: var(--player-1, #e0a33a);
+}
+.ah-seat:nth-child(4n + 2) {
+  --seat: var(--player-2, #48b89f);
+}
+.ah-seat:nth-child(4n + 3) {
+  --seat: var(--player-3, #e86f52);
+}
+.ah-seat:nth-child(4n + 4) {
+  --seat: var(--player-4, #9b87f5);
+}
+.ah-seat b {
+  color: var(--gold);
+  font-size: 1.3em;
+}
+.ah-done {
+  background: #084648;
+  color: var(--jade);
+}
+.ah-phone {
+  font-size: 16px;
+  padding: 16px;
+  gap: 12px;
+}
+.ah-phone .ah-head {
+  font-size: 1.05em;
+}
+.ah-phone .ah-title {
+  font-size: 1.42em;
+}
+.ah-phone .ah-stamp {
+  font-size: 0.8em;
+}
+.ah-phone .ah-body {
+  padding: 19px 12px;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ah-phone .ah-verb {
+  font-size: 1.1em;
+}
+.ah .ah-answer,
+.ah .ah-pick {
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font:
+    700 17px/1.25 "DM Sans",
+    sans-serif;
+  padding: 12px 16px;
+  text-align: center;
+}
+.ah .ah-answer {
+  border: 2px solid #ad7854;
+  background: #fffbf2;
+  color: var(--ink);
+}
+.ah .ah-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #095555;
+  color: var(--paper);
+  border: 2px solid var(--gold);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ah .ah-pick:active:not(:disabled) {
+  background: #0b6e6e;
+  transform: scale(0.98);
+}
+.ah .ah-pick:focus-visible,
+.ah .ah-answer:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.ah .ah-pick:disabled {
+  background: #4a3b4d;
+  color: #e6d6e6;
+  border: 2px dashed #a98fa9;
+  cursor: default;
+}
+.ah-phone .ah-foot {
+  font-size: 1.14em;
+  text-align: left;
+}
+.ah-phone .ah-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 14px;
+}
+.ah-error {
+  color: #832637;
+}
+@keyframes ah-drop {
+  from {
+    opacity: 0.1;
+    transform: scale(1.32) rotate(-9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah .ah-stamp {
+    animation: none;
+  }
+  .ah .ah-pick:active {
+    transform: none;
+  }
+}
+
+.ah-finale .ah-title {
+  font-size: 3em;
+  color: #075454;
+}
+.ah-phone.ah-finale .ah-title {
+  font-size: 1.8em;
+}
+.ah-finale .ah-body {
+  background: radial-gradient(ellipse at center, #fff8e6 35%, #f6cf87);
+  box-shadow:
+    inset 0 0 0 0.3em #f4d6a1,
+    inset 0 0 0 0.38em #a16533,
+    0 0 1em #ffcd7944;
+}
+.ah-finale .ah-stamp {
+  font-size: 1.15em;
+}
+.ah-phone.ah-finale .ah-stamp {
+  font-size: 0.86em;
+}
+
+.ah-tv .ah-files {
+  display: flex;
+  gap: 1em;
+  width: 96%;
+  justify-content: center;
+  margin-top: 1.1em;
+}
+.ah-file {
+  flex: 1;
+  max-width: 13em;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.55em;
+  background: repeating-linear-gradient(#fff8e7 0 1.25em, #e4d9c2 1.25em 1.3em);
+  border: 1px solid #b4895a;
+  border-top: 0.24em solid #b4895a;
+  padding: 0.8em 0.4em;
+  box-shadow: 0 0.16em 0.24em #3f16232b;
+  transform: rotate(-1.4deg);
+  position: relative;
+}
+.ah-file:nth-child(even) {
+  transform: rotate(1.6deg);
+}
+.ah-file b {
+  font:
+    800 1.12em/1.1 "DM Sans",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.ah-file span {
+  font-size: 0.95em;
+  color: #775849;
+  padding: 0.2em 0.35em;
+  border: 2px dashed #b99b7b;
+  justify-self: center;
+}
+.ah-file.ah-filed {
+  border-top-color: #09615b;
+}
+.ah-filed span {
+  color: #075454;
+  border: 0.14em double currentColor;
+  transform: rotate(-5deg);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.ah-tv[data-card] .ah-body {
+  background: radial-gradient(ellipse at center, #fffaf0, #f9e3b8);
+  border-left: 0.6em solid #872e3d;
+}
+.ah-tv[data-card="truth"] .ah-body {
+  border-left-color: #075454;
+}
+.ah-tv[data-card="truth"] .ah-stamp {
+  color: #075454;
+}
+.ah-tv[data-card] .ah-stamp {
+  font:
+    900 1.55em "Cinzel",
+    serif;
+  border: 0.15em double currentColor;
+  transform: rotate(-5deg);
+  line-height: 1.1;
+}
+.ah-tv[data-card] .ah-title {
+  font:
+    italic 700 2.42em/1.05 "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+/* The answer is the point of the reveal: it fills the card, smaller as it
+   gets longer so forty characters still fit. The stage forces its own floor
+   on every size, hence the !important. */
+.tv-mini-game .mini-game-stage .ah-tv[data-card] .ah-title {
+  max-width: none;
+  width: 100%;
+  font-size: 12rem !important;
+  line-height: 1.1;
+}
+.tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="m"] .ah-title {
+  font-size: 9.5rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="l"] .ah-title {
+  font-size: 7.75rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="xl"] .ah-title {
+  font-size: 6.75rem !important;
+}
+/* The question, the countdown and the result fill the card the way the reveal
+   does; the stage forces a floor on every size, hence the !important. */
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card]) .ah-title {
+  max-width: none;
+  width: 100%;
+  font-size: 6.5rem !important;
+  line-height: 1.1;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card])[data-q="m"] .ah-title {
+  font-size: 5.25rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card])[data-q="l"] .ah-title {
+  font-size: 4.25rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv.ah-finale .ah-title {
+  font-size: 9rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:has(.ah-files) .ah-title {
+  font-size: 4.25rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card]) .ah-stamp {
+  font-size: 3rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card]) .ah-verb {
+  font-size: 3.5rem !important;
+}
+/* On a phone the frame takes the whole width on every screen. */
+.rd-mini-game:has(.ah-phone) {
+  align-items: stretch;
+}
+.rd-mini-game:has(.ah-phone) .mini-game-stage {
+  inline-size: 100%;
+}
+.ah-tv .ah-votes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.ah-tv .ah-votes b {
+  color: #fff1d3;
+  background: #48203a;
+  border-radius: 0.2em;
+  font-weight: 750;
+  padding: 0.22em 0.62em;
+  overflow-wrap: anywhere;
+}
+.ah-tv[data-card="truth"] .ah-votes b {
+  background: #075454;
+}
+.ah-tv[data-card="truth"] .ah-face {
+  border-color: var(--jade);
+  transform: rotate(6deg);
+}
+.ah-tv[data-card="lie"] .ah-face {
+  transform: rotate(-10deg);
+}
+.ah-tv[data-card="decoy"] .ah-face {
+  box-shadow:
+    0 0 0 0.1em #381537,
+    0 0 0 0.17em var(--gold);
+}
+@keyframes ah-ink {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(2);
+    filter: blur(0.15em);
+  }
+  45% {
+    opacity: 1;
+    transform: rotate(-5deg) scale(0.93);
+    text-shadow: 0 0 0.28em currentColor;
+    box-shadow: 0 0 0.25em currentColor;
+  }
+  100% {
+    transform: rotate(-5deg) scale(1);
+    text-shadow: 0 0 0 currentColor;
+  }
+}
+@keyframes ah-sign {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ah-nod {
+  50% {
+    transform: translateY(0.24em) rotate(14deg);
+  }
+}
+@keyframes ah-lean {
+  50% {
+    transform: translateX(-0.2em) rotate(-18deg);
+  }
+}
+@keyframes ah-pop {
+  50% {
+    transform: scale(1.13);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ah-tv[data-card].ah-arrival .ah-stamp,
+  .ah-filed.ah-arrival span {
+    animation: ah-ink 0.48s ease-out both;
+  }
+  .ah-tv.ah-arrival .ah-votes b {
+    animation: ah-sign 0.32s ease-out 0.25s both;
+  }
+  .ah-tv.ah-arrival .ah-votes b:nth-of-type(2) {
+    animation-delay: 0.36s;
+  }
+  .ah-tv.ah-arrival .ah-votes b:nth-of-type(3) {
+    animation-delay: 0.47s;
+  }
+  .ah-tv.ah-arrival[data-card="truth"] .ah-face {
+    animation: ah-nod 0.55s ease-in-out;
+  }
+  .ah-tv.ah-arrival[data-card="lie"] .ah-face {
+    animation: ah-lean 0.5s ease-out;
+  }
+  .ah-tv.ah-arrival[data-card="decoy"] .ah-face {
+    animation: ah-pop 0.46s ease-out;
+  }
+}

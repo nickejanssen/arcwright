@@ -578,6 +578,7 @@ const COMMITTED_PICTURES = [
   "images/T-08.jpg",
   "images/vesper-head.jpg",
   "maps/practice/map.jpg",
+  "search-scene/practice/scene.jpg",
 ];
 
 test("only allowlisted pictures and practice manifests are committed (D-153)", () => {

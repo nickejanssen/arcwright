@@ -30,6 +30,8 @@ import type {
 import type { MiniGameState } from "../../src/mini-game-kit/wire-types.js";
 import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
 import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
+import lockRace from "../../../nightcap/mini_games/lock-race/client/renderer.js";
+import lockDefinition from "../../../nightcap/mini_games/lock-race/definitions/0.1.0.json";
 import search from "../../../nightcap/mini_games/search-and-find/client/renderer.js";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
@@ -206,9 +208,11 @@ interface Screen {
 function Game({
   game,
   state,
+  definition,
 }: {
   game: typeof quiz;
   state: Record<string, unknown>;
+  definition?: Record<string, unknown>;
 }) {
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -216,7 +220,7 @@ function Game({
       surface: "shared_display",
       characterId: "",
       participantId: "display",
-      definition: {
+      definition: definition ?? {
         duration_seconds: 20,
         rules: { period_ms: 2000, target_half_width_ms: 100 },
       },
@@ -277,18 +281,24 @@ const hold = (standing: string[][]) => ({
     ),
   },
 });
+const FLOOR_IDS = [
+  "duck",
+  "trumpet",
+  "starfish",
+  "shoe",
+  "sunglasses",
+  "whistle",
+];
 const FLOOR = {
-  items: EVERYONE.concat(["p4", "p5"]).map((_, i) => ({
-    id: `t${i}`,
-    label: "Thing",
-    glyph: "\u{1F511}",
-  })),
-  floor: Array.from({ length: 30 }, (_, i) => ({
-    id: `t${i}`,
-    glyph: "\u{1F9E6}",
-  })),
-  claims: { t0: "p0", t1: "p1", t2: "p2", t3: "p3" },
+  items: FLOOR_IDS.map((id) => ({ id, label: id })),
+  wanted: ["duck", "trumpet", "starfish"],
+  claims: { shoe: ["p0"], whistle: ["p1"] },
+  found: { shoe: [0.3, 0.6], whistle: [0.6, 0.6] },
+  points: { p0: 3, p1: 2, p2: 1, p3: 0 },
   racers: EVERYONE,
+  seats: Object.fromEntries(EVERYONE.map((id, i) => [id, i])),
+  freeze_ms: 1500,
+  misses: {},
 };
 
 const GAMES: Screen[] = (
@@ -345,12 +355,7 @@ const GAMES: Screen[] = (
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
-    [
-      "search floor",
-      search,
-      { runtimeState: FLOOR },
-      ["left to find", NAMES[3]],
-    ],
+    ["search floor", search, { runtimeState: FLOOR }, [NAMES[3]]],
     [
       "search result",
       search,
@@ -434,8 +439,62 @@ const STEADY_TAPS = {
   p3: [null, pinAt(1, 0.08), null],
 };
 
+const LOCK_ZERO = Object.fromEntries(EVERYONE.map((id) => [id, 0]));
+const LOCK = {
+  racers: EVERYONE,
+  seats: Object.fromEntries(EVERYONE.map((id) => [id, id])),
+  total: 4,
+  seed: 120,
+  opens_at: new Date(Date.now() - 20_000).toISOString(),
+  pins: { p0: 3, p1: 2, p2: 1, p3: 0 },
+  since: Object.fromEntries(EVERYONE.map((id) => [id, 3000])),
+  jam_until: { ...LOCK_ZERO, p3: Date.now() * 2 },
+  lock_until: { ...LOCK_ZERO },
+  finish: {},
+  reached: { ...LOCK_ZERO },
+  hits: { ...LOCK_ZERO },
+  misses: { ...LOCK_ZERO },
+  last: Object.fromEntries(EVERYONE.map((id) => [id, [0, ""]])),
+};
+const lockScreen = (
+  name: string,
+  state: Record<string, unknown>,
+  expect: string[],
+): Screen => ({
+  name,
+  element: (
+    <Game
+      key={name}
+      game={lockRace as unknown as typeof quiz}
+      definition={lockDefinition as unknown as Record<string, unknown>}
+      state={state}
+    />
+  ),
+  expect,
+});
+
 const SCREENS: Screen[] = [
   ...GAMES,
+  lockScreen("lock race lanes", { runtimeState: LOCK }, [
+    NAMES[0],
+    NAMES[3],
+    "Set all four pins first!",
+  ]),
+  lockScreen(
+    "lock race result",
+    {
+      runtimeState: {
+        ...LOCK,
+        pins: { p0: 4, p1: 3, p2: 1, p3: 0 },
+        finish: { p0: 34_200 },
+      },
+      ...hold(RANKED),
+    },
+    [`${NAMES[0]} wins. +1 sleuth`, "4 pins in 31.2 s"],
+  ),
+  lockScreen("lock race tie", { runtimeState: LOCK, ...hold([EVERYONE]) }, [
+    "Nobody gets the sleuth",
+  ]),
   {
     // No game draws the strip yet; four long names are the most it must hold.
     name: "the Agency Ledger, four players",
@@ -1158,6 +1217,17 @@ function look(): { problems: string[]; whole: string[] } {
       if (box.getClientRects().length === 0) continue;
       if (outside(box.getBoundingClientRect(), zoneBox, 2, 2)) {
         problems.push(`${name}: ${box.className} spills out of the zone`);
+      }
+    }
+    // A picture or panel a game draws whole must sit whole inside its frame,
+    // not run past the frame's edge where it is cropped.
+    for (const part of zone.querySelectorAll(
+      ".snf-board, .snf-list, .snf-stage",
+    )) {
+      const frame = part.closest(".tv-panel")?.getBoundingClientRect();
+      if (!frame || part.getClientRects().length === 0) continue;
+      if (outside(part.getBoundingClientRect(), frame, 2, 2)) {
+        problems.push(`${name}: ${part.className} is cut off by its frame`);
       }
     }
     const drawn: Array<{ box: DOMRect; node: Node; text: string }> = [];

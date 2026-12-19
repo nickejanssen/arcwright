@@ -26,7 +26,7 @@ test("the TV announces the game and its prize before the rules", async () => {
       round: round({
         phase: "mini_game",
         phaseEntry: 7,
-        briefing: { gameId: "search-and-find", definitionVersion: "0.1.0" },
+        briefing: { gameId: "search-and-find", definitionVersion: "0.2.0" },
       }),
       loadBriefing: async () => card,
     }),

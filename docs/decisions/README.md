@@ -76,6 +76,7 @@ When proposing changes:
 
 - `0028-recover-lobby-joins-and-resume-without-generation.md` - AW-368: durable seat retries and locked lobby capacity, with authored resume text when generation fails
 - `0029-mini-game-package-version-history.md` - AW-380: keep each saved mini-game version playable alongside the existing manifest
+- `0030-mini-game-bundle-budgets.md` - D-217: 30 KB gzipped for each mini-game, 250 KB for the whole bundle
 
 ## Current Decision Categories
 

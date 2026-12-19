@@ -73,6 +73,7 @@ const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 250;
 
 // State-transition event types that drive a stage refresh.
 const STATE_TRANSITION_EVENT_TYPES = new Set([
+  "ballot_updated",
   "mini_game_started",
   "mini_game_completed",
   "mini_game_timed_out",
