@@ -330,8 +330,8 @@ html:has(.tv-root) {
   gap: 0.5rem;
 }
 .tv-button {
-  min-height: 44px;
-  padding: 0.375rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
   background: var(--surface);
   color: var(--text);
   border: var(--border-w) solid var(--border);
@@ -2245,12 +2245,25 @@ html:has(.tv-root) {
 /* Mini-game packages draw their own screens; their controls take the same
    colours as the rest. */
 .mini-game-stage button {
-  padding: 0.5rem 0.75rem;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.5rem 1.25rem;
   background: var(--surface);
   color: var(--text);
-  border: 2px solid var(--border);
-  border-radius: 6px;
+  border: var(--border-w) solid var(--border);
+  border-radius: 0.75rem;
   font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.mini-game-stage button:active:not(:disabled) {
+  background: var(--surface-2);
+  transform: scale(0.97);
+}
+.mini-game-stage button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 .mini-game-stage button:disabled {
   background: var(--surface-2);
@@ -2732,16 +2745,8 @@ html:has(.tv-root) {
 
 /* The pool floor: teal tiles with dark grout, in a deco frame. */
 
-
 /* A fixed size, with the stamp laid over the object: a claim never grows a row
    and moves a target under somebody's thumb. */
-
-
-
-
-
-
-
 
 .snf-owner {
   max-inline-size: 100%;
@@ -2779,9 +2784,6 @@ html:has(.tv-root) {
   color: var(--on-accent);
 }
 
-
-
-
 .snf-wanted,
 .snf-race {
   padding: 0;
@@ -2789,7 +2791,6 @@ html:has(.tv-root) {
 }
 
 /* A card is one line: the picture, then its name. */
-
 
 .snf-card-label {
   grid-area: 1 / 2;
@@ -2803,10 +2804,6 @@ html:has(.tv-root) {
   white-space: nowrap;
 }
 /* A found thing keeps its name: the stamp sits over the picture only. */
-
-
-
-
 
 /* Always two lines tall, at any text size, so a message that wraps on a
    narrow phone and one that does not take the same room. */
@@ -2981,7 +2978,8 @@ html:has(.tv-root) {
   background: var(--gold);
   color: var(--on-accent);
   border: 4px solid var(--plum);
-  border-radius: 999px;
+  border-radius: 0.6rem;
+  line-height: 1.2;
 }
 .snf-chip.snf-p1 {
   background: var(--teal);
@@ -2997,7 +2995,6 @@ html:has(.tv-root) {
 }
 .snf-chip.snf-lead {
   border-color: var(--bone);
-  box-shadow: 0 0 0 4px var(--accent);
 }
 .snf-racer {
   min-inline-size: 0;
@@ -3012,16 +3009,39 @@ html:has(.tv-root) {
 }
 .snf-chip.snf-lead .snf-racer::before {
   content: "\2605  ";
+  line-height: 0;
 }
 /* The phone's strip: small, one row, so the floor keeps its room. */
 .snf-phone .snf-race {
-  gap: 0.3rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 .snf-phone .snf-chip {
   gap: 0.3rem;
-  padding: 0 0.5rem;
-  border-width: 2px;
+  padding: 0.2rem 0.6rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--surface-2);
+  border-inline-start: 0.4rem solid var(--seat, var(--border));
+  border-radius: 0.35rem;
   font-size: 0.95rem;
+}
+.snf-phone .snf-chip.snf-p0 {
+  --seat: var(--player-1);
+}
+.snf-phone .snf-chip.snf-p1 {
+  --seat: var(--player-2);
+}
+.snf-phone .snf-chip.snf-p2 {
+  --seat: var(--player-3);
+}
+.snf-phone .snf-chip.snf-p3 {
+  --seat: var(--player-4);
+}
+.snf-phone .snf-chip.snf-lead {
+  border-color: var(--gold);
+  border-inline-start-color: var(--seat);
 }
 .snf-tally {
   font-size: 1.5rem;
@@ -3046,15 +3066,9 @@ html:has(.tv-root) {
   border-width: 0.3rem;
 }
 
-
-
-
 /* Cards lying on the pool floor: taller than wide, filling the frame. */
 
 /* From the sofa a claim reads by colour: the whole card turns the claimer's. */
-
-
-
 
 /* On the TV a claimed card shows its stamp alone, in the picture's place:
    from the sofa, words laid over a picture read as neither. */
@@ -3066,7 +3080,6 @@ html:has(.tv-root) {
   text-overflow: clip;
   transform: none;
 }
-
 
 .tv-mini-game .mini-game-stage .snf-tv .snf-flash-line {
   font-size: 3rem !important;
@@ -3087,16 +3100,12 @@ html:has(.tv-root) {
   text-transform: uppercase;
 }
 
-
-
-
 .tv-mini-game .mini-game-stage .snf-tv .snf-score {
   font-size: 3.25rem !important;
 }
 .snf-tv .snf-racer {
   text-overflow: clip;
 }
-
 
 .tv-mini-game .mini-game-stage .snf-tv .snf-race-grid .snf-score {
   font-size: 2.75rem !important;
@@ -3226,16 +3235,16 @@ html:has(.tv-root) {
   display: flex;
   gap: 0.4rem;
 }
-.snf-zoom-btn {
-  min-inline-size: 2.75rem;
-  min-block-size: 2.75rem;
+.mini-game-stage button.snf-zoom-btn {
+  min-inline-size: 3rem;
+  min-block-size: 3rem;
   padding: 0;
   background: var(--plum);
   color: var(--bone);
-  border: 2px solid var(--accent);
-  border-radius: 0.5rem;
-  font-size: 1.5rem;
-  font-weight: 800;
+  border: var(--border-w) solid var(--accent);
+  border-radius: 50%;
+  font-size: 2rem;
+  font-weight: 700;
   line-height: 1;
 }
 .snf-wanted,
@@ -3368,7 +3377,6 @@ html:has(.tv-root) {
   font-size: 2.75rem !important;
   line-height: 1;
 }
-
 
 /* A game on the TV fills the whole panel, to be read from a sofa. A rem is a
    67th of the screen's height, so 720p and 1080p lay out alike. Text sizes
@@ -3544,8 +3552,10 @@ html:has(.tv-root) {
 }
 .mini-game-stage button.mgk-mute {
   align-self: flex-end;
-  min-block-size: 44px;
+  padding: 0.25rem 1rem;
+  border-radius: var(--radius-pill);
   font-size: 0.95rem;
+  white-space: nowrap;
 }
 .tv-mini-game .mini-game-stage .mgk-winner {
   font-size: 6rem !important;
