@@ -68,6 +68,9 @@ interface HuntCaption {
   sessionId: string;
   entry: number | null;
   text: string;
+  kind: string;
+  eventSeq?: number;
+  shownAt: number;
 }
 const huntHistory = new Map<string, HuntHistory>();
 
@@ -96,8 +99,19 @@ function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
     const plan = round.plan;
     if (!plan || round.status !== "running") return;
     const history = historyFor(sessionId);
-    setReaction(history.caption ?? null);
     const now = Date.now();
+    const caption = history.caption;
+    if (
+      caption &&
+      (caption.entry !== round.phaseEntry ||
+        !Number.isFinite(caption.shownAt) ||
+        now - caption.shownAt >= REACTION_INTERVAL_MS ||
+        (caption.kind === "retained" &&
+          !plan.activity?.some((event) => event.seq === caption.eventSeq)))
+    ) {
+      delete history.caption;
+    }
+    setReaction(history.caption ?? null);
     if (now - history.lastAt < REACTION_INTERVAL_MS) return;
     const next = [...(plan.activity ?? [])]
       .reverse()
@@ -118,7 +132,14 @@ function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
     if (!line) return;
     history.lastAt = now;
     history.used.push(line);
-    history.caption = { sessionId, entry: round.phaseEntry, text: line };
+    history.caption = {
+      sessionId,
+      entry: round.phaseEntry,
+      text: line,
+      kind: kind ?? "",
+      eventSeq: next?.seq,
+      shownAt: now,
+    };
     if (next) history.seen = next.seq;
     else if (kind === "inactive" && round.phaseEntry !== null)
       history.idleEntries.push(round.phaseEntry);

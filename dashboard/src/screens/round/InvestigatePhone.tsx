@@ -58,8 +58,10 @@ interface PendingChoice {
 }
 
 const pendingBySeat = new Map<string, PendingChoice>();
+const unavailablePendingStorage = new Set<string>();
 
 function readPending(key: string): PendingChoice | null {
+  if (unavailablePendingStorage.has(key)) return pendingBySeat.get(key) ?? null;
   try {
     const raw = window.localStorage.getItem(key);
     if (raw === null) return null;
@@ -83,8 +85,10 @@ function writePending(key: string, value: PendingChoice | null) {
   try {
     if (value) window.localStorage.setItem(key, JSON.stringify(value));
     else window.localStorage.removeItem(key);
+    unavailablePendingStorage.delete(key);
   } catch {
     /* The in-memory intent still survives component remounts. */
+    unavailablePendingStorage.add(key);
   }
 }
 // It belongs to one game: another game in the same tab never picks it up.

@@ -125,7 +125,9 @@ test("a choice refused after the screen is gone starts no request", async () => 
     );
     assert.ok(reopened.text().includes("Search the desk"));
     assert.ok(
-      !reopened.text().includes("Undo"),
+      !reopened
+        .buttons()
+        .some((button) => button.textContent?.trim() === "Undo"),
       "the refused choice is cleared",
     );
     await reopened.unmount();

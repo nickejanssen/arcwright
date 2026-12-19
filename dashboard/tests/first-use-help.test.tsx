@@ -132,6 +132,7 @@ test("the host reacts to server activity once per forty seconds and never carrie
   Date.now = () => now;
   const first = { seq: 1, kind: "first_find" };
   const shared = { seq: 2, kind: "shared" };
+  const retained = { seq: 4, kind: "retained" };
   const thinking = (
     entry: number,
     activity: Array<{ seq: number; kind: string }>,
@@ -161,6 +162,15 @@ test("the host reacts to server activity once per forty seconds and never carrie
     await tv.rerender(thinking(8, [{ seq: 3, kind: "first_find" }]));
     assert.ok(tv.text().includes("Our first find."));
     assert.ok(!tv.text().includes("That's the first find of the round."));
+    now += 40_000;
+    await tv.rerender(thinking(8, [retained]));
+    assert.ok(tv.text().includes("hasn't shared a thing"));
+    await tv.rerender(thinking(8, [{ seq: 5, kind: "shared" }]));
+    assert.ok(!tv.text().includes("hasn't shared a thing"));
+    assert.ok(!tv.text().includes("One of you has shared."));
+    now += 40_000;
+    await tv.rerender(thinking(8, [{ seq: 5, kind: "shared" }]));
+    assert.ok(tv.text().includes("One of you has shared."));
   } finally {
     Date.now = originalNow;
     await tv.unmount();
