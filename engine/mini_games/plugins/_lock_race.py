@@ -61,18 +61,18 @@ def gold_centre(rules: dict[str, Any], seed: int, pin: int, at_ms: int) -> int:
     """Where pin ``pin``'s gold line is at ``at_ms`` from the start, in per
     mille of the track. It drifts slowly from side to side."""
     entry = rules["pins"][pin]
-    half = entry["half_width"]
-    cycle = at_ms / entry["drift_ms"] + (entry["phase"] + seed) / 1000
-    raw = TRACK // 2 + entry["drift"] * math.sin(2 * math.pi * cycle)
+    half = int(entry["half_width"])
+    cycle = at_ms / int(entry["drift_ms"]) + (int(entry["phase"]) + seed) / 1000
+    raw = TRACK // 2 + int(entry["drift"]) * math.sin(2 * math.pi * cycle)
     margin = half + 40
-    return round(max(margin, min(TRACK - margin, raw)))
+    return int(round(max(float(margin), min(float(TRACK - margin), raw))))
 
 
 def is_hit(rules: dict[str, Any], seed: int, pin: int, since: int, at_ms: int) -> bool:
     entry = rules["pins"][pin]
-    marker = pin_position(max(0, at_ms - since), entry["period_ms"])
+    marker = pin_position(max(0, at_ms - since), int(entry["period_ms"]))
     gold = gold_centre(rules, seed, pin, at_ms)
-    return abs(marker - gold) <= entry["half_width"] + rules["grace"]
+    return abs(marker - gold) <= int(entry["half_width"]) + int(rules["grace"])
 
 
 def _tiers(state: dict[str, Any], heat: int) -> list[list[str]]:
@@ -221,7 +221,7 @@ class LockRacePlugin:
             for key, value in state.items()
         }
         pin = copy["pins"][racer]
-        hit = is_hit(rules, copy["seed"], pin, copy["since"][racer], at)
+        hit = is_hit(rules, int(copy["seed"]), int(pin), int(copy["since"][racer]), at)
         seq = copy["last"][racer][0] + 1
         deadline: datetime | None = None
         if hit:
