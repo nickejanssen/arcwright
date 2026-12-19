@@ -181,6 +181,9 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-18** Mini-game ports merged (#657): the Lock Race (PR #724) and Alibi Hour (PR #727), each after an independent Claude review and the founder's approval of its look. Not yet played on a real TV and phones. The Lock Race judges taps by the phone's time (D-216). Mini-game size limits are now 30 KB gzipped per game and 250 KB in all (D-217, ADR 0030). Follow-ups are on #700. Search and Find is PR #723.
+- **2026-12-17** L1b the one map and the art slots merged (PR #715).
+- **2026-12-17** AW-415 (#657) Alibi Hour draft: server ballots, filtered answers and staged reveals. Comparison play only, no arc binding or payout. Founder play and sign-off pending.
 - **2026-12-18** #721: sleuth economy build plan drafted for D-212 to D-214; founder chose temporary pin precision; permanent distinct game tracked as AW-448 (#729). Plan approved; Python economy rules and conditional solver contest implemented. Fourth slot and round-flow presentation wait for L3b/L4b; no live verification yet.
 - **2026-12-17** AW-446 (#719): the phone backs off after unauthorized mini-game reads, advises rejoining and recovers when access returns. Focused tests passed; D-205 live rehearsal pending.
 - **2026-12-17** L5b errors and logging merged (PR #717): phones and TV stop polling the active game while a result is held (#658 item 9), the TV handles transport errors (#682), and one log line per model call plus one cost line per evening (#690); independent review passed. Not yet tried live (the D-205 rehearsal).

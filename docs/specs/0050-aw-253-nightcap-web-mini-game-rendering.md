@@ -89,7 +89,7 @@ only canonical state authority.
   touch targets, keyboard reachability, `aria-live` regions for countdown and
   status, `prefers-reduced-motion` disables animations.
 - [ ] CI performance budgets pass: bundle per package under 30 KB gzipped,
-  bundle under 100 KB uncompressed, mount-to-first-paint under 100 ms in
+  bundle under 250 KB uncompressed, mount-to-first-paint under 100 ms in
   happy-dom, zero layout shift after first paint.
 
 ---
@@ -161,7 +161,7 @@ shared package once a second game adopts it.
 | Budget | Limit |
 |---|---|
 | Bundle per package | < 30 KB gzipped |
-| Total bundle | < 100 KB uncompressed |
+| Total bundle | < 250 KB uncompressed (was 100 KB; ADR 0030) |
 | Mount to first paint | < 100 ms (happy-dom CI gate) |
 | Countdown frame rate | 60 fps via `requestAnimationFrame`; degrades to 1 fps under `prefers-reduced-motion` |
 | Cumulative layout shift after first paint | 0 |

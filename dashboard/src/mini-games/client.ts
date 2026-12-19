@@ -96,6 +96,7 @@ const MAX_READ_RETRY_MS = 10_000;
 
 // State-transition event types that drive a stage refresh.
 const STATE_TRANSITION_EVENT_TYPES = new Set([
+  "ballot_updated",
   "mini_game_started",
   "mini_game_completed",
   "mini_game_timed_out",

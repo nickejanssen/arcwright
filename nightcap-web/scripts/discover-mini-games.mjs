@@ -48,12 +48,11 @@ const DEFINITIONS_OUT = resolve(
   "definitions",
 );
 
-// Budgets per spec 0050 Design Notes. esbuild emits one bundled JS for all
-// registered renderers, so the gzip ceiling here covers the entire shipped
-// payload. When mini-games start shipping as separate chunks the per-package
-// budget will be enforced per output instead.
-const BUNDLE_GZIP_BUDGET_BYTES = 30 * 1024;
-const BUNDLE_UNCOMPRESSED_BUDGET_BYTES = 100 * 1024;
+// Budgets per spec 0050 and ADR 0030: the gzip ceiling is for each package, the uncompressed
+// one for the whole bundle. All renderers ship in one file, so each package is
+// also bundled alone, with the kit it uses, to measure it.
+const PACKAGE_GZIP_BUDGET_BYTES = 30 * 1024;
+const BUNDLE_UNCOMPRESSED_BUDGET_BYTES = 250 * 1024;
 
 async function listDirEntries(dir) {
   if (!existsSync(dir)) return [];
@@ -130,7 +129,7 @@ function buildRegistryBindingsContents(packages) {
   return lines.join("\n") + "\n";
 }
 
-async function bundleEntry(packages) {
+async function bundleEntry(packages, { write = true } = {}) {
   await mkdir(dirname(BUNDLE_OUT), { recursive: true });
   const virtualBindingsContents = buildRegistryBindingsContents(packages);
   const result = await esbuild({
@@ -144,6 +143,7 @@ async function bundleEntry(packages) {
     minify: true,
     legalComments: "none",
     metafile: true,
+    write,
     logLevel: "warning",
     alias: {
       "@arcwright/mini-game-kit": KIT_ENTRY,
@@ -201,7 +201,7 @@ function bytesToKb(bytes) {
   return (bytes / 1024).toFixed(2);
 }
 
-async function checkBudgets(metafile) {
+async function checkBudgets(metafile, packages) {
   const outputs = metafile?.outputs ?? {};
   let totalBytes = 0;
   const breaches = [];
@@ -210,14 +210,19 @@ async function checkBudgets(metafile) {
     totalBytes += info.bytes;
     const buf = await readFile(path);
     const gz = gzipSync(buf).length;
-    if (gz > BUNDLE_GZIP_BUDGET_BYTES) {
-      breaches.push(
-        `bundle gzip ${bytesToKb(gz)}KB exceeds budget ${bytesToKb(BUNDLE_GZIP_BUDGET_BYTES)}KB`,
-      );
-    }
     console.log(
       `[discover] bundle ${relative(REPO_ROOT, path)}: ${bytesToKb(info.bytes)}KB uncompressed, ${bytesToKb(gz)}KB gzipped`,
     );
+  }
+  for (const pkg of packages) {
+    const alone = await bundleEntry([pkg], { write: false });
+    const gz = gzipSync(alone.outputFiles[0].contents).length;
+    console.log(`[discover] package ${pkg.gameId}: ${bytesToKb(gz)}KB gzipped`);
+    if (gz > PACKAGE_GZIP_BUDGET_BYTES) {
+      breaches.push(
+        `${pkg.gameId} gzip ${bytesToKb(gz)}KB exceeds budget ${bytesToKb(PACKAGE_GZIP_BUDGET_BYTES)}KB`,
+      );
+    }
   }
   if (totalBytes > BUNDLE_UNCOMPRESSED_BUDGET_BYTES) {
     breaches.push(
@@ -242,7 +247,7 @@ async function main() {
   }
   const result = await bundleEntry(packages);
   await copyDefinitions(packages);
-  await checkBudgets(result.metafile);
+  await checkBudgets(result.metafile, packages);
   console.log("[discover] done");
 }
 
