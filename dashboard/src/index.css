@@ -3290,6 +3290,66 @@ html:has(.tv-root) {
 .snf-stage {
   position: relative;
 }
+/* The result, on a phone: the things this player found, then the count. */
+.snf-phone:has(.snf-haul) .snf-kicker,
+.snf-phone:has(.snf-tally) .snf-kicker {
+  text-align: center;
+  font-size: 1.6rem;
+}
+.snf-haul {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  list-style: none;
+  background: var(--plum);
+  border: 3px solid var(--accent);
+  border-radius: 0.75rem;
+}
+.snf-haul .snf-card {
+  flex-direction: row;
+  gap: 0.75rem;
+  padding: 0.3rem 0.75rem;
+}
+.snf-haul .snf-card-art {
+  flex: none;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+}
+.snf-haul .snf-card-label {
+  font-size: 1.2rem;
+}
+.snf-phone:has(.snf-tally) {
+  flex: 1;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+.sh-phone:has(.snf-tally) {
+  min-height: 100svh;
+}
+.sh-phone-body:has(.snf-tally),
+.rd-frame:has(.snf-tally) {
+  flex: 1;
+  min-height: 0;
+}
+.rd-mini-game:has(.snf-tally) {
+  flex: 1;
+  align-items: stretch;
+}
+.rd-mini-game:has(.snf-tally) .mini-game-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+}
+.snf-phone .snf-tally {
+  font-size: 2.25rem;
+  font-family: var(--font-disp);
+  line-height: 1.1;
+}
 .snf-list {
   display: flex;
   flex-direction: column;
@@ -3311,6 +3371,38 @@ html:has(.tv-root) {
 
 /* The TV: the map takes the height, the three wanted things and the score
    take the rest. */
+/* The result: one centred column that fills the panel. */
+.tv-mini-game .mini-game-stage section.snf-tv:has(.mgk-result) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "result";
+  grid-template-rows: auto 1fr;
+  align-items: stretch;
+}
+.snf-tv:has(.mgk-result) > .snf-kicker {
+  grid-area: head;
+  text-align: center;
+}
+.snf-tv:has(.mgk-result) .mgk-result {
+  grid-area: result;
+  justify-content: center;
+  gap: 2rem;
+  min-block-size: 0;
+}
+.tv-mini-game .mini-game-stage .snf-tv .mgk-winner {
+  font-size: 6.5rem !important;
+  line-height: 1.05;
+  text-wrap: balance;
+  padding: 1.25rem 2rem;
+}
+.snf-tv .mgk-ranking {
+  gap: 1rem 1.5rem;
+}
+.tv-mini-game .mini-game-stage .snf-tv .mgk-row {
+  font-size: 4rem !important;
+  padding: 0.75rem 1.5rem;
+}
 .tv-mini-game .mini-game-stage section.snf-tv {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -3326,10 +3418,15 @@ html:has(.tv-root) {
 }
 .snf-tv .snf-list {
   grid-area: list;
+  align-self: stretch;
+  min-block-size: 0;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
 }
 .snf-tv .snf-stage {
   grid-area: stage;
-  block-size: 37rem;
+  block-size: 100%;
+  min-block-size: 0;
 }
 .snf-tv .snf-board {
   block-size: 100%;
@@ -3539,10 +3636,16 @@ html:has(.tv-root) {
   display: none;
 }
 .mgk-confetti {
+  z-index: -1;
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+}
+/* Confetti falls behind the result text, never over it. */
+.mini-game-stage :has(> .mgk-confetti) {
+  position: relative;
+  isolation: isolate;
 }
 .mgk-confetti span {
   position: absolute;

@@ -1161,6 +1161,17 @@ function look(): { problems: string[]; whole: string[] } {
         problems.push(`${name}: ${box.className} spills out of the zone`);
       }
     }
+    // A picture or panel a game draws whole must sit whole inside its frame,
+    // not run past the frame's edge where it is cropped.
+    for (const part of zone.querySelectorAll(
+      ".snf-board, .snf-list, .snf-stage",
+    )) {
+      const frame = part.closest(".tv-panel")?.getBoundingClientRect();
+      if (!frame || part.getClientRects().length === 0) continue;
+      if (outside(part.getBoundingClientRect(), frame, 2, 2)) {
+        problems.push(`${name}: ${part.className} is cut off by its frame`);
+      }
+    }
     const drawn: Array<{ box: DOMRect; node: Node; text: string }> = [];
     const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

@@ -710,6 +710,24 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const finds = (seat: string, racer: string): number | undefined =>
       held.claimCounts?.[seat] ?? (floor.items ? points(racer) : undefined);
     if (phone) {
+      // What this player found, as the same cards the wanted list uses.
+      const mine = Object.keys(claims()).filter(
+        (id) => taker(id) === ctx.characterId,
+      );
+      if (mine.length > 0) {
+        const haul = append(parent, "ul", "snf-haul");
+        for (const id of mine) {
+          const row = append(haul, "li", "snf-card");
+          const picture = append(row, "img", "snf-card-art");
+          picture.alt = "";
+          picture.onerror = () => {
+            picture.onerror = null;
+            picture.src = OBJECT_ART[id] ?? "";
+          };
+          picture.src = `${ICON_FOLDER}${id}.png`;
+          append(row, "span", "snf-card-label", label(id));
+        }
+      }
       const mark = finds(ctx.participantId, ctx.characterId);
       if (mark !== undefined) {
         append(parent, "p", "snf-tally", `You scored ${mark}.`);
