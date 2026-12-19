@@ -39,7 +39,7 @@ export default function Notebook({ sessionId, getToken }: Props) {
   const [held, setHeld] = useState<Holding[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const { page } = usePrivateCaseBrief(sessionId, getToken);
+  const { page } = usePrivateCaseBrief(sessionId, getToken, true);
 
   useEffect(() => {
     let cancelled = false;

@@ -9,10 +9,14 @@ import test from "node:test";
 
 const root = process.env.DASHBOARD_DIR ?? process.cwd();
 const css = readFileSync(join(root, "src", "index.css"), "utf8");
+const briefCss = readFileSync(
+  join(root, "src", "styles", "case-file.css"),
+  "utf8",
+);
 
 // The body of the rule whose selector list names `selector`.
-function ruleBody(selector: string): string {
-  for (const rule of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+function ruleBody(selector: string, stylesheet = css): string {
+  for (const rule of stylesheet.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     const selectors = rule[1].split(",").map((part) => part.trim());
     if (selectors.includes(selector)) return rule[2];
   }
@@ -36,6 +40,20 @@ test("every round TV text rule is at least 40 px (2.5rem at the default size)", 
     const size = /font-size:\s*([\d.]+)rem/.exec(ruleBody(selector));
     assert.ok(size, `${selector} sets a size in rem`);
     assert.ok(Number(size[1]) >= 2.5, `${selector} is ${size[1]}rem`);
+  }
+});
+
+test("the staged TV brief keeps all text at the 40 px floor", () => {
+  for (const selector of [
+    ".tv-brief-page .cf-folder-tab",
+    ".tv-brief-page .cf-folder-body",
+    ".tv-brief-page .cf-folder-title",
+    ".tv-brief-page .cf-brief-page h4",
+    ".tv-brief-page .cf-brief-people > div",
+    ".tv-brief-page .cf-brief-lineup .cf-token",
+  ]) {
+    const size = /font-size:\s*([\d.]+)rem/.exec(ruleBody(selector, briefCss));
+    assert.ok(size && Number(size[1]) >= 2.5, selector);
   }
 });
 

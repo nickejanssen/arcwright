@@ -402,8 +402,8 @@
                 "voice_ms": 4859,
                 "scene_id": "card",
                 "scene_data": {
-                  "label": "Mini-game result",
-                  "body": "Bonus sleuth",
+                  "label": "Practice flush race",
+                  "body": "Tap Flush! on your phone",
                   "interactive": true,
                   "teaching_stage": 17
                 },
@@ -541,7 +541,9 @@
                 "practice_bathroom": "Bathroom"
               },
               "cost": 1,
-              "finding": "The cleaning team account: they flushed five times after finding the stains."
+              "finding": "The cleaning team account: they flushed five times after finding the stains.",
+              "retry_start_line": 15,
+              "retry_duration_ms": 20000
             },
             {
               "response_id": "share",
@@ -589,7 +591,8 @@
               "kind": "repeat",
               "reward": 1,
               "public_after_line": 22,
-              "public_after_ms": 0
+              "public_after_ms": 0,
+              "max_count": 80
             }
           ],
           "response_budget": 2

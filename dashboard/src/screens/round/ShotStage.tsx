@@ -213,7 +213,7 @@ function Framed({
   if (shot.caseBrief) {
     return (
       <div className="tv-shot tv-brief-page">
-        <CaseBriefPage page={shot.caseBrief} />
+        <CaseBriefPage page={shot.caseBrief} tv />
         {landed && <Line shot={shot} />}
       </div>
     );
@@ -257,9 +257,8 @@ function Framed({
     }) ?? [];
   if (stage === 16 && publicResponses.length) {
     const accusation = publicResponses.find((response) => response.picks);
-    const hunches = publicResponses.filter(
-      (response) =>
-        !response.picks && typeof response.correct_count === "number",
+    const hunches = shot.publicResponses?.find(
+      (response) => response.kind === "summary",
     );
     return (
       <div className="tv-shot tv-brief-page">
@@ -287,19 +286,10 @@ function Framed({
               {accusation.options?.[accusation.correct_option]}
             </p>
           )}
-          {hunches.length > 0 && (
+          {hunches && (
             <p>
-              First hunches ·{" "}
-              {hunches.reduce(
-                (sum, response) => sum + (response.correct_count ?? 0),
-                0,
-              )}{" "}
-              of{" "}
-              {hunches.reduce(
-                (sum, response) => sum + (response.response_count ?? 0),
-                0,
-              )}{" "}
-              right
+              First hunches · {hunches.correct_count} of{" "}
+              {hunches.response_count} right
             </p>
           )}
           {accusation?.reaction && (
@@ -349,7 +339,9 @@ function Framed({
     );
   }
   return (
-    <div className={`tv-shot${loaded ? " tv-shot-art" : ""}`}>
+    <div
+      className={`tv-shot${loaded ? " tv-shot-art" : shot.data.interactive || shot.sceneId === "slots" ? " tv-shot-filled" : ""}`}
+    >
       {at < art.length && (
         <img
           className={`tv-shot-image${shaken(n)}`}
@@ -367,55 +359,24 @@ function Framed({
           }}
         />
       )}
-      {!loaded ? (
+      {publicResponses.some((response) => response.finding) ? (
+        <div className="tv-shot-over tv-shot-over-left tv-practice-shared">
+          {publicResponses
+            .filter((response) => response.finding)
+            .map((response) => (
+              <section key={response.label} className="tv-paper">
+                <span>On the table</span>
+                <strong>{response.finding}</strong>
+              </section>
+            ))}
+        </div>
+      ) : !loaded ? (
         drawn
-      ) : over === "none" ? null : (
+      ) : over === "none" ||
+        (shot.sceneId === "card" && !shot.data.body) ? null : (
         <div className={`tv-shot-over tv-shot-over-${over}`}>{drawn}</div>
       )}
       {landed && <Line shot={shot} />}
-      {publicResponses.length ? (
-        <div className="tv-shot-over tv-shot-over-left">
-          {publicResponses.map((response) => (
-            <section key={response.label} className="tv-paper">
-              {response.finding && <strong>{response.finding}</strong>}
-              {response.kind === "repeat" && (
-                <strong>
-                  {response.winners?.length
-                    ? `${response.winners.join(", ")} +${response.reward ?? 0} practice sleuth`
-                    : response.tied
-                      ? "Tied. No practice sleuth awarded."
-                      : "Practice race complete"}
-                </strong>
-              )}
-              {response.picks && (
-                <>
-                  <span>{response.label}</span>
-                  {response.picks.map((pick, index) => (
-                    <p key={`${pick.name}:${index}`}>
-                      {pick.name}:{" "}
-                      {pick.option === null
-                        ? "No pick"
-                        : response.options?.[pick.option]}
-                    </p>
-                  ))}
-                  {response.correct_option && (
-                    <strong>
-                      Answer: {response.options?.[response.correct_option]}
-                    </strong>
-                  )}
-                </>
-              )}
-              {!response.picks && response.kind === "single" && (
-                <span>
-                  {response.label}: {response.correct_count} of{" "}
-                  {response.response_count} right
-                </span>
-              )}
-              {response.reaction && <strong>{response.reaction}</strong>}
-            </section>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

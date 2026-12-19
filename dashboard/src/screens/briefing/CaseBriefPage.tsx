@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Folder from "../../shell/Folder";
 import RedactionBar from "../../shell/RedactionBar";
 import SleuthToken from "../../shell/SleuthToken";
@@ -25,100 +25,116 @@ export function CaseBriefPage({
   page,
   onPin,
   busy = false,
+  tv = false,
 }: {
   page: CaseBrief;
   onPin?: (id: string) => void;
   busy?: boolean;
+  tv?: boolean;
 }) {
+  const opening = !tv || (!page.questions_visible && page.people.length === 0);
+  const people = !tv || (!page.questions_visible && page.people.length > 0);
+  const shared = !tv || page.shared_count > 0;
+  const ending = !tv || page.shared_count === 0;
   return (
     <Folder tab="Page one · Case file" title={page.title}>
       <article className="cf-brief-page">
-        <section>
-          <h4>The case</h4>
-          <p>{page.summary}</p>
-        </section>
-        <div className="cf-brief-where-when">
+        {opening && (
           <section>
-            <h4>Where</h4>
-            <p>{page.where}</p>
+            <h4>The case</h4>
+            <p>{page.summary}</p>
           </section>
-          <section>
-            <h4>When</h4>
-            <p>{page.when}</p>
-          </section>
-        </div>
-        <section>
-          <h4>Who was there</h4>
-          {page.pin_open && onPin && (
-            <p>Pin the person you'd bet on now. Your first read is private.</p>
-          )}
-          <div className="cf-brief-people">
-            {page.people.map((person) => {
-              const contents = (
-                <>
-                  <Portrait seed={person.id} className="cf-brief-portrait" />
-                  <strong>{person.name}</strong>
-                  {person.description && <p>{person.description}</p>}
-                </>
-              );
-              return page.pin_open && onPin ? (
-                <button
-                  key={person.id}
-                  type="button"
-                  className="cf-brief-person"
-                  disabled={busy}
-                  aria-pressed={page.pin === person.id}
-                  aria-label={`Pin first read: ${person.name}`}
-                  onClick={() => onPin(person.id)}
-                >
-                  {contents}
-                  <span className="cf-brief-pin-label">
-                    {page.pin === person.id ? "Pinned" : "Pin"}
-                  </span>
-                </button>
-              ) : (
-                <div key={person.id} className="cf-brief-person">
-                  {contents}
-                </div>
-              );
-            })}
+        )}
+        {opening && (
+          <div className="cf-brief-where-when">
+            <section>
+              <h4>Where</h4>
+              <p>{page.where}</p>
+            </section>
+            <section>
+              <h4>When</h4>
+              <p>{page.when}</p>
+            </section>
           </div>
-        </section>
-        <section>
-          <h4>On the table</h4>
-          {page.shared.length ? (
-            <ul>
-              {page.shared.map((finding, i) => (
-                <li key={`${finding}:${i}`}>{finding}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nothing shared yet.</p>
-          )}
-          {page.shared_count > page.shared.length &&
-            (page.shared_board ? (
-              <details>
-                <summary>
-                  +{page.shared_count - page.shared.length} more
-                </summary>
-                <ul>
-                  {page.shared_board
-                    .slice(page.shared.length)
-                    .map((finding, i) => (
-                      <li key={`${finding}:${i}`}>{finding}</li>
-                    ))}
-                </ul>
-              </details>
-            ) : (
+        )}
+        {people && (
+          <section>
+            <h4>Who was there</h4>
+            {page.pin_open && onPin && (
               <p>
-                +{page.shared_count - page.shared.length} on the shared board
+                Pin the person you'd bet on now. Your first read is private.
               </p>
-            ))}
-        </section>
+            )}
+            <div className="cf-brief-people">
+              {page.people.map((person) => {
+                const contents = (
+                  <>
+                    <Portrait seed={person.id} className="cf-brief-portrait" />
+                    <strong>{person.name}</strong>
+                    {person.description && <p>{person.description}</p>}
+                  </>
+                );
+                return page.pin_open && onPin ? (
+                  <button
+                    key={person.id}
+                    type="button"
+                    className="cf-brief-person"
+                    disabled={busy}
+                    aria-pressed={page.pin === person.id}
+                    aria-label={`Pin first read: ${person.name}`}
+                    onClick={() => onPin(person.id)}
+                  >
+                    {contents}
+                    <span className="cf-brief-pin-label">
+                      {page.pin === person.id ? "Pinned" : "Pin"}
+                    </span>
+                  </button>
+                ) : (
+                  <div key={person.id} className="cf-brief-person">
+                    {contents}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {shared && (
+          <section>
+            <h4>On the table</h4>
+            {page.shared.length ? (
+              <ul>
+                {page.shared.map((finding, i) => (
+                  <li key={`${finding}:${i}`}>{finding}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nothing shared yet.</p>
+            )}
+            {page.shared_count > page.shared.length &&
+              (page.shared_board ? (
+                <details>
+                  <summary>
+                    +{page.shared_count - page.shared.length} more
+                  </summary>
+                  <ul>
+                    {page.shared_board
+                      .slice(page.shared.length)
+                      .map((finding, i) => (
+                        <li key={`${finding}:${i}`}>{finding}</li>
+                      ))}
+                  </ul>
+                </details>
+              ) : (
+                <p>
+                  +{page.shared_count - page.shared.length} on the shared board
+                </p>
+              ))}
+          </section>
+        )}
         {typeof page.find_count === "number" && (
           <p>Your finds · {page.find_count} in your notebook</p>
         )}
-        {page.questions_visible && (
+        {ending && page.questions_visible && (
           <section>
             <h4>At Last Call you must say</h4>
             <ul className="cf-brief-questions">
@@ -131,7 +147,7 @@ export function CaseBriefPage({
             </ul>
           </section>
         )}
-        {page.tonight.length > 0 && (
+        {ending && page.tonight.length > 0 && (
           <section>
             <h4>Tonight</h4>
             <ul className="cf-brief-lineup">
@@ -174,6 +190,8 @@ export function usePrivateCaseBrief(
   const [page, setPage] = useState<CaseBrief | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const revision = useRef(0);
+  const writing = useRef(false);
   const api = useMemo(
     () => async (pin?: string) => {
       if (!getToken) return null;
@@ -196,15 +214,16 @@ export function usePrivateCaseBrief(
   useEffect(() => {
     let current = true;
     const refresh = async () => {
-      if (busy) return;
+      if (writing.current) return;
+      const stamp = revision.current;
       try {
         const next = await api();
-        if (current) {
+        if (current && stamp === revision.current) {
           setPage(next);
           setFailed(false);
         }
       } catch {
-        if (current) setFailed(true);
+        if (current && stamp === revision.current) setFailed(true);
       }
     };
     void refresh();
@@ -215,6 +234,9 @@ export function usePrivateCaseBrief(
     };
   }, [api, busy, live]);
   async function pin(id: string) {
+    if (writing.current) return;
+    writing.current = true;
+    revision.current += 1;
     setBusy(true);
     try {
       setPage(await api(id));
@@ -222,6 +244,7 @@ export function usePrivateCaseBrief(
     } catch {
       setFailed(true);
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }

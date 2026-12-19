@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Folder from "../../shell/Folder";
 import SitePlan from "./SitePlan";
 import SleuthToken from "../../shell/SleuthToken";
+import { newChoiceId } from "../../api/player";
 
 interface ResponseAction {
   id: string;
@@ -18,7 +19,7 @@ interface ResponseView {
   responses: ResponseAction[];
   findings: string[];
   balance?: number | null;
-  feedback?: Array<{ label: string; correct: boolean }>;
+  feedback?: Array<{ label: string; matched: boolean }>;
   completed?: Array<{ label: string; selection: string }>;
   earned?: Array<{ id: string; amount: number }>;
 }
@@ -35,6 +36,7 @@ export default function TimedResponsePanel({
   const [view, setView] = useState<ResponseView | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const current = useRef(true);
   const pending = useRef(false);
   const version = useRef(0);
@@ -50,6 +52,21 @@ export default function TimedResponsePanel({
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
+      if (response.status === 409) {
+        const detail = (await response.json().catch(() => ({}))) as {
+          detail?: { code?: string; message?: string };
+        };
+        const message =
+          detail.detail?.code === "session_paused" ||
+          detail.detail?.message === "session is paused"
+            ? "The game is paused."
+            : detail.detail?.code === "timed_response_recorded"
+              ? "Your choice is already saved."
+              : detail.detail?.code === "timed_response_limit"
+                ? "Your race taps are recorded."
+                : "Time is up for that action.";
+        throw new ResponseRefused(message);
+      }
       if (!response.ok) throw new Error(`Timed response: ${response.status}`);
       return (await response.json()) as ResponseView;
     };
@@ -85,16 +102,20 @@ export default function TimedResponsePanel({
     pending.current = true;
     version.current += 1;
     setBusy(true);
+    setRefused(null);
     try {
       const next = await api({
         phase_entry: phaseEntry,
         response_id: responseId,
         option,
-        request_id: crypto.randomUUID(),
+        request_id: newChoiceId(),
       });
       if (current.current) setView(next);
-    } catch {
-      if (current.current) setFailed(true);
+    } catch (error) {
+      if (current.current) {
+        if (error instanceof ResponseRefused) setRefused(error.message);
+        else setFailed(true);
+      }
     } finally {
       pending.current = false;
       if (current.current) setBusy(false);
@@ -165,7 +186,7 @@ export default function TimedResponsePanel({
       ))}
       {view?.feedback?.map((result) => (
         <p key={result.label} className="sh-line">
-          {result.correct ? "You got it right." : "Your pick was different."}
+          {result.matched ? "You got it right." : "Your pick was different."}
         </p>
       ))}
       {view?.earned?.map((reward) => (
@@ -192,6 +213,13 @@ export default function TimedResponsePanel({
           Reconnecting to the case file…
         </p>
       )}
+      {refused && (
+        <p className="sh-line" role="status">
+          {refused}
+        </p>
+      )}
     </Folder>
   );
 }
+
+class ResponseRefused extends Error {}

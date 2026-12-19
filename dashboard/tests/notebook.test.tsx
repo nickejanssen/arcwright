@@ -7,10 +7,97 @@ import test from "node:test";
 
 import { act, createElement } from "react";
 import Notebook from "../src/screens/notebook/Notebook.js";
-import { CaseBriefPage } from "../src/screens/briefing/CaseBriefPage.js";
+import {
+  CaseBriefPage,
+  PrivateCaseBrief,
+} from "../src/screens/briefing/CaseBriefPage.js";
 import { mount } from "./helpers/dom.js";
 import { OPENING, fakeEngine, withFetch } from "./helpers/round-fixtures.js";
 import type { FixtureHolding } from "./helpers/round-fixtures.js";
+
+const sampleBrief = {
+  title: "Fixture",
+  summary: "An incident",
+  where: "Office",
+  when: "Dusk",
+  people: [{ id: "visitor", name: "Visitor", description: "Guest" }],
+  shared: [],
+  shared_count: 0,
+  pin_open: true,
+  questions_visible: true,
+  tonight: [],
+  pin: null,
+};
+
+test("an open notebook refreshes the shared brief", async () => {
+  const original = globalThis.fetch;
+  const engine = fakeEngine({ holdings: [] });
+  let shared = false;
+  globalThis.fetch = (async (input, init) =>
+    String(input).endsWith("/me/case-brief")
+      ? Response.json({
+          ...sampleBrief,
+          pin_open: false,
+          shared: shared ? ["New shared note"] : [],
+          shared_count: shared ? 1 : 0,
+        })
+      : engine.fetch(input, init)) as typeof fetch;
+  try {
+    const page = await mount(screen());
+    assert.ok(!page.text().includes("New shared note"));
+    shared = true;
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+    });
+    assert.ok(page.text().includes("New shared note"));
+    await page.unmount();
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("an older in-flight brief read cannot replace a newly saved pin", async () => {
+  const original = globalThis.fetch;
+  let reads = 0;
+  let release: ((response: Response) => void) | undefined;
+  globalThis.fetch = (async (_input, init) => {
+    if (init?.method === "POST")
+      return Response.json({ ...sampleBrief, pin: "visitor" });
+    reads += 1;
+    if (reads === 2)
+      return new Promise<Response>((resolve) => {
+        release = resolve;
+      });
+    return Response.json(
+      reads > 2 ? { ...sampleBrief, pin: "visitor" } : sampleBrief,
+    );
+  }) as typeof fetch;
+  try {
+    const page = await mount(
+      createElement(PrivateCaseBrief, {
+        sessionId: "fixture",
+        getToken: async () => "fixture",
+      }),
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+    });
+    const pin = page.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Pin first read: Visitor"]',
+    );
+    assert.ok(pin && release);
+    await act(async () => {
+      pin.click();
+    });
+    await act(async () => {
+      release?.(Response.json(sampleBrief));
+    });
+    assert.equal(pin.getAttribute("aria-pressed"), "true");
+    await page.unmount();
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 
 test("the case-file page keeps the report redacted and lets the player pin their first read", async () => {
   const pinned: string[] = [];

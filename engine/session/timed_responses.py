@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.models import ArcDefinition, PhaseDefinition, TimedResponse
+from engine.arc.registry import load_arc_definition
 from engine.db.orm import Decision, Session, SessionParticipant
 from engine.session import phases
 
@@ -46,7 +47,20 @@ async def _elapsed(
 
 
 def _window(response: TimedResponse, elapsed: int) -> bool:
-    return response.start_ms <= elapsed < response.start_ms + response.duration_ms
+    return _remaining(response, elapsed) > 0
+
+
+def _remaining(response: TimedResponse, elapsed: int) -> int:
+    if response.start_ms <= elapsed < response.start_ms + response.duration_ms:
+        return response.start_ms + response.duration_ms - elapsed
+    if (
+        response.retry_duration_ms is not None
+        and response.retry_start_ms
+        <= elapsed
+        < response.retry_start_ms + response.retry_duration_ms
+    ):
+        return response.retry_start_ms + response.retry_duration_ms - elapsed
+    return 0
 
 
 def _resolve_windows(definition: PhaseDefinition) -> PhaseDefinition:
@@ -62,8 +76,21 @@ def _resolve_windows(definition: PhaseDefinition) -> PhaseDefinition:
             publish = starts[response.public_after_line] + (publish or 0)
         if publish is not None:
             publish = max(publish, start + response.duration_ms)
+        retry_start = (
+            starts[response.retry_start_line] + response.retry_start_ms
+            if response.retry_start_line is not None
+            else 0
+        )
+        if publish is not None and response.retry_duration_ms is not None:
+            publish = max(publish, retry_start + response.retry_duration_ms)
         responses.append(
-            response.model_copy(update={"start_ms": start, "public_after_ms": publish})
+            response.model_copy(
+                update={
+                    "start_ms": start,
+                    "public_after_ms": publish,
+                    "retry_start_ms": retry_start,
+                }
+            )
         )
     return definition.model_copy(update={"timed_responses": responses})
 
@@ -146,7 +173,7 @@ def _view(
             feedback.append(
                 {
                     "label": response.label,
-                    "correct": own[-1].outcome["option"] == response.correct_option,
+                    "matched": own[-1].outcome["option"] == response.correct_option,
                 }
             )
         if not _window(response, elapsed):
@@ -160,10 +187,14 @@ def _view(
                 "options": response.options,
                 "count": len(own),
                 "cost": response.cost,
-                "remaining_ms": response.start_ms + response.duration_ms - elapsed,
+                "remaining_ms": _remaining(response, elapsed),
                 "selected": own[-1].outcome["option"] if own else None,
                 "open": running
-                and (response.kind == "repeat" or not own)
+                and (
+                    len(own) < response.max_count
+                    if response.kind == "repeat"
+                    else not own
+                )
                 and (balance is None or balance >= response.cost),
             }
         )
@@ -186,7 +217,7 @@ async def read(
     if participant_id not in await phases.human_player_ids(db, session_id):
         raise phases.RoundError("not_a_participant")
     state = await phases.current_phase(db, session_id)
-    arc = phases.load_arc_definition(orm.arc_id)
+    arc = load_arc_definition(orm.arc_id)
     if state is None or arc is None:
         return {"responses": [], "findings": []}
     definition = phases._phases(phases._beat(arc, state.beat_id))[state.phase_index]
@@ -214,10 +245,14 @@ async def submit(
     now: datetime,
 ) -> dict[str, Any]:
     async with phases.session_lock(db, session_id) as orm:
+        if orm is not None and orm.status == "paused":
+            raise phases.RoundError("session_paused")
         _, arc = phases._require_active_phased(orm)
         if participant_id not in await phases.human_player_ids(db, session_id):
             raise phases.RoundError("not_a_participant")
         state = await phases.current_phase(db, session_id)
+        if state is not None and state.status == "paused":
+            raise phases.RoundError("session_paused")
         if state is None or state.entry != entry or state.status != "running":
             raise phases.RoundError("phase_not_running")
         definition = phases._phases(phases._beat(arc, state.beat_id))[state.phase_index]
@@ -235,13 +270,21 @@ async def submit(
             None,
         )
         balance = _balance(definition, records, participant_id, elapsed)
+        if response is not None and not _window(response, elapsed):
+            raise phases.RoundError("timed_response_closed")
+        if response is not None and response.kind == "single" and response_id in own:
+            raise phases.RoundError("timed_response_recorded")
+        if (
+            response is not None
+            and response.kind == "repeat"
+            and len(own.get(response_id, [])) >= response.max_count
+        ):
+            raise phases.RoundError("timed_response_limit")
         if (
             response is None
-            or not _window(response, elapsed)
             or option not in response.options
             or (response.requires and response.requires not in own)
             or (balance is not None and balance < response.cost)
-            or (response.kind == "single" and response_id in own)
         ):
             raise phases.RoundError("invalid_response")
         record = Decision(
@@ -350,4 +393,20 @@ async def public_results(
                     "kind": response.kind,
                 }
             )
+    graded = [
+        result
+        for result in results
+        if result.get("kind") == "single"
+        and result.get("picks") is None
+        and result.get("correct_count") is not None
+    ]
+    if graded:
+        results.append(
+            {
+                "label": "Summary",
+                "kind": "summary",
+                "correct_count": sum(result["correct_count"] for result in graded),
+                "response_count": sum(result["response_count"] for result in graded),
+            }
+        )
     return results

@@ -33,7 +33,7 @@ export interface PublicResponse {
   options?: Record<string, string>;
   picks?: Array<{ name: string; option: string | null }>;
   correct_option?: string | null;
-  kind?: "single" | "repeat";
+  kind?: "single" | "repeat" | "summary";
   winners?: string[];
   tied?: boolean;
   reward?: number;

@@ -295,8 +295,12 @@ class TimedResponse(BaseModel):
     start_ms: int = Field(ge=0)
     start_line: int = Field(default=0, ge=0)
     duration_ms: int = Field(gt=0, le=20_000)
+    retry_start_line: int | None = Field(default=None, ge=0)
+    retry_start_ms: int = Field(default=0, ge=0)
+    retry_duration_ms: int | None = Field(default=None, gt=0, le=20_000)
     options: dict[str, str] = Field(min_length=1)
     kind: Literal["single", "repeat"] = "single"
+    max_count: int = Field(default=80, ge=1, le=200)
     requires: str | None = None
     public_after_ms: int | None = Field(default=None, ge=0)
     public_after_line: int | None = Field(default=None, ge=0)
@@ -312,6 +316,10 @@ class TimedResponse(BaseModel):
 
     @model_validator(mode="after")
     def validate_response(self) -> "TimedResponse":
+        if (self.retry_start_line is None) != (self.retry_duration_ms is None):
+            raise ValueError("retry window needs a start line and duration")
+        if self.retry_start_line is not None and self.kind != "single":
+            raise ValueError("retry windows are only for single responses")
         if any(not key or len(key) > 100 for key in self.options):
             raise ValueError("timed response option IDs must be 1 to 100 characters")
         if self.correct_option is not None and self.correct_option not in self.options:
@@ -403,9 +411,16 @@ class PhaseDefinition(BaseModel):
             if len(set(ids)) != len(ids):
                 raise ValueError("timed response IDs must be unique")
             for response in self.timed_responses:
-                if response.start_line >= len(self.lines) or (
-                    response.public_after_line is not None
-                    and response.public_after_line >= len(self.lines)
+                if (
+                    response.start_line >= len(self.lines)
+                    or (
+                        response.retry_start_line is not None
+                        and response.retry_start_line >= len(self.lines)
+                    )
+                    or (
+                        response.public_after_line is not None
+                        and response.public_after_line >= len(self.lines)
+                    )
                 ):
                     raise ValueError("timed response references a missing line")
                 if (

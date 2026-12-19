@@ -38,6 +38,14 @@ const seat = { participantId: ME, displayName: "Jordan" };
 
 test("the practice phone sends its authored hunch and displays the saved response", async () => {
   const original = globalThis.fetch;
+  const descriptor = Object.getOwnPropertyDescriptor(
+    globalThis.crypto,
+    "randomUUID",
+  );
+  Object.defineProperty(globalThis.crypto, "randomUUID", {
+    value: undefined,
+    configurable: true,
+  });
   const sent: Array<Record<string, unknown>> = [];
   const view = (selected: string | null) => ({
     responses: [
@@ -75,11 +83,26 @@ test("the practice phone sends its authored hunch and displays the saved respons
     await page.click("Suspicious");
     assert.equal(sent[0].phase_entry, 3);
     assert.equal(sent[0].option, "yes");
+    assert.match(String(sent[0].request_id), /^[0-9a-f-]{36}$/);
     assert.equal(page.button("Suspicious").disabled, true);
     assert.ok(page.text().includes("Recorded"));
     await page.unmount();
+    const reload = await mount(
+      createElement(TimedResponsePanel, {
+        sessionId: "fixture",
+        phaseEntry: 3,
+        getToken,
+      }),
+    );
+    await settle();
+    assert.equal(reload.button("Suspicious").disabled, true);
+    assert.ok(reload.text().includes("Recorded"));
+    await reload.unmount();
   } finally {
     globalThis.fetch = original;
+    if (descriptor)
+      Object.defineProperty(globalThis.crypto, "randomUUID", descriptor);
+    else Reflect.deleteProperty(globalThis.crypto, "randomUUID");
   }
 });
 

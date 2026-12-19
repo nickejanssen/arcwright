@@ -117,9 +117,14 @@ async def public(
     )
     opportunities = {item.opportunity_id: item for item in case.opportunities}
     concepts = {item.concept_id: item for item in case.concepts}
-    shared = []
+    shared: list[str] = []
     for row in rows:
-        opportunity = opportunities.get(row.context.get("opportunity_id"))
+        opportunity_id = row.context.get("opportunity_id")
+        opportunity = (
+            opportunities.get(opportunity_id)
+            if isinstance(opportunity_id, str)
+            else None
+        )
         if opportunity is not None:
             shared.extend(
                 concepts[key].label
