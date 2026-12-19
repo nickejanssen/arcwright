@@ -21,7 +21,8 @@
   "pacing_config": {"w_time": 0.25, "w_action": 0.25, "w_suspicion": 0.25, "w_coverage": 0.25},
   "case_file": "nightcap/cases/local/agency-race-1a.json",
   "mini_game_root": "nightcap/mini_games",
-  "choice_config": {"budget": 6},
+  "choice_config": {"budget": 6, "free_look_beats": ["round_2", "round_3", "round_4"]},
+  "solver_tie_break": "sudden_death",
   "beats": [
     {
       "beat_id": "how_to_play",
@@ -486,7 +487,7 @@
           "game_id": "battle-of-wits",
           "version": "0.1.0",
           "release_content": false,
-          "reward": {"kind": "investigation", "amount": 1, "to": "top_ranked"}
+          "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
         }
       ]
     },
@@ -535,7 +536,7 @@
           "game_id": "search-and-find",
           "version": "0.2.0",
           "release_content": false,
-          "reward": {"kind": "investigation", "amount": 1, "to": "top_ranked"}
+          "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
         }
       ]
     },
@@ -579,7 +580,7 @@
           "game_id": "steady-hands",
           "version": "0.1.0",
           "release_content": false,
-          "reward": {"kind": "investigation", "amount": 1, "to": "top_ranked"}
+          "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
         }
       ]
     },

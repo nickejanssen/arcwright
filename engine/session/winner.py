@@ -6,8 +6,9 @@ tier). No time and no order of arrival is an input.
 
   - nobody solved it: no winner.
   - one solver: that player wins.
-  - several: most mini-game runs won, then the lowest sum of placings across
-    all runs. Still level: they share the win.
+  - several: the authored rule either makes them contest contenders or uses
+    most mini-game runs won, then the lowest sum of placings across all runs.
+    Still level under the legacy rule: they share the win.
 
 A run is won by its top tier, unless that tier holds every player (a run that
 separated nobody is won by nobody). A placing is the tier number, best tier
@@ -29,6 +30,7 @@ DecidedBy = Literal[
     "shared",
     "closest",
     "closest_tie",
+    "solver_tie",
     "duel",
     "duel_shared",
     "duel_unavailable",
@@ -64,7 +66,10 @@ def placing(standing: Standing, player: str) -> int:
 
 
 def decide_winners(
-    solvers: Collection[str], standings: Sequence[Standing]
+    solvers: Collection[str],
+    standings: Sequence[Standing],
+    *,
+    solver_tie_break: Literal["mini_game_wins", "sudden_death"] = "mini_game_wins",
 ) -> WinnerResult:
     """Who wins, and by which rule."""
     ordered = sorted(set(solvers))
@@ -72,6 +77,9 @@ def decide_winners(
         return WinnerResult((), "no_solver")
     if len(ordered) == 1:
         return WinnerResult((ordered[0],), "only_solver")
+
+    if solver_tie_break == "sudden_death":
+        return WinnerResult((), "solver_tie", contenders=tuple(ordered))
 
     wins = {player: 0 for player in ordered}
     for standing in standings:

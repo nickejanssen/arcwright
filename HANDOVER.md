@@ -181,9 +181,11 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-18** #721: sleuth economy build plan drafted for D-212 to D-214; founder chose temporary pin precision; permanent distinct game tracked as AW-448 (#729). Plan approved; Python economy rules and conditional solver contest implemented. Fourth slot and round-flow presentation wait for L3b/L4b; no live verification yet.
 - **2026-12-17** AW-446 (#719): the phone backs off after unauthorized mini-game reads, advises rejoining and recovers when access returns. Focused tests passed; D-205 live rehearsal pending.
 - **2026-12-17** L5b errors and logging merged (PR #717): phones and TV stop polling the active game while a result is held (#658 item 9), the TV handles transport errors (#682), and one log line per model call plus one cost line per evening (#690); independent review passed. Not yet tried live (the D-205 rehearsal).
 - **2026-12-17** L5a joining and names merged (PR #709, #681, #682): reliable joining, unique player names and the launcher fix; independent review passed on the fixes. Not yet tried live with a TV and two phones (the D-205 rehearsal). Follow-ups: #712, #713, #716, #719, #720. L5b errors and logging is PR #717.
+- **2026-12-17** AW-447 (#720): reopening the host preserves the live saved game and directs the host to --continue; the engine checks replacement under the session lock. Focused tests passed; D-205 live rehearsal pending.
 - **2026-12-17** L2a voice and writing merged (PR #711, #695, #680): the line-review skill and `/review-lines` command, the one Vesper script (181 lines plus the founder's 24 tutorial lines, zero checker fails on new lines), and the Codex adversarial review brief (D-211, merged in PR #714). The case-1a lines are private, git-ignored in `nightcap/cases/local/` (D-153). Next: the founder's Codex run.
 - **2026-12-16** Codex adversarial review of all player-facing writing (D-211, #695). This line is in the same pull request as its change.
 - **2026-12-16** L1a case-file design system and TV zones merged (PR #708, #696): the Gemini drafts' palette, three typefaces (Cinzel, Cormorant Garamond italic, DM Sans) and eight shared components; the Seal box fix (#677). The map (L1b) and the Vesper art (L1c) are still to come.

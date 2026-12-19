@@ -1124,9 +1124,12 @@ class TestSupersededRooms:
         return session_id, code
 
     @staticmethod
-    def _replace(client: TestClient, old: str, new: str) -> Any:
+    def _replace(
+        client: TestClient, old: str, new: str, *, allow_running: bool = False
+    ) -> Any:
         response = client.post(
-            f"/v1/sessions/{old}/superseded-by", json={"session_id": new}
+            f"/v1/sessions/{old}/superseded-by",
+            json={"session_id": new, "allow_running": allow_running},
         )
         return response
 
@@ -1183,6 +1186,18 @@ class TestSupersededRooms:
         assert after["status"] == "completed"
         assert after["successor_join_code"] is None
 
+    def test_a_room_that_started_since_the_host_status_read_is_preserved(
+        self, client: TestClient
+    ) -> None:
+        old, _ = self._room(client)
+        assert client.get(f"/v1/sessions/{old}").json()["status"] == "created"
+        new, _ = self._room(client)
+        assert client.post(f"/v1/sessions/{old}/start").status_code == 200
+        assert self._replace(client, old, new).status_code == 409
+        after = self._lobby(client, old)
+        assert after["status"] == "active"
+        assert after["successor_join_code"] is None
+
     @pytest.mark.parametrize(
         ("started", "expected"), [(True, ["abandoned"]), (False, [])]
     )
@@ -1197,7 +1212,7 @@ class TestSupersededRooms:
         if started:
             assert client.post(f"/v1/sessions/{old}/start").status_code == 200
         new, _ = self._room(client)
-        assert self._replace(client, old, new).status_code == 204
+        assert self._replace(client, old, new, allow_running=started).status_code == 204
         # A retry finds the room already closed and logs nothing more.
         assert self._replace(client, old, new).status_code == 204
 

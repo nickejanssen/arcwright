@@ -53,7 +53,7 @@ Base path: `/v1/`. All endpoints require auth (API key for developer calls; sess
 | POST | `/v1/sessions/{id}/resume` | Host JWT | Resume from nearest beat snapshot. |
 | POST | `/v1/sessions/{id}/end` | Host JWT | End session; emit final state record. |
 | GET | `/v1/sessions/{id}/join` | None (public) | Validate join token; return player JWT and character assignment. |
-| POST | `/v1/sessions/{id}/superseded-by` | API key | Close a session that a newly created one has replaced. Body: `{"session_id": "<new session>"}`. Returns 204. |
+| POST | `/v1/sessions/{id}/superseded-by` | API key | Close a session that a newly created one has replaced. Body: `{"session_id": "<new session>", "allow_running": false}`. `allow_running` defaults to false. Returns 204, or 409 if the old game is running without explicit confirmation. |
 
 #### A session replaced by a new one
 
