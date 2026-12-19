@@ -17,7 +17,7 @@ the same moment, and a tie for the lead pays nobody.
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
@@ -25,12 +25,20 @@ from uuid import UUID
 from engine.db.orm import MiniGameSubmission
 from engine.events.models import AudienceTarget, EventCategory
 from engine.mini_games.audience_view import AudienceRule
-from engine.mini_games.plugins._precision_tap import TRACK, pin_position
+from engine.mini_games.plugins._precision_tap import (
+    CLOCK_SKEW_MS,
+    TRACK,
+    pin_position,
+)
 from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 from engine.mini_games.runtime import MechanicEventDirective, MechanicProgress
 
 MECHANIC_TYPE = "lock-race"
 MAX_PINS = 6
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def _check(rules: dict[str, Any], duration_ms: int) -> None:
@@ -50,7 +58,15 @@ def _check(rules: dict[str, Any], duration_ms: int) -> None:
             or not 0 <= entry["drift"] < TRACK // 2
         ):
             raise ValueError("invalid lock race pin")
-    for key in ("lead_ms", "jam_ms", "snap_ms", "heat_ms", "settle_ms", "grace"):
+    for key in (
+        "lead_ms",
+        "jam_ms",
+        "snap_ms",
+        "heat_ms",
+        "settle_ms",
+        "grace",
+        "max_lag_ms",
+    ):
         if type(rules.get(key)) is not int or rules[key] < 0:
             raise ValueError(f"lock race needs {key}")
     if rules["lead_ms"] >= duration_ms:
@@ -184,6 +200,45 @@ class LockRacePlugin:
     def validate_payload(self, payload: dict[str, Any]) -> None:
         if not isinstance(payload, dict) or payload.get("tap") is not True:
             raise ValueError("a tap is required")
+        if type(payload.get("at_ms")) is not int or payload["at_ms"] < 0:
+            raise ValueError("the time of the tap is required")
+
+    def stamp_submission(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        payload: dict[str, Any],
+        received_at: datetime,
+        deadline: datetime | None,
+    ) -> dict[str, Any]:
+        """Keep the phone's tap time (on the clock it drew the needle by) with
+        the moment the engine received it. ``on_submission`` caps one by the
+        other, so neither network delay nor a faked time decides a tap."""
+        return {
+            "tap": True,
+            "at_ms": int(payload["at_ms"]),
+            "received_at": _aware(received_at).isoformat(),
+        }
+
+    def on_resumed(
+        self,
+        snapshot: ResolvedMiniGameSnapshot,
+        *,
+        state: dict[str, Any],
+        paused_at: datetime,
+        resumed_at: datetime,
+    ) -> dict[str, Any]:
+        """Every time in the race counts from the start, so moving the start
+        forward by the pause moves the count-in, pin timing, jams and the
+        finish deadline together."""
+        pause = _aware(resumed_at) - _aware(paused_at)
+        moved = dict(state)
+        for key in ("started_at", "opens_at"):
+            if isinstance(state.get(key), str):
+                moved[key] = (
+                    _aware(datetime.fromisoformat(state[key])) + pause
+                ).isoformat()
+        return moved
 
     def is_threshold_met(
         self, snapshot: ResolvedMiniGameSnapshot, submissions: list[MiniGameSubmission]
@@ -204,13 +259,27 @@ class LockRacePlugin:
         racer = str(submission.character_id)
         if racer not in state["racers"]:
             raise ValueError("player is not in this race")
-        at = round(
-            (now - datetime.fromisoformat(state["started_at"])).total_seconds() * 1000
-        )
-        if at < rules["lead_ms"]:
+        started = _aware(datetime.fromisoformat(state["started_at"]))
+        payload = submission.payload
+        received = _aware(datetime.fromisoformat(payload["received_at"]))
+        arrived = round((received - started).total_seconds() * 1000)
+        if arrived < rules["lead_ms"]:
             raise ValueError("the lock is not open yet")
         if racer in state["finish"]:
             raise ValueError("this lock is already open")
+        # The phone's own tap time, on the clock it drew the needle by. It
+        # cannot be later than the tap could have been seen to happen (arrival
+        # plus the skew allowance) or further back than ``max_lag_ms``. So a
+        # slow link does not cost a tap, and neither a faked time nor the wait
+        # for the run lock decides anything.
+        at = min(int(payload["at_ms"]), arrived + CLOCK_SKEW_MS)
+        at = max(at, arrived - rules["max_lag_ms"])
+        if at >= snapshot.duration_seconds * 1000:
+            raise ValueError("the race is over")
+        # A tap made before the count-in ended, or while this racer's pick was
+        # locked or jammed, was never a tap: refused, with no penalty.
+        if at < rules["lead_ms"]:
+            raise ValueError("the lock is not open yet")
         if at < state["jam_until"][racer] or at < state["lock_until"][racer]:
             raise ValueError("your pick is jammed")
         # After the first finish the race stays open for ``settle_ms``, so every
@@ -221,7 +290,9 @@ class LockRacePlugin:
             for key, value in state.items()
         }
         pin = copy["pins"][racer]
-        hit = is_hit(rules, int(copy["seed"]), int(pin), int(copy["since"][racer]), at)
+        hit = is_hit(
+            rules, int(state["seed"]), int(pin), int(state["since"][racer]), at
+        )
         seq = copy["last"][racer][0] + 1
         deadline: datetime | None = None
         if hit:
@@ -237,11 +308,9 @@ class LockRacePlugin:
                 kind = "open"
                 if len(copy["finish"]) == 1:
                     # Never later than the run's own end: a late finish must not stretch it.
-                    run_end = datetime.fromisoformat(state["started_at"]) + timedelta(
-                        seconds=snapshot.duration_seconds
-                    )
+                    run_end = started + timedelta(seconds=snapshot.duration_seconds)
                     deadline = min(
-                        now + timedelta(milliseconds=rules["settle_ms"]), run_end
+                        received + timedelta(milliseconds=rules["settle_ms"]), run_end
                     )
         else:
             copy["misses"][racer] += 1

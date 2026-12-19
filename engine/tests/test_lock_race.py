@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,6 +16,7 @@ from engine.mini_games.plugins._lock_race import (
     gold_centre,
     is_hit,
 )
+from engine.mini_games.plugins._precision_tap import CLOCK_SKEW_MS
 from engine.mini_games.runtime import MiniGameRuntime
 from engine.tests.test_scene_sweep_runtime_integration import (
     PACKAGE_PATH,
@@ -54,17 +55,25 @@ def race(players: int = 2, **rules):
     return snap, state.state
 
 
-def tap(snap, state, who, at_ms):
-    submission = type(
-        "S", (), {"payload": {"tap": True}, "character_id": PLAYERS[who][0]}
-    )()
+def tap(snap, state, who, at_ms, lag=0, claim=None):
+    """A tap the phone made at ``at_ms`` on the game clock (or says it did, with
+    ``claim``), which the engine received ``lag`` ms later."""
+    received = datetime.fromisoformat(state["started_at"]) + timedelta(
+        milliseconds=at_ms + lag
+    )
+    payload = {"tap": True, "at_ms": at_ms if claim is None else claim}
+    PLUGIN.validate_payload(payload)
+    stamped = PLUGIN.stamp_submission(
+        snap, payload=payload, received_at=received, deadline=None
+    )
+    submission = type("S", (), {"payload": stamped, "character_id": PLAYERS[who][0]})()
     return PLUGIN.on_submission(
         snap,
         state=state,
         participants=[],
         submission=submission,
         accepted_submissions=[],
-        now=START + timedelta(milliseconds=at_ms),
+        now=received,
     )
 
 
@@ -169,29 +178,136 @@ def test_a_hit_clears_the_streak_so_misses_must_be_in_a_row_to_jam():
     assert not state["jam_until"][racer(0)]
 
 
-def test_the_phone_cannot_move_the_marker_or_the_gold():
-    """Only that a tap happened is read; anything else the phone adds is ignored."""
+def test_a_tap_needs_a_time_and_a_faked_future_time_is_capped():
+    snap, state = race()
+    with pytest.raises(ValueError):
+        PLUGIN.validate_payload({"tap": True})
+    with pytest.raises(ValueError):
+        PLUGIN.validate_payload({"tap": True, "at_ms": -5})
+    missed = find_miss(snap, state, 0, 3000)
+    hit_at = find_hit(snap, state, 0, 3000)
+    # The phone claims a moment on the gold, far in the future. It is judged no
+    # later than the arrival plus the skew allowance.
+    after = tap(snap, state, 0, missed, claim=hit_at + 50000).state
+    capped = missed + CLOCK_SKEW_MS
+    expect_hit = is_hit(snap.rules, state["seed"], 0, state["since"][racer(0)], capped)
+    assert (after["pins"][racer(0)] == 1) is expect_hit
+
+
+def test_a_backdated_time_is_limited_to_the_maximum_lag():
+    snap, state = race()
+    on_gold = find_hit(snap, state, 0, 3000)
+    lag = snap.rules["max_lag_ms"] + 4000
+    after = tap(snap, state, 0, on_gold, lag=lag).state
+    judged = on_gold + lag - snap.rules["max_lag_ms"]
+    expect_hit = is_hit(snap.rules, state["seed"], 0, state["since"][racer(0)], judged)
+    assert (after["pins"][racer(0)] == 1) is expect_hit
+    assert after["reached"][racer(0)] == judged or not expect_hit
+
+
+def test_a_delayed_tap_that_was_on_gold_is_a_hit():
+    snap, state = race()
+    on_gold = find_hit(snap, state, 0, 3000)
+    after = tap(snap, state, 0, on_gold, lag=snap.rules["max_lag_ms"] - 50).state
+    assert after["pins"][racer(0)] == 1 and after["reached"][racer(0)] == on_gold
+
+
+def test_two_phones_with_different_delays_get_the_same_result_in_either_order():
+    snap, state = race()
+    a, _ = set_pins(snap, state, 0, 3, 3000)
+    both, _ = set_pins(snap, a, 1, 3, 3000)
+    at = max(find_hit(snap, both, 0, 20000), find_hit(snap, both, 1, 20000))
+    at = find_hit(snap, both, 0, at)
+    assert find_hit(snap, both, 1, at) == at
+    outcomes = []
+    for first, second in ((0, 1), (1, 0)):
+        lags = {0: 20, 1: 400}
+        state_a = tap(snap, both, first, at, lag=lags[first]).state
+        state_b = tap(snap, state_a, second, at, lag=lags[second]).state
+        outcomes.append(state_b["finish"])
+    assert outcomes[0] == outcomes[1] == {racer(0): at, racer(1): at}
+    state = {**both, "finish": outcomes[0]}
+    assert standing_of(snap, state) == []
+
+
+def test_a_tap_made_while_locked_or_jammed_is_refused_even_if_it_arrives_late():
     snap, state = race()
     at = find_miss(snap, state, 0, 3000)
-    cheat = type(
-        "S",
-        (),
-        {
-            "payload": {"tap": True, "offset_ms": find_hit(snap, state, 0, 3000)},
-            "character_id": PLAYERS[0][0],
-        },
-    )()
-    after = PLUGIN.on_submission(
+    state = tap(snap, state, 0, at).state
+    locked = state["lock_until"][racer(0)]
+    with pytest.raises(ValueError, match="jammed"):
+        tap(snap, state, 0, locked - 10, lag=300)
+    state["jam_until"][racer(0)] = locked + 2000
+    with pytest.raises(ValueError, match="jammed"):
+        tap(snap, state, 0, locked + 1000, lag=100)
+
+
+def test_a_pause_moves_the_count_in_and_every_race_time_with_it():
+    snap, state = race()
+    pause = timedelta(seconds=10)
+    moved = PLUGIN.on_resumed(
         snap,
         state=state,
-        participants=[],
-        submission=cheat,
-        accepted_submissions=[],
-        now=START + timedelta(milliseconds=at),
-    ).state
-    assert after["pins"][racer(0)] == 0 and after["misses"][racer(0)] == 1
-    with pytest.raises(ValueError):
-        PLUGIN.validate_payload({"offset_ms": 100})
+        paused_at=START + timedelta(milliseconds=1000),
+        resumed_at=START + timedelta(milliseconds=1000) + pause,
+    )
+    assert datetime.fromisoformat(moved["started_at"]) == START + pause
+    assert datetime.fromisoformat(moved["opens_at"]) == (
+        datetime.fromisoformat(state["opens_at"]) + pause
+    )
+    # Still in the count-in on the game clock, so a tap is refused; after it, fine.
+    with pytest.raises(ValueError, match="not open"):
+        tap(snap, moved, 0, 2000)
+    on_gold = find_hit(snap, moved, 0, 3000)
+    assert tap(snap, moved, 0, on_gold).state["pins"][racer(0)] == 1
+
+
+def test_a_pause_in_a_jam_keeps_the_jam_for_its_full_length():
+    snap, state = race()
+    state["jam_until"][racer(0)] = 6000
+    state["since"][racer(0)] = 6000
+    moved = PLUGIN.on_resumed(
+        snap,
+        state=state,
+        paused_at=START + timedelta(milliseconds=5000),
+        resumed_at=START + timedelta(milliseconds=65000),
+    )
+    # A minute passed on the wall clock, but the game clock did not move.
+    with pytest.raises(ValueError, match="jammed"):
+        tap(snap, moved, 0, 5900)
+    on_gold = find_hit(snap, moved, 0, 6000)
+    assert tap(snap, moved, 0, on_gold).state["pins"][racer(0)] == 1
+
+
+def test_a_finish_after_a_pause_closes_the_race_by_the_moved_end_not_early():
+    snap, state = race()
+    state, at = set_pins(snap, state, 0, 3, 3000)
+    pause = timedelta(seconds=30)
+    moved = PLUGIN.on_resumed(
+        snap,
+        state=state,
+        paused_at=START + timedelta(milliseconds=at),
+        resumed_at=START + timedelta(milliseconds=at) + pause,
+    )
+    at = find_hit(snap, moved, 0, at)
+    progress = tap(snap, moved, 0, at)
+    started = datetime.fromisoformat(moved["started_at"])
+    received = started + timedelta(milliseconds=at)
+    assert progress.deadline == min(
+        received + timedelta(milliseconds=snap.rules["settle_ms"]),
+        started + timedelta(seconds=snap.duration_seconds),
+    )
+    assert progress.deadline > START + pause + timedelta(milliseconds=at)
+
+
+def test_two_racers_who_both_fail_to_finish_are_ranked_by_pins_then_by_who_got_there():
+    snap, state = race()
+    state, _ = set_pins(snap, state, 0, 2, 3000)
+    state, _ = set_pins(snap, state, 1, 2, 3000)
+    state["reached"] = {racer(0): 9000, racer(1): 9000 + snap.rules["heat_ms"] + 100}
+    assert standing_of(snap, state) == [[racer(0)], [racer(1)]]
+    state["reached"] = {racer(0): 9000, racer(1): 9000 + snap.rules["heat_ms"]}
+    assert standing_of(snap, state) == []
 
 
 def run_to_finish(snap, state, who, begin=3000):
@@ -227,11 +343,13 @@ def test_the_first_to_set_the_last_pin_wins_and_the_race_closes_after_the_settle
 
 def test_a_late_first_finish_cannot_stretch_the_run():
     snap, state = race()
-    state, at = set_pins(snap, state, 0, 3, 60300)
-    at = find_hit(snap, state, 0, at)
-    assert at + snap.rules["settle_ms"] > snap.duration_seconds * 1000
+    end = snap.duration_seconds * 1000
+    state["pins"][racer(0)] = 3
+    state["since"][racer(0)] = end - 1600
+    at = find_hit(snap, state, 0, end - 1600)
+    assert end - snap.rules["settle_ms"] < at < end
     progress = tap(snap, state, 0, at)
-    assert progress.deadline <= START + timedelta(seconds=snap.duration_seconds)
+    assert progress.deadline == START + timedelta(seconds=snap.duration_seconds)
 
 
 def test_a_finish_inside_the_heat_of_the_first_is_a_dead_heat_that_pays_nobody():
@@ -330,7 +448,9 @@ async def test_through_the_runtime_a_finish_closes_the_race_and_pays_the_winner(
         at = find_hit(snap, state, str(chars[0]), at)
         clock["now"] = START + timedelta(milliseconds=at)
         count += 1
-        await runtime.submit_action(run_id, f"s{count}", chars[0], {"tap": True})
+        await runtime.submit_action(
+            run_id, f"s{count}", chars[0], {"tap": True, "at_ms": at}
+        )
         at += snap.rules["snap_ms"] + 5
     assert count == 4
     # Still open while the settle runs; then the deadline closes it.

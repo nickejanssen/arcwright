@@ -13,13 +13,23 @@ Every agent picks the same lock at once. A needle sweeps a brass track and a gol
 
 ## Who decides what
 
-Python owns the rules: `engine/mini_games/plugins/_lock_race.py`. The phone sends only `{"tap": true}`. The engine judges the tap against its own clock at the moment it arrives, so a phone cannot report a better time. The gold line is a pure function of the run's start and a seed, so the screens draw the same line the engine judges against. TypeScript only draws and submits.
+Python owns the rules: `engine/mini_games/plugins/_lock_race.py`. The screens only draw and send a tap. The engine decides every hit, miss, dropped pin, jam and finish.
 
-- Finish order is by the engine's clock, never by which message arrived first among simultaneous ones.
-- After the first racer finishes, the race stays open for `settle_ms` (1.5 s) so the other screens see it and later finishers still rank.
+**The time of a tap is the phone's own (D-216, founder 18 Dec 2026: "Use the phone's time"; same idea as Steady Hands, D-198).** The phone sends `{tap: true, at_ms}`, where `at_ms` is when it tapped on the game clock it draws the needle by (the server-time sample it was given, counted from the start of the race). The engine keeps that beside the moment it received the tap and judges at:
+
+1. `at_ms`, but no later than the arrival time plus the 1 s skew allowance (`CLOCK_SKEW_MS`, the same as Steady Hands). A faked future time is cut back to that.
+2. And no earlier than the arrival time minus `max_lag_ms` (600 in the definition). A backdated time is cut forward to that. 600 ms covers a bad mobile link plus a wait on the run lock, and it is small enough that a tap cannot be moved far back. On the last pin the gold is about 40 ms wide either side, so a long backdate would be a cheat; 600 ms is the most a slow honest phone needs.
+3. A tap whose time falls before the count-in ended, or while that racer's pick was locked or jammed, is refused with no penalty. It was never a tap on that racer's pick.
+
+Waiting on the run lock or arriving after another phone decides nothing: two phones that tap at the same game time get the same result whatever their delays and whichever the engine handles first. The same judged time is used for hits, misses, jams and finish times.
+
+- After the first finish the race stays open for `settle_ms` (1.5 s) so the other screens see it and later finishers still rank. The deadline is never later than the run's own end.
 - Finishes within `heat_ms` (50 ms) are a dead heat. A tie pays nobody (D-212 to D-214); the result says so.
-- No finish: most pins wins; ties on pins go to whoever reached that count first, within `heat_ms` it is a tie.
+- No finish: most pins wins; ties on pins go to whoever reached that count first, within `heat_ms` it is a tie. A drop resets "reached" to the time of the drop.
 - Racers with no pin share last place.
+- **Pause:** every time in the race is counted from its start, and resuming moves the start (and the count-in) forward by the length of the pause. So the count-in, pin timing, jams and the finish deadline all stand still during a pause, and the first finish after a pause cannot close the race early.
+
+On the phone, a tap shows at once (sound, a held needle), and the lane stays still at the moment of the tap until the engine's next state says what it was. The phone never decides hit or miss, and a tap made while waiting is still sent.
 
 ## Decisions to know about
 
@@ -29,20 +39,14 @@ Python owns the rules: `engine/mini_games/plugins/_lock_race.py`. The phone send
 - **One Vesper.** Her lines show in the TV's Vesper box. No second portrait is drawn.
 - **Fonts and network.** Nothing is fetched. No web fonts.
 
-## Known limit: network delay
+## Known limits
 
-Judging uses the engine's arrival time. A phone on a slow link loses a few tens of milliseconds to a phone on a fast one. `grace` (18 per mille of the track) widens the gold a little and `heat_ms` calls near-simultaneous finishes level. The drawn needle on a phone depends on the clock sample the server sends with each state.
-
-## Known limits to decide on before an arc binds it
-
-- **Judging time.** The engine judges at the moment it handles the tap (after the run lock), not at the moment the network delivered it. Under a lock queue the later tap can be judged a little later. The reviewer flagged that a 100 ms phone delay already shifts a pin-4 tap by about a third of its gold. Options when this matters: clamp a phone-estimated server time into the window `[received_at - cap, received_at]`, or subtract a measured half round trip. Not done: the founder's rule is that the phone never supplies a time, so this is a decision for him, after a live test on a throttled phone.
-- **Pause.** The game clock is wall time. A pause during the count-in or a jam lets it run on. Not handled here.
-- **Dropped pin and the tie-break.** `reached` is reset when a pin drops, so the "got there first" tie-break counts from the last change in pin count.
+- A tampered phone can report a false time inside the limits above (accepted, as in Steady Hands).
 - **Tie list.** When the top two tie, the TV lists all racers together, because the engine reports no places on a tied lead (D-212 to D-214).
 
 ## Not tried live
 
-A real phone session, sound, the real Vesper portrait, touch and pinch behaviour, reduced motion, and pausing mid-race.
+A real phone session on a slow link, sound, the real Vesper portrait, touch and pinch behaviour, reduced motion, and a live pause and resume (the pause is covered by tests only).
 
 ## For L3b (#699)
 

@@ -107,11 +107,15 @@ test("the phone shows one lane, the others as chips, and says the one verb", () 
   phone.view.unmount();
 });
 
-test("a tap sends only that a tap happened: no position, no time", async () => {
+test("a tap sends when the phone tapped, on the needle's own clock, and nothing else", async () => {
   const phone = mount("phone", ["a", "b"]);
   phone.press();
   await new Promise((done) => setTimeout(done, 10));
-  assert.deepEqual(phone.sent, [{ tap: true }]);
+  assert.equal(phone.sent.length, 1);
+  const sent = phone.sent[0] as { tap: boolean; at_ms: number };
+  assert.equal(sent.tap, true);
+  assert.ok(Number.isInteger(sent.at_ms) && sent.at_ms >= 3000);
+  assert.deepEqual(Object.keys(sent).sort(), ["at_ms", "tap"]);
   phone.view.unmount();
 });
 
@@ -250,4 +254,43 @@ test("the drawn gold line and needle match the engine's formulas", () => {
   for (const [period, at, expected] of needle) {
     assert.equal(pinPosition(at, period), expected);
   }
+});
+
+test("taps are never swallowed while waiting, and the lane holds at the tap until the engine answers", async () => {
+  const phone = mount("phone", ["a", "b"]);
+  const needle = () =>
+    (phone.root.querySelector(".lr-needle") as unknown as HTMLElement).style
+      .insetInlineStart;
+  phone.press();
+  await new Promise((done) => setTimeout(done, 40));
+  const held = needle();
+  await new Promise((done) => setTimeout(done, 60));
+  phone.press();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(phone.sent.length, 2);
+  assert.equal(needle(), held);
+  // The engine's state (a new tap sequence) is what releases it.
+  phone.view.update({
+    ...phone.state,
+    runtimeState: {
+      ...phone.state.runtimeState,
+      last: { a: [1, "miss"], b: [0, ""] },
+    },
+  });
+  await new Promise((done) => setTimeout(done, 40));
+  assert.notEqual(needle(), held);
+  phone.view.unmount();
+});
+
+test("a paused run holds the needle where it stood", async () => {
+  const phone = mount("phone", ["a", "b"]);
+  const needle = () =>
+    (phone.root.querySelector(".lr-needle") as unknown as HTMLElement).style
+      .insetInlineStart;
+  phone.view.update({ ...phone.state, status: "paused" });
+  await new Promise((done) => setTimeout(done, 40));
+  const held = needle();
+  await new Promise((done) => setTimeout(done, 80));
+  assert.equal(needle(), held);
+  phone.view.unmount();
 });

@@ -14,6 +14,7 @@
     "snap_ms": 220,
     "heat_ms": 50,
     "grace": 18,
+    "max_lag_ms": 600,
     "pins": [
       {
         "period_ms": 2564,

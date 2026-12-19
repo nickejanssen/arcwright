@@ -169,7 +169,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const lead = () => rules.lead_ms ?? 3000;
   const startMs = () =>
     lock.opens_at ? Date.parse(lock.opens_at) - lead() : serverNow();
-  const clockMs = () => serverNow() - startMs();
+  // A paused run holds its clock where it stood. The engine moves its own
+  // start forward by the pause, so the clock carries on from here.
+  let frozenAt: number | undefined;
+  // This phone's last tap, waiting for the engine to say what it was. The lane
+  // holds still at the moment of the tap until then (never an old pin).
+  let pending: { at: number; seq: number; since: number } | undefined;
+  const clockMs = () => frozenAt ?? serverNow() - startMs();
   const pinsOf = (id: string) => lock.pins?.[id] ?? 0;
   const total = () => lock.total ?? pinRules.length;
   const colour = (id: string) =>
@@ -180,7 +186,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   function sweep(id: string): { marker: number; gold: number; pin: number } {
     const pin = Math.min(pinsOf(id), pinRules.length - 1);
     const rule = pinRules[pin];
-    const now = clockMs();
+    if (pending && Date.now() - pending.since > 1500) pending = undefined;
+    const held = phone && id === ctx.characterId ? pending : undefined;
+    const now = held ? held.at : clockMs();
     if (!rule) return { marker: 0, gold: 500, pin };
     const since = lock.since?.[id] ?? lead();
     return {
@@ -216,10 +224,21 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const me = ctx.characterId;
     if (blocked(me)) return;
     fx.tap();
+    // When it was tapped, on the clock the needle is drawn by. The engine
+    // judges by this, limited by when the tap arrived, and only its state
+    // says hit or miss.
+    const at = Math.max(0, Math.round(clockMs()));
+    pending ??= {
+      at,
+      seq: lock.last?.[me]?.[0] ?? 0,
+      since: Date.now(),
+    };
+    paint?.();
     try {
-      await ctx.submit({ tap: true });
+      await ctx.submit({ tap: true, at_ms: at });
     } catch {
       // A refused tap (jammed, early) simply does nothing.
+      pending = undefined;
     }
   }
 
@@ -510,6 +529,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   function update(next: MiniGameContext["state"]): void {
+    if (next.status === "paused") frozenAt ??= clockMs();
+    else frozenAt = undefined;
     state = next;
     const incoming = next.runtimeState as Lock | undefined;
     if (incoming?.racers) {
@@ -517,6 +538,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const known = before.racers !== undefined;
       lock = incoming;
       if (known) react(before, incoming);
+      const mine = incoming.last?.[ctx.characterId]?.[0] ?? 0;
+      if (pending && mine !== pending.seq) pending = undefined;
     }
     render();
   }
