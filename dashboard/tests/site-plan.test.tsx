@@ -288,9 +288,39 @@ test("a future authored place shows its opening round and cannot spend a sleuth"
     try {
       assert.ok(page.text().includes("Opens round 2"));
       await page.clickContaining("Opens round 2");
-      assert.ok(page.text().includes("Available in a later round."));
+      assert.ok(page.text().includes("Opens round 2"));
       assert.equal(engine.effects.length, 0);
       assert.equal(engine.budget, 3);
+    } finally {
+      await page.unmount();
+    }
+  });
+});
+
+test("a remote visit refreshes phone lead status without spending or revealing a finding", async () => {
+  const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
+  const phone = (visitRevision: number) =>
+    createElement(InvestigatePhone, {
+      sessionId: "visits-fixture",
+      lobby: lobby(),
+      round: round({
+        phase: "choices",
+        plan: { places: [], cards: [], visitRevision },
+      }),
+      seat: { participantId: ME, displayName: "Jordan" },
+      getToken: async () => "fixture",
+    });
+  await withFetch(engine, async () => {
+    const page = await mount(phone(0));
+    try {
+      assert.ok(page.text().includes("Nobody has spoken to them yet."));
+      engine.items.find(
+        (item) => item.subject_kind === "person",
+      )!.visited_by_anyone = true;
+      await page.rerender(phone(1));
+      assert.ok(!page.text().includes("Nobody has spoken to them yet."));
+      assert.equal(engine.budget, 3);
+      assert.equal(engine.effects.length, 0);
     } finally {
       await page.unmount();
     }

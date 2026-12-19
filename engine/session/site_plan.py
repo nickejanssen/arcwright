@@ -84,6 +84,7 @@ class PlanView:
     squirms: tuple[Squirm, ...] = ()
     activity: tuple[dict[str, str | int], ...] = ()
     inactive: bool = False
+    visit_revision: int = 0
     """The newest reactions, oldest first."""
 
 
@@ -130,25 +131,39 @@ async def public_plan(
     reactions: list[tuple[str, str]] = []
     activity: list[dict[str, str | int]] = []
     retained: dict[str, int] = {}
+    retained_events: dict[str, tuple[int, datetime]] = {}
     last_action: dict[str, datetime] = {}
     first_find = False
+    visit_revision = 0
+
+    def recent(timestamp: datetime) -> bool:
+        if now is None:
+            return True
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        return now - timestamp <= timedelta(seconds=40)
+
     for seq, row in enumerate(rows, start=1):
         who = str(row.context["participant_id"])
         subject_id = str(row.context["subject_id"])
         if arc.choice_config.public_progress and row.context.get("beat_id") == beat_id:
             if row.decision_type == SHARE_DECISION:
-                activity.append({"seq": seq, "kind": "shared"})
+                if recent(row.timestamp):
+                    activity.append({"seq": seq, "kind": "shared"})
                 retained[who] = 0
+                retained_events.pop(who, None)
                 last_action[who] = row.timestamp
             elif row.decision_type == CHOICE_DECISION and row.outcome.get("first_time"):
+                visit_revision += 1
                 last_action[who] = row.timestamp
                 if row.outcome.get("gave"):
                     if not first_find:
-                        activity.append({"seq": seq, "kind": "first_find"})
+                        if recent(row.timestamp):
+                            activity.append({"seq": seq, "kind": "first_find"})
                         first_find = True
                     retained[who] = retained.get(who, 0) + 1
                     if retained[who] == 3:
-                        activity.append({"seq": seq, "kind": "retained"})
+                        retained_events[who] = (seq, row.timestamp)
         if row.decision_type == CONFRONT_DECISION:
             if row.outcome.get("caught"):
                 reactions.append((who, subject_id))
@@ -231,6 +246,19 @@ async def public_plan(
         places=tuple(places),
         cards=tuple(cards),
         squirms=tuple(squirms[-SQUIRMS_KEPT:]),
-        activity=tuple(activity),
+        activity=tuple(
+            sorted(
+                [
+                    *activity,
+                    *(
+                        {"seq": seq, "kind": "retained"}
+                        for seq, timestamp in retained_events.values()
+                        if recent(timestamp)
+                    ),
+                ],
+                key=lambda event: int(event["seq"]),
+            )
+        ),
         inactive=inactive,
+        visit_revision=visit_revision,
     )

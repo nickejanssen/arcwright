@@ -138,6 +138,7 @@ async def get_room(
             PlanResponse(
                 activity=list(view.plan.activity),
                 inactive=view.plan.inactive,
+                visit_revision=view.plan.visit_revision,
                 places=[
                     PlanPlaceResponse(
                         subject_id=p.subject_id,

@@ -38,14 +38,21 @@ function RoundCard({
   sessionId: string;
 }) {
   const [fallback, setFallback] = useState(false);
-  const [shared, setShared] = useState<string[] | null>(null);
+  const [shared, setShared] = useState<{
+    findings: string[];
+    count: number;
+  } | null>(null);
   useEffect(() => {
     if (number === 1) return;
     let current = true;
     void fetch(`/v1/sessions/${encodeURIComponent(sessionId)}/case-brief`)
       .then((response) => (response.ok ? response.json() : null))
-      .then((page: { shared?: string[] } | null) => {
-        if (current && Array.isArray(page?.shared)) setShared(page.shared);
+      .then((page: { shared?: string[]; shared_count?: number } | null) => {
+        if (current && Array.isArray(page?.shared))
+          setShared({
+            findings: page.shared,
+            count: page.shared_count ?? page.shared.length,
+          });
       })
       .catch(() => undefined);
     return () => {
@@ -99,14 +106,17 @@ function RoundCard({
             <p>Your last chance to investigate.</p>
           )}
         </div>
-        {shared && shared.length > 0 && (
+        {shared && shared.findings.length > 0 && (
           <div className="tv-round-card-shared">
-            <h3>On the table</h3>
+            <h3>Latest on the table</h3>
             <ul>
-              {shared.map((finding, i) => (
+              {shared.findings.map((finding, i) => (
                 <li key={`${i}:${finding}`}>{finding}</li>
               ))}
             </ul>
+            {shared.count > shared.findings.length && (
+              <p>+{shared.count - shared.findings.length} more in Brief</p>
+            )}
           </div>
         )}
       </section>

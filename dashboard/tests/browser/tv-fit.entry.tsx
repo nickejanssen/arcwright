@@ -940,11 +940,17 @@ async function runPhone(width: number) {
     await sleep(500);
     await document.fonts.ready;
     problems.push(...planProblems(`phone ${width}`));
-    const numbers = [...document.querySelectorAll(".rd-legend-num")].map(
-      (n) => n.textContent,
-    );
-    if (numbers.join() !== "1,2,3,4,5,6") {
-      problems.push(`phone ${width}: the list runs ${numbers.join(",")}`);
+    const pins = [...host.querySelectorAll(".sp-view button.rd-pin")];
+    const names = pins.map((pin) => pin.getAttribute("aria-label") ?? "");
+    if (
+      pins.length !== 6 ||
+      names.some((name) => !name) ||
+      new Set(names).size !== 6
+    ) {
+      problems.push(`phone ${width}: expected six uniquely named map buttons`);
+    }
+    if (host.querySelector(".rd-legend-row")) {
+      problems.push(`phone ${width}: duplicate map list is visible`);
     }
     if (host.scrollWidth > width + 1) {
       problems.push(`phone ${width}: the page scrolls sideways`);
@@ -1119,7 +1125,9 @@ async function runConversation(width: number) {
     );
     const click = async (find: () => Element | null | undefined) => {
       for (let i = 0; i < 50 && !find(); i += 1) await sleep(100);
-      (find() as HTMLElement | null)?.click();
+      const button = find() as HTMLElement | null;
+      button?.scrollIntoView({ block: "nearest" });
+      button?.click();
       await sleep(400);
     };
     const buttonWith = (text: string) => () =>
@@ -1139,7 +1147,16 @@ async function runConversation(width: number) {
         const box = el.getBoundingClientRect();
         if (box.width === 0) continue;
         const label = clip(el.textContent || el.className);
-        boxes.push({ box, text: label });
+        const scrollBody = el.closest<HTMLElement>(".rd-body");
+        const clipBox = scrollBody?.getBoundingClientRect();
+        const top = Math.max(box.top, clipBox?.top ?? box.top);
+        const bottom = Math.min(box.bottom, clipBox?.bottom ?? box.bottom);
+        if (bottom > top) {
+          boxes.push({
+            box: new DOMRect(box.left, top, box.width, bottom - top),
+            text: label,
+          });
+        }
         if (box.left < hostBox.left - 1 || box.right > hostBox.right + 1) {
           problems.push(`${tag}: "${label}" leaves the screen`);
         }

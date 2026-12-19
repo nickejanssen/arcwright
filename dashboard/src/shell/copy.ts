@@ -47,8 +47,11 @@ export const copy = {
     playContinues: "Carry on. Follow your phone.",
     paused: "When everyone's back, open Menu on your phone and tap Resume.",
     story: "Follow along on the television.",
-    choices: "Choose a place or person. Your telephone shows the price.",
-    choicesNudge: "One minute left. Finish your enquiries, then tap I'm ready.",
+    choices: "Choose a lead. Your telephone shows the price.",
+    huntChoices:
+      "Choose a lead. Your telephone shows the price. Records are under Brief.",
+    choicesNudge:
+      "Time's nearly up. Finish your enquiries, then tap I'm ready.",
     briefing: "Read the rules on your telephone, then tap Got it.",
     miniGameOver: "The result's on the television. Have a look.",
     lastCall:
@@ -236,7 +239,9 @@ export const copy = {
     youAreReady: "You're ready.",
     briefPointer: "Open the Notebook to reread your brief.",
     sleuthWhere: "Sleuth where?",
-    priceRule: "Tap to sleuth. Pinch for names. Undo within three seconds.",
+    priceRule: "Choose a priced action. Undo within three seconds.",
+    mapPriceRule:
+      "Tap a pin for options. Pinch to zoom. Undo a search within three seconds.",
     left: (n: number) => `${sleuths(n)} left`,
     free: "free",
     costs: (n: number) => `costs ${sleuths(n)}`,

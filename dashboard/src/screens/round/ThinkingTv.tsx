@@ -37,7 +37,7 @@ const HUNT_LINES: Record<string, string[]> = {
   nudge: [copy.vesper.choicesNudge],
   first_find: [
     "That's the first find of the round. If it was yours, it's in your notebook.",
-    "Somebody has found something already. The rest of you may begin.",
+    "Our first find. Do try to build on it.",
     "And we have a find. Read all of it before you believe it.",
   ],
   shared: [
@@ -48,11 +48,11 @@ const HUNT_LINES: Record<string, string[]> = {
   retained: [
     "One of you hasn't shared a thing in some time. I mention it purely to cause trouble.",
     "Somebody is building quite a collection and showing it to nobody.",
-    "If you're sitting on something, you can put it in front of the room.",
+    "If you've kept a find, open it again on your telephone and tap Show everyone.",
   ],
   inactive: [
     "If you're not sure where to go, pick a place nobody has searched.",
-    "If you're stuck, try talking to somebody on the map. People tell you things.",
+    "If you're stuck, scroll to People to question. Try someone you haven't spoken to.",
     "Read your notebook again. There's usually a name in it you've skated over.",
   ],
 };
@@ -99,11 +99,13 @@ function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
     setReaction(history.caption ?? null);
     const now = Date.now();
     if (now - history.lastAt < REACTION_INTERVAL_MS) return;
-    const next = (plan.activity ?? []).find(
-      (event) =>
-        event.seq > history.seen &&
-        HUNT_LINES[event.kind]?.some((line) => !history.used.includes(line)),
-    );
+    const next = [...(plan.activity ?? [])]
+      .reverse()
+      .find(
+        (event) =>
+          event.seq > history.seen &&
+          HUNT_LINES[event.kind]?.some((line) => !history.used.includes(line)),
+      );
     const idle =
       plan.inactive &&
       round.phaseEntry !== null &&
@@ -258,7 +260,7 @@ function PlanStage({
         </ul>
         {!fresh && shown.length === 0 && (
           <p className="tv-found-line">
-            No finds shared yet. Show a finding from your phone.
+            No finds shared yet. Tap Show everyone on a finding.
           </p>
         )}
         {everUp > shown.length && (
@@ -298,7 +300,11 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
       }
       vesper={
         reaction ??
-        (!plan && nudge ? copy.vesper.choicesNudge : copy.vesper.choices)
+        (plan
+          ? copy.vesper.huntChoices
+          : nudge
+            ? copy.vesper.choicesNudge
+            : copy.vesper.choices)
       }
       showHost
       tune="band"

@@ -127,6 +127,7 @@ export interface RoundState {
     squirms?: PlanSquirm[];
     activity?: Array<{ seq: number; kind: string }>;
     inactive?: boolean;
+    visitRevision?: number;
   } | null;
   closing?: {
     reveal?: {
@@ -210,6 +211,7 @@ interface RoomWire {
     }>;
     activity?: Array<{ seq: number; kind: string }>;
     inactive?: boolean;
+    visit_revision?: number;
   } | null;
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
@@ -271,6 +273,7 @@ export async function fetchRound(
       ? {
           activity: wire.plan.activity ?? [],
           inactive: wire.plan.inactive ?? false,
+          visitRevision: wire.plan.visit_revision,
           places: wire.plan.places.map((p) => ({
             subjectId: p.subject_id,
             number: p.number,

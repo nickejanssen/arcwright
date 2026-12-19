@@ -6,7 +6,7 @@
 // by the one in each choose reply, and read again after every change. The only
 // comparison made on it is "is it 0", to choose between two sentences.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createChoiceTracker } from "../../api/player";
 import type {
   FoundObject,
@@ -49,6 +49,44 @@ type View =
 const HOLD_MS = 30_000;
 export const MENU_RETRY_MS = 2000;
 export const UNDO_MS = 3000;
+interface PendingChoice {
+  choiceId: string;
+  opportunityId: string;
+  phaseEntry: number | null;
+  dueAt: number;
+  fromBrief: boolean;
+}
+
+const pendingBySeat = new Map<string, PendingChoice>();
+
+function readPending(key: string): PendingChoice | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) return null;
+    const value = JSON.parse(raw) as PendingChoice;
+    if (
+      typeof value.choiceId === "string" &&
+      typeof value.opportunityId === "string" &&
+      Number.isFinite(value.dueAt) &&
+      (value.phaseEntry === null || Number.isInteger(value.phaseEntry))
+    )
+      return value;
+    return null;
+  } catch {
+    return pendingBySeat.get(key) ?? null;
+  }
+}
+
+function writePending(key: string, value: PendingChoice | null) {
+  if (value) pendingBySeat.set(key, value);
+  else pendingBySeat.delete(key);
+  try {
+    if (value) window.localStorage.setItem(key, JSON.stringify(value));
+    else window.localStorage.removeItem(key);
+  } catch {
+    /* The in-memory intent still survives component remounts. */
+  }
+}
 // It belongs to one game: another game in the same tab never picks it up.
 let held: (Finding & { sessionId: string; at: number | null }) | null = null;
 
@@ -219,6 +257,7 @@ export default function InvestigatePhone(props: SlotProps) {
   const { sessionId, round, seat, getToken } = props;
   const api = usePlayerApi(sessionId, getToken);
   const tracker = useRef(createChoiceTracker()).current;
+  const pendingKey = `arcwright:pending-choice:${sessionId}:${seat?.participantId ?? "player"}`;
 
   const [menu, setMenu] = useState<Menu | null>(null);
   const [view, setView] = useState<View>({ kind: "list" });
@@ -226,6 +265,8 @@ export default function InvestigatePhone(props: SlotProps) {
   const [busy, setBusy] = useState(false);
   const [actionFromBrief, setActionFromBrief] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingChoice = useRef<PendingChoice | null>(null);
+  const pendingNoticeRef = useRef<HTMLElement>(null);
   const sending = useRef(false);
   // The place whose options are open, by subject.
   const [place, setPlace] = useState<string | null>(null);
@@ -247,6 +288,8 @@ export default function InvestigatePhone(props: SlotProps) {
   // The number of the newest menu read.
   const readSeq = useRef(0);
   const [failures, setFailures] = useState(0);
+  const visitRevision = round.plan?.visitRevision;
+  const lastVisitRevision = useRef(visitRevision);
 
   async function reread(clearFailure = false): Promise<void> {
     // Only the newest read counts: an older reply that lands late is dropped,
@@ -271,6 +314,12 @@ export default function InvestigatePhone(props: SlotProps) {
   }, [round.phaseEntry, api]);
 
   useEffect(() => {
+    if (lastVisitRevision.current === visitRevision) return;
+    lastVisitRevision.current = visitRevision;
+    if (round.status === "running") void reread();
+  }, [visitRevision]);
+
+  useEffect(() => {
     return () => {
       if (pending.current !== null) {
         clearTimeout(pending.current);
@@ -280,8 +329,45 @@ export default function InvestigatePhone(props: SlotProps) {
   }, [round.phaseEntry, round.status]);
 
   useEffect(() => {
-    setView((old) => (old.kind === "pending" ? { kind: "list" } : old));
+    pendingChoice.current = null;
+    setView((old) =>
+      old.kind === "pending" || old.kind === "retry" ? { kind: "list" } : old,
+    );
   }, [round.phaseEntry, round.status]);
+
+  useEffect(() => {
+    if (
+      !menu ||
+      !menu.open ||
+      round.status !== "running" ||
+      pending.current !== null ||
+      sending.current ||
+      view.kind !== "list"
+    )
+      return;
+    const saved = readPending(pendingKey);
+    if (!saved) return;
+    if (saved.phaseEntry !== round.phaseEntry) {
+      writePending(pendingKey, null);
+      return;
+    }
+    const item = menu.items.find(
+      (candidate) => candidate.opportunityId === saved.opportunityId,
+    );
+    if (!item) {
+      writePending(pendingKey, null);
+      return;
+    }
+    schedule(item, saved, Math.max(0, saved.dueAt - Date.now()));
+  }, [menu, round.phaseEntry, round.status, pendingKey, view.kind]);
+
+  useLayoutEffect(() => {
+    if (view.kind !== "pending") return;
+    pendingNoticeRef.current?.scrollIntoView?.({ block: "nearest" });
+    pendingNoticeRef.current
+      ?.querySelector("button")
+      ?.focus({ preventScroll: true });
+  }, [view.kind]);
 
   // If the first menu read fails, try again until it loads, so a short
   // disconnect does not leave the phone stuck in this phase.
@@ -301,19 +387,26 @@ export default function InvestigatePhone(props: SlotProps) {
     };
   }, []);
 
-  async function send(item: MenuItem): Promise<void> {
+  async function send(item: MenuItem, saved?: PendingChoice): Promise<void> {
     if (sending.current) return;
     sending.current = true;
-    const attempt = tracker.attempt(item.opportunityId);
+    const intent = saved ?? pendingChoice.current;
+    const attempt =
+      intent?.opportunityId === item.opportunityId
+        ? intent
+        : tracker.attempt(item.opportunityId);
     setBusy(true);
     setFailed(false);
     try {
       const reply = await api.choose(
         attempt.choiceId,
         attempt.opportunityId,
-        round.phaseEntry ?? undefined,
+        intent?.phaseEntry ?? round.phaseEntry ?? undefined,
       );
       tracker.answered();
+      if (intent && readPending(pendingKey)?.choiceId === intent.choiceId)
+        writePending(pendingKey, null);
+      pendingChoice.current = null;
       if (!alive.current) return;
       // The reply is newer than any read already in flight.
       readSeq.current += 1;
@@ -337,16 +430,20 @@ export default function InvestigatePhone(props: SlotProps) {
       setView({ kind: "finding", finding });
       void reread();
     } catch (error) {
-      if (!alive.current) return;
       if (error instanceof ApiError && error.status < 500) {
         // The engine answered and said no: that choice is over. (A 5xx from a
         // proxy may not have reached the engine, so it is retried with the
         // same ID, like a dropped send.) Read the menu again so the list shows
         // what the engine now says.
         tracker.answered();
+        if (intent && readPending(pendingKey)?.choiceId === intent.choiceId)
+          writePending(pendingKey, null);
+        pendingChoice.current = null;
+        if (!alive.current) return;
         setView({ kind: "list" });
         void reread();
       } else {
+        if (!alive.current) return;
         setView({ kind: "retry", item });
       }
       // Otherwise the send may not have arrived: the same choice stays ready to
@@ -371,13 +468,32 @@ export default function InvestigatePhone(props: SlotProps) {
       setView({ kind: "talk", subjectId: item.subjectId });
     } else if (item.taken) void send(item);
     else {
-      setPlace(item.subjectId);
-      setView({ kind: "pending", item });
-      pending.current = setTimeout(() => {
-        pending.current = null;
-        void send(item);
-      }, UNDO_MS);
+      const attempt = tracker.attempt(item.opportunityId);
+      const intent: PendingChoice = {
+        ...attempt,
+        phaseEntry: round.phaseEntry,
+        dueAt: Date.now() + UNDO_MS,
+        fromBrief,
+      };
+      writePending(pendingKey, intent);
+      schedule(item, intent, UNDO_MS);
     }
+  }
+
+  function schedule(item: MenuItem, intent: PendingChoice, delay: number) {
+    pendingChoice.current = intent;
+    setPlace(item.subjectId);
+    setActionFromBrief(intent.fromBrief);
+    setView({ kind: "pending", item });
+    pending.current = setTimeout(() => {
+      pending.current = null;
+      if (readPending(pendingKey)?.choiceId !== intent.choiceId) {
+        pendingChoice.current = null;
+        setView({ kind: "list" });
+        return;
+      }
+      void send(item, intent);
+    }, delay);
   }
 
   async function share(opportunityId: string): Promise<void> {
@@ -572,7 +688,11 @@ export default function InvestigatePhone(props: SlotProps) {
 
   const pendingNotice =
     view.kind === "pending" ? (
-      <section className="rd-sleuthing" aria-live="polite">
+      <section
+        ref={pendingNoticeRef}
+        className="rd-sleuthing"
+        aria-live="polite"
+      >
         <div>
           <strong>Sleuthing…</strong>
           <p>{view.item.label}</p>
@@ -582,9 +702,21 @@ export default function InvestigatePhone(props: SlotProps) {
           className="sh-button sh-button-quiet"
           disabled={busy}
           onClick={() => {
-            if (pending.current === null) return;
+            if (
+              pending.current === null ||
+              !pendingChoice.current ||
+              Date.now() >= pendingChoice.current.dueAt
+            )
+              return;
             clearTimeout(pending.current);
             pending.current = null;
+            if (
+              readPending(pendingKey)?.choiceId ===
+              pendingChoice.current?.choiceId
+            )
+              writePending(pendingKey, null);
+            pendingChoice.current = null;
+            tracker.answered();
             setView({ kind: "list" });
             setPlace(null);
           }}
@@ -672,7 +804,9 @@ export default function InvestigatePhone(props: SlotProps) {
       <>
         {pendingNotice}
         {!planned && <h2 className="sh-heading">{copy.round.sleuthWhere}</h2>}
-        <p className="sh-line">{copy.round.priceRule}</p>
+        <p className="sh-line">
+          {planned ? copy.round.mapPriceRule : copy.round.priceRule}
+        </p>
         {noneLeft && <p className="sh-line">{copy.round.noneLeft}</p>}
         {planned && (
           <section className="rd-map" aria-label={copy.map.title} ref={mapRef}>
@@ -715,11 +849,9 @@ export default function InvestigatePhone(props: SlotProps) {
                           openLocked.subjectLabel,
                         )}
                   </h3>
-                  <p className="sh-line">
-                    {openLocked.opensRound
-                      ? "Available in a later round."
-                      : copy.round.lockedNote}
-                  </p>
+                  {!openLocked.opensRound && (
+                    <p className="sh-line">{copy.round.lockedNote}</p>
+                  )}
                   <button
                     type="button"
                     className="sh-button sh-button-quiet"

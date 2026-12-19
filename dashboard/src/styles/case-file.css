@@ -859,6 +859,9 @@ button.cf-brief-person[aria-pressed="true"] {
   border-radius: var(--radius-panel);
   background: var(--bg-2);
   padding: 0.65rem 0.85rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 .rd-sleuthing p {
   margin: 0.2rem 0 0;

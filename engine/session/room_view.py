@@ -24,6 +24,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine.arc.registry import load_arc_definition
 from engine.db.orm import Event, SessionParticipant
 from engine.db.orm import Session as OrmSession
 from engine.session import (
@@ -159,7 +160,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         )
     )
     seated = sorted(rows.all(), key=lambda r: ((r[1] or "").casefold(), str(r[0])))
-    arc = phases.load_arc_definition(orm.arc_id)
+    arc = load_arc_definition(orm.arc_id)
     beat = (
         next((beat for beat in arc.beats if beat.beat_id == round_.beat_id), None)
         if arc
@@ -179,7 +180,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         if active_hunt and arc is not None
         else {}
     )
-    next_game = None
+    next_game: dict[str, str | int] | None = None
     if active_hunt and arc is not None:
         if beat is not None and beat.mini_games:
             game = next(

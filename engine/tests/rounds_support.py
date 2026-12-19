@@ -329,6 +329,7 @@ def fixture_arc_registered(arc: ArcDefinition) -> Iterator[None]:
         patch("engine.session.service.load_arc_definition", lambda _id: arc),
         patch("engine.session.phases.load_arc_definition", lambda _id: arc),
         patch("engine.session.choices.load_arc_definition", lambda _id: arc),
+        patch("engine.session.room_view.load_arc_definition", lambda _id: arc),
         patch("engine.session.closing.load_arc_definition", lambda _id: arc),
         patch("engine.session.mini_game_phase.build_registry", timer_race_registry),
     ):
@@ -344,6 +345,7 @@ def registered(monkeypatch: pytest.MonkeyPatch) -> Callable[[ArcDefinition], Non
             "engine.session.choices.load_arc_definition",
             "engine.session.closing.load_arc_definition",
             "engine.session.site_plan.load_arc_definition",
+            "engine.session.room_view.load_arc_definition",
         ):
             monkeypatch.setattr(target, lambda _id, _arc=arc: _arc)
         monkeypatch.setattr(

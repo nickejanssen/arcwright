@@ -38,6 +38,98 @@ import {
 const getToken = async () => "player-sign-in";
 const seat = { participantId: ME, displayName: "Jordan" };
 
+test("later round cards display the latest shared findings and the remaining count", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) =>
+    String(input).endsWith("/case-brief")
+      ? Response.json({
+          shared: ["Recent find", "Another find", "Third find"],
+          shared_count: 7,
+        })
+      : new Response("", { status: 404 })) as typeof fetch;
+  const page = await mount(
+    createElement(
+      StoryTv,
+      slotProps({
+        round: round({
+          phase: "scene",
+          beatName: "Round 2",
+          secondsLeft: 8,
+          phaseEntry: 41,
+        }),
+      }),
+    ),
+  );
+  try {
+    assert.ok(page.text().includes("Latest on the table"));
+    assert.ok(page.text().includes("Recent find"));
+    assert.ok(page.text().includes("+4 more in Brief"));
+  } finally {
+    await page.unmount();
+    globalThis.fetch = original;
+  }
+});
+
+test("a delayed purchase survives a reload and a lost reply without charging twice", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  const phone = () =>
+    createElement(InvestigatePhone, {
+      ...slotProps({ round: round({ phase: "choices", phaseEntry: 23 }) }),
+      sessionId: "undo-reconnect-fixture",
+    });
+  await withFetch(engine, async () => {
+    const originalNow = Date.now;
+    let now = 20_000;
+    Date.now = () => now;
+    mock.timers.enable({ apis: ["setTimeout"] });
+    let page = await mount(phone());
+    try {
+      await page.clickContaining("Search the desk");
+      now += 1500;
+      await act(async () => {
+        mock.timers.tick(1500);
+      });
+      await page.unmount();
+      page = await mount(phone());
+      assert.ok(page.text().includes("Sleuthing…"));
+      now += 1499;
+      await act(async () => {
+        mock.timers.tick(1499);
+      });
+      assert.equal(engine.effects.length, 0);
+      engine.dropAnswerOnce = true;
+      now += 1;
+      await act(async () => {
+        mock.timers.tick(1);
+      });
+      await settle();
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      await page.unmount();
+      page = await mount(phone());
+      await act(async () => {
+        mock.timers.tick(1);
+      });
+      await settle();
+      const sends = engine.calls.filter((call) =>
+        call.path.endsWith("/me/choices"),
+      );
+      assert.equal(sends.length, 2);
+      assert.equal(sends[0].body?.choice_id, sends[1].body?.choice_id);
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      assert.ok(
+        page.text().includes("A torn page is wedged behind the drawer."),
+      );
+    } finally {
+      await page.unmount();
+      clearHeldFinding();
+      mock.timers.reset();
+      Date.now = originalNow;
+    }
+  });
+});
+
 test("a new detective has three tabs, no dismissals, and Undo cancels before any choice request", async () => {
   const engine = fakeEngine({ budget: 4 });
   await withFetch(engine, async () => {
@@ -523,7 +615,7 @@ test("screens 7 and 8, the investigate menu and a finding", async () => {
     );
     assert.ok(text.includes("costs 1 sleuth"), "the price is on the option");
     assert.ok(text.includes("done, free to reread"), "a taken option says so");
-    assert.ok(text.includes("Tap to sleuth."));
+    assert.ok(text.includes("Choose a priced action."));
     assert.ok(
       page.buttons().some((b) => b.textContent?.trim() === "I'm ready"),
     );

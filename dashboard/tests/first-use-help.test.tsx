@@ -159,7 +159,7 @@ test("the host reacts to server activity once per forty seconds and never carrie
     assert.ok(!tv.text().includes("Something new on the table."));
     now += 40_000;
     await tv.rerender(thinking(8, [{ seq: 3, kind: "first_find" }]));
-    assert.ok(tv.text().includes("Somebody has found something already."));
+    assert.ok(tv.text().includes("Our first find."));
     assert.ok(!tv.text().includes("That's the first find of the round."));
   } finally {
     Date.now = originalNow;

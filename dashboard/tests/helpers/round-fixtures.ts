@@ -78,6 +78,7 @@ export interface FixtureItem {
   label: string;
   cost: number;
   taken: boolean;
+  visited_by_anyone?: boolean;
   content: string;
   gives: string[];
   // Where the subject sits on the site plan, in percent, when it is on it.
@@ -332,9 +333,11 @@ export function fakeEngine(
           found: i.taken ? (i.found ?? []) : [],
           shared: engine.shared.includes(i.opportunity_id),
           talks: i.talks ?? false,
-          visited_by_anyone: engine.items.some(
-            (item) => item.subject_id === i.subject_id && item.taken,
-          ),
+          visited_by_anyone:
+            i.visited_by_anyone ??
+            engine.items.some(
+              (item) => item.subject_id === i.subject_id && item.taken,
+            ),
         })),
         rewards: engine.rewards,
       });

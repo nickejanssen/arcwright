@@ -84,6 +84,7 @@ class PlanResponse(BaseModel):
     squirms: list[PlanSquirmResponse] = Field(default_factory=list)
     activity: list[dict[str, str | int]] = Field(default_factory=list)
     inactive: bool = False
+    visit_revision: int = 0
 
 
 class RoomResponse(BaseModel):

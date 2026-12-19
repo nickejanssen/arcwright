@@ -120,6 +120,15 @@ test("a choice refused after the screen is gone starts no request", async () => 
       reads,
       "no menu read after the screen is gone",
     );
+    const reopened = await mount(
+      createElement(InvestigatePhone, slot("choices")),
+    );
+    assert.ok(reopened.text().includes("Search the desk"));
+    assert.ok(
+      !reopened.text().includes("Undo"),
+      "the refused choice is cleared",
+    );
+    await reopened.unmount();
   });
 });
 
