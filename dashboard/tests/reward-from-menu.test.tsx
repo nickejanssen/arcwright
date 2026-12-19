@@ -13,7 +13,7 @@ import { clearHeldFinding } from "../src/screens/round/InvestigatePhone.js";
 import MiniGamePhone from "../src/screens/round/MiniGamePhone.js";
 import { DEFAULT_SLOTS, type SlotProps } from "../src/shell/phaseScreens.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import { fixtureServices } from "./helpers/mini-game-fixture.js";
 import {
   ME,
@@ -182,7 +182,7 @@ test("an unread reward shows the new balance after an investigation is spent", a
       assert.equal(headerBalance(), "1 sleuth left");
       assert.equal(rewardBalance(), headerBalance());
       await page.clickContaining("Search the desk");
-      await page.click("Sleuth it");
+      await finishUndo();
       assert.equal(headerBalance(), "0 sleuths left");
       assert.equal(rewardBalance(), headerBalance());
     } finally {

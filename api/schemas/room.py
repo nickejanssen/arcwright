@@ -19,6 +19,13 @@ class RoomPlayerResponse(BaseModel):
     locked: bool
     answered_survey: bool
     is_host: bool
+    budget: int | None = None
+    wins: int | None = None
+
+
+class NextGameResponse(BaseModel):
+    game_id: str
+    prize: int
 
 
 class BriefingResponse(BaseModel):
@@ -75,6 +82,8 @@ class PlanResponse(BaseModel):
     places: list[PlanPlaceResponse]
     cards: list[PlanCardResponse]
     squirms: list[PlanSquirmResponse] = Field(default_factory=list)
+    activity: list[dict[str, str | int]] = Field(default_factory=list)
+    inactive: bool = False
 
 
 class RoomResponse(BaseModel):
@@ -104,6 +113,7 @@ class RoomResponse(BaseModel):
     waiting_for: list[str] = Field(default_factory=list)
     eligible_to_play: list[str] = Field(default_factory=list)
     plan: Optional[PlanResponse] = None
+    next_game: NextGameResponse | None = None
 
 
 class SeatResponse(BaseModel):

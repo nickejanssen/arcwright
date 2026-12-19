@@ -40,6 +40,14 @@ export async function settle(rounds = 4): Promise<void> {
   }
 }
 
+// Complete the real three-second undo window without a second player tap.
+export async function finishUndo(): Promise<void> {
+  await act(async () => {
+    await new Promise((done) => realTimeout(done, 3050));
+  });
+  await settle();
+}
+
 // Types into a text input the way a browser does, so React sees the change.
 export async function typeInto(
   input: HTMLInputElement,

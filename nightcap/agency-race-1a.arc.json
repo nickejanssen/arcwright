@@ -16,12 +16,20 @@
   },
   "quality_tier_default": "standard",
   "generative_elements": {},
-  "content_rails": {"age_floor": 18},
-  "knowledge_rules": {"clues_private_until_shared": true},
-  "pacing_config": {"w_time": 0.25, "w_action": 0.25, "w_suspicion": 0.25, "w_coverage": 0.25},
+  "content_rails": { "age_floor": 18 },
+  "knowledge_rules": { "clues_private_until_shared": true },
+  "pacing_config": {
+    "w_time": 0.25,
+    "w_action": 0.25,
+    "w_suspicion": 0.25,
+    "w_coverage": 0.25
+  },
   "case_file": "nightcap/cases/local/agency-race-1a.json",
   "mini_game_root": "nightcap/mini_games",
-  "choice_config": {"budget": 6, "free_look_beats": ["round_2", "round_3", "round_4"]},
+  "choice_config": {
+    "budget": 6,
+    "free_look_beats": ["round_2", "round_3", "round_4"]
+  },
   "solver_tie_break": "sudden_death",
   "beats": [
     {
@@ -418,12 +426,7 @@
                 "voice_ms": 9509,
                 "scene_id": "slots",
                 "scene_data": {
-                  "slots": [
-                    "Suspect",
-                    "Motive",
-                    "Method",
-                    "Evidence"
-                  ],
+                  "slots": ["Suspect", "Motive", "Method", "Evidence"],
                   "interactive": true,
                   "teaching_stage": 17
                 },
@@ -456,12 +459,7 @@
                 "scene_id": "slots",
                 "duration_ms": 20000,
                 "scene_data": {
-                  "slots": [
-                    "Sleuth",
-                    "Share",
-                    "Win sleuths",
-                    "Last Call"
-                  ],
+                  "slots": ["Sleuth", "Share", "Win sleuths", "Last Call"],
                   "phone": {
                     "title": "Previously at The Redacted Group",
                     "text": "Sleuth · Share · Win sleuths · Last Call"
@@ -639,7 +637,7 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 30,
+          "seconds": 8,
           "advance": "timed",
           "lines": [
             {
@@ -648,7 +646,7 @@
             }
           ]
         },
-        {"kind": "choices", "seconds": 300},
+        { "kind": "choices", "seconds": 300 },
         {
           "kind": "mini_game",
           "seconds": 900,
@@ -675,7 +673,11 @@
           "game_id": "battle-of-wits",
           "version": "0.1.0",
           "release_content": false,
-          "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
+          "reward": {
+            "kind": "investigation",
+            "amount": 1,
+            "to": "sole_winner"
+          }
         }
       ]
     },
@@ -688,7 +690,7 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 30,
+          "seconds": 8,
           "advance": "timed",
           "lines": [
             {
@@ -697,7 +699,7 @@
             }
           ]
         },
-        {"kind": "choices", "seconds": 300},
+        { "kind": "choices", "seconds": 300 },
         {
           "kind": "mini_game",
           "seconds": 900,
@@ -724,7 +726,11 @@
           "game_id": "search-and-find",
           "version": "0.2.0",
           "release_content": false,
-          "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
+          "reward": {
+            "kind": "investigation",
+            "amount": 1,
+            "to": "sole_winner"
+          }
         }
       ]
     },
@@ -737,7 +743,7 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 30,
+          "seconds": 8,
           "advance": "timed",
           "lines": [
             {
@@ -746,7 +752,7 @@
             }
           ]
         },
-        {"kind": "choices", "seconds": 300},
+        { "kind": "choices", "seconds": 300 },
         {
           "kind": "mini_game",
           "seconds": 900,
@@ -758,7 +764,12 @@
           "kind": "bridge",
           "seconds": 10,
           "advance": "timed",
-          "lines": [{"text": "One round left. Those of you still guessing may now start guessing expensively.", "speaker": "Vesper"}]
+          "lines": [
+            {
+              "text": "One round left. Those of you still guessing may now start guessing expensively.",
+              "speaker": "Vesper"
+            }
+          ]
         }
       ],
       "mini_game_pick": "listed",
@@ -768,7 +779,11 @@
           "game_id": "steady-hands",
           "version": "0.1.0",
           "release_content": false,
-          "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
+          "reward": {
+            "kind": "investigation",
+            "amount": 1,
+            "to": "sole_winner"
+          }
         }
       ]
     },
@@ -781,7 +796,7 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 30,
+          "seconds": 8,
           "advance": "timed",
           "lines": [
             {
@@ -790,7 +805,7 @@
             }
           ]
         },
-        {"kind": "choices", "seconds": 300}
+        { "kind": "choices", "seconds": 300 }
       ]
     },
     {
@@ -800,15 +815,90 @@
       "story_circle_step": 5,
       "structural_function": "commit",
       "phases": [
-        {"kind": "scene", "seconds": 60, "advance": "timed", "lines": [
-          {"text": "Last Call. Your telephone has four cards: Suspect, Motive, Method and Evidence. Who did it, why, how, and what backs you up. Fill in all four, or your report counts for nothing.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Last Call", "body": "Suspect, Motive, Method, Evidence", "phone": {"title": "Fill in all four", "text": "An unfinished report counts for nothing."}}}},
-          {"text": "Each card you get right is a point. Get all four and you've solved it. If more than one of you manages that, the mini-games decide between you.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Scoring", "body": "One point per card", "phone": {"title": "All four solves it", "text": "If two of you solve it, the mini-games decide."}}}},
-          {"text": "If nobody gets all four, the most points wins, as long as it's two or more. A tie means sudden death. If none of you gets two, nobody wins, and I go back to my lunch.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "If nobody solves it", "body": "Most points wins, two or more", "phone": {"title": "Most points wins", "text": "You need two or more. A tie goes to sudden death."}}}},
-          {"text": "A word of advice, which I rarely give sober. Your four cards should tell the same story. Your evidence comes from your own Notebook, so read it. When the clock runs out, I take a full report as it stands.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Advice", "body": "Read your Notebook", "phone": {"title": "Before you file", "text": "Make the cards tell one story. Your evidence comes from your Notebook."}}}},
-          {"text": "Last thing. If none of you names the right suspect, the culprit walks, and I won't tell you who it was. You'll have to come back and catch them.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Last thing", "body": "Miss them and they walk", "phone": {"title": "Name the right suspect", "text": "If nobody does, the answer stays secret."}}}}
-        ]},
-        {"kind": "commit", "seconds": 240},
-        {"kind": "reveal", "seconds": 300, "advance": "host_only"}
+        {
+          "kind": "scene",
+          "seconds": 60,
+          "advance": "timed",
+          "lines": [
+            {
+              "text": "Last Call. Your telephone has four cards: Suspect, Motive, Method and Evidence. Who did it, why, how, and what backs you up. Fill in all four, or your report counts for nothing.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Last Call",
+                  "body": "Suspect, Motive, Method, Evidence",
+                  "phone": {
+                    "title": "Fill in all four",
+                    "text": "An unfinished report counts for nothing."
+                  }
+                }
+              }
+            },
+            {
+              "text": "Each card you get right is a point. Get all four and you've solved it. If more than one of you manages that, the mini-games decide between you.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Scoring",
+                  "body": "One point per card",
+                  "phone": {
+                    "title": "All four solves it",
+                    "text": "If two of you solve it, the mini-games decide."
+                  }
+                }
+              }
+            },
+            {
+              "text": "If nobody gets all four, the most points wins, as long as it's two or more. A tie means sudden death. If none of you gets two, nobody wins, and I go back to my lunch.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "If nobody solves it",
+                  "body": "Most points wins, two or more",
+                  "phone": {
+                    "title": "Most points wins",
+                    "text": "You need two or more. A tie goes to sudden death."
+                  }
+                }
+              }
+            },
+            {
+              "text": "A word of advice, which I rarely give sober. Your four cards should tell the same story. Your evidence comes from your own Notebook, so read it. When the clock runs out, I take a full report as it stands.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Advice",
+                  "body": "Read your Notebook",
+                  "phone": {
+                    "title": "Before you file",
+                    "text": "Make the cards tell one story. Your evidence comes from your Notebook."
+                  }
+                }
+              }
+            },
+            {
+              "text": "Last thing. If none of you names the right suspect, the culprit walks, and I won't tell you who it was. You'll have to come back and catch them.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": {
+                  "label": "Last thing",
+                  "body": "Miss them and they walk",
+                  "phone": {
+                    "title": "Name the right suspect",
+                    "text": "If nobody does, the answer stays secret."
+                  }
+                }
+              }
+            }
+          ]
+        },
+        { "kind": "commit", "seconds": 240 },
+        { "kind": "reveal", "seconds": 300, "advance": "host_only" }
       ]
     },
     {
@@ -817,10 +907,34 @@
       "beat_type": "closing",
       "story_circle_step": 6,
       "structural_function": "reveal",
-      "phases": [{"kind": "scene", "seconds": 60, "advance": "timed", "source": "case_closing", "unsolved_lines": [
-        {"text": "Well. None of you named the right one. The culprit left by the front door, and I held it open for them. Reflex. I was a butler for a very long time.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "The culprit", "body": "Got away"}, "animation_hint": "got_away"}},
-        {"text": "I know who did it. I'm not saying. Come back with better detectives, or the same ones if you must, and catch them.", "speaker": "Vesper", "hints": {"scene_id": "card", "scene_data": {"label": "Case file", "body": "Still open"}, "animation_hint": "got_away"}}
-      ]}]
+      "phases": [
+        {
+          "kind": "scene",
+          "seconds": 60,
+          "advance": "timed",
+          "source": "case_closing",
+          "unsolved_lines": [
+            {
+              "text": "Well. None of you named the right one. The culprit left by the front door, and I held it open for them. Reflex. I was a butler for a very long time.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": { "label": "The culprit", "body": "Got away" },
+                "animation_hint": "got_away"
+              }
+            },
+            {
+              "text": "I know who did it. I'm not saying. Come back with better detectives, or the same ones if you must, and catch them.",
+              "speaker": "Vesper",
+              "hints": {
+                "scene_id": "card",
+                "scene_data": { "label": "Case file", "body": "Still open" },
+                "animation_hint": "got_away"
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "beat_id": "verdict",
@@ -828,7 +942,7 @@
       "beat_type": "closing",
       "story_circle_step": [7, 8],
       "structural_function": "result",
-      "phases": [{"kind": "result", "seconds": 300, "advance": "host_only"}]
+      "phases": [{ "kind": "result", "seconds": 300, "advance": "host_only" }]
     },
     {
       "beat_id": "contest",
@@ -878,7 +992,7 @@
       "story_circle_step": 8,
       "structural_function": "result",
       "phases": [
-        {"kind": "winner", "seconds": 300, "advance": "host_only"},
+        { "kind": "winner", "seconds": 300, "advance": "host_only" },
         {
           "kind": "recap",
           "seconds": 30,
@@ -887,39 +1001,65 @@
             "lines": [
               {
                 "text": "Best report on my desk. Take a bow, then leave the desk where you found it.",
-                "when": {"measure": "slots_right", "compare": "highest"}
+                "when": { "measure": "slots_right", "compare": "highest" }
               },
               {
                 "text": "Quiz royalty. Enjoy the crown now; I want it back before you leave.",
-                "when": {"measure": "mini_games_won", "compare": "highest"}
+                "when": { "measure": "mini_games_won", "compare": "highest" }
               },
               {
                 "text": "Never filed a locked report. Next time, press Lock before I age any further.",
-                "when": {"measure": "locked_in_time", "compare": "equals", "value": 0}
+                "when": {
+                  "measure": "locked_in_time",
+                  "compare": "equals",
+                  "value": 0
+                }
               },
               {
                 "text": "Spent every last sleuth. I admire commitment. Do not bring me the receipts.",
-                "when": {"measure": "investigations_left", "compare": "equals", "value": 0}
+                "when": {
+                  "measure": "investigations_left",
+                  "compare": "equals",
+                  "value": 0
+                }
               },
               {
                 "text": "Went home with sleuths unspent. Spend them next time; I am not running a savings bank.",
-                "when": {"measure": "investigations_left", "compare": "at_least", "value": 2}
+                "when": {
+                  "measure": "investigations_left",
+                  "compare": "at_least",
+                  "value": 2
+                }
               },
               {
                 "text": "Poked into more corners than anyone. Wash your hands before the survey.",
-                "when": {"measure": "subjects_looked_into", "compare": "highest"}
+                "when": {
+                  "measure": "subjects_looked_into",
+                  "compare": "highest"
+                }
               },
               {
                 "text": "Kept going back to the same spot. Devotion, or a very comfortable chair. Try standing up.",
-                "when": {"measure": "most_returns_to_one_subject", "compare": "at_least", "value": 3}
+                "when": {
+                  "measure": "most_returns_to_one_subject",
+                  "compare": "at_least",
+                  "value": 3
+                }
               },
               {
                 "text": "Rewrote your report again and again. Pick a story and commit to it, darling.",
-                "when": {"measure": "draft_changes", "compare": "at_least", "value": 2}
+                "when": {
+                  "measure": "draft_changes",
+                  "compare": "at_least",
+                  "value": 2
+                }
               },
               {
                 "text": "Last to say ready, repeatedly. Fashionably late is my job. Tap faster.",
-                "when": {"measure": "times_last_to_ready", "compare": "highest"}
+                "when": {
+                  "measure": "times_last_to_ready",
+                  "compare": "highest"
+                }
               }
             ],
             "fallbacks": [
@@ -929,8 +1069,12 @@
               {
                 "text": "I have seen worse. I have employed worse. Answer my survey before you flee."
               },
-              {"text": "Your work has been noted, in pencil. Answer my survey."},
-              {"text": "Not fired. Tonight that counts as a trophy. Answer my survey."}
+              {
+                "text": "Your work has been noted, in pencil. Answer my survey."
+              },
+              {
+                "text": "Not fired. Tonight that counts as a trophy. Answer my survey."
+              }
             ]
           }
         }

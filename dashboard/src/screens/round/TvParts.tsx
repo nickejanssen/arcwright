@@ -2,9 +2,54 @@
 // ready list. They show what the room view says and nothing from a menu, a
 // notebook or a theory.
 
-import type { RoundPlayer } from "../../api/round";
+import type { RoundPlayer, RoundState } from "../../api/round";
 import { formatClock, useCountdown } from "../../shell/clock";
 import { copy } from "../../shell/copy";
+import AgencyLedger from "../../shell/AgencyLedger";
+import type { LedgerPlayer } from "../../shell/AgencyLedger";
+
+export function RoundLedger({ players }: { players: RoundPlayer[] }) {
+  const seats = [1, 2, 3, 4] as const;
+  if (
+    players.length === 0 ||
+    players.length > seats.length ||
+    players.some((p) => p.budget == null || p.wins == null)
+  )
+    return null;
+  const ledger: LedgerPlayer[] = players.map((p, i) => ({
+    id: p.participantId,
+    name: p.name ?? copy.unnamedPlayer,
+    seat: seats[i],
+    sleuths: p.budget!,
+    wins: p.wins!,
+  }));
+  return (
+    <AgencyLedger
+      players={ledger}
+      labels={{
+        sleuths: (n) => (n === 1 ? "sleuth" : "sleuths"),
+        wins: (n) => (n === 1 ? "win" : "wins"),
+      }}
+    />
+  );
+}
+
+export function nextGameTitle(gameId: string) {
+  return gameId
+    .split("-")
+    .map((word) =>
+      ["and", "of", "the"].includes(word)
+        ? word
+        : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(" ");
+}
+
+export function roundCardNumber(round: RoundState): number | null {
+  const match =
+    round.phase === "scene" && /^Round ([1-4])$/.exec(round.beatName ?? "");
+  return match ? Number(match[1]) : null;
+}
 
 export function TvTitle({ title }: { title: string | null }) {
   if (!title) return null;

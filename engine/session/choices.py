@@ -237,6 +237,38 @@ async def remaining_budget(
     return budget_allowance(arc, granted=ledger.granted) - ledger.spent
 
 
+async def public_budget_totals(
+    db: AsyncSession, session_id: UUID, arc: ArcDefinition, participants: Iterable[UUID]
+) -> dict[str, tuple[int, int]]:
+    """Public competition totals, without choices, findings or reward identifiers."""
+    rows = await db.scalars(
+        select(Decision).where(
+            Decision.session_id == session_id,
+            Decision.decision_type.in_([CHOICE_DECISION, BUDGET_GRANT_DECISION]),
+        )
+    )
+    by_player: dict[str, list[Decision]] = {}
+    for row in rows:
+        by_player.setdefault(str(row.context.get("participant_id")), []).append(row)
+    totals = {}
+    for participant in participants:
+        mine = by_player.get(str(participant), [])
+        grants = [row for row in mine if row.decision_type == BUDGET_GRANT_DECISION]
+        spent = sum(
+            int(row.outcome.get("cost", 0))
+            for row in mine
+            if row.decision_type == CHOICE_DECISION
+        )
+        totals[str(participant)] = (
+            budget_allowance(
+                arc, granted=(int(row.outcome.get("amount", 0)) for row in grants)
+            )
+            - spent,
+            len({reward.run_id for reward in rewards_from_rows(grants)}),
+        )
+    return totals
+
+
 # --- shared checks --------------------------------------------------------------
 
 
@@ -648,6 +680,8 @@ async def choose(
     opportunity_id: str,
     now: datetime,
     publish: Publish = None,
+    *,
+    expected_entry: int | None = None,
 ) -> ChoiceResult:
     """Make a choice from the menu.
 
@@ -685,6 +719,10 @@ async def choose(
         if not await _choices_open(db, ctx.orm):
             raise RoundError("not_in_choices_phase")
         state = await current_phase(db, session_id)
+        if expected_entry is not None and (
+            state is None or state.entry != expected_entry
+        ):
+            raise RoundError("stale_phase")
         if (
             state is not None
             and state.deadline_at is not None

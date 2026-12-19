@@ -126,6 +126,47 @@ const card = (seq: number): SharedCard => ({
   found: [{ label: `Thing ${seq}`, name: null, drawing: null }],
 });
 
+test("the host reacts to server activity once per forty seconds and never carries a caption into the next entry", async () => {
+  let now = 100_000;
+  const originalNow = Date.now;
+  Date.now = () => now;
+  const first = { seq: 1, kind: "first_find" };
+  const shared = { seq: 2, kind: "shared" };
+  const thinking = (
+    entry: number,
+    activity: Array<{ seq: number; kind: string }>,
+  ) =>
+    createElement(ThinkingTv, {
+      sessionId: "reaction-fixture",
+      lobby: lobby(),
+      round: round({
+        phase: "choices",
+        phaseEntry: entry,
+        secondsLeft: 200,
+        plan: { places: [], cards: [], activity },
+      }),
+    });
+  const tv = await mount(thinking(7, [first]));
+  try {
+    assert.ok(tv.text().includes("That's the first find of the round."));
+    now += 39_999;
+    await tv.rerender(thinking(7, [first, shared]));
+    assert.ok(!tv.text().includes("Something new on the table."));
+    now += 1;
+    await tv.rerender(thinking(7, [first, shared]));
+    assert.ok(tv.text().includes("Something new on the table."));
+    await tv.rerender(thinking(8, []));
+    assert.ok(!tv.text().includes("Something new on the table."));
+    now += 40_000;
+    await tv.rerender(thinking(8, [{ seq: 3, kind: "first_find" }]));
+    assert.ok(tv.text().includes("Somebody has found something already."));
+    assert.ok(!tv.text().includes("That's the first find of the round."));
+  } finally {
+    Date.now = originalNow;
+    await tv.unmount();
+  }
+});
+
 const seqs = (held: { slots: Array<{ seq: number }> }) =>
   held.slots.map((s) => s.seq).sort((a, b) => a - b);
 

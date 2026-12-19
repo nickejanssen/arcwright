@@ -3,7 +3,7 @@
 // Automatic stories turn their own pages. Host-paced stories turn on a host tap.
 // A staged story shows one shot at a time and never asks anyone to be ready.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
 import { loadVoices, playCue } from "../../tv/sfx";
@@ -11,13 +11,104 @@ import { overlayAt, shotArt, shotVoice, storyOf } from "../../tv/slots";
 import TvLayout from "../../tv/TvLayout";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
-import { readShots, useShot } from "./shots";
+import { isPracticeMapShot, readShots, useShot } from "./shots";
 import { preloadArt, TvShot } from "./ShotStage";
 import { readLines, useStagedLines } from "./staging";
 import TurnedLines from "./TurnedLines";
-import { ReadyList, TvClock, TvTitle } from "./TvParts";
+import {
+  nextGameTitle,
+  ReadyList,
+  RoundLedger,
+  roundCardNumber,
+  TvClock,
+  TvTitle,
+} from "./TvParts";
+import { LOCAL_FOLDER, IMAGE_FOLDER } from "../../tv/slots";
+import SleuthToken from "../../shell/SleuthToken";
 
-export default function StoryTv({ round }: SlotProps) {
+function RoundCard({
+  round,
+  number,
+  line,
+  sessionId,
+}: {
+  round: SlotProps["round"];
+  number: number;
+  line: string | null;
+  sessionId: string;
+}) {
+  const [fallback, setFallback] = useState(false);
+  const [shared, setShared] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (number === 1) return;
+    let current = true;
+    void fetch(`/v1/sessions/${encodeURIComponent(sessionId)}/case-brief`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((page: { shared?: string[] } | null) => {
+        if (current && Array.isArray(page?.shared)) setShared(page.shared);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [number, sessionId]);
+  const hasLedger =
+    round.players.length > 0 &&
+    round.players.length <= 4 &&
+    round.players.every((p) => p.budget != null && p.wins != null);
+  const title = number === 4 ? "Final sweep" : `Round ${number}`;
+  return (
+    <TvLayout
+      round={round}
+      title={<TvTitle title={copy.brand} />}
+      vesper={line}
+      tune="band"
+      players={hasLedger ? <RoundLedger players={round.players} /> : undefined}
+    >
+      <section className="tv-round-card">
+        <img
+          src={
+            fallback
+              ? `${IMAGE_FOLDER}/B-01.jpg`
+              : `${LOCAL_FOLDER}/B-0${number + 1}.jpg`
+          }
+          alt=""
+          onError={() => setFallback(true)}
+        />
+        <div className="tv-round-card-content">
+          <h2>{title}</h2>
+          {round.nextGame ? (
+            <div className="tv-round-next">
+              <span>Next up</span>
+              <strong>{nextGameTitle(round.nextGame.gameId)}</strong>
+              {round.nextGame.prize > 0 && (
+                <SleuthToken
+                  count={round.nextGame.prize}
+                  kind="prize"
+                  label={round.nextGame.prize === 1 ? "sleuth" : "sleuths"}
+                />
+              )}
+            </div>
+          ) : (
+            <p>Your last chance to investigate.</p>
+          )}
+        </div>
+        {shared && shared.length > 0 && (
+          <div className="tv-round-card-shared">
+            <h3>On the table</h3>
+            <ul>
+              {shared.map((finding, i) => (
+                <li key={`${i}:${finding}`}>{finding}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    </TvLayout>
+  );
+}
+
+export default function StoryTv({ round, sessionId }: SlotProps) {
   const lines = useMemo(() => readLines(round.lines), [round.lines]);
   const phaseKey = `${round.phaseEntry ?? "none"}:${lines.map((l) => l.text).join("|")}`;
   const shown = useStagedLines(lines, phaseKey).length;
@@ -49,7 +140,9 @@ export default function StoryTv({ round }: SlotProps) {
   // The boss is talking: once as the tutorial or the briefing opens.
   const story = hostPaced ? null : storyOf(shots);
   const practiceMapCaption =
-    showing?.shot.sceneId === "map" && showing.shot.data.interactive
+    showing &&
+    (isPracticeMapShot(showing.shot) ||
+      (story === "tutorial" && showing.shot.sceneId !== "flush"))
       ? (showing.shot.caption ?? showing.shot.text)
       : null;
   const opening = showing?.index === 0;
@@ -69,6 +162,18 @@ export default function StoryTv({ round }: SlotProps) {
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
+  const cardNumber = roundCardNumber(round);
+  if (cardNumber !== null) {
+    return (
+      <RoundCard
+        key={round.phaseEntry}
+        round={round}
+        number={cardNumber}
+        line={lines[0]?.text ?? null}
+        sessionId={sessionId}
+      />
+    );
+  }
   return (
     <TvLayout
       round={round}
@@ -102,6 +207,7 @@ export default function StoryTv({ round }: SlotProps) {
             showing={showing}
             art={shotArt(shots, showing.index)}
             over={overlayAt(shots, showing.index)}
+            captionInHost={practiceMapCaption !== null}
             // A paused room is quiet; a resume starts the lines over.
             voice={
               round.status === "running"

@@ -13,7 +13,7 @@ import InvestigatePhone, {
 } from "../src/screens/round/InvestigatePhone.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -61,7 +61,7 @@ test("a finding on screen survives a direct phase change on the same page", asyn
   await withFetch(engine, async () => {
     const page = await mount(phone("choices"));
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("A torn page is wedged behind the drawer."));
 
     // The phase ends with no unmount in between: one rerender swaps the screen.
@@ -88,9 +88,9 @@ test("a 503 from a proxy keeps the choice ID, so the retry is one effect", async
     );
     await page.clickContaining("Search the desk");
     engine.unavailableNextChoice = true;
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("That did not work. Try again."));
-    await page.click("Sleuth it");
+    await page.click("Retry");
     const sends = engine.calls.filter((c) => c.path.endsWith("/me/choices"));
     assert.equal(sends.length, 2);
     assert.equal(sends[0].body?.choice_id, sends[1].body?.choice_id);
@@ -170,7 +170,7 @@ test("a reply that lands after the screen is gone holds nothing", async () => {
     engine.holdNextChoice = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.click("Sleuth it");
+    await finishUndo();
     await page.unmount(); // thinking time ends before the reply arrives
     release();
     await settle();
@@ -207,7 +207,7 @@ test("a held finding does not carry into another game in the same tab", async ()
       }),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     await page.unmount();
 
     const other = await mount(

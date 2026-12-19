@@ -11,7 +11,7 @@ import InvestigatePhone, {
   clearHeldFinding,
 } from "../src/screens/round/InvestigatePhone.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -40,7 +40,7 @@ async function leaveDeskFinding(remainingMs?: number) {
     }),
   );
   await investigate.clickContaining("Search the desk");
-  await investigate.click("Sleuth it");
+  await finishUndo();
 
   const realNow = Date.now;
   if (remainingMs !== undefined) {
@@ -401,7 +401,7 @@ test("a finding left open at time-up is shown once on the mini-game phone", asyn
       }),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Sleuth it");
+    await finishUndo();
     assert.ok(
       investigate.text().includes("A torn page is wedged behind the drawer."),
     );

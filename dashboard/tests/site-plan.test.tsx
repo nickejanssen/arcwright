@@ -11,7 +11,7 @@ import { createElement } from "react";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import { groupPlaces } from "../src/screens/round/planNumbers.js";
-import { mount as mountBare } from "./helpers/dom.js";
+import { finishUndo, mount as mountBare } from "./helpers/dom.js";
 import { withMap } from "./helpers/map-fixtures.js";
 import {
   ITEMS,
@@ -28,6 +28,8 @@ const SUBJECTS = [
   "subj_internal_A",
   "subj_internal_B",
   "subj_internal_L",
+  "subj_internal_C",
+  "subj_internal_P",
   "hall",
   "boiler",
   "cellar",
@@ -167,22 +169,27 @@ test("a phone shows the plan with a pin for each place, and every option names i
   await withFetch(engine, async () => {
     const page = await mount(screen());
     const pins = [...page.container.querySelectorAll(".rd-pin")];
-    assert.equal(pins.length, 2, "two places are on the plan");
+    assert.equal(pins.length, 4, "places, records and people are on the plan");
     assert.deepEqual(
       pins.map((p) => p.textContent).filter((n) => n !== null).length,
-      2,
+      4,
     );
-    assert.deepEqual(pins.map(nameOf).sort(), ["Boiler", "Hall"]);
+    assert.deepEqual(pins.map(nameOf).sort(), [
+      "Boiler",
+      "Hall",
+      "The Butler",
+      "The Night Clerk's brief",
+    ]);
     for (const pin of pins) {
-      assert.doesNotMatch(pin.textContent!, /\d/, "no round number on a pin");
+      assert.ok(pin.querySelector(".rd-pin-price"), "the price is on the pin");
     }
-    assert.ok(page.text().includes("Where to snoop"));
+    assert.ok(page.container.querySelector(".rd-map"));
     const labels = pins.map((p) => p.getAttribute("aria-label") ?? "");
     assert.ok(labels.includes("The Hall"));
     assert.ok(labels.includes("The Boiler House"));
 
     // Opening a place is free; its options show their price.
-    await page.clickContaining("The Boiler House");
+    await page.clickContaining("Boiler");
     const text = page.text();
     assert.ok(text.includes("Climb the stairs"));
     assert.ok(text.includes("costs 1 sleuth"));
@@ -192,28 +199,18 @@ test("a phone shows the plan with a pin for each place, and every option names i
   });
 });
 
-test("people, briefs and place names share one closed menu, apart from the pins", async () => {
+test("people and records are discoverable as pins without a closed duplicate menu", async () => {
   const engine = fakeEngine({ items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
     const folds = [...page.container.querySelectorAll("details.rd-fold")];
-    assert.deepEqual(
-      folds.map((f) => f.querySelector("summary")!.textContent),
-      ["People, briefs and place names"],
+    assert.equal(folds.length, 0);
+    const labels = [...page.container.querySelectorAll(".rd-pin")].map((pin) =>
+      pin.getAttribute("aria-label"),
     );
-    assert.ok(!folds[0].hasAttribute("open"), "closed so the plan leads");
-    assert.deepEqual(
-      [...folds[0].querySelectorAll(".rd-section-head")].map(
-        (h) => h.textContent,
-      ),
-      ["People and their things", "Briefs to read", "On the map, by name"],
-    );
-    // A brief or a person is not a pin.
-    assert.ok(
-      ![...page.container.querySelectorAll(".rd-pin")].some((p) =>
-        /brief|butler/i.test(p.getAttribute("aria-label") ?? ""),
-      ),
-    );
+    assert.ok(labels.includes("The Butler"));
+    assert.ok(labels.includes("The Night Clerk's brief"));
+    assert.equal(page.container.querySelector(".rd-help"), null);
     await page.unmount();
   });
 });
@@ -226,7 +223,12 @@ test("a pin carries its place's short name, and a find makes it a different shap
     const names = [...page.container.querySelectorAll(".rd-pin-name")].map(
       (n) => n.textContent,
     );
-    assert.deepEqual(names.sort(), ["Boiler", "Hall"]);
+    assert.deepEqual(names.sort(), [
+      "Boiler",
+      "Hall",
+      "The Butler",
+      "The Night Clerk's brief",
+    ]);
     const pins = [...page.container.querySelectorAll(".rd-pin")];
     const found = pins.filter((p) => p.classList.contains("rd-pin-found"));
     assert.equal(found.length, 1, "only the place with a find is filled");
@@ -248,21 +250,21 @@ test("a place that needs a find is a locked pin, and says so", async () => {
       "The Locked Vault, needs a find first",
     );
     assert.ok(locked.querySelector(".rd-pin-lock"), "a lock, not colour alone");
-    assert.equal(page.container.querySelectorAll(".rd-pin").length, 3);
+    assert.equal(page.container.querySelectorAll(".rd-pin").length, 5);
     // Tapping it says why, and spends nothing.
-    await page.clickContaining("The Locked Vault");
+    await page.clickContaining("Vault");
     assert.ok(page.text().includes("Needs a find first."));
     assert.equal(engine.calls.filter((c) => c.method === "POST").length, 0);
     await page.unmount();
   });
 });
 
-test("a find at a person can be shown to the room from the folded section", async () => {
+test("a find at a person can be shown to the room from the map", async () => {
   const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    await page.clickContaining("Speak to the Butler");
-    await page.click("Sleuth it");
+    await page.clickContaining("The Butler");
+    await finishUndo();
     assert.ok(page.container.querySelector(".rd-finding"));
     await page.click("Show everyone");
     assert.deepEqual(engine.shared, ["opp_internal_1b"]);
@@ -271,7 +273,7 @@ test("a find at a person can be shown to the room from the folded section", asyn
   });
 });
 
-test("the list under the plan runs in pin order, a locked place in its numbered spot", async () => {
+test("places retain their order, with a locked place in its numbered spot", async () => {
   const items = PLAN_ITEMS.map((i) =>
     i.plan && i.plan.number === 2
       ? { ...i, plan: { ...i.plan, number: 3 } }
@@ -281,16 +283,14 @@ test("the list under the plan runs in pin order, a locked place in its numbered 
   engine.lockedPlaces = [{ ...LOCKED, plan_number: 2 }];
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    const rows = [...page.container.querySelectorAll(".rd-legend-row")];
-    assert.deepEqual(
-      rows.map((r) => r.querySelector(".rd-legend-num")!.textContent),
-      ["1", "2", "3"],
+    const rows = [...page.container.querySelectorAll(".rd-pin")];
+    assert.ok(rows[1].classList.contains("rd-pin-locked"));
+    assert.ok(
+      rows[1].getAttribute("aria-label")?.includes("needs a find first"),
     );
-    assert.ok(rows[1].classList.contains("rd-legend-locked"));
-    assert.ok(rows[1].textContent!.includes("needs a find first"));
     assert.deepEqual(
       [...page.container.querySelectorAll(".rd-pin")].map(nameOf),
-      ["Hall", "Vault", "Boiler"],
+      ["Hall", "Vault", "Boiler", "The Night Clerk's brief", "The Butler"],
       "the pins are in the same order",
     );
     await page.unmount();
@@ -301,10 +301,10 @@ test("a finding is pinned on the plan with its drawing and can be shown to the r
   const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    await page.clickContaining("The Boiler House");
+    await page.clickContaining("Boiler");
     await page.clickContaining("Climb the stairs");
-    assert.ok(page.text().includes("This costs 1 sleuth. You have 3."));
-    await page.click("Sleuth it");
+    assert.ok(page.text().includes("Sleuthing…"));
+    await finishUndo();
 
     // The finding: its name, its drawing and its words, here on this phone.
     const view = page.container.querySelector(".rd-finding")!;
@@ -319,7 +319,7 @@ test("a finding is pinned on the plan with its drawing and can be shown to the r
     assert.ok(page.text().includes("Shown on the TV."));
 
     // Back on the plan, that pin is filled and wears the drawing.
-    await page.click("Back to the map");
+    await page.click("Back to the list");
     const found = page.container.querySelector(".rd-pin-found");
     assert.ok(found, "the pin is filled once something is found");
     assert.equal(nameOf(found!), "Boiler");
@@ -335,9 +335,8 @@ test("a failed share says so and can be tried again", async () => {
   const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    await page.clickContaining("The Hall");
-    await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await page.clickContaining("Hall");
+    await finishUndo();
     engine.failNextShare = true;
     await page.click("Show everyone");
     assert.ok(page.text().includes("That did not reach the TV. Try again."));
@@ -353,7 +352,7 @@ test("a case with no plan still shows the plain list, and offers no share", asyn
     const page = await mount(screen());
     assert.equal(page.container.querySelectorAll(".rd-pin").length, 0);
     await page.clickContaining("Ask about the evening");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(!page.text().includes("Show everyone"));
     await page.unmount();
   });

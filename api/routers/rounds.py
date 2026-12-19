@@ -336,6 +336,7 @@ async def make_choice(
                 body.opportunity_id,
                 _now(),
                 outbox,
+                expected_entry=body.phase_entry,
             )
         except RoundError as error:
             raise _refuse(error)

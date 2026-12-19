@@ -18,6 +18,7 @@ import {
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
 import { readShots, useShot } from "./shots";
 import { PhoneShot } from "./ShotStage";
+import { nextGameTitle, roundCardNumber } from "./TvParts";
 
 // Shown only when the player started with something, so it never sends them to
 // a Brief the Notebook does not have.
@@ -84,6 +85,7 @@ export default function EyesUpPhone(props: SlotProps) {
   // A held finding never blocks a ready tap when the room is waiting.
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
+  const cardNumber = roundCardNumber(round);
   const now = (
     <>
       {pending ? (
@@ -98,6 +100,20 @@ export default function EyesUpPhone(props: SlotProps) {
             },
           }}
         />
+      ) : cardNumber !== null ? (
+        <section className="rd-round-card">
+          <h2 className="sh-heading">
+            {cardNumber === 4 ? "Final sweep" : `Round ${cardNumber}`}
+          </h2>
+          {round.nextGame && (
+            <p>
+              Next up: {nextGameTitle(round.nextGame.gameId)} ·{" "}
+              {round.nextGame.prize}{" "}
+              {round.nextGame.prize === 1 ? "sleuth" : "sleuths"}
+            </p>
+          )}
+          <p className="sh-line">{copy.round.eyesUp}</p>
+        </section>
       ) : showing ? (
         <PhoneShot
           showing={showing}
@@ -108,10 +124,10 @@ export default function EyesUpPhone(props: SlotProps) {
       ) : (
         <p className="sh-title">{copy.round.eyesUp}</p>
       )}
-      {!showing && waitingForReady && (
+      {cardNumber === null && !showing && waitingForReady && (
         <ReadyControl api={api} round={round} seat={seat} />
       )}
-      {!pending && !showing && (
+      {cardNumber === null && !pending && !showing && (
         <BriefPointer sessionId={sessionId} getToken={getToken} />
       )}
     </>
@@ -123,7 +139,12 @@ export default function EyesUpPhone(props: SlotProps) {
       getToken={getToken}
       seat={seat}
       round={round}
-      left={null}
+      left={
+        cardNumber === null
+          ? null
+          : (round.players.find((p) => p.participantId === seat?.participantId)
+              ?.budget ?? null)
+      }
       now={now}
     />
   );

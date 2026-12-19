@@ -128,7 +128,11 @@ export interface Holding {
 
 export interface PlayerApi {
   menu(): Promise<Menu>;
-  choose(choiceId: string, opportunityId: string): Promise<Choice>;
+  choose(
+    choiceId: string,
+    opportunityId: string,
+    phaseEntry?: number,
+  ): Promise<Choice>;
   // Shows what this player found at one place to the room's plan.
   share(opportunityId: string): Promise<void>;
   // This player's conversation with one subject.
@@ -308,10 +312,11 @@ export function createPlayerApi(
         })),
       };
     },
-    async choose(choiceId, opportunityId) {
+    async choose(choiceId, opportunityId, phaseEntry) {
       const wire = await call<ChoiceWire>("/choices", {
         choice_id: choiceId,
         opportunity_id: opportunityId,
+        phase_entry: phaseEntry,
       });
       return {
         choiceId: wire.choice_id,

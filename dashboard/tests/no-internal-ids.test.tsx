@@ -15,7 +15,7 @@ import MiniGameTv from "../src/screens/round/MiniGameTv.js";
 import RewardCard from "../src/screens/round/RewardCard.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import {
   INTERNAL_IDS,
   ME,
@@ -97,7 +97,7 @@ test("no internal ID on any round screen", async () => {
     );
     await invest.clickContaining("Ask about the evening");
     assertClean(invest, "screen 7, confirm");
-    await invest.click("Sleuth it");
+    await finishUndo();
     assertClean(invest, "screen 8, finding");
     await invest.click("Notebook");
     assertClean(invest, "screen 9, notebook after a find");

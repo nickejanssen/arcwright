@@ -47,6 +47,7 @@ export function ObjectDrawing(props: {
 
 export interface PlanPin {
   id: string;
+  kind?: string;
   // The round's number and point for the place. The map draws neither: the
   // manifest owns where a place is, and nothing is numbered.
   number: number;
@@ -326,6 +327,10 @@ function PinList(props: {
         {props.pins.map((pin) => {
           const inside = (
             <>
+              {pin.kind === "person" && <Glyph icon="person" />}
+              {(pin.kind === "object" || pin.kind === "record") && (
+                <Glyph icon="object" />
+              )}
               <span className="sp-list-name">{pin.name}</span>
               {(pin.locked || pin.price?.kind === "locked") && LOCK}
               <Token price={pin.locked ? null : pin.price} />

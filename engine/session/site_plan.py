@@ -14,6 +14,7 @@ show is in here. Built from saved decisions, so a restart loses nothing.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -81,10 +82,14 @@ class PlanView:
     places: tuple[PlanPlace, ...]
     cards: tuple[SharedCard, ...]
     squirms: tuple[Squirm, ...] = ()
+    activity: tuple[dict[str, str | int], ...] = ()
+    inactive: bool = False
     """The newest reactions, oldest first."""
 
 
-async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
+async def public_plan(
+    db: AsyncSession, session_id: UUID, *, now: datetime | None = None
+) -> PlanView | None:
     """The plan for the current beat while its choices phase runs, else None
     (also None when the beat has no place on the plan)."""
     orm = await db.get(OrmSession, session_id)
@@ -123,9 +128,27 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
     visitors: dict[str, list[str]] = {}
     shares: list[tuple[str, str, str]] = []
     reactions: list[tuple[str, str]] = []
-    for row in rows:
+    activity: list[dict[str, str | int]] = []
+    retained: dict[str, int] = {}
+    last_action: dict[str, datetime] = {}
+    first_find = False
+    for seq, row in enumerate(rows, start=1):
         who = str(row.context["participant_id"])
         subject_id = str(row.context["subject_id"])
+        if row.context.get("beat_id") == beat_id:
+            if row.decision_type == SHARE_DECISION:
+                activity.append({"seq": seq, "kind": "shared"})
+                retained[who] = 0
+                last_action[who] = row.timestamp
+            elif row.decision_type == CHOICE_DECISION and row.outcome.get("first_time"):
+                last_action[who] = row.timestamp
+                if row.outcome.get("gave"):
+                    if not first_find:
+                        activity.append({"seq": seq, "kind": "first_find"})
+                        first_find = True
+                    retained[who] = retained.get(who, 0) + 1
+                    if retained[who] == 3:
+                        activity.append({"seq": seq, "kind": "retained"})
         if row.decision_type == CONFRONT_DECISION:
             if row.outcome.get("caught"):
                 reactions.append((who, subject_id))
@@ -185,8 +208,28 @@ async def public_plan(db: AsyncSession, session_id: UUID) -> PlanView | None:
         for seq, (who, subject_id) in enumerate(reactions, start=1)
         if subject_id in subjects
     ]
+    inactive = False
+    if (
+        now is not None
+        and state.deadline_at is not None
+        and state.status == "running"
+        and any(not place.visitors for place in places)
+    ):
+        beat = next(b for b in arc.beats if b.beat_id == beat_id)
+        duration = (beat.phases or [])[state.phase_index].seconds
+        start = state.deadline_at - timedelta(seconds=duration)
+        seats = await phases.human_player_ids(db, session_id)
+        for seat in seats:
+            last = last_action.get(str(seat), start)
+            if last.tzinfo is None:
+                last = last.replace(tzinfo=timezone.utc)
+            if now - last >= timedelta(seconds=60):
+                inactive = True
+                break
     return PlanView(
         places=tuple(places),
         cards=tuple(cards),
         squirms=tuple(squirms[-SQUIRMS_KEPT:]),
+        activity=tuple(activity),
+        inactive=inactive,
     )

@@ -141,6 +141,8 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
                     "timed",
                     staged_seconds(phase),
                 ), beat
+            elif beat in ROUNDS:
+                assert (phase.advance, phase.seconds) == ("timed", 8)
             else:
                 assert (phase.advance, phase.seconds) == (
                     "timed",

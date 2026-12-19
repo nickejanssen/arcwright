@@ -17,11 +17,11 @@ import type {
 import { ApiError } from "../../api/lobby";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
-import type { HelpTopic } from "../../shell/helpSeen";
+import { priceFor } from "../../art/sitePlan";
 import type { SlotProps } from "../../shell/phaseScreens";
 import ConversationPhone from "./ConversationPhone";
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
-import SitePlan, { ObjectDrawing, PlanKey } from "./SitePlan";
+import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
 import { groupPlaces } from "./planNumbers";
 
@@ -35,7 +35,7 @@ interface Finding {
 
 type View =
   | { kind: "list" }
-  | { kind: "confirm"; item: MenuItem }
+  | { kind: "pending" | "retry"; item: MenuItem }
   | { kind: "talk"; subjectId: string }
   | { kind: "finding"; finding: Finding };
 
@@ -47,6 +47,7 @@ type View =
 // when this screen goes away.
 const HOLD_MS = 30_000;
 export const MENU_RETRY_MS = 2000;
+export const UNDO_MS = 3000;
 // It belongs to one game: another game in the same tab never picks it up.
 let held: (Finding & { sessionId: string; at: number | null }) | null = null;
 
@@ -222,6 +223,8 @@ export default function InvestigatePhone(props: SlotProps) {
   const [view, setView] = useState<View>({ kind: "list" });
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sending = useRef(false);
   // The place whose options are open, by subject.
   const [place, setPlace] = useState<string | null>(null);
   // What this phone has asked the TV to show, by opportunity.
@@ -265,6 +268,19 @@ export default function InvestigatePhone(props: SlotProps) {
     void reread();
   }, [round.phaseEntry, api]);
 
+  useEffect(() => {
+    return () => {
+      if (pending.current !== null) {
+        clearTimeout(pending.current);
+        pending.current = null;
+      }
+    };
+  }, [round.phaseEntry, round.status]);
+
+  useEffect(() => {
+    setView((old) => (old.kind === "pending" ? { kind: "list" } : old));
+  }, [round.phaseEntry, round.status]);
+
   // If the first menu read fails, try again until it loads, so a short
   // disconnect does not leave the phone stuck in this phase.
   useEffect(() => {
@@ -284,11 +300,17 @@ export default function InvestigatePhone(props: SlotProps) {
   }, []);
 
   async function send(item: MenuItem): Promise<void> {
+    if (sending.current) return;
+    sending.current = true;
     const attempt = tracker.attempt(item.opportunityId);
     setBusy(true);
     setFailed(false);
     try {
-      const reply = await api.choose(attempt.choiceId, attempt.opportunityId);
+      const reply = await api.choose(
+        attempt.choiceId,
+        attempt.opportunityId,
+        round.phaseEntry ?? undefined,
+      );
       tracker.answered();
       if (!alive.current) return;
       // The reply is newer than any read already in flight.
@@ -322,21 +344,37 @@ export default function InvestigatePhone(props: SlotProps) {
         tracker.answered();
         setView({ kind: "list" });
         void reread();
+      } else {
+        setView({ kind: "retry", item });
       }
       // Otherwise the send may not have arrived: the same choice stays ready to
       // be sent again with the same ID.
       setFailed(true);
     } finally {
+      sending.current = false;
       if (alive.current) setBusy(false);
     }
   }
 
   function tap(item: MenuItem): void {
+    if (
+      pending.current !== null ||
+      sending.current ||
+      round.status !== "running"
+    )
+      return;
     setFailed(false);
     if (item.talks && item.taken) {
       setView({ kind: "talk", subjectId: item.subjectId });
     } else if (item.taken) void send(item);
-    else setView({ kind: "confirm", item });
+    else {
+      setPlace(item.subjectId);
+      setView({ kind: "pending", item });
+      pending.current = setTimeout(() => {
+        pending.current = null;
+        void send(item);
+      }, UNDO_MS);
+    }
   }
 
   async function share(opportunityId: string): Promise<void> {
@@ -428,6 +466,7 @@ export default function InvestigatePhone(props: SlotProps) {
         found: found.length > 0,
         selected: place === open.subjectId,
         label: copy.round.planLabel(open.number, open.label, found.length > 0),
+        price: menu ? priceFor(open.subjectId, menu) : null,
       };
     }
     const p = shut!;
@@ -444,30 +483,30 @@ export default function InvestigatePhone(props: SlotProps) {
       label: copy.round.lockedLabel(p.number, p.subjectLabel),
     };
   });
-  const openPlace = places.find((p) => p.subjectId === place) ?? null;
-  const openLocked = locked.find((p) => p.subjectId === place) ?? null;
-
-  const people: MenuItem[] = [];
-  const briefs: MenuItem[] = [];
-  for (const item of offPlan) {
-    if (item.subjectKind === "record") briefs.push(item);
-    else people.push(item);
-  }
-  const sections: Array<{
-    key: string;
-    heading: string | null;
-    items: MenuItem[];
-  }> = [];
-  if (!planned) sections.push({ key: "all", heading: null, items: offPlan });
-  else {
-    const candidates = [
-      { key: "people", heading: copy.round.peopleHeading, items: people },
-      { key: "briefs", heading: copy.round.briefsHeading, items: briefs },
-    ];
-    for (const section of candidates) {
-      if (section.items.length > 0) sections.push(section);
+  const otherGroups = [...new Set(offPlan.map((item) => item.subjectId))].map(
+    (id) => groupBySubject(offPlan.filter((item) => item.subjectId === id))[0],
+  );
+  if (planned) {
+    for (const group of otherGroups) {
+      const first = group.items[0];
+      pins.push({
+        id: group.subjectId,
+        kind: group.kind,
+        number: 0,
+        x: 0,
+        y: 0,
+        name: first.subjectName ?? group.label,
+        drawings: [],
+        found: group.items.some((item) => item.taken),
+        selected: place === group.subjectId,
+        label: group.label,
+        price: menu ? priceFor(group.subjectId, menu) : null,
+      });
     }
   }
+  const openPlace = places.find((p) => p.subjectId === place) ?? null;
+  const openLocked = locked.find((p) => p.subjectId === place) ?? null;
+  const openOther = otherGroups.find((p) => p.subjectId === place) ?? null;
 
   function options(items: MenuItem[]) {
     return (
@@ -529,17 +568,6 @@ export default function InvestigatePhone(props: SlotProps) {
     return { state, onShare: () => void share(id) };
   }
 
-  // What this screen has that a first visit explains.
-  const help: HelpTopic[] = [];
-  if (menu !== null && !closed) {
-    if (view.kind === "list") {
-      help.push("sleuths");
-      if (planned) help.push("map");
-    } else if (view.kind === "finding" && shareFor(view.finding)) {
-      help.push("share");
-    }
-  }
-
   let now;
   if (menu === null) {
     now = failed ? (
@@ -556,7 +584,10 @@ export default function InvestigatePhone(props: SlotProps) {
           closed
             ? null
             : {
-                label: planned ? copy.round.closePlace : copy.round.backToList,
+                label:
+                  planned && shareFor(view.finding)?.state !== "shared"
+                    ? "Keep"
+                    : copy.round.backToList,
                 onClick: backToList,
               }
         }
@@ -576,13 +607,13 @@ export default function InvestigatePhone(props: SlotProps) {
     );
   } else if (closed) {
     now = <p className="sh-title">{copy.round.timesUp}</p>;
-  } else if (view.kind === "confirm") {
+  } else if (view.kind === "retry") {
     now = (
       <section className="rd-confirm">
         <h2 className="sh-heading">{view.item.subjectLabel}</h2>
         <p className="rd-content">{view.item.label}</p>
-        <p className="sh-confirm-text">
-          {copy.round.spend(view.item.cost, menu.remainingBudget)}
+        <p className="sh-confirm-text" role="status">
+          Connection interrupted.
         </p>
         <button
           type="button"
@@ -590,18 +621,7 @@ export default function InvestigatePhone(props: SlotProps) {
           disabled={busy}
           onClick={() => void send(view.item)}
         >
-          {copy.round.spendIt}
-        </button>
-        <button
-          type="button"
-          className="sh-button sh-button-quiet"
-          disabled={busy}
-          onClick={() => {
-            setFailed(false);
-            setView({ kind: "list" });
-          }}
-        >
-          {copy.round.notNow}
+          Retry
         </button>
         {failed && (
           <p className="sh-error" role="alert">
@@ -612,127 +632,100 @@ export default function InvestigatePhone(props: SlotProps) {
     );
   } else {
     const noneLeft = menu.remainingBudget === 0;
+    const choosing = view.kind === "pending";
     now = (
       <>
-        <h2 className="sh-heading">{copy.round.sleuthWhere}</h2>
+        {choosing && (
+          <section className="rd-sleuthing" aria-live="polite">
+            <div>
+              <strong>Sleuthing…</strong>
+              <p>{view.item.label}</p>
+            </div>
+            <button
+              type="button"
+              className="sh-button sh-button-quiet"
+              disabled={busy}
+              onClick={() => {
+                if (pending.current === null) return;
+                clearTimeout(pending.current);
+                pending.current = null;
+                setView({ kind: "list" });
+                setPlace(null);
+              }}
+            >
+              Undo
+            </button>
+          </section>
+        )}
+        {!planned && <h2 className="sh-heading">{copy.round.sleuthWhere}</h2>}
         <p className="sh-line">{copy.round.priceRule}</p>
         {noneLeft && <p className="sh-line">{copy.round.noneLeft}</p>}
         {planned && (
           <section className="rd-map" aria-label={copy.map.title} ref={mapRef}>
-            <h3 className="rd-subject">{copy.map.title}</h3>
-            <p className="sh-line">{copy.map.why}</p>
             <SitePlan
               pins={pins}
-              disabled={busy}
+              disabled={busy || choosing}
               onPick={(id) => {
                 setFailed(false);
+                const group =
+                  places.find((p) => p.subjectId === id) ??
+                  otherGroups.find((p) => p.subjectId === id);
+                if (group?.items.length === 1) {
+                  tap(group.items[0]);
+                  return;
+                }
                 setPlace((now) => (now === id ? null : id));
               }}
             />
-            {openPlace ? (
-              <section className="rd-place" aria-label={openPlace.label}>
-                <h3 className="rd-subject">
-                  {copy.round.placeHeading(openPlace.number, openPlace.label)}
-                </h3>
-                {options(openPlace.items)}
-                <button
-                  type="button"
-                  className="sh-button sh-button-quiet"
-                  onClick={() => setPlace(null)}
+            {!choosing &&
+              (openPlace ? (
+                <section className="rd-place" aria-label={openPlace.label}>
+                  <h3 className="rd-subject">
+                    {copy.round.placeHeading(openPlace.number, openPlace.label)}
+                  </h3>
+                  {options(openPlace.items)}
+                  <button
+                    type="button"
+                    className="sh-button sh-button-quiet"
+                    onClick={() => setPlace(null)}
+                  >
+                    {copy.round.closePlace}
+                  </button>
+                </section>
+              ) : openLocked ? (
+                <section
+                  className="rd-place"
+                  aria-label={openLocked.subjectLabel}
                 >
-                  {copy.round.closePlace}
-                </button>
+                  <h3 className="rd-subject">
+                    {copy.round.placeHeading(
+                      openLocked.number,
+                      openLocked.subjectLabel,
+                    )}
+                  </h3>
+                  <p className="sh-line">{copy.round.lockedNote}</p>
+                  <button
+                    type="button"
+                    className="sh-button sh-button-quiet"
+                    onClick={() => setPlace(null)}
+                  >
+                    {copy.round.closePlace}
+                  </button>
+                </section>
+              ) : null)}
+            {!choosing && openOther && (
+              <section className="rd-place" aria-label={openOther.label}>
+                {options(openOther.items)}
               </section>
-            ) : openLocked ? (
-              <section
-                className="rd-place"
-                aria-label={openLocked.subjectLabel}
-              >
-                <h3 className="rd-subject">
-                  {copy.round.placeHeading(
-                    openLocked.number,
-                    openLocked.subjectLabel,
-                  )}
-                </h3>
-                <p className="sh-line">{copy.round.lockedNote}</p>
-                <button
-                  type="button"
-                  className="sh-button sh-button-quiet"
-                  onClick={() => setPlace(null)}
-                >
-                  {copy.round.closePlace}
-                </button>
-              </section>
-            ) : null}
-            <PlanKey pins={pins} />
+            )}
           </section>
         )}
         {planned ? (
-          <details className="rd-section rd-fold">
-            <summary className="rd-summary">{copy.map.more}</summary>
-            {sections.map((section) => (
-              <div key={section.key} className="rd-section">
-                <h3 className="rd-section-head">{section.heading}</h3>
-                {subjectGroups(section.items)}
-              </div>
-            ))}
-            <div className="rd-section">
-              <h3 className="rd-section-head">{copy.map.placesHeading}</h3>
-              <ol className="rd-legend">
-                {placedInOrder.map(({ open: p, locked: shut }) =>
-                  p ? (
-                    <li key={p.subjectId}>
-                      <button
-                        type="button"
-                        className="rd-legend-row"
-                        disabled={busy}
-                        onClick={() => setPlace(p.subjectId)}
-                      >
-                        <span className="rd-legend-num">{p.number}</span>
-                        <span className="rd-legend-label">{p.label}</span>
-                        <span className="rd-legend-found">
-                          {p.items
-                            .flatMap((i) => i.found)
-                            .slice(0, 3)
-                            .map((f) => (
-                              <ObjectDrawing
-                                key={f.conceptId}
-                                drawing={f.drawing}
-                                className="rd-legend-art"
-                              />
-                            ))}
-                        </span>
-                      </button>
-                    </li>
-                  ) : (
-                    <li key={shut!.subjectId}>
-                      <button
-                        type="button"
-                        className="rd-legend-row rd-legend-locked"
-                        disabled={busy}
-                        onClick={() => setPlace(shut!.subjectId)}
-                      >
-                        <span className="rd-legend-num">{shut!.number}</span>
-                        <span className="rd-legend-label">
-                          {shut!.subjectLabel}
-                        </span>
-                        <span className="rd-legend-tag">
-                          {copy.round.lockedTag}
-                        </span>
-                      </button>
-                    </li>
-                  ),
-                )}
-              </ol>
-            </div>
-            <ShownToRoom round={round} />
-          </details>
+          <ShownToRoom round={round} />
         ) : (
-          sections.map((section) => (
-            <div key={section.key} className="rd-section">
-              {subjectGroups(section.items)}
-            </div>
-          ))
+          !choosing && (
+            <div className="rd-section">{subjectGroups(offPlan)}</div>
+          )
         )}
         {failed && (
           <p className="sh-error" role="alert">
@@ -740,7 +733,9 @@ export default function InvestigatePhone(props: SlotProps) {
           </p>
         )}
         {/* Prominent only once there is nothing left to spend. */}
-        <ReadyControl api={api} round={round} seat={seat} quiet={!noneLeft} />
+        {!choosing && (
+          <ReadyControl api={api} round={round} seat={seat} quiet={!noneLeft} />
+        )}
       </>
     );
   }
@@ -753,7 +748,8 @@ export default function InvestigatePhone(props: SlotProps) {
       round={round}
       left={menu ? menu.remainingBudget : null}
       now={now}
-      help={help}
+      investigation
+      actionPending={view.kind === "pending" || view.kind === "retry" || busy}
     />
   );
 }

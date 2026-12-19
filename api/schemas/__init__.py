@@ -504,6 +504,7 @@ class MenuResponse(BaseModel):
 class ChoiceRequest(BaseModel):
     choice_id: str = Field(min_length=1, max_length=128)
     opportunity_id: str = Field(min_length=1, max_length=128)
+    phase_entry: int | None = Field(default=None, ge=0)
 
 
 class ChoiceResponse(BaseModel):

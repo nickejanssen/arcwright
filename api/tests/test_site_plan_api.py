@@ -245,6 +245,15 @@ class TestTheRoomNeverLeaksAnUnsharedFinding:
         shed = next(p for p in plan["places"] if p["subject_id"] == "s_shed")
         assert shed["visitors"] == [str(ids[0])]
         assert plan["cards"] == []
+        assert plan["activity"] == [{"seq": 1, "kind": "first_find"}]
+        player = next(
+            p for p in room.json()["players"] if p["participant_id"] == str(ids[0])
+        )
+        assert (
+            player["budget"]
+            == client.get(url(who, "/me/menu")).json()["remaining_budget"]
+        )
+        assert player["wins"] == 0
         case = parse_authored_case(
             __import__("json").loads(CASE.read_text(encoding="utf-8"))
         )

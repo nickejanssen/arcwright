@@ -711,6 +711,30 @@ class TestDeadlineAndReplay:
     """AW-338: a choice is refused at the phase deadline, and a replay is exact."""
 
     @pytest.mark.asyncio
+    async def test_delayed_choice_from_an_old_phase_is_refused_without_a_debit(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec, _ = await open_choices(db, registered)
+        player = seated.participants[0]
+        state = await current_phase(db, seated.session_id)
+        assert state is not None and state.deadline_at is not None
+        old_budget = await remaining_budget(db, seated.session_id, player)
+        saved = await decision_count(db, seated.session_id)
+        with pytest.raises(RoundError, match="stale_phase"):
+            await choose(
+                db,
+                seated.session_id,
+                player,
+                "late-tap",
+                "o_ledger",
+                state.deadline_at - timedelta(seconds=1),
+                rec,
+                expected_entry=state.entry - 1,
+            )
+        assert await remaining_budget(db, seated.session_id, player) == old_budget
+        assert await decision_count(db, seated.session_id) == saved
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("late", [0.0, 1.0])
     async def test_a_choice_at_or_after_the_deadline_is_refused_before_the_tick(
         self,

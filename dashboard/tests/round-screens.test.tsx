@@ -4,13 +4,15 @@
 // tests.
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { fetchRound } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
-import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
+import InvestigatePhone, {
+  clearHeldFinding,
+} from "../src/screens/round/InvestigatePhone.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import TimedResponsePanel from "../src/screens/round/TimedResponsePanel.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
@@ -24,7 +26,7 @@ import { scheduleLines } from "../src/screens/round/staging.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
-import { gameButtons, mount, settle } from "./helpers/dom.js";
+import { finishUndo, gameButtons, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -35,6 +37,66 @@ import {
 
 const getToken = async () => "player-sign-in";
 const seat = { participantId: ME, displayName: "Jordan" };
+
+test("a new detective has three tabs, no dismissals, and Undo cancels before any choice request", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(
+        InvestigatePhone,
+        slotProps({ round: round({ phase: "choices", phaseEntry: 22 }) }),
+      ),
+    );
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      assert.deepEqual(
+        [...page.container.querySelectorAll('[role="tab"]')].map(
+          (tab) => tab.textContent,
+        ),
+        ["Map", "Brief", "Notebook"],
+      );
+      assert.equal(page.container.querySelector(".rd-help"), null);
+      await page.click("Brief");
+      assert.equal(page.container.querySelector(".rd-help"), null);
+      await page.click("Notebook");
+      assert.equal(page.container.querySelector(".rd-help"), null);
+      await page.click("Map");
+      await page.clickContaining("Search the desk");
+      await act(async () => {
+        mock.timers.tick(2999);
+      });
+      assert.equal(engine.effects.length, 0);
+      assert.equal(engine.budget, 4);
+      assert.ok(
+        !page.text().includes("A torn page is wedged behind the drawer."),
+      );
+      await page.click("Undo");
+      await act(async () => {
+        mock.timers.tick(1);
+      });
+      assert.equal(engine.effects.length, 0);
+      await page.clickContaining("Search the desk");
+      await act(async () => {
+        mock.timers.tick(3000);
+      });
+      await settle();
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      assert.equal(
+        engine.calls.find((call) => call.path.endsWith("/me/choices"))?.body
+          ?.phase_entry,
+        22,
+      );
+      assert.ok(
+        page.text().includes("A torn page is wedged behind the drawer."),
+      );
+    } finally {
+      await page.unmount();
+      clearHeldFinding();
+      mock.timers.reset();
+    }
+  });
+});
 
 test("the practice phone sends its authored hunch and displays the saved response", async () => {
   const original = globalThis.fetch;
@@ -461,23 +523,21 @@ test("screens 7 and 8, the investigate menu and a finding", async () => {
     );
     assert.ok(text.includes("costs 1 sleuth"), "the price is on the option");
     assert.ok(text.includes("done, free to reread"), "a taken option says so");
-    assert.ok(text.includes("Opening a place is free."));
+    assert.ok(text.includes("Tap to sleuth."));
     assert.ok(
       page.buttons().some((b) => b.textContent?.trim() === "I'm ready"),
     );
 
     // A new item confirms with the route's numbers, then shows the finding.
     await page.clickContaining("Search the desk");
-    assert.ok(
-      page.text().includes("This costs 1 sleuth. You have 4. Sleuth it?"),
-    );
-    await page.click("Not now");
+    assert.ok(page.text().includes("Sleuthing…"));
+    await page.click("Undo");
     assert.ok(
       page.text().includes("Sleuth where?"),
-      "Not now goes back to the list",
+      "Undo goes back to the list",
     );
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("A torn page is wedged behind the drawer."));
     assert.ok(page.text().includes("Saved to your notebook."));
     assert.ok(
@@ -513,7 +573,7 @@ test("screen 7: a closed menu and a refused choice use the approved sentences", 
       ),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("That did not work. Try again."));
     await page.unmount();
   });
@@ -587,7 +647,7 @@ test("a finding on screen when thinking time ends stays, with the time's-up word
       ),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Sleuth it");
+    await finishUndo();
     assert.ok(
       investigate.text().includes("A torn page is wedged behind the drawer."),
     );
