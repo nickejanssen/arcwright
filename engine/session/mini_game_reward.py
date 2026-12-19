@@ -3,7 +3,8 @@
 The arc file sets it on the beat's mini-game binding: what, how much and to
 whom. The binding's settings are copied into the run when it starts, so a run
 keeps the reward it started with. When the run's phase ends, the players in the top tier of the run's saved
-standing each get a ``budget_grant`` row, which ``engine.session.choices`` adds
+standing get a ``budget_grant`` row according to the binding's recipient
+policy, which ``engine.session.choices`` adds
 to their budget. Nothing is stored apart from that row, so the budget is the
 same after a reload.
 
@@ -22,7 +23,8 @@ rows that were saved. ``rewards_from_rows`` ignores it: a phone that missed or l
 the message reads the same rewards from the menu route (AW-343).
 
 When every eligible player is in the top tier, the run separated nobody and
-nothing is given (D-127; approved in the AW-328 plan).
+nothing is given (D-127; approved in the AW-328 plan). The sole-winner policy
+also pays nobody for a partial first-place tie.
 """
 
 from __future__ import annotations
@@ -137,7 +139,7 @@ async def grant(
     reward = MiniGameReward.model_validate(saved["reward"])
     binding_id = saved.get("binding_id")
     winners = run_winners((run.outcome or {}).get("standing"))
-    if not winners:
+    if not winners or (reward.to == "sole_winner" and len(winners) != 1):
         return []
     given = await _already_given(db, session_id, run.run_id)
     newly: list[UUID] = []

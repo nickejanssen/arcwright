@@ -243,10 +243,17 @@ through `docs/specs/0079-mini-game-results-consequences-theme-and-telemetry.md`.
 
 The arc file sets one budget per participant for the whole session
 (`choice_config.budget`), and unspent budget carries to later beats. A mini-game
-binding's `reward` adds to the budget of each player in the top tier of that
-run's standing, and to nobody's when the top tier holds every player. Remaining
-budget is never stored: it is the base budget plus saved grants minus saved
-costs. Games choose the player-facing name for the currency.
+binding's `reward.to` selects the recipients. `top_ranked` pays the top tier
+when it distinguishes players; `sole_winner` pays only a unique first place.
+Remaining budget is the base allowance plus saved grants minus saved costs.
+`choice_config.free_look_beats` opts specific choices phases into a catch-up
+look: each player tied for fewest prize investigations receives an accessible,
+random, globally unvisited place choice at zero cost if one exists. The server
+persists the ordinary choice and batch under the session lock, using a
+session-scoped seed and no case-truth weighting.
+`solver_tie_break` selects the legacy mini-game standing rule or the authored
+conditional two-attempt contest for multiple solvers. Games choose their own
+player-facing terminology.
 
 The contract is owned by `docs/specs/0093-engine-spine-for-the-thin-version.md`,
 Part D. Economy values for a particular game are tuned outside the engine, with

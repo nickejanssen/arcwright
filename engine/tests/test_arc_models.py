@@ -411,3 +411,12 @@ def test_nightcap_canonical_arc_matches_reference_runtime_choices() -> None:
     assert arc.generative_elements.plot_twist is True
     assert arc.session_duration_range == [30, 75]
     assert arc.revelation_step_range == [2, 4]
+
+
+def test_economy_policies_require_their_authored_phases() -> None:
+    payload = valid_arc_payload()
+    payload["choice_config"] = {"budget": 6, "free_look_beats": ["missing"]}
+    assert_invalid(payload, "free_look_beats")
+    payload = valid_arc_payload()
+    payload["solver_tie_break"] = "sudden_death"
+    assert_invalid(payload, "sudden death needs two ordered contest attempts")

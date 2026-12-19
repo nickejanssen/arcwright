@@ -239,8 +239,17 @@ class TestWinnerRule:
 
     def test_no_input_is_a_time_or_an_order_of_arrival(self) -> None:
         parameters = inspect.signature(decide_winners).parameters
-        assert list(parameters) == ["solvers", "standings"]
+        assert list(parameters) == ["solvers", "standings", "solver_tie_break"]
         standings = [standing(["b"], ["a", "c"])]
         assert decide_winners(["a", "b"], standings) == decide_winners(
             ["b", "a"], standings
         )
+
+
+def test_sudden_death_includes_every_solver_regardless_of_standing():
+    result = decide_winners(
+        ["c", "a", "b"], [[["a"], ["b", "c", "d"]]], solver_tie_break="sudden_death"
+    )
+    assert result.winners == ()
+    assert result.contenders == ("a", "b", "c")
+    assert result.decided_by == "solver_tie"

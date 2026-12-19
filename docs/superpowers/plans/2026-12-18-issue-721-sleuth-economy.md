@@ -3,7 +3,7 @@ id: engineeringpractice.superpowers.plans.2026-12-18-issue-721-sleuth-economy
 namespace: engineering-practice
 title: Issue 721 Approved Sleuth Economy Build Plan
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
@@ -13,11 +13,11 @@ supersedes: []
 
 # #721 Sleuth economy build plan
 
-**Gate:** Draft for founder approval. Independent implementation of D-212 to D-214, with a decision interview for the sudden-death game. Sources: [#721](https://github.com/nickejanssen/arcwright/issues/721), `docs/product/decisions-log.csv`, `docs/design/fun-redesign/sleuth-economy-simulation.md`, `nightcap/economy/case-1a-presets.json` (S-on overrides, not baseline A), architecture 3.10 and specs 0093/0094.
+**Gate:** Approved by the founder on 18 December 2026 ("Approved", [#721](https://github.com/nickejanssen/arcwright/issues/721#issuecomment-7842620670)). Independent implementation of D-212 to D-214, with a decision interview for the sudden-death game. Sources: [#721](https://github.com/nickejanssen/arcwright/issues/721), `docs/product/decisions-log.csv`, `docs/design/fun-redesign/sleuth-economy-simulation.md`, `nightcap/economy/case-1a-presets.json` (S-on overrides, not baseline A), architecture 3.10 and specs 0093/0094.
 
 ## Decision before build
 
-When multiple players solve, only those players enter sudden death. Example (invented): Ava, Bo and Cy solve; Dee watches. The best score wins, or the tied leaders play one more attempt and share the win if still tied (D-187). **Founder decision (18 December 2026):** "It should be a different game long term so that we dont repeat minigames in the same game. For now it can be pin precision as a placeholder" ([#721](https://github.com/nickejanssen/arcwright/issues/721#issuecomment-7842481138)). Retain the existing pin-precision bindings for this build. The permanent mechanic must be distinct from the evening's regular games under D-167; AW-448 ([#729](https://github.com/nickejanssen/arcwright/issues/729)) tracks that separate design and approval. The simulation models face-off outcomes, not a specific game. Record the approved policy in the decision/spec before code once the active decision-log PR is resolved. Plan approval is pending.
+When multiple players solve, only those players enter sudden death. Example (invented): Ava, Bo and Cy solve; Dee watches. The best score wins, or the tied leaders play one more attempt and share the win if still tied (D-187). **Founder decision (18 December 2026):** "It should be a different game long term so that we dont repeat minigames in the same game. For now it can be pin precision as a placeholder" ([#721](https://github.com/nickejanssen/arcwright/issues/721#issuecomment-7842481138)). Retain the existing pin-precision bindings for this build. The permanent mechanic must be distinct from the evening's regular games under D-167; AW-448 ([#729](https://github.com/nickejanssen/arcwright/issues/729)) tracks that separate design and approval. The simulation models face-off outcomes, not a specific game. The policy and approval are recorded in D-212 and spec 0094. The founder approved this plan after choosing the placeholder.
 
 ## Proposed changes and acceptance tests
 
