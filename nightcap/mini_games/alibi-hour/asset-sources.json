@@ -1,0 +1,10 @@
+{
+  "client/styles.css": {
+    "source": "Arcwright Studios, original Alibi Hour layout using the L1a palette",
+    "licence": "Arcwright Studios internal Nightcap project use"
+  },
+  "client/briefing.json": {
+    "source": "Arcwright Studios, original Alibi Hour rules card for AW-415",
+    "licence": "Arcwright Studios internal Nightcap project use"
+  }
+}

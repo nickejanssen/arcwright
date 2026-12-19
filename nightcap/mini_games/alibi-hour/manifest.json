@@ -1,0 +1,11 @@
+{
+  "game_id": "alibi-hour",
+  "title": "Alibi Hour",
+  "lifecycle": "draft",
+  "current_version": "0.1.0",
+  "definition_path": "definitions/0.1.0.json",
+  "asset_paths": [
+    "client/styles.css",
+    "client/briefing.json"
+  ]
+}
