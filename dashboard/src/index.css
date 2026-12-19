@@ -3548,8 +3548,10 @@ html:has(.tv-root) {
   background: inherit;
 }
 
-/* The Lock Race: every racer's brass track, with a needle and a drifting gold
-   line. The TV shows all lanes; a phone shows its own big one and a TAP pad. */
+/* The Lock Race: a brass padlock for every racer, cut away to show four
+   tumblers. A set pin lifts to the shear line, a miss drops one, a jam shakes
+   the lock and stamps it. Under each lock a sweep: a needle and a drifting gold
+   zone. The TV shows every lock; a phone shows its own, big, and a TAP pad. */
 .lr {
   display: flex;
   flex-direction: column;
@@ -3558,16 +3560,27 @@ html:has(.tv-root) {
   inline-size: 100%;
   position: relative;
 }
+.lr-p0 {
+  --seat: var(--player-1);
+}
+.lr-p1 {
+  --seat: var(--player-2);
+}
+.lr-p2 {
+  --seat: var(--player-3);
+}
+.lr-p3 {
+  --seat: var(--player-4);
+}
 .lr-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
 }
 .lr-kicker {
   color: var(--accent);
-  font-family: var(--font-disp);
-  font-size: 1.4rem;
+  font-family: var(--font-title);
   line-height: 1.1;
 }
 .lr-kicker-flash {
@@ -3579,7 +3592,7 @@ html:has(.tv-root) {
   background: var(--plum);
   color: var(--bone);
   border: 3px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 1.6rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
@@ -3590,99 +3603,258 @@ html:has(.tv-root) {
   color: var(--bone);
 }
 .lr-lanes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  justify-content: center;
 }
 .lr-lane {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.3rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--plum);
-  border: 4px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  padding: 0.6rem;
+  background: var(--bg-2);
+  border: 0.25rem solid var(--seat, var(--border));
   border-radius: 1rem;
-  position: relative;
 }
-.lr-lane.lr-p1 {
-  border-color: var(--teal);
-}
-.lr-lane.lr-p2 {
-  border-color: var(--red);
-}
-.lr-lane.lr-p3 {
-  border-color: var(--cream);
-}
-.lr-lane-head {
+.lr-plate {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  justify-content: center;
+  gap: 0.5rem;
+  inline-size: 100%;
 }
 .lr-name {
   min-inline-size: 0;
-  color: var(--bone);
+  padding: 0 0.75rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 0.9rem;
   font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.lr-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 0 0.7rem;
   white-space: nowrap;
-}
-.lr-lamps {
-  display: flex;
-  gap: 0.4rem;
-}
-.lr-lamp {
-  inline-size: 1.4rem;
-  block-size: 1.4rem;
-  background: var(--bg);
-  border: 3px solid var(--bone);
-  border-radius: 50%;
-}
-.lr-lamp.lr-next {
-  border-color: var(--gold);
-}
-.lr-lamp.lr-set {
   background: var(--gold);
   color: var(--on-accent);
-  border-color: var(--bone);
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.lr-lockwrap {
+  position: relative;
+  aspect-ratio: 360 / 400;
+  block-size: 16rem;
+  max-inline-size: 100%;
+}
+.lr-art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.lr-s-hi {
+  stop-color: var(--gold);
+}
+.lr-s-mid {
+  stop-color: var(--accent);
+}
+.lr-s-lo {
+  stop-color: var(--brass-deep);
+}
+.lr-t-hi {
+  stop-color: var(--steel-hi);
+}
+.lr-t-lo {
+  stop-color: var(--steel-lo);
+}
+.lr-steel {
+  fill: none;
+  stroke-width: 30;
+  stroke-linecap: round;
+}
+.lr-steel-line {
+  fill: none;
+  stroke: var(--steel-hi);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.lr-shackle {
+  transform-origin: 96px 180px;
+  transition: transform 0.8s cubic-bezier(0.25, 1.4, 0.4, 1);
+}
+.lr-open .lr-shackle {
+  transform: translateY(-34px) rotate(-18deg);
+}
+.lr-body {
+  stroke: var(--seat, var(--border));
+  stroke-width: 8;
+}
+.lr-body-shine {
+  fill: var(--cream);
+}
+.lr-window {
+  fill: var(--bg);
+  stroke: var(--brass-deep);
+  stroke-width: 5;
+}
+.lr-shear {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+}
+.lr-shaft {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 3;
+}
+.lr-spring {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.lr-pin {
+  transition: transform 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.lr-pinbody {
+  fill: var(--pin-idle);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+.lr-pincap {
+  fill: var(--text-muted);
+}
+.lr-pin.lr-set {
+  transform: translateY(-50px);
+}
+.lr-pin.lr-set .lr-pinbody {
+  fill: var(--gold);
+  filter: drop-shadow(0 0 7px var(--gold));
+}
+.lr-pin.lr-set .lr-pincap {
+  fill: var(--cream);
+}
+.lr-plug {
+  transform-origin: 180px 348px;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.lr-plug-rim {
+  fill: var(--surface-2);
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.lr-plug-face {
+  fill: var(--bg-2);
+  stroke: var(--border);
+  stroke-width: 2;
+}
+.lr-keyhole {
+  fill: var(--bg);
+}
+.lr-open .lr-body {
+  filter: drop-shadow(0 0 14px var(--gold));
+}
+.lr-jam .lr-body,
+.lr-jam .lr-window {
+  stroke: var(--red);
+}
+.lr-jam .lr-lockwrap {
+  animation: lr-shake 0.4s ease-in-out infinite;
+}
+@keyframes lr-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-0.4rem) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(0.4rem) rotate(1.5deg);
+  }
+}
+.lr-wait .lr-art {
+  filter: brightness(0.6);
+}
+.lr-stamp {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 76%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lr-payoff .lr-stamp,
+.lr-result .lr-stamp {
+  display: none;
+}
+.lr-phone.lr-result {
+  text-align: center;
+}
+.lr-phone.lr-result .lr-lane {
+  padding-block-start: 2.2rem;
+}
+.lr-phone.lr-result .lr-lockwrap {
+  block-size: min(36svh, 20rem);
+}
+.lr-stamp[hidden] {
+  display: none;
 }
 .lr-track {
   position: relative;
+  inline-size: 100%;
   block-size: 3rem;
   background: var(--bg);
-  border: 3px solid var(--bone);
+  border: 0.25rem solid var(--border);
   border-radius: 0.6rem;
-  overflow: hidden;
+  box-shadow: inset 0 0.35rem 0.7rem var(--shadow);
 }
 .lr-gold {
   position: absolute;
+  color: var(--on-accent);
   inset-block: 0;
   background: var(--gold);
-  color: var(--on-accent);
+  border-radius: 0.2rem;
+  box-shadow: 0 0 1rem var(--gold);
 }
 .lr-needle {
   position: absolute;
-  inset-block: -0.2rem;
-  inline-size: 0.5rem;
-  margin-inline-start: -0.25rem;
+  color: var(--on-accent);
+  inset-block: -0.5rem;
+  inline-size: 0.6rem;
+  margin-inline-start: -0.3rem;
   background: var(--bone);
   border: 2px solid var(--oxblood);
-  border-radius: 0.25rem;
+  border-radius: 0.3rem;
+  box-shadow: 0 0 0.6rem var(--shadow);
+}
+.lr-needle::before {
+  content: "";
   color: var(--on-accent);
-}
-.lr-note {
-  color: var(--bone);
-  font-weight: 800;
-  min-block-size: 1.2em;
-}
-.lr-jam .lr-track {
-  border-color: var(--red);
-}
-.lr-done {
-  box-shadow: 0 0 0 0.3rem var(--accent);
+  position: absolute;
+  inset-block-start: -0.7rem;
+  inset-inline-start: 50%;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: var(--red);
+  border: 2px solid var(--bg);
+  transform: translateX(-50%) rotate(45deg);
 }
 .lr-wait .lr-needle {
   background: var(--plum);
+}
+.lr-done {
+  box-shadow: 0 0 1.4rem var(--gold);
 }
 .lr-go {
   display: none;
@@ -3690,51 +3862,52 @@ html:has(.tv-root) {
   inset: 0;
   align-items: center;
   justify-content: center;
-  background: var(--bg);
+  pointer-events: none;
 }
 .lr-go.lr-counting {
   display: flex;
 }
 .lr-go-num {
   color: var(--gold);
-  font-family: var(--font-disp);
+  font-family: var(--font-title);
   font-size: 9rem;
   font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0.2rem 1.2rem var(--bg);
 }
 .lr-flash {
   display: none;
 }
 .lr-strip {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: 0.4rem;
 }
 .lr-chip {
   display: flex;
-  gap: 0.5rem;
-  padding: 0.1rem 0.6rem;
-  background: var(--gold);
-  color: var(--on-accent);
-  border: 2px solid var(--plum);
-  border-radius: 999px;
-  font-size: 0.95rem;
-  font-weight: 800;
+  align-items: center;
+  gap: 0.4rem;
+  justify-content: space-between;
+  min-inline-size: 0;
+  padding: 0.2rem 0.6rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border-inline-start: 0.4rem solid var(--seat, var(--border));
+  border-radius: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
 }
-.lr-chip.lr-p1 {
-  background: var(--teal);
-  color: var(--on-accent);
+.lr-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.lr-chip.lr-p2 {
-  background: var(--red);
-  color: var(--on-accent);
-}
-.lr-chip.lr-p3 {
-  background: var(--cream);
-  color: var(--on-accent);
+.lr-chip-pins {
+  font-variant-numeric: tabular-nums;
 }
 .lr-feedback {
   min-block-size: 1.5em;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   font-weight: 800;
   text-align: center;
   color: var(--bone);
@@ -3745,85 +3918,298 @@ html:has(.tv-root) {
 .lr-feedback[data-kind="bad"] {
   color: var(--red);
 }
-.mini-game-stage button.lr-tap {
-  min-block-size: 9rem;
-  background: var(--gold);
-  color: var(--on-accent);
-  border: 6px solid var(--bone);
-  border-radius: 1.5rem;
-  font-family: var(--font-disp);
-  font-size: 3rem;
-  font-weight: 800;
-  touch-action: manipulation;
-}
-.mini-game-stage button.lr-tap:active {
-  transform: scale(0.97);
-}
-.mini-game-stage button.lr-tap:disabled {
-  background: var(--plum);
-  color: var(--bone);
-  border-color: var(--gold);
-}
-.mini-game-stage button.lr-tap.lr-jammed {
-  background: var(--oxblood);
-  color: var(--bone);
-}
-.lr-phone .lr-track-big {
-  block-size: 6rem;
+.lr-result-kicker {
+  text-align: center;
 }
 .lr-tally {
   font-size: 1.5rem;
   font-weight: 800;
 }
 
+/* The phone: its own lock fills the screen, the TAP pad takes what is left. */
+.sh-phone:has(.lr-phone) {
+  min-height: 100svh;
+}
+.sh-phone-body:has(.lr-phone) {
+  flex: 1;
+}
+.rd-frame:has(.lr-phone) {
+  flex: 1;
+  min-height: 0;
+}
+.rd-mini-game:has(.lr-phone) {
+  flex: 1;
+  align-items: stretch;
+}
+.rd-mini-game:has(.lr-phone) .mini-game-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+}
+.lr-phone {
+  flex: 1;
+  gap: 0.5rem;
+}
+.lr-phone .lr-head {
+  align-items: center;
+}
+.lr-phone .lr-kicker {
+  font-size: 1.05rem;
+}
+.lr-phone .lr-lanes {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lr-phone .lr-lane {
+  padding: 0.5rem 0.75rem 0.6rem;
+  gap: 0.3rem;
+}
+.lr-phone .lr-name,
+.lr-phone .lr-count {
+  font-size: 1.15rem;
+}
+.lr-phone .lr-plate {
+  display: none;
+}
+.lr-phone .lr-lockwrap {
+  block-size: min(27svh, 17rem);
+}
+.lr-phone .lr-count {
+  inset-block-start: 0.2rem;
+}
+.lr-phone .lr-track,
+.lr-phone .lr-track-big {
+  block-size: 4rem;
+}
+.lr-phone .lr-go {
+  inset-block: 9rem auto;
+  block-size: 12rem;
+}
+.lr-phone .lr-go-num {
+  font-size: 7rem;
+}
+.lr-phone .lr-stamp {
+  font-size: 1.15rem;
+}
+.mini-game-stage button.lr-tap {
+  flex: 1;
+  min-block-size: 8rem;
+  padding: 0.5rem 1rem;
+  background: var(--gold);
+  color: var(--on-accent);
+  border: 0.25rem solid var(--accent);
+  border-radius: 1.25rem;
+  font-family: var(--font-title);
+  font-size: 4rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-align: center;
+  touch-action: manipulation;
+}
+.mini-game-stage button.lr-tap:active:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: scale(0.98);
+}
+.mini-game-stage button.lr-tap:focus-visible {
+  outline: 0.25rem solid var(--focus);
+  outline-offset: 0.2rem;
+}
+.mini-game-stage button.lr-tap:disabled {
+  background: var(--plum);
+  color: var(--bone);
+  border: 0.25rem solid var(--border);
+  font-size: 2.4rem;
+  letter-spacing: 0.06em;
+}
+.mini-game-stage button.lr-tap.lr-jammed {
+  background: var(--oxblood);
+  color: var(--bone);
+  border-color: var(--red);
+}
+
+/* The result: the winner's lock swings open in a flood of gold light, and the
+   one-look standing sits beside it. */
+.lr-payoff {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+.lr-payoff-board .mgk-ranking {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lr-payoff-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  isolation: isolate;
+}
+.lr-payoff-art .lr-lane {
+  position: relative;
+  background: transparent;
+  border-color: transparent;
+}
+.lr-flood {
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  background: radial-gradient(circle, var(--gold) 0, transparent 62%);
+  animation: lr-flood 1.6s ease-out 0.5s both;
+}
+.lr-rays {
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  background: repeating-conic-gradient(
+    var(--gold) 0 5deg,
+    transparent 5deg 22deg
+  );
+  mask-image: radial-gradient(circle, black 0, transparent 62%);
+  filter: brightness(0.5);
+  animation: lr-spin 48s linear infinite;
+}
+@keyframes lr-flood {
+  from {
+    transform: scale(0.1);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes lr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+html[data-reduce-motion="always"] .lr-flood,
+html[data-reduce-motion="always"] .lr-rays,
+html[data-reduce-motion="always"] .lr-jam .lr-lockwrap {
+  animation: none;
+}
+html[data-reduce-motion="always"] .lr-pin,
+html[data-reduce-motion="always"] .lr-shackle,
+html[data-reduce-motion="always"] .lr-plug {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lr-flood,
+  .lr-rays,
+  .lr-jam .lr-lockwrap {
+    animation: none;
+  }
+  .lr-pin,
+  .lr-shackle,
+  .lr-plug {
+    transition: none;
+  }
+}
+.lr-phone .lr-payoff,
+.lr-phone .lr-lane {
+  inline-size: 100%;
+}
+
 /* The TV: sizes follow the screen's height (1rem is a 67.5th of it). Words
    stay at 2.5rem or more. */
 .lr-tv {
-  gap: 0.75rem;
+  gap: 0;
+  block-size: 100%;
+}
+.lr-tv .lr-folder {
+  flex: 1;
+  min-block-size: 0;
+}
+.lr-tv .lr-head {
+  padding-inline-end: 0.5rem;
 }
 .tv-mini-game .mini-game-stage section.lr-tv .lr-kicker {
-  font-size: 3.5rem !important;
+  font-size: 3rem !important;
+}
+.lr-tv .lr-head .lr-kicker {
+  max-inline-size: 70%;
+}
+.tv-mini-game .mini-game-stage section.lr-tv .lr-go-num {
+  font-size: 18rem !important;
+  line-height: 1;
+}
+.lr-tv .lr-payoff-art .lr-lane {
+  padding-block-start: 2rem;
+}
+.lr-payoff-art .lr-plate {
+  order: 3;
 }
 .tv-mini-game .mini-game-stage section.lr-tv .lr-timer {
-  font-size: 4rem !important;
+  font-size: 3.5rem !important;
   line-height: 1.05;
   padding: 0 1.5rem;
   border-width: 0.3rem;
+  margin-block-end: 0.3rem;
 }
-.tv-mini-game .mini-game-stage section.lr-tv .lr-lane {
-  gap: 0.3rem;
-  padding: 0.3rem 1rem 0.5rem;
-  border-width: 0.3rem;
+.lr-tv .lr-cells {
+  position: relative;
+  flex: 1;
+  justify-content: center;
+  padding-block: 0.5rem;
 }
 .lr-tv .lr-lanes {
-  gap: 0.5rem;
+  gap: 1rem;
+}
+.lr-tv .lr-lanes[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 34rem));
+}
+.lr-tv .lr-lanes[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lr-tv .lr-lanes[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lr-tv .lr-lanes[data-count="5"],
+.lr-tv .lr-lanes[data-count="6"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lr-tv .lr-lane {
+  padding: 0.6rem 0.8rem 0.9rem;
+  gap: 0.4rem;
 }
 .lr-tv .lr-name {
-  flex: 1 1 auto;
-  font-size: 3rem;
-  line-height: 1.1;
-}
-.lr-tv .lr-note {
   font-size: 2.5rem;
-  line-height: 1.1;
+  line-height: 1.15;
 }
-.lr-tv .lr-lamps {
-  gap: 0.5rem;
+.lr-tv .lr-count {
+  font-size: 2.75rem;
+  line-height: 1.15;
 }
-.lr-tv .lr-lamp {
-  inline-size: 2.2rem;
-  block-size: 2.2rem;
-  border-width: 0.3rem;
+.lr-tv .lr-lockwrap {
+  block-size: 22.5rem;
 }
 .lr-tv .lr-track {
-  block-size: 3.5rem;
+  margin-block-start: 0.6rem;
+  block-size: 3.4rem;
   border-width: 0.3rem;
 }
 .lr-tv .lr-needle {
   inline-size: 0.9rem;
   margin-inline-start: -0.45rem;
-  border-width: 0.15rem;
 }
-.lr-tv .lr-go-num {
-  font-size: 30rem;
+.lr-tv .lr-payoff {
+  block-size: 100%;
+  padding-block: 0.5rem;
+}
+.lr-tv .lr-payoff-art .lr-lockwrap {
+  block-size: 24rem;
+}
+.lr-tv .lr-payoff[data-tie="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lr-tv .lr-payoff[data-tie="1"] .lr-payoff-art .lr-lockwrap {
+  block-size: 12rem;
+}
+.lr-tv .lr-payoff[data-tie="1"] .lr-payoff-art .lr-lane {
+  padding-block-start: 0.5rem;
+}
+.lr-payoff[data-tie="1"] .mgk-ranking {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

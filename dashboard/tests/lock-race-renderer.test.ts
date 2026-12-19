@@ -90,7 +90,7 @@ for (const racers of [
     assert.equal(tv.root.querySelectorAll(".lr-lane").length, racers.length);
     assert.equal(tv.root.querySelectorAll("button").length, 0);
     assert.equal(
-      tv.root.querySelectorAll(".lr-lane:first-child .lr-lamp").length,
+      tv.root.querySelectorAll(".lr-lane:first-child .lr-pin").length,
       4,
     );
     assert.match(tv.root.textContent ?? "", /Set all four pins first!/);
@@ -141,7 +141,7 @@ test("the pad is dead during the 3-2-1 and while jammed", async () => {
   jammed.view.unmount();
 });
 
-test("pins set light the lamps in order", () => {
+test("pins set lift the tumblers in order", () => {
   const tv = mount("shared_display", ["a", "b"], { pins: { a: 3, b: 1 } });
   const lit = (lane: number) =>
     tv.root.querySelectorAll(".lr-lane")[lane].querySelectorAll(".lr-set")

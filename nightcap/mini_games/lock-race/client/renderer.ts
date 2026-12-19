@@ -9,6 +9,7 @@ import {
   formatRemaining,
   hostSays,
   phoneFx,
+  prefersReducedMotion,
   showStandings,
   tvCue,
   useCountdown,
@@ -41,6 +42,8 @@ type Lock = {
 };
 
 const GAME_ID = "lock-race";
+// Gives each drawn padlock its own gradient names.
+let lockSerial = 0;
 const TRACK = 1000;
 // The one thing to do, in eight words or fewer: the phone's, then the TV's.
 const HINT = "Tap when the needle hits gold.";
@@ -242,20 +245,93 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
   }
 
+  // One padlock, cut away to show its tumblers. Drawn once; every frame only
+  // changes classes and one custom property, so it is cheap on a phone.
+  function lockArt(parent: HTMLElement): {
+    paint: (set: number, open: boolean, jam: boolean, mine: boolean) => void;
+    wrap: HTMLElement;
+    stamp: HTMLElement;
+    open: HTMLElement;
+  } {
+    const wrap = append(parent, "div", "lr-lockwrap");
+    lockSerial += 1;
+    const id = `lr-g${lockSerial}`;
+    const pins = [0, 1, 2, 3]
+      .map((i) => {
+        const x = 60 + i * 64;
+        return (
+          `<rect class="lr-shaft" x="${x}" y="190" width="48" height="112" rx="10"/>` +
+          `<path class="lr-spring" d="M${x + 24} 300l-10-7 20-7-20-7 20-7"/>` +
+          `<g class="lr-pin"><rect class="lr-pinbody" x="${x + 5}" y="244" width="38" height="52" rx="8"/>` +
+          `<rect class="lr-pincap" x="${x + 11}" y="249" width="26" height="9" rx="4"/></g>`
+        );
+      })
+      .join("");
+    wrap.insertAdjacentHTML(
+      "beforeend",
+      `<svg class="lr-art" viewBox="0 0 360 400" aria-hidden="true" focusable="false">` +
+        `<defs><linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop class="lr-s-hi" offset="0"/><stop class="lr-s-mid" offset="0.45"/><stop class="lr-s-lo" offset="1"/></linearGradient>` +
+        `<linearGradient id="${id}-s" x1="0" y1="0" x2="1" y2="0"><stop class="lr-t-lo" offset="0"/><stop class="lr-t-hi" offset="0.4"/><stop class="lr-t-lo" offset="1"/></linearGradient></defs>` +
+        `<g class="lr-shackle"><path class="lr-steel" stroke="url(#${id}-s)" d="M96 180V130A84 84 0 0 1 264 130V180"/>` +
+        `<path class="lr-steel-line" d="M110 180V130A70 70 0 0 1 250 130V180"/></g>` +
+        `<rect class="lr-body" fill="url(#${id}-b)" x="24" y="158" width="312" height="226" rx="34"/>` +
+        `<rect class="lr-body-shine" x="40" y="166" width="280" height="10" rx="5"/>` +
+        `<rect class="lr-window" x="46" y="186" width="268" height="120" rx="18"/>` +
+        `<line class="lr-shear" x1="52" y1="234" x2="308" y2="234"/>${pins}` +
+        `<g class="lr-plug"><circle class="lr-plug-rim" cx="180" cy="348" r="32"/>` +
+        `<circle class="lr-plug-face" cx="180" cy="348" r="23"/>` +
+        `<circle class="lr-keyhole" cx="180" cy="342" r="7"/><rect class="lr-keyhole" x="176" y="342" width="8" height="22" rx="3"/></g>` +
+        `</svg>`,
+    );
+    const art = wrap.querySelector<SVGElement>(".lr-art")!;
+    const pinEls = [...wrap.querySelectorAll<SVGElement>(".lr-pin")];
+    const stamp = append(
+      wrap,
+      "span",
+      "cf-stamp cf-stamp-danger cf-stamp-m lr-stamp",
+      "Jammed.",
+    );
+    const open = append(
+      wrap,
+      "span",
+      "cf-stamp cf-stamp-gold cf-stamp-m lr-stamp",
+      "Lock open!",
+    );
+    stamp.hidden = true;
+    open.hidden = true;
+    let turn = -1;
+    return {
+      wrap,
+      stamp,
+      open,
+      paint(set, isOpen, jam, mine) {
+        pinEls.forEach((el, i) => el.classList.toggle("lr-set", i < set));
+        art.classList.toggle("lr-open", isOpen);
+        art.classList.toggle("lr-jam", jam);
+        wrap.classList.toggle("lr-mine", mine);
+        const next = isOpen ? 90 : set * 22;
+        if (next !== turn) {
+          turn = next;
+          art.style.setProperty("--turn", `${next}deg`);
+        }
+        stamp.hidden = !jam || isOpen;
+        open.hidden = !isOpen;
+      },
+    };
+  }
+
+  // A racer's lock with the sweep under it: the TV draws one per racer, the
+  // phone only its owner's.
   function buildLane(
     parent: HTMLElement,
     id: string,
     big: boolean,
   ): { paint: () => void } {
     const lane = append(parent, "div", `lr-lane ${colour(id)}`);
-    const head = append(lane, "div", "lr-lane-head");
-    const who = append(head, "span", "lr-name");
-    const note = append(head, "span", "lr-note");
-    const lamps = append(head, "span", "lr-lamps");
-    const lamp: HTMLElement[] = [];
-    for (let i = 0; i < pinRules.length; i += 1) {
-      lamp.push(append(lamps, "span", "lr-lamp"));
-    }
+    const plate = append(lane, "div", "lr-plate");
+    const who = append(plate, "span", "lr-name");
+    const art = lockArt(lane);
+    const count = append(art.wrap, "span", "lr-count");
     const track = append(
       lane,
       "div",
@@ -265,12 +341,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const needle = append(track, "div", "lr-needle");
     return {
       paint() {
-        who.textContent = phone && id === ctx.characterId ? "You" : name(id);
+        const mine = phone && id === ctx.characterId;
+        who.textContent = mine ? "You" : name(id);
         const set = pinsOf(id);
-        lamp.forEach((el, index) => {
-          el.classList.toggle("lr-set", index < set);
-          el.classList.toggle("lr-next", index === set && set < total());
-        });
+        count.textContent = `${set}/${total()}`;
         const { marker, gold: centre, pin } = sweep(id);
         const rule = pinRules[pin];
         const half = rule ? rule.half_width : 80;
@@ -278,30 +352,46 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         gold.style.inlineSize = `${(half * 2) / 10}%`;
         needle.style.insetInlineStart = `${marker / 10}%`;
         const done = lock.finish?.[id] !== undefined;
-        lane.classList.toggle("lr-jam", jammed(id));
+        const jam = jammed(id);
+        art.paint(set, done, jam, mine);
+        lane.classList.toggle("lr-jam", jam);
         lane.classList.toggle("lr-done", done);
         lane.classList.toggle("lr-wait", counting());
-        note.textContent = done ? "Lock open!" : jammed(id) ? "Jammed." : "";
       },
     };
   }
 
   function buildBoard(panel: HTMLElement): () => void {
-    const head = append(panel, "header", "lr-head");
-    const kicker = append(head, "p", "lr-kicker", phone ? HINT : TV_VERB);
-    const timer = append(head, "p", "lr-timer");
-    timer.setAttribute("aria-label", "Time remaining");
-    const lanes = append(panel, "div", "lr-lanes");
     const racers = lock.racers ?? [];
     const shown = phone ? [ctx.characterId] : racers;
+    const head = append(
+      phone
+        ? panel
+        : append(panel, "div", "cf-folder cf-folder-plum lr-folder"),
+      "header",
+      "lr-head",
+    );
+    const kicker = append(
+      head,
+      "p",
+      phone ? "lr-kicker" : "cf-folder-tab lr-kicker",
+      phone ? HINT : TV_VERB,
+    );
+    const timer = append(head, "p", "lr-timer");
+    timer.setAttribute("aria-label", "Time remaining");
+    const body = phone
+      ? panel
+      : append(head.parentElement!, "div", "cf-folder-body lr-cells");
+    let strip: HTMLElement | undefined;
+    if (phone) strip = append(panel, "div", "lr-strip");
+    const lanes = append(body, "div", "lr-lanes");
+    lanes.dataset.count = String(shown.length);
     const built = shown
       .filter((id) => racers.includes(id) || phone)
       .map((id) => buildLane(lanes, id, phone));
     let button: HTMLButtonElement | undefined;
     let line: HTMLElement | undefined;
-    let strip: HTMLElement | undefined;
     if (phone) {
-      strip = append(panel, "div", "lr-strip");
       line = append(panel, "p", "lr-feedback");
       line.setAttribute("aria-live", "polite");
       button = append(panel, "button", "lr-tap", "TAP");
@@ -315,7 +405,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         if (event.detail === 0) void tap();
       });
     }
-    const go = append(panel, "div", "lr-go");
+    const go = append(body, "div", "lr-go");
     const goNum = append(go, "p", "lr-go-num");
     const banner = phone ? undefined : append(panel, "p", "lr-flash");
 
@@ -420,11 +510,19 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     parent: HTMLElement,
     held: NonNullable<MiniGameContext["state"]["resultHold"]>,
   ): void {
-    append(parent, "p", "lr-kicker", "Time. Hands off.");
+    append(parent, "p", "lr-kicker lr-result-kicker", "Time. Hands off.");
     const top = held.standing[0] ?? [];
     const level = held.standing.length < 2;
     const mine = held.claimCounts?.[ctx.participantId];
     if (phone) {
+      const me = ctx.characterId;
+      const cell = append(parent, "div", `lr-lane ${colour(me)}`);
+      lockArt(cell).paint(
+        pinsOf(me),
+        lock.finish?.[me] !== undefined,
+        false,
+        true,
+      );
       append(
         parent,
         "p",
@@ -466,7 +564,39 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       resultStart = { phaseEntry: held.phaseEntry, time: Date.now() };
       say(level ? "level" : "crowned");
     }
-    showStandings(parent, {
+    const payoff = append(parent, "div", "lr-payoff");
+    const stage = append(payoff, "div", "lr-payoff-art");
+    append(stage, "div", "lr-flood");
+    append(stage, "div", "lr-rays");
+    const winners = level
+      ? [...(lock.racers ?? [])]
+          .sort((a, b) => pinsOf(b) - pinsOf(a))
+          .slice(0, 4)
+      : top.map(racerOf);
+    stage.dataset.count = String(winners.length);
+    payoff.dataset.tie = level ? "1" : "0";
+    const locks = winners.map((id) => {
+      const cell = append(stage, "div", `lr-lane ${colour(id)}`);
+      // A tie names nobody here: the standing under it carries the names.
+      if (!level) {
+        const plate = append(cell, "div", "lr-plate");
+        append(plate, "span", "lr-name", name(id));
+      }
+      const art = lockArt(cell);
+      append(art.wrap, "span", "lr-count", `${pinsOf(id)}/${total()}`);
+      const done = lock.finish?.[id] !== undefined;
+      art.paint(pinsOf(id), false, false, false);
+      return { art, id, done };
+    });
+    // The lock swings open once the room has had a look at it closed.
+    const swing = (): void =>
+      locks.forEach(({ art, id, done }) =>
+        art.paint(pinsOf(id), !level || done, false, false),
+      );
+    if (view && prefersReducedMotion(view)) swing();
+    else standingTimers.push(setTimeout(swing, 600));
+    const board = append(payoff, "div", "lr-payoff-board");
+    showStandings(board, {
       standing:
         held.standing.length > 0 || !lock.racers?.length
           ? held.standing
@@ -518,7 +648,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const panel = append(
         root,
         "section",
-        `lr ${phone ? "lr-phone" : "lr-tv"}`,
+        `lr ${phone ? "lr-phone" : "lr-tv"}${held ? " lr-result" : ""}`,
       );
       if (held) renderResult(panel, held);
       else if (lock.racers) paint = buildBoard(panel);
