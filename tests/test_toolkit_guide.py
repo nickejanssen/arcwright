@@ -98,6 +98,20 @@ def check_start(command, monkeypatch):
 def check_minigame(command, checkout, asset, monkeypatch, capsys):
     args = shlex.split(command)[2:]
     _, verb, name, *_ = args
+    if "--screen" in args:
+        from scripts import toolkit_question_editor
+
+        launched = []
+
+        def open_editor(root, package):
+            launched.append((root, package))
+            return {"message": "Question editor stopped."}
+
+        with monkeypatch.context() as patch:
+            patch.setattr(toolkit_question_editor, "launch", open_editor)
+            assert arcwright.main([*args, "--root", str(checkout)]) == 0
+        assert launched == [(checkout, checkout / "nightcap/mini_games" / name)]
+        return
     if verb == "add-asset":
         file_arg = args.index("--file") + 1
         assert args[file_arg] == r"C:\art\card.png"

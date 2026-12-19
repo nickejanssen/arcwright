@@ -41,6 +41,32 @@ npm ci --prefix sdk
 npm ci --prefix dashboard
 ```
 
+## Edit Battle of Wits questions
+
+If the toolkit is already set up, open PowerShell in your Arcwright checkout
+and run this command. Otherwise finish the setup above first.
+
+```powershell
+python scripts/arcwright.py minigame edit battle-of-wits --screen
+```
+
+The browser opens on this PC. Keep PowerShell open while editing. Search or
+select a question, add a pick-one or put-in-order question, or paste several
+pick-one questions using the format shown in **Paste many**. Use the arrows to
+reorder the question bank. The TV and phone previews show how the words fit.
+
+Choose **Review changes** to check your edits with the toolkit. When the
+review passes, choose **Apply changes** to save them locally. If a check
+refuses a change, read the reason and return to editing. **Undo last apply**
+restores the previous local draft. **Discard changes** drops unapplied edits.
+If another program changed the package, reopen the editor before applying
+anything. Keep a copy of your unapplied text before reopening.
+
+If the browser does not open, copy the link printed in PowerShell into a
+browser on this PC. If the version is locked, use the toolkit's new-version
+command before opening the editor. When finished, close the browser and
+press Ctrl+C in PowerShell.
+
 ## Play it
 
 ```powershell
