@@ -113,13 +113,15 @@ function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
     }
     setReaction(history.caption ?? null);
     if (now - history.lastAt < REACTION_INTERVAL_MS) return;
-    const next = [...(plan.activity ?? [])]
-      .reverse()
-      .find(
-        (event) =>
-          event.seq > history.seen &&
-          HUNT_LINES[event.kind]?.some((line) => !history.used.includes(line)),
-      );
+    let next: { seq: number; kind: string } | undefined;
+    for (const event of plan.activity ?? []) {
+      if (
+        event.seq > history.seen &&
+        HUNT_LINES[event.kind]?.some((line) => !history.used.includes(line))
+      ) {
+        next = event;
+      }
+    }
     const idle =
       plan.inactive &&
       round.phaseEntry !== null &&

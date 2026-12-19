@@ -128,6 +128,8 @@ PLAYER_KEYS = {
     "locked",
     "answered_survey",
     "is_host",
+    "budget",
+    "wins",
 }
 NEVER = {"beat_id", "concept_id", "join_token", "character_id", "slots", "private"}
 
@@ -145,6 +147,9 @@ async def check(
     body = as_json(view)
     assert MUST_CARRY <= set(body)
     assert [set(p) for p in body["players"]] == [PLAYER_KEYS] * len(seated.participants)
+    # This fixture does not opt into public progress. The shared view must
+    # therefore never expose any player's budget or win count.
+    assert all(p["budget"] is None and p["wins"] is None for p in body["players"])
     assert {p["participant_id"] for p in body["players"]} == {
         str(p) for p in seated.participants
     }
