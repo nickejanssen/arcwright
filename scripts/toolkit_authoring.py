@@ -114,6 +114,37 @@ def copy_package(source: Path, destination: Path, *, history: bool) -> None:
         shutil.copy2(file, copy)
 
 
+def check_question_bank(content: dict[str, Any]) -> None:
+    """Report authoring mistakes before the toolkit runs its trial game."""
+    questions = content.get("questions")
+    if not isinstance(questions, list) or not questions:
+        raise ValueError("The game needs at least one question.")
+    seen = set()
+    for index, question in enumerate(questions, 1):
+        if not isinstance(question, dict):
+            raise ValueError(f"Question {index}: write the question.")
+        prompt = question.get("prompt")
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError(f"Question {index}: write the question.")
+        key = (question.get("kind"), prompt.strip().casefold())
+        if key in seen:
+            raise ValueError(f"Question {index}: this question is already in the list.")
+        seen.add(key)
+        options = question.get("options")
+        if not isinstance(options, list) or len(options) != 4:
+            raise ValueError(f"Question {index}: fill in all four answers.")
+        labels = [
+            option.get("label") if isinstance(option, dict) else None
+            for option in options
+        ]
+        if not all(isinstance(label, str) and label.strip() for label in labels):
+            raise ValueError(f"Question {index}: fill in all four answers.")
+        if len({label.strip().casefold() for label in labels}) != len(labels):
+            raise ValueError(f"Question {index}: two answers are the same.")
+        if question.get("kind") == "choice" and not question.get("answer"):
+            raise ValueError(f"Question {index}: mark the right answer.")
+
+
 def edit(
     package: Path, definition: dict[str, Any], args: argparse.Namespace
 ) -> dict[str, Any]:
@@ -141,6 +172,8 @@ def edit(
             raise ValueError(
                 "Use a JSON object of authored content without a file reference."
             )
+        if definition["mechanic_type"] == "battle-of-wits":
+            check_question_bank(content)
         current = definition["authored_content"]
         reference = current.get("server_content_path")
         if reference:
