@@ -181,6 +181,9 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-19** AW-441 (#704): fairness rule A9, safe rule summaries and startup budget verification prepared for review. Map visibility remains L4b (#633); post-solve loose ends is later L4c scope.
+- **2026-12-19** Question editor merged (#732, `56bc4e51`): edit Battle of Wits questions locally with `python scripts/arcwright.py minigame edit battle-of-wits --screen`.
+
 - **2026-12-18** L4a (AW-420, #679): interactive practice, host skip and one-page brief with private first-read pins built on the merged #728 economy. The real case page is prepared in the ignored local case pending file; apply it only after merge. The synthetic screenshot set and focused checks are for founder approval and Claude review, with physical TV/phone and revised voice delivery still unverified.
 - **2026-12-18** Mini-game ports merged (#657): the Lock Race (PR #724) and Alibi Hour (PR #727), each after an independent Claude review and the founder's approval of its look. Not yet played on a real TV and phones. The Lock Race judges taps by the phone's time (D-216). Mini-game size limits are now 30 KB gzipped per game and 250 KB in all (D-217, ADR 0030). Follow-ups are on #700. Search and Find is PR #723.
 - **2026-12-17** L1b the one map and the art slots merged (PR #715).

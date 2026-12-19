@@ -1,4 +1,4 @@
-"""The fairness rules A1 to A8 for a written case (spec 0093, Part A).
+"""The fairness rules A1 to A9 for a written case (spec 0093, Part A).
 
 The check is pure rules and search. No model is called. Every rule returns
 a ``RuleOutcome``; the author's detail lives in ``problems`` and is never
@@ -49,6 +49,7 @@ RULE_NAMES: dict[str, str] = {
     "A6": "answer_unobtainable_or_slot_too_easy",
     "A7": "plan_crowded_or_untappable",
     "A8": "conversation_unfair",
+    "A9": "opening_reveals_truth_or_answer",
 }
 
 
@@ -102,13 +103,13 @@ def check_case(
     beat_order: Sequence[str],
     budget: int = DEFAULT_CHOICE_BUDGET,
 ) -> CaseCheck:
-    """Run A1 to A8. ``beat_order`` is the arc's beats, first to last."""
+    """Run A1 to A9. ``beat_order`` is the arc's beats, first to last."""
     ids_outcome = _a1_ids(case, beat_order)
     outcomes = [ids_outcome]
     min_paid: int | None = None
     if ids_outcome.status == "fail":
         outcomes.extend(
-            _not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7", "A8")
+            _not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9")
         )
     else:
         order = tuple(beat_order)
@@ -120,6 +121,7 @@ def check_case(
         outcomes.append(_a6_answers(case, order))
         outcomes.append(_a7_plan(case, order))
         outcomes.append(_a8_conversations(case, order))
+        outcomes.append(_a9_opening(case))
     return CaseCheck(
         outcomes=tuple(outcomes),
         participant_counts=tuple(case.supported_participant_counts),
@@ -801,3 +803,19 @@ def _wrong_answers(
         for c in case.concepts
         if c.concept_id in held and c.concept_id not in accepted_values
     ]
+
+
+def _a9_opening(case: AuthoredCase) -> RuleOutcome:
+    """The information granted to everyone must not establish a goal."""
+    held = set(case.opening)
+    problems = [
+        f"opening completes truth {truth.truth_id!r}"
+        for truth in case.essential_truths
+        if any(set(route.concepts) <= held for route in truth.routes)
+    ]
+    problems.extend(
+        f"opening proves an answer in slot {slot.slot_id!r}"
+        for slot in case.solution
+        if any(_answer_needs(slot, answer) <= held for answer in slot.accepted)
+    )
+    return _outcome("A9", len(case.essential_truths) + len(case.solution), problems)

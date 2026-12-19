@@ -189,7 +189,7 @@ class TestValidCase:
     def test_valid_case_passes_every_rule_at_two_three_and_four_players(self) -> None:
         check = run_check(valid_raw())
         assert check.passed
-        assert [o.status for o in check.outcomes] == ["pass"] * 8
+        assert [o.status for o in check.outcomes] == ["pass"] * 9
         assert check.participant_counts == (2, 3, 4)
 
     def test_fewest_paid_choices_is_found_by_search(self) -> None:
@@ -212,8 +212,9 @@ class TestValidCase:
             "A6",
             "A7",
             "A8",
+            "A9",
         ]
-        assert len(set(RULE_NAMES.values())) == 9
+        assert len(set(RULE_NAMES.values())) == 10
 
 
 @pytest.fixture
@@ -1027,3 +1028,46 @@ def test_seeded_differential_paid_choice_search() -> None:
         assert actual == (None if refused else minimum), index
         decisions.add(refused)
     assert decisions == {False, True}
+
+
+def test_opening_does_not_complete_a_truth_or_answer() -> None:
+    raw = valid_raw()
+    assert next(o for o in run_check(raw).outcomes if o.rule == "A9").status == "pass"
+    raw["opening"].extend(raw["essential_truths"][0]["routes"][0]["concepts"])
+    assert next(o for o in run_check(raw).outcomes if o.rule == "A9").status == "fail"
+
+
+def test_opening_must_not_prove_an_accepted_answer() -> None:
+    raw = valid_raw()
+    raw["solution"][0]["accepted"][0]["needs"] = list(raw["opening"])
+    assert next(o for o in run_check(raw).outcomes if o.rule == "A9").status == "fail"
+
+
+@pytest.mark.asyncio
+async def test_start_checks_the_arc_budget(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arc = fixture_arc(VALID_CASE)
+    arc = arc.model_copy(
+        update={"choice_config": arc.choice_config.model_copy(update={"budget": 3})}
+    )
+    monkeypatch.setattr("engine.session.service.load_arc_definition", lambda _id: arc)
+    svc, session_id, _ = await make_session(db, arc)
+    with pytest.raises(SessionStateError, match="case_not_solvable_in_budget"):
+        await svc.start_session(db, session_id)
+
+
+def test_a9_ignores_free_choices_and_checks_alternative_answers() -> None:
+    raw = valid_raw()
+    raw["opportunities"][0]["cost"] = 0
+    raw["opportunities"][0]["gives"].extend(
+        raw["essential_truths"][0]["routes"][0]["concepts"]
+    )
+    assert rules._a9_opening(parse_authored_case(raw)).status == "pass"
+    raw["solution"][0]["accepted"].append(
+        {
+            "value": raw["solution"][0]["accepted"][0]["value"],
+            "needs": list(raw["opening"]),
+        }
+    )
+    assert rules._a9_opening(parse_authored_case(raw)).status == "fail"
