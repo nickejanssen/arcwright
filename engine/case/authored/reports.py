@@ -9,6 +9,19 @@ from __future__ import annotations
 
 from engine.case.authored.rules import CaseCheck
 
+_PLAIN_NAMES = {
+    "A0": "File format is valid",
+    "A1": "References and IDs are valid",
+    "A2": "Essential truths have alternative routes",
+    "A3": "The case can be solved within budget",
+    "A4": "Misleading information can be exposed",
+    "A5": "Choices are reachable and sufficient",
+    "A6": "Answers can be obtained and choices are fair",
+    "A7": "The plan is usable",
+    "A8": "Conversations are fair",
+    "A9": "Opening information does not reveal a truth or answer",
+}
+
 _STATUS = {"pass": "PASS", "fail": "FAIL", "not_run": "NOT RUN"}
 
 
@@ -17,7 +30,8 @@ def _render(check: CaseCheck, *, title: str, with_detail: bool) -> str:
     for outcome in check.outcomes:
         lines.append(
             f"{outcome.rule} {outcome.name}: {_STATUS[outcome.status]} "
-            f"(checked {outcome.checked}, problems {outcome.problem_count})"
+            f"(checked {outcome.checked}, problems {outcome.problem_count}) "
+            f"- {_PLAIN_NAMES[outcome.rule]}"
         )
         if with_detail:
             lines.extend(f"    - {problem}" for problem in outcome.problems)

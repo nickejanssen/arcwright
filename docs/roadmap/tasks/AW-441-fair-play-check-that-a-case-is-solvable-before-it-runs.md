@@ -23,7 +23,7 @@ supersedes: []
 
 ## Plain-English Summary
 
-A script that reads any case file in the arc format and checks it is fair before it can be played: every Last Call card has a proof set of findable clues; the proof set is affordable with the starting sleuths and no mini-game prizes; no clue contradicts the truth and every red herring is explained in the Truth scene; the shared board alone does not solve it; every clue sits at a place or person on the map at a stated price.
+The existing case checker validates solvability and fairness before play. AW-441 adds A9: opening information alone must not complete an essential truth or prove an accepted answer. Sharing information remains a player choice. Map visibility is covered by L4b (#633); the post-solve loose ends list is later L4c work (D-218).
 
 ## Why This Matters
 
@@ -31,18 +31,20 @@ The 15 December report card (#692) left the mystery fanatic persona (P4) unteste
 
 ## Technical Scope
 
-- The checker is game-agnostic: it reads the arc and case schema, not Nightcap names.
-- It is committed under `scripts/`; case files stay in `local-case/` (D-153). Its output names rules and clue IDs only, never clue wording.
-- Exit code non-zero on any failed rule. The start command refuses a case that fails.
+- Add game-agnostic A9 to the existing authored case check and keep its default report free of case wording and IDs.
+- Confirm session start checks against the arc's configured starting budget.
+- Keep dashboard, nightcap-web and the arc's round beats out of this change.
 
 ## Human Collaboration Contract
 
-Independent execution. The founder approves the resulting numbers or failures; never infer approval from silence.
+Independent execution against the founder-approved brief on #704 and D-218.
 
 ## Acceptance Criteria
 
-- Each of the five rules has a passing and a failing fixture in tests, built from the practice case or synthetic data.
-- Case 1a passes, or the failures are listed for the founder privately (never in git).
+- Synthetic cases exercise passing and failing A9 conditions for truths and accepted answers.
+- The command reports every rule in plain words and counts without case wording by default.
+- A session start uses its arc's starting budget.
+- Existing fixtures and the practice case pass; case 1a is checked privately.
 
 ## Tests/Verification
 
