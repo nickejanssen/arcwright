@@ -30,6 +30,8 @@ import type {
 import type { MiniGameState } from "../../src/mini-game-kit/wire-types.js";
 import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client/briefing.json";
 import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
+import lockRace from "../../../nightcap/mini_games/lock-race/client/renderer.js";
+import lockDefinition from "../../../nightcap/mini_games/lock-race/definitions/0.1.0.json";
 import search from "../../../nightcap/mini_games/search-and-find/client/renderer.js";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
@@ -206,9 +208,11 @@ interface Screen {
 function Game({
   game,
   state,
+  definition,
 }: {
   game: typeof quiz;
   state: Record<string, unknown>;
+  definition?: Record<string, unknown>;
 }) {
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -216,7 +220,7 @@ function Game({
       surface: "shared_display",
       characterId: "",
       participantId: "display",
-      definition: {
+      definition: definition ?? {
         duration_seconds: 20,
         rules: { period_ms: 2000, target_half_width_ms: 100 },
       },
@@ -434,8 +438,62 @@ const STEADY_TAPS = {
   p3: [null, pinAt(1, 0.08), null],
 };
 
+const LOCK_ZERO = Object.fromEntries(EVERYONE.map((id) => [id, 0]));
+const LOCK = {
+  racers: EVERYONE,
+  seats: Object.fromEntries(EVERYONE.map((id) => [id, id])),
+  total: 4,
+  seed: 120,
+  opens_at: new Date(Date.now() - 20_000).toISOString(),
+  pins: { p0: 3, p1: 2, p2: 1, p3: 0 },
+  since: Object.fromEntries(EVERYONE.map((id) => [id, 3000])),
+  jam_until: { ...LOCK_ZERO, p3: Date.now() * 2 },
+  lock_until: { ...LOCK_ZERO },
+  finish: {},
+  reached: { ...LOCK_ZERO },
+  hits: { ...LOCK_ZERO },
+  misses: { ...LOCK_ZERO },
+  last: Object.fromEntries(EVERYONE.map((id) => [id, [0, ""]])),
+};
+const lockScreen = (
+  name: string,
+  state: Record<string, unknown>,
+  expect: string[],
+): Screen => ({
+  name,
+  element: (
+    <Game
+      key={name}
+      game={lockRace as unknown as typeof quiz}
+      definition={lockDefinition as unknown as Record<string, unknown>}
+      state={state}
+    />
+  ),
+  expect,
+});
+
 const SCREENS: Screen[] = [
   ...GAMES,
+  lockScreen("lock race lanes", { runtimeState: LOCK }, [
+    NAMES[0],
+    NAMES[3],
+    "Set all four pins first!",
+  ]),
+  lockScreen(
+    "lock race result",
+    {
+      runtimeState: {
+        ...LOCK,
+        pins: { p0: 4, p1: 3, p2: 1, p3: 0 },
+        finish: { p0: 34_200 },
+      },
+      ...hold(RANKED),
+    },
+    [`${NAMES[0]} wins. +1 sleuth`, "4 pins in 31.2 s"],
+  ),
+  lockScreen("lock race tie", { runtimeState: LOCK, ...hold([EVERYONE]) }, [
+    "Nobody gets the sleuth",
+  ]),
   {
     // No game draws the strip yet; four long names are the most it must hold.
     name: "the Agency Ledger, four players",
