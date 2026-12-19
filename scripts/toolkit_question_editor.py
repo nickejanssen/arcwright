@@ -6,9 +6,10 @@ import argparse
 import json
 import secrets
 import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 from typing import Any
 
 from scripts import toolkit_authoring as authoring
@@ -143,10 +144,13 @@ class QuestionEditor:
         return self.load()
 
 
-class EditorServer(HTTPServer):
+class EditorServer(ThreadingHTTPServer):
+    daemon_threads = False
+
     def __init__(self, editor: QuestionEditor):
         super().__init__(("127.0.0.1", 0), EditorHandler)
         self.editor = editor
+        self.editor_lock = Lock()
         self.launch_token = secrets.token_urlsafe(32)
         self.session_token = secrets.token_urlsafe(32)
         self.origin = f"http://127.0.0.1:{self.server_port}"
@@ -154,6 +158,7 @@ class EditorServer(HTTPServer):
 
 class EditorHandler(BaseHTTPRequestHandler):
     server: EditorServer
+    timeout = 5
 
     def log_message(self, *_args: Any) -> None:
         # Never log tokens or author content.
@@ -208,6 +213,12 @@ class EditorHandler(BaseHTTPRequestHandler):
         if not self.trusted_host() or self.headers.get("Origin") != self.server.origin:
             self.send(403, {"error": "Request refused."})
             return
+        # Browser preconnections must not block other requests, but mutations and
+        # consuming the launch token must remain serialized.
+        with self.server.editor_lock:
+            self.handle_editor_request(body)
+
+    def handle_editor_request(self, body: bytes) -> None:
         token = self.headers.get("Authorization", "").removeprefix("Bearer ")
         if not token.isascii():
             self.send(403, {"error": "Request refused."})

@@ -39,7 +39,13 @@ Pebble drops
 Salty Alan"></textarea><p class="err" id="pe" role="alert"></p><div class="bar"><button data-x>Cancel</button><button class="go" id="pg">Add them</button></div></dialog>
 <dialog id="dr"><h2>Review changes</h2><div id="chs"></div><p class="err" id="re" role="alert"></p><div class="bar"><button data-x>Keep editing</button><button class="go" id="app">Apply changes</button></div></dialog>
 <div id="toast" role="status"><span></span><button id="tb">Undo</button></div>
-<script>{let MAX=0; const $=i=>document.getElementById(i),cl=x=>JSON.parse(JSON.stringify(x)),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+<script>{let MAX=0; const $=i=>document.getElementById(i),cl=x=>JSON.parse(JSON.stringify(x));
+function element(tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+}
 let uid=0, saved=[], cur=[], sel, tt, canUndo=false, busy=false, previewId, revision, questionError, token=sessionStorage.getItem("question-editor-token")||"";
 const conv=q=>{
   const order=q.kind==="sort"?q.answer:q.options.map(o=>o.id);
@@ -48,12 +54,14 @@ const conv=q=>{
 const serial=q=>{
   const ids=q.ids||["a","b","c","d"];
   const labels=Object.fromEntries(ids.map((id,i)=>[id,q.a[i]]));
-  const order=q.original?q.original.options.map(o=>o.id):ids;
+  const order=q.original?q.original.options.map(o=>o.id):q.k==="sort"?[2,0,3,1].map(i=>ids[i]):ids;
   return {...q.original,kind:q.k,prompt:q.p,options:order.map(id=>({...q.original?.options.find(o=>o.id===id),id,label:labels[id]})),answer:q.k==="sort"?ids:q.r<0?[]:[ids[q.r]]};
 };
 function load(data){
   MAX=data.max_questions; canUndo=data.can_undo; revision=data.revision; questionError=null;
-  saved=data.questions.map(conv); cur=cl(saved); sel=cur[1]?.u??cur[0]?.u;
+  const position=cur.findIndex(q=>q.u===sel);
+  saved=data.questions.map(conv); cur=cl(saved);
+  sel=cur[Math.min(position<0?1:position,cur.length-1)]?.u;
   all();
 }
 async function call(path,data={}){
@@ -67,10 +75,42 @@ const right=q=>q.k=='sort'?q.a.join(', then '):(q.a[q.r]||'');
 const same=(a,b)=>a.p==b.p&&a.r==b.r&&JSON.stringify(a.a)===JSON.stringify(b.a);
 function diff(){const o=new Map(saved.map(q=>[q.u,q])),c=new Map(cur.map(q=>[q.u,q])),d=[];for(const q of cur){const b=o.get(q.u);if(!b)d.push({t:'Added',q});else if(!same(b,q))d.push({t:'Changed',q,b})}for(const q of saved)if(!c.has(q.u))d.push({t:'Deleted',b:q});const s=saved.filter(q=>c.has(q.u)).map(q=>q.u).join(),n=cur.filter(q=>o.has(q.u)).map(q=>q.u).join();if(s!=n)d.push({t:'Order changed'});return d}
 function toast(m,f){$('toast').firstElementChild.textContent=m;$('tb').style.display=f?'':'none';$('tb').onclick=()=>{$('toast').style.display='none';f()};$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',7000)}
-function list(){const f=$('find').value.trim().toLowerCase();$('list').innerHTML=cur.map((q,i)=>{if(f&&!(q.p+' '+q.a.join(' ')).toLowerCase().includes(f))return'';const b=questionError?.uid===q.u?questionError.message:"";return`${i==MAX&&!f?'<li class="cut" style="display:block">The first game stops here. A second game in the same room starts with the questions below.</li>':''}<li class="${q.u==sel?'sel':''}"><button class="q" data-s="${q.u}" ${q.u==sel?'aria-current="true"':''}>${i+1}. ${esc(q.p||'New question')}<small class="${b?'bad':''}">${esc(b||(q.k=='sort'?'Put in order: ':'Answer: ')+right(q))}</small></button><span class="mv"><button data-m="${q.u},-1" aria-label="Move question ${i+1} up" ${!i?'disabled':''}>▲</button><button data-m="${q.u},1" aria-label="Move question ${i+1} down" ${i==cur.length-1?'disabled':''}>▼</button></span></li>`}).join('')||'<li class="cut" style="display:block">No questions match.</li>';if(!f&&cur.length===MAX)$('list').insertAdjacentHTML('beforeend','<li class="cut" style="display:block">The first game stops here. A second game in the same room starts with the questions below.</li>');
+function list(){
+  const filter=$('find').value.trim().toLowerCase(), nodes=[];
+  const boundary=()=>element("li","The first game stops here. A second game in the same room starts with the questions below.","cut");
+  cur.forEach((q,i)=>{
+    if(filter&&!(q.p+" "+q.a.join(" ")).toLowerCase().includes(filter))return;
+    if(!filter&&i===MAX)nodes.push(boundary());
+    const row=element("li",undefined,q.u===sel?"sel":"");
+    const question=element("button",`${i+1}. ${q.p||"New question"}`,"q");
+    question.dataset.s=q.u;
+    if(q.u===sel)question.setAttribute("aria-current","true");
+    const error=questionError?.uid===q.u?questionError.message:"";
+    question.append(element("small",error||(q.k==="sort"?"Put in order: ":"Answer: ")+right(q),error?"bad":""));
+    const moves=element("span",undefined,"mv");
+    for(const [direction,label,disabled] of [[-1,"▲",i===0],[1,"▼",i===cur.length-1]]){
+      const button=element("button",label);
+      button.dataset.m=`${q.u},${direction}`;
+      button.setAttribute("aria-label",`Move question ${i+1} ${direction<0?"up":"down"}`);
+      button.disabled=disabled;
+      moves.append(button);
+    }
+    row.append(question,moves);nodes.push(row);
+  });
+  if(!filter&&cur.length===MAX)nodes.push(boundary());
+  $('list').replaceChildren(...(nodes.length?nodes:[element("li","No questions match.","cut")]));
 document.querySelector("main").inert=busy;$("tb").disabled=busy;const d=diff(),n=d.length;$('stat').textContent=`${cur.length} questions. A game asks up to ${MAX}, in this order. ${n?n+(n==1?' change':' changes')+' not applied.':'No changes waiting.'}`;$('rev').disabled=!n||busy;$('disc').disabled=!n||busy;$('undo').disabled=!canUndo||!!n||busy}
-function prev(){const q=cur.find(x=>x.u==sel);if(!q)return;const a=q.k=='sort'?[2,0,3,1].map(i=>q.a[i]):q.a,s=a.map(x=>`<span>${esc(x||'…')}</span>`).join('');$('tv').innerHTML=`<p>${esc(q.p||'Your question')}</p><div>${s}</div>`;$('ph').innerHTML=s;$('er').textContent=questionError?.uid===q.u?questionError.message:'';}
-function edit(){const q=cur.find(x=>x.u==sel);if(!q){$('ed').innerHTML='<h2>Pick a question to edit</h2>';return}const so=q.k=='sort';$('ed').innerHTML=`<h2>${so?'Put-in-order question':'Pick-one question'}</h2><div style="margin:14px 0"><label for="qp">Question</label><textarea id="qp" rows="3">${esc(q.p)}</textarea></div><p class="hint">${so?'Write the answers in the right order. The game mixes them up for players.':'Select the circle beside the right answer.'}</p>${q.a.map((a,i)=>`<div class="ans">${so?`<b>${i+1}</b>`:`<input type="radio" name="rt" id="r${i}" value="${i}" aria-label="Answer ${i+1} is right" ${q.r==i?'checked':''}>`}<input type="text" id="a${i}" data-a="${i}" aria-label="Answer ${i+1}" value="${esc(a)}"></div>`).join('')}<p class="err" id="er" role="alert"></p><div class="bar"><button id="dup">Duplicate</button><button id="del">Delete question</button></div><div class="pv"><div><label>On the TV</label><div class="tv" id="tv"></div></div><div><label>On phones</label><div class="ph" id="ph"></div></div></div><p class="hint" style="margin-top:10px">This shows how the words fit. It isn’t the final game screen.</p>`;
+function prev(){
+  const q=cur.find(x=>x.u===sel);if(!q)return;
+  const answers=serial(q).options.map(o=>o.label);
+  const cards=()=>answers.map(text=>element("span",text||"…"));
+  const grid=element("div");grid.append(...cards());
+  $('tv').replaceChildren(element("p",q.p||"Your question"),grid);
+  $('ph').replaceChildren(...cards());
+  $('er').textContent=questionError?.uid===q.u?questionError.message:"";
+}
+function edit(){const q=cur.find(x=>x.u==sel);if(!q){$('ed').innerHTML='<h2>Pick a question to edit</h2>';return}const so=q.k=='sort';$('ed').innerHTML=`<h2>${so?'Put-in-order question':'Pick-one question'}</h2><div style="margin:14px 0"><label for="qp">Question</label><textarea id="qp" rows="3"></textarea></div><p class="hint">${so?'Write the answers in the right order. The game mixes them up for players.':'Select the circle beside the right answer.'}</p>${q.a.map((a,i)=>`<div class="ans">${so?`<b>${i+1}</b>`:`<input type="radio" name="rt" id="r${i}" value="${i}" aria-label="Answer ${i+1} is right" ${q.r==i?'checked':''}>`}<input type="text" id="a${i}" data-a="${i}" aria-label="Answer ${i+1}" ></div>`).join('')}<p class="err" id="er" role="alert"></p><div class="bar"><button id="dup">Duplicate</button><button id="del">Delete question</button></div><div class="pv"><div><label>On the TV</label><div class="tv" id="tv"></div></div><div><label>On phones</label><div class="ph" id="ph"></div></div></div><p class="hint" style="margin-top:10px">This shows how the words fit. It isn’t the final game screen.</p>`;
+$('qp').value=q.p; q.a.forEach((answer,i)=>$('a'+i).value=answer);
 $('qp').oninput=e=>{questionError=null;q.p=e.target.value;list();prev()};$('ed').querySelectorAll('[data-a]').forEach(e=>e.oninput=()=>{questionError=null;q.a[e.dataset.a]=e.value;list();prev()});$('ed').querySelectorAll('[name=rt]').forEach(e=>e.onchange=()=>{questionError=null;q.r=+e.value;list();prev()});
 $('dup').onclick=()=>{const n={...cl(q),u:++uid,p:q.p+' (copy)'};cur.splice(cur.indexOf(q)+1,0,n);sel=n.u;all()};$('del').onclick=()=>{const i=cur.indexOf(q);cur.splice(i,1);sel=(cur[i]||cur[i-1]||{}).u;all();toast('Question deleted.',()=>{cur.splice(i,0,q);sel=q.u;all()})};prev()}
 function all(){list();edit()}
@@ -82,8 +122,23 @@ $("dr").addEventListener("cancel",e=>{if(busy)e.preventDefault()});
 $('paste').onclick=()=>{$('pe').textContent='';$('dp').showModal()};
 $('pg').onclick=()=>{const out=[];let er='';$('pt').value.trim().split(/\n\s*\n/).forEach((b,i)=>{const l=b.split('\n').map(x=>x.trim()).filter(Boolean),a=l.slice(1),st=a.filter(x=>x[0]=='*').length;if(er)return;if(a.length!=4)er=`Question ${i+1} needs four answers. It has ${a.length}.`;else if(st!=1)er=`Question ${i+1} needs one star, beside the right answer.`;else out.push({u:++uid,k:'choice',p:l[0],a:a.map(x=>x.replace(/^\*\s*/,'')),r:a.findIndex(x=>x[0]=='*')})});if(er||!out.length){$('pe').textContent=er||'Paste at least one question.';return}cur.push(...out);sel=out[0].u;$('dp').close();$('find').value='';all();toast(out.length+(out.length==1?' question added.':' questions added.'))};
 $('rev').onclick=async()=>{
-  const f=q=>esc(q.p||"New question")+"<br>"+(q.k==="sort"?"In order: "+esc(right(q)):q.a.map((a,i)=>i===q.r?`<b>${esc(a)} (right)</b>`:esc(a)).join(" · "));
-  $("chs").innerHTML=diff().map(d=>`<div class="ch"><b>${d.t}</b>${d.b?`<del>Before: ${f(d.b)}</del>`:""}${d.q?`<ins>${d.b?"After: ":""}${f(d.q)}</ins>`:""}</div>`).join("");
+  function description(q,tag,prefix){
+    const block=element(tag,prefix+(q.p||"New question"));
+    block.append(element("br"));
+    if(q.k==="sort")block.append(document.createTextNode("In order: "+right(q)));
+    else q.a.forEach((answer,i)=>{
+      if(i)block.append(document.createTextNode(" · "));
+      block.append(i===q.r?element("b",answer+" (right)"):document.createTextNode(answer));
+    });
+    return block;
+  }
+  $("chs").replaceChildren(...diff().map(d=>{
+    const row=element("div",undefined,"ch");
+    row.append(element("b",d.t));
+    if(d.b)row.append(description(d.b,"del","Before: "));
+    if(d.q)row.append(description(d.q,"ins",d.b?"After: ":""));
+    return row;
+  }));
   $("re").textContent="Checking with the toolkit…"; $("app").disabled=true;
   $("dr").showModal(); previewId=null;
   busy=true; questionError=null; list();prev();
