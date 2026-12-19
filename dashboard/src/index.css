@@ -3455,10 +3455,16 @@ html:has(.tv-root) {
   display: none;
 }
 .mgk-confetti {
+  z-index: -1;
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+}
+/* Confetti falls behind the result text, never over it. */
+.mini-game-stage :has(> .mgk-confetti) {
+  position: relative;
+  isolation: isolate;
 }
 .mgk-confetti span {
   position: absolute;

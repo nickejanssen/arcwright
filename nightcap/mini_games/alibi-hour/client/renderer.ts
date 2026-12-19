@@ -1,5 +1,6 @@
 import {
   defineRenderer,
+  hostSays,
   phoneFx,
   tvCue,
   type MiniGameContext,
@@ -137,13 +138,19 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     frame.replaceChildren();
     timer = undefined;
     const head = add(frame, "header", "ah-head");
-    add(head, "span", "", "Alibi Hour");
+    // On the TV the host's title band already names the game.
+    if (phone) add(head, "span", "", "Alibi Hour");
     const body = add(frame, "div", "ah-body");
     const stamp = (text: string) => add(body, "div", "ah-stamp", text);
     const title = (text: string) => add(body, "div", "ah-title", text);
     const line = (text: string) => {
       if (comments.has(text) && comments.get(text) !== scene) return;
       comments.set(text, scene);
+      // The TV has one Vesper, in the host's box; the phone draws her here.
+      if (!phone) {
+        hostSays(root, text);
+        return;
+      }
       const foot = add(frame, "footer", "ah-foot");
       const face = add(foot, "span", "ah-face");
       face.setAttribute("aria-hidden", "true");

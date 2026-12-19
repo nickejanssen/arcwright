@@ -383,17 +383,17 @@
 .tv-mini-game .mini-game-stage .ah-tv[data-card] .ah-title {
   max-width: none;
   width: 100%;
-  font-size: 10rem !important;
+  font-size: 12rem !important;
   line-height: 1.1;
 }
 .tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="m"] .ah-title {
-  font-size: 8rem !important;
+  font-size: 9.5rem !important;
 }
 .tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="l"] .ah-title {
-  font-size: 6.75rem !important;
+  font-size: 7.75rem !important;
 }
 .tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="xl"] .ah-title {
-  font-size: 5.75rem !important;
+  font-size: 6.75rem !important;
 }
 .ah-tv .ah-votes {
   display: flex;
