@@ -324,7 +324,7 @@ async def public_results(
         ).where(SessionParticipant.session_id == session_id)
     )
     humans = set(await phases.human_player_ids(db, session_id))
-    names = {str(pid): name or "Detective" for pid, name in seats if pid in humans}
+    names = {str(pid): name or "Player" for pid, name in seats if pid in humans}
     players = len(humans)
     for response in definition.timed_responses:
         selected = [
