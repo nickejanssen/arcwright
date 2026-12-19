@@ -31,9 +31,40 @@
     linear-gradient(130deg, #28142d, #401931 55%, #152d37);
 }
 .ah-tv {
-  aspect-ratio: 16/9;
-  max-height: 100%;
+  height: 100%;
+  min-height: 0;
   container-type: inline-size;
+}
+/* The frame takes the panel's height, so the head and the rail never run
+   past it. */
+.tv-mini-game:has(.ah-tv) .mini-game-stage {
+  flex: 1;
+  min-height: 0;
+}
+/* The stage sets every size on a TV, so the spacing is set in the screen's
+   own unit too, leaving the room to the answer. */
+.tv-mini-game .ah-tv {
+  gap: 0.4rem;
+  padding: 0.6rem 1.5rem;
+}
+.tv-mini-game .ah-tv .ah-head {
+  padding-bottom: 0.1rem;
+}
+.tv-mini-game .ah-tv .ah-body {
+  gap: 0.4rem;
+  padding: 0.4rem 1rem;
+}
+.tv-mini-game .ah-tv .ah-stamp {
+  padding: 0.1rem 0.8rem;
+}
+.tv-mini-game .ah-tv .ah-seat {
+  padding: 0.15rem 0.8rem;
+}
+.tv-mini-game .ah-tv .ah-foot .ah-face {
+  width: 4.5rem;
+}
+.tv-mini-game .ah-tv .ah-files {
+  margin-top: 0.4rem;
 }
 .ah-head,
 .ah-foot,
@@ -136,10 +167,22 @@
   flex: 1;
   min-width: 0;
   background: #1f1226;
-  border: 1px solid #bb8f61;
+  border-inline-start: 0.34em solid var(--seat, #bb8f61);
   border-radius: 0.32em;
   padding: 0.45em 0.7em;
   overflow-wrap: anywhere;
+}
+.ah-seat:nth-child(4n + 1) {
+  --seat: var(--player-1, #e0a33a);
+}
+.ah-seat:nth-child(4n + 2) {
+  --seat: var(--player-2, #48b89f);
+}
+.ah-seat:nth-child(4n + 3) {
+  --seat: var(--player-3, #e86f52);
+}
+.ah-seat:nth-child(4n + 4) {
+  --seat: var(--player-4, #9b87f5);
 }
 .ah-seat b {
   color: var(--gold);
@@ -151,8 +194,8 @@
 }
 .ah-phone {
   font-size: 16px;
-  padding: 14px;
-  gap: 11px;
+  padding: 16px;
+  gap: 12px;
 }
 .ah-phone .ah-head {
   font-size: 1.05em;
@@ -175,30 +218,43 @@
 .ah .ah-pick {
   min-width: 0;
   width: 100%;
-  min-height: 52px;
-  border-radius: 9px;
-  border: 2px solid #653745;
+  min-height: 48px;
+  border-radius: 12px;
   font:
     700 17px/1.25 "DM Sans",
     sans-serif;
-  padding: 11px;
+  padding: 12px 16px;
+  text-align: center;
+}
+.ah .ah-answer {
+  border: 2px solid #ad7854;
   background: #fffbf2;
   color: var(--ink);
 }
 .ah .ah-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #095555;
-  color: white;
-  border-color: #033f40;
-  box-shadow: 0 3px #022c30;
+  color: var(--paper);
+  border: 2px solid var(--gold);
   cursor: pointer;
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.ah-pick:active {
-  transform: translateY(3px);
+.ah .ah-pick:active:not(:disabled) {
+  background: #0b6e6e;
+  transform: scale(0.98);
+}
+.ah .ah-pick:focus-visible,
+.ah .ah-answer:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 .ah .ah-pick:disabled {
-  background: #625464;
+  background: #4a3b4d;
+  color: #e6d6e6;
+  border: 2px dashed #a98fa9;
   cursor: default;
 }
 .ah-phone .ah-foot {
@@ -320,6 +376,24 @@
     italic 700 2.42em/1.05 "Cormorant Garamond",
     Georgia,
     serif;
+}
+/* The answer is the point of the reveal: it fills the card, smaller as it
+   gets longer so forty characters still fit. The stage forces its own floor
+   on every size, hence the !important. */
+.tv-mini-game .mini-game-stage .ah-tv[data-card] .ah-title {
+  max-width: none;
+  width: 100%;
+  font-size: 10rem !important;
+  line-height: 1.1;
+}
+.tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="m"] .ah-title {
+  font-size: 8rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="l"] .ah-title {
+  font-size: 6.75rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="xl"] .ah-title {
+  font-size: 5.75rem !important;
 }
 .ah-tv .ah-votes {
   display: flex;

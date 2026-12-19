@@ -132,6 +132,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const active = doc.activeElement === frame.querySelector("input");
     const cursor = frame.querySelector("input")?.selectionStart;
     delete frame.dataset.card;
+    delete frame.dataset.len;
     frame.classList.remove("ah-finale", "ah-arrival");
     frame.replaceChildren();
     timer = undefined;
@@ -376,6 +377,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const card = s.revealed[s.revealed.length - 1]!;
       stamp(card.truth ? "Truth" : card.author ? "Lie" : "Vesper’s decoy");
       title("“" + card.text + "”");
+      // Only picks how big the answer is drawn.
+      const size = card.text.length;
+      frame.dataset.len =
+        size <= 16 ? "s" : size <= 26 ? "m" : size <= 34 ? "l" : "xl";
       add(
         body,
         "strong",
