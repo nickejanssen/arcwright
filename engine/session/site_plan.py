@@ -242,23 +242,14 @@ async def public_plan(
             if now - last >= timedelta(seconds=60):
                 inactive = True
                 break
+    for seq, timestamp in retained_events.values():
+        if recent(timestamp):
+            activity.append({"seq": seq, "kind": "retained"})
     return PlanView(
         places=tuple(places),
         cards=tuple(cards),
         squirms=tuple(squirms[-SQUIRMS_KEPT:]),
-        activity=tuple(
-            sorted(
-                [
-                    *activity,
-                    *(
-                        {"seq": seq, "kind": "retained"}
-                        for seq, timestamp in retained_events.values()
-                        if recent(timestamp)
-                    ),
-                ],
-                key=lambda event: int(event["seq"]),
-            )
-        ),
+        activity=tuple(sorted(activity, key=lambda event: int(event["seq"]))),
         inactive=inactive,
         visit_revision=visit_revision,
     )
