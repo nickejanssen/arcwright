@@ -401,10 +401,16 @@ class SessionService:
             pass
 
     async def supersede_session(
-        self, db: AsyncSession, session_id: UUID, successor_id: UUID
+        self,
+        db: AsyncSession,
+        session_id: UUID,
+        successor_id: UUID,
+        *,
+        allow_running: bool = False,
     ) -> None:
         """Close ``session_id`` because ``successor_id`` has replaced it, and keep
         which session that was. A session that is already over is left alone.
+        Only an explicitly confirmed replacement may close a running session.
 
         Both sessions must have been made on the developer API-key path. One
         owned by a signed-in host answers as if it did not exist, so holding
@@ -421,6 +427,8 @@ class SessionService:
                 raise SessionNotFoundError(session_id)
             if orm.status in _OVER_STATUSES:
                 return
+            if orm.status != SessionStatus.created.value and not allow_running:
+                raise SessionStateError("The old game is already running")
             if (
                 successor_id == session_id
                 or successor.arc_id != orm.arc_id

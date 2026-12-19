@@ -237,7 +237,9 @@ async def supersede_session(
 ) -> None:
     """Close a session because a newly created session has replaced it."""
     try:
-        await _session_service.supersede_session(db, session_id, body.session_id)
+        await _session_service.supersede_session(
+            db, session_id, body.session_id, allow_running=body.allow_running
+        )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="Session not found")
     except SessionStateError as exc:
