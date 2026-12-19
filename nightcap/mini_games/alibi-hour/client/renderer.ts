@@ -134,6 +134,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const cursor = frame.querySelector("input")?.selectionStart;
     delete frame.dataset.card;
     delete frame.dataset.len;
+    delete frame.dataset.q;
     frame.classList.remove("ah-finale", "ah-arrival");
     frame.replaceChildren();
     timer = undefined;
@@ -142,7 +143,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (phone) add(head, "span", "", "Alibi Hour");
     const body = add(frame, "div", "ah-body");
     const stamp = (text: string) => add(body, "div", "ah-stamp", text);
-    const title = (text: string) => add(body, "div", "ah-title", text);
+    const title = (text: string) => {
+      // Only picks how big a TV draws the line.
+      frame.dataset.q = text.length <= 40 ? "s" : text.length <= 70 ? "m" : "l";
+      return add(body, "div", "ah-title", text);
+    };
     const line = (text: string) => {
       if (comments.has(text) && comments.get(text) !== scene) return;
       comments.set(text, scene);

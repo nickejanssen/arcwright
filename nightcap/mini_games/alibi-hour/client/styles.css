@@ -395,6 +395,39 @@
 .tv-mini-game .mini-game-stage .ah-tv[data-card][data-len="xl"] .ah-title {
   font-size: 6.75rem !important;
 }
+/* The question, the countdown and the result fill the card the way the reveal
+   does; the stage forces a floor on every size, hence the !important. */
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card]) .ah-title {
+  max-width: none;
+  width: 100%;
+  font-size: 6.5rem !important;
+  line-height: 1.1;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card])[data-q="m"] .ah-title {
+  font-size: 5.25rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card])[data-q="l"] .ah-title {
+  font-size: 4.25rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv.ah-finale .ah-title {
+  font-size: 9rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:has(.ah-files) .ah-title {
+  font-size: 4.25rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card]) .ah-stamp {
+  font-size: 3rem !important;
+}
+.tv-mini-game .mini-game-stage .ah-tv:not([data-card]) .ah-verb {
+  font-size: 3.5rem !important;
+}
+/* On a phone the frame takes the whole width on every screen. */
+.rd-mini-game:has(.ah-phone) {
+  align-items: stretch;
+}
+.rd-mini-game:has(.ah-phone) .mini-game-stage {
+  inline-size: 100%;
+}
 .ah-tv .ah-votes {
   display: flex;
   align-items: center;
