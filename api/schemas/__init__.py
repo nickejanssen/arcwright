@@ -355,6 +355,7 @@ class LobbyStateResponse(BaseModel):
 
 class SupersedeSessionRequest(BaseModel):
     session_id: UUID
+    allow_running: bool = False
 
 
 class LobbyJoinRequest(BaseModel):

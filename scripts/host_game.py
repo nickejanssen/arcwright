@@ -327,7 +327,7 @@ class Game:
         http: Callable[..., dict[str, Any]] = http_json,
     ) -> None:
         self._env = env
-        self._arc_id = arc_id
+        self.arc_id = arc_id
         self._state_file = state_file
         self._http = http
         self.session_id: str | None = None
@@ -336,12 +336,12 @@ class Game:
     def _web_url(self, base: str) -> str:
         return f"{base}?key={self._env['FIREBASE_WEB_API_KEY']}"
 
-    def create(self) -> None:
+    def create(self) -> tuple[str, str]:
         created = self._http(
             "POST",
             f"{API}/v1/sessions",
             headers={"X-Api-Key": self._env["ARCWRIGHT_API_KEY"]},
-            body={"arc_id": self._arc_id},
+            body={"arc_id": self.arc_id},
             timeout=90,
         )
         # The sign-in must be taken within an hour of creating the game.
@@ -355,18 +355,21 @@ class Game:
         )
         if not created.get("session_id") or not signed.get("refreshToken"):
             raise HostError("The game was created but the host sign-in was not.")
-        self.session_id = str(created["session_id"])
-        self._refresh_token = str(signed["refreshToken"])
+        return str(created["session_id"]), str(signed["refreshToken"])
+
+    def adopt(self, session_id: str, refresh_token: str) -> None:
+        """Save a newly created game only after any guarded replacement succeeds."""
         self._state_file.parent.mkdir(parents=True, exist_ok=True)
         self._state_file.write_text(
             json.dumps(
                 {
-                    "session_id": self.session_id,
-                    "refresh_token": self._refresh_token,
+                    "session_id": session_id,
+                    "refresh_token": refresh_token,
                 }
             ),
             encoding="utf-8",
         )
+        self.session_id, self._refresh_token = session_id, refresh_token
 
     def last_session_id(self) -> str | None:
         """The game this one would replace: the open one, or the saved one."""
@@ -378,21 +381,20 @@ class Game:
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
-    def status_of(self, session_id: str) -> str:
-        state = self._http(
+    def state_of(self, session_id: str) -> dict[str, Any]:
+        return self._http(
             "GET",
             f"{API}/v1/sessions/{session_id}",
             headers={"X-Api-Key": self._env["ARCWRIGHT_API_KEY"]},
         )
-        return str(state.get("status", ""))
 
-    def supersede(self, previous: str) -> None:
+    def supersede(self, previous: str, successor: str, *, allow_running: bool) -> None:
         """Tell the engine the game just created has replaced ``previous``."""
         self._http(
             "POST",
             f"{API}/v1/sessions/{previous}/superseded-by",
             headers={"X-Api-Key": self._env["ARCWRIGHT_API_KEY"]},
-            body={"session_id": self.session_id},
+            body={"session_id": successor, "allow_running": allow_running},
         )
 
     def reconnect(self) -> None:
@@ -402,11 +404,7 @@ class Game:
             refresh_token = str(saved["refresh_token"])
         except (OSError, ValueError, KeyError, TypeError):
             raise HostError("There is no saved game to continue.") from None
-        state = self._http(
-            "GET",
-            f"{API}/v1/sessions/{session_id}",
-            headers={"X-Api-Key": self._env["ARCWRIGHT_API_KEY"]},
-        )
+        state = self.state_of(session_id)
         if state.get("status") not in OPEN_STATUSES:
             raise HostError("The last game is over.")
         self.session_id, self._refresh_token = session_id, refresh_token
@@ -477,21 +475,52 @@ class Host:
         self._open_page(tv)
 
     def new_game(self) -> None:
-        self._say("[..] Creating the game.")
         # A game open here was replaced on purpose: new was typed twice. A game
         # only found in the saved file may still be running, and is closed only
         # if it never started.
         confirmed = self.game.session_id is not None
         previous = self.game.last_session_id()
+        saved_room = False
+        different_arc = False
+        continue_help = "Restart using python scripts/host_game.py --continue."
+        if previous and not confirmed:
+            try:
+                state = self.game.state_of(previous)
+            except HostError:
+                self._say(f"[X] Could not check the saved game. {continue_help}")
+                return
+            status = state.get("status")
+            if status not in ("created", "completed", "abandoned"):
+                self._say(f"[X] A game may still be running. {continue_help}")
+                return
+            saved_room = status == "created"
+            saved_arc = state.get("arc_id")
+            different_arc = (
+                saved_room
+                and isinstance(saved_arc, str)
+                and bool(saved_arc)
+                and saved_arc != self.game.arc_id
+            )
+        self._say("[..] Creating the game.")
         try:
-            self.game.create()
+            session_id, refresh_token = self.game.create()
         except HostError as error:
             self._say(f"[X] No game was created. {error}\nType new to try again.")
             return
-        if previous:
+        if previous and saved_room and not different_arc:
             try:
-                if confirmed or self.game.status_of(previous) == "created":
-                    self.game.supersede(previous)
+                self.game.supersede(previous, session_id, allow_running=False)
+            except HostError:
+                self._say(f"[X] Could not replace the saved game. {continue_help}")
+                return
+        self.game.adopt(session_id, refresh_token)
+        if different_arc:
+            self._say(
+                "[!] The old lobby is still open. Phones can join this game with the code on the TV."
+            )
+        if previous and confirmed:
+            try:
+                self.game.supersede(previous, session_id, allow_running=True)
             except HostError:
                 self._say(
                     "[!] Could not tell phones in the old room about this one. "

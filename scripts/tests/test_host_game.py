@@ -193,6 +193,7 @@ class FakeServer:
         self.fail_on = fail_on
         self.status = "created"
         self.games = 0
+        self.arcs: dict[str, str] = {}
 
     def __call__(self, method, url, *, headers=None, body=None, form=None, timeout=15):
         self.calls.append((method, url, {"headers": headers, "body": body or form}))
@@ -204,6 +205,7 @@ class FakeServer:
             return {"id_token": "invented-id-token"}
         if url.endswith("/v1/sessions"):
             self.games += 1
+            self.arcs[f"game-{self.games}"] = body["arc_id"]
             return {
                 "session_id": f"game-{self.games}",
                 "host_token": "invented-custom-token",
@@ -214,18 +216,22 @@ class FakeServer:
                 "session_id": game,
                 "join_code": {"game-1": "ALFA", "game-2": "BRVO"}[game],
             }
-        return {"status": self.status}
+        if url.endswith("/superseded-by"):
+            previous = url.split("/")[-2]
+            if self.arcs[previous] != self.arcs[body["session_id"]]:
+                raise host_game.HostError("HTTP 409: different arc")
+        return {"status": self.status, "arc_id": self.arcs.get(url.split("/")[-1])}
 
     def paths(self):
         return [url.split("8000", 1)[1] for _, url, _ in self.calls if ":8000" in url]
 
 
-def make_host(tmp_path, server):
+def make_host(tmp_path, server, *, arc_id="toy-arc"):
     said: list[str] = []
     opened: list[str] = []
     game = host_game.Game(
         env=env_values(),
-        arc_id="toy-arc",
+        arc_id=arc_id,
         state_file=tmp_path / ".host-game" / "game.json",
         http=server,
     )
@@ -276,6 +282,7 @@ def test_a_fresh_game_prints_its_own_phone_link_after_continuing_the_first(tmp_p
     resumed.continue_game()
 
     fresh, fresh_said, fresh_tv = make_host(tmp_path, server)
+    server.status = "completed"
     fresh.new_game()
 
     def phone_line(messages):
@@ -670,7 +677,7 @@ def test_new_tells_the_engine_the_old_room_was_replaced(tmp_path):
             "/v1/sessions/game-1/superseded-by",
             {
                 "headers": {"X-Api-Key": "invented-api-key"},
-                "body": {"session_id": "game-2"},
+                "body": {"session_id": "game-2", "allow_running": True},
             },
         )
     ]
@@ -687,6 +694,23 @@ def test_a_new_launcher_finds_the_old_room_in_the_saved_file(tmp_path):
     assert [path for path, _ in superseded_calls(server)] == [
         "/v1/sessions/game-1/superseded-by"
     ]
+
+
+def test_reopening_with_a_different_arc_leaves_the_old_lobby_open(tmp_path):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+
+    fresh, said, opened = make_host(tmp_path, server, arc_id="other-arc")
+    fresh.new_game()
+
+    assert superseded_calls(server) == []
+    assert server.arcs["game-2"] == "other-arc"
+    assert fresh.game.session_id == "game-2"
+    saved = json.loads((tmp_path / ".host-game" / "game.json").read_text())
+    assert saved["session_id"] == "game-2"
+    assert "/display/game-2?" in opened[-1]
+    assert any("old lobby" in line and "TV" in line for line in said)
 
 
 def test_a_failure_to_close_the_old_room_does_not_block_the_new_game(tmp_path):
@@ -715,17 +739,65 @@ def test_no_new_game_leaves_the_old_room_open(tmp_path):
 
 
 @pytest.mark.parametrize("status", ["active", "paused"])
-def test_reopening_the_launcher_leaves_a_running_saved_game_alone(tmp_path, status):
+@pytest.mark.parametrize("arc_id", ["toy-arc", "other-arc"])
+def test_reopening_the_launcher_leaves_a_running_saved_game_alone(
+    tmp_path, status, arc_id
+):
     server = FakeServer()
     first, _, _ = make_host(tmp_path, server)
     first.new_game()
     server.status = status
 
-    fresh, _, opened = make_host(tmp_path, server)
+    original = (tmp_path / ".host-game" / "game.json").read_bytes()
+    fresh, said, opened = make_host(tmp_path, server, arc_id=arc_id)
     fresh.new_game()
 
     assert superseded_calls(server) == []
-    assert "/display/game-2?" in opened[-1]
+    assert server.games == 1
+    assert not opened
+    assert "--continue" in "\n".join(said)
+    assert (tmp_path / ".host-game" / "game.json").read_bytes() == original
+    fresh.continue_game()
+    assert "/display/game-1?" in opened[-1]
+
+
+def test_reopening_when_the_saved_status_cannot_be_read_preserves_the_game(tmp_path):
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    saved = tmp_path / ".host-game" / "game.json"
+    original = saved.read_bytes()
+    server.fail_on = "/v1/sessions/game-1"
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert server.games == 1
+    assert not opened
+    assert "--continue" in "\n".join(said)
+    assert saved.read_bytes() == original
+
+
+def test_a_game_that_starts_after_the_status_read_is_not_replaced(tmp_path):
+    class StartingServer(FakeServer):
+        def __call__(self, method, url, **kwargs):
+            if url.endswith("/superseded-by"):
+                assert kwargs["body"]["allow_running"] is False
+                self.status = "active"
+                raise host_game.HostError("HTTP 409: game already running")
+            return super().__call__(method, url, **kwargs)
+
+    server = StartingServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    saved = tmp_path / ".host-game" / "game.json"
+    original = saved.read_bytes()
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert not opened
+    assert fresh.game.session_id is None
+    assert "--continue" in "\n".join(said)
+    assert saved.read_bytes() == original
 
 
 def test_a_confirmed_new_still_replaces_a_running_game(tmp_path):

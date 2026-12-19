@@ -325,7 +325,7 @@ async def test_a_replaced_started_game_logs_one_cost_line(db: AsyncSession) -> N
         structlog.testing.capture_logs() as logs,
     ):
         await SessionService().supersede_session(
-            db, old.session_id, successor.session_id
+            db, old.session_id, successor.session_id, allow_running=True
         )
 
     [line] = [entry for entry in logs if entry["event"] == "session_cost"]
