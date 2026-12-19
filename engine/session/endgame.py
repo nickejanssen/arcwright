@@ -11,7 +11,7 @@ wrong can be read before every theory is locked.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -90,7 +90,11 @@ async def solution_sealed(
 
 
 async def resolve_endgame(
-    db: AsyncSession, session_id: UUID, case: AuthoredCase
+    db: AsyncSession,
+    session_id: UUID,
+    case: AuthoredCase,
+    *,
+    solver_tie_break: Literal["mini_game_wins", "sudden_death"] = "mini_game_wins",
 ) -> EndgameResult:
     """The result of the newest commit phase, once it is over."""
     state = await phases.current_phase(db, session_id)
@@ -120,7 +124,11 @@ async def resolve_endgame(
             {p: check.correct_count for p, check in checks.items()}
         )
     else:
-        verdict = decide_winners(solvers, await finished_standings(db, session_id))
+        verdict = decide_winners(
+            solvers,
+            await finished_standings(db, session_id),
+            solver_tie_break=solver_tie_break,
+        )
     return EndgameResult(
         players=tuple(
             PlayerResult(

@@ -160,14 +160,15 @@ class MiniGameDefinition(BaseModel):
 class MiniGameReward(BaseModel):
     """What the top-ranked players of a finished run are given (AW-328, D-126).
 
-    ``kind`` and ``to`` each have one value today; a new prize is a new value.
+    ``sole_winner`` pays only an outright first place. ``top_ranked`` retains
+    the original shared-first-place policy for older authored bindings.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["investigation"]
     amount: int = Field(ge=1)
-    to: Literal["top_ranked"]
+    to: Literal["top_ranked", "sole_winner"]
 
 
 class MiniGameBinding(BaseModel):

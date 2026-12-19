@@ -312,3 +312,9 @@ Also settled in the plan, not in the spec above:
 - **A recap line tied to "slots right"** would tell the room that player's near miss, while the public result says only solved or not. The measure stays in the engine because this spec lists it; whether any line uses it is content, decided in AW-305 and the sample review.
 - **Player counts** run 1 to 8, with 2 to 4 most common (the founder, 2026-11-19). Nothing in the closing assumes 4 as a ceiling; the closing is tested at 1, 3 and 5 players as well as the 2 and 4 the proof requires.
 - No table, migration, dependency, prompt or model call. Saved: two `decisions` row types (`endgame_result`, `recap_lines`). Sent: four event types (`theory_reveal`, `endgame_result`, `endgame_result_private`, `recap_lines`).
+
+## Solver tie update (18 December 2026, #721)
+
+D-212 supersedes Part I's solver tie-break for case 1a. `solver_tie_break: sudden_death` sends every solver to the pending contest, irrespective of earlier mini-game wins or placings. The existing authored conditional bindings run only for eligible contenders; if first place ties, only those players replay once, then share if tied again (D-187). Single solvers and no-solver/closest rules remain as approved. The legacy `mini_game_wins` policy remains available for older arcs.
+
+The founder approved existing Pin Precision as a temporary mechanic on #721 and a distinct permanent game under AW-448 (#729). Round-flow copy and staging belong to L4b. Acceptance: two- and four-player headless runs including a three-way solver tie and non-solver exclusion, plus existing conditional contest replay, cancellation, no-solver and privacy tests.
