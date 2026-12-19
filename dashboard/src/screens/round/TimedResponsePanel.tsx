@@ -125,7 +125,9 @@ export default function TimedResponsePanel({
   return (
     <Folder tab="Practice case" tone="plum">
       {typeof view?.balance === "number" && (
-        <strong>{view.balance} practice sleuths</strong>
+        <strong>
+          {view.balance} practice {view.balance === 1 ? "sleuth" : "sleuths"}
+        </strong>
       )}
       {view?.responses.map((action) => (
         <div className="rd-practice-action" key={action.id}>

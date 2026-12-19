@@ -1697,6 +1697,7 @@ html:has(.tv-root) {
 }
 .rd-pin-done {
   padding: 0.1em 0.35em;
+  white-space: nowrap;
   background: var(--bg-2);
   color: var(--text);
   border: 1px solid var(--cream);
