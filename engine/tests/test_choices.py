@@ -141,6 +141,7 @@ class TestMenu:
         }
         assert not any(item.taken for item in menu.items)
         assert all(item.cost == 1 for item in menu.items)
+        assert all(item.visited_by_anyone is None for item in menu.items)
         assert menu.rewards == ()
 
     @pytest.mark.asyncio

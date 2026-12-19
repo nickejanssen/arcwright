@@ -286,6 +286,7 @@ async def get_menu(
                 found=[_found(f) for f in i.found],
                 shared=i.shared,
                 talks=i.talks,
+                visited_by_anyone=i.visited_by_anyone,
             )
             for i in menu.items
         ],
@@ -299,6 +300,7 @@ async def get_menu(
                 plan_x=p.plan[0],
                 plan_y=p.plan[1],
                 plan_number=p.plan_number,
+                opens_round=p.opens_round,
             )
             for p in menu.locked_places
         ],

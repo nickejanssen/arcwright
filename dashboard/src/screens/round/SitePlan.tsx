@@ -61,6 +61,7 @@ export interface PlanPin {
   found: boolean;
   // The place cannot be opened yet: a dashed ring with a lock.
   locked?: boolean;
+  opensRound?: number | null;
   selected?: boolean;
   // Phone only: the words a screen reader says for the pin.
   label?: string;
@@ -270,13 +271,13 @@ function Pin(props: {
           ))}
         </span>
       )}
-      {name && (
+      {(name || pin.opensRound) && (
         <span
           className={`rd-pin-name sp-name-${at.label}${
-            props.named || pin.selected ? "" : " sp-name-off"
+            props.named || pin.selected || pin.opensRound ? "" : " sp-name-off"
           }`}
         >
-          {name}
+          {pin.opensRound ? `Opens round ${pin.opensRound}` : name}
         </span>
       )}
     </>
@@ -331,7 +332,9 @@ function PinList(props: {
               {(pin.kind === "object" || pin.kind === "record") && (
                 <Glyph icon="object" />
               )}
-              <span className="sp-list-name">{pin.name}</span>
+              <span className="sp-list-name">
+                {pin.opensRound ? `Opens round ${pin.opensRound}` : pin.name}
+              </span>
               {(pin.locked || pin.price?.kind === "locked") && LOCK}
               <Token price={pin.locked ? null : pin.price} />
               {pin.marks?.map((mark, i) => (

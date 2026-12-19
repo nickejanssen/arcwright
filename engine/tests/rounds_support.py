@@ -149,6 +149,7 @@ def phased_arc(
     mini_game_root: str | None = MINI_GAME_ROOT,
     extra_beats: list[str] | None = None,
     mini_game_pick: str | None = None,
+    public_progress: bool = False,
 ) -> ArcDefinition:
     """The fixture arc: opening, three rounds, a final beat, all phased. Each
     round is bound to the test-only mini-game unless ``mini_games`` says
@@ -214,6 +215,11 @@ def phased_arc(
     )
     if budget is not None:
         data["choice_config"] = {"budget": budget}
+    if public_progress:
+        data["choice_config"] = {
+            **data.get("choice_config", {}),
+            "public_progress": True,
+        }
     return ArcDefinition.model_validate(data)
 
 

@@ -102,6 +102,7 @@ export interface FixtureLockedPlace {
   plan_x: number;
   plan_y: number;
   plan_number: number;
+  opens_round?: number;
 }
 
 // A scripted conversation: what can be asked, what each answer says, the one
@@ -331,6 +332,9 @@ export function fakeEngine(
           found: i.taken ? (i.found ?? []) : [],
           shared: engine.shared.includes(i.opportunity_id),
           talks: i.talks ?? false,
+          visited_by_anyone: engine.items.some(
+            (item) => item.subject_id === i.subject_id && item.taken,
+          ),
         })),
         rewards: engine.rewards,
       });

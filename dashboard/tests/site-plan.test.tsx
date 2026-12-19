@@ -169,17 +169,12 @@ test("a phone shows the plan with a pin for each place, and every option names i
   await withFetch(engine, async () => {
     const page = await mount(screen());
     const pins = [...page.container.querySelectorAll(".rd-pin")];
-    assert.equal(pins.length, 4, "places, records and people are on the plan");
+    assert.equal(pins.length, 2, "only authored positions are on the plan");
     assert.deepEqual(
       pins.map((p) => p.textContent).filter((n) => n !== null).length,
-      4,
+      2,
     );
-    assert.deepEqual(pins.map(nameOf).sort(), [
-      "Boiler",
-      "Hall",
-      "The Butler",
-      "The Night Clerk's brief",
-    ]);
+    assert.deepEqual(pins.map(nameOf).sort(), ["Boiler", "Hall"]);
     for (const pin of pins) {
       assert.ok(pin.querySelector(".rd-pin-price"), "the price is on the pin");
     }
@@ -199,19 +194,50 @@ test("a phone shows the plan with a pin for each place, and every option names i
   });
 });
 
-test("people and records are discoverable as pins without a closed duplicate menu", async () => {
-  const engine = fakeEngine({ items: PLAN_ITEMS });
+test("every paid search is reachable from its visible map, person, object or Brief control", async () => {
+  const unplacedObject: FixtureItem = {
+    opportunity_id: "object-search",
+    subject_id: "subj_internal_object",
+    subject_kind: "object",
+    subject_label: "A parcel",
+    label: "Inspect the parcel",
+    cost: 1,
+    taken: false,
+    content: "A ribbon is tied around it.",
+    gives: [],
+  };
+  const engine = fakeEngine({ items: [...PLAN_ITEMS, unplacedObject] });
   await withFetch(engine, async () => {
     const page = await mount(screen());
     const folds = [...page.container.querySelectorAll("details.rd-fold")];
     assert.equal(folds.length, 0);
-    const labels = [...page.container.querySelectorAll(".rd-pin")].map((pin) =>
-      pin.getAttribute("aria-label"),
-    );
-    assert.ok(labels.includes("The Butler"));
-    assert.ok(labels.includes("The Night Clerk's brief"));
-    assert.equal(page.container.querySelector(".rd-help"), null);
-    await page.unmount();
+    try {
+      const visible = (label: string) =>
+        page
+          .buttons()
+          .some(
+            (button) =>
+              button.textContent?.includes(label) &&
+              !button.disabled &&
+              !button.closest("details:not([open])"),
+          );
+      assert.ok(visible("Speak to the Butler"));
+      assert.ok(visible("Inspect the parcel"));
+      await page.clickContaining("Boiler");
+      assert.ok(visible("Climb the stairs"));
+      assert.ok(visible("Check the dials"));
+      assert.ok(!visible("Read the Night Clerk's brief"));
+      await page.click("Brief");
+      assert.ok(visible("Read the Night Clerk's brief"));
+      await page.clickContaining("Read the Night Clerk's brief");
+      assert.ok(page.text().includes("Sleuthing…"));
+      await finishUndo();
+      assert.ok(page.text().includes("A brief."));
+      assert.equal(engine.effects.length, 1);
+      assert.equal(page.container.querySelector(".rd-help"), null);
+    } finally {
+      await page.unmount();
+    }
   });
 });
 
@@ -223,12 +249,7 @@ test("a pin carries its place's short name, and a find makes it a different shap
     const names = [...page.container.querySelectorAll(".rd-pin-name")].map(
       (n) => n.textContent,
     );
-    assert.deepEqual(names.sort(), [
-      "Boiler",
-      "Hall",
-      "The Butler",
-      "The Night Clerk's brief",
-    ]);
+    assert.deepEqual(names.sort(), ["Boiler", "Hall"]);
     const pins = [...page.container.querySelectorAll(".rd-pin")];
     const found = pins.filter((p) => p.classList.contains("rd-pin-found"));
     assert.equal(found.length, 1, "only the place with a find is filled");
@@ -250,7 +271,7 @@ test("a place that needs a find is a locked pin, and says so", async () => {
       "The Locked Vault, needs a find first",
     );
     assert.ok(locked.querySelector(".rd-pin-lock"), "a lock, not colour alone");
-    assert.equal(page.container.querySelectorAll(".rd-pin").length, 5);
+    assert.equal(page.container.querySelectorAll(".rd-pin").length, 3);
     // Tapping it says why, and spends nothing.
     await page.clickContaining("Vault");
     assert.ok(page.text().includes("Needs a find first."));
@@ -259,11 +280,28 @@ test("a place that needs a find is a locked pin, and says so", async () => {
   });
 });
 
+test("a future authored place shows its opening round and cannot spend a sleuth", async () => {
+  const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
+  engine.lockedPlaces = [{ ...LOCKED, opens_round: 2 }];
+  await withFetch(engine, async () => {
+    const page = await mount(screen());
+    try {
+      assert.ok(page.text().includes("Opens round 2"));
+      await page.clickContaining("Opens round 2");
+      assert.ok(page.text().includes("Available in a later round."));
+      assert.equal(engine.effects.length, 0);
+      assert.equal(engine.budget, 3);
+    } finally {
+      await page.unmount();
+    }
+  });
+});
+
 test("a find at a person can be shown to the room from the map", async () => {
   const engine = fakeEngine({ budget: 3, items: PLAN_ITEMS });
   await withFetch(engine, async () => {
     const page = await mount(screen());
-    await page.clickContaining("The Butler");
+    await page.clickContaining("Speak to the Butler");
     await finishUndo();
     assert.ok(page.container.querySelector(".rd-finding"));
     await page.click("Show everyone");
@@ -290,7 +328,7 @@ test("places retain their order, with a locked place in its numbered spot", asyn
     );
     assert.deepEqual(
       [...page.container.querySelectorAll(".rd-pin")].map(nameOf),
-      ["Hall", "Vault", "Boiler", "The Night Clerk's brief", "The Butler"],
+      ["Hall", "Vault", "Boiler"],
       "the pins are in the same order",
     );
     await page.unmount();
@@ -336,6 +374,7 @@ test("a failed share says so and can be tried again", async () => {
   await withFetch(engine, async () => {
     const page = await mount(screen());
     await page.clickContaining("Hall");
+    await page.clickContaining("Search the desk");
     await finishUndo();
     engine.failNextShare = true;
     await page.click("Show everyone");

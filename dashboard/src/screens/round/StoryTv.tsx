@@ -60,7 +60,13 @@ function RoundCard({
   return (
     <TvLayout
       round={round}
-      title={<TvTitle title={copy.brand} />}
+      title={<TvTitle title={`${copy.brand} · Round ${number} of 4`} />}
+      aside={
+        <TvClock
+          seconds={round.secondsLeft}
+          running={round.status === "running"}
+        />
+      }
       vesper={line}
       tune="band"
       players={hasLedger ? <RoundLedger players={round.players} /> : undefined}

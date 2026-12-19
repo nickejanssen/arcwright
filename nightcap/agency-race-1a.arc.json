@@ -28,6 +28,7 @@
   "mini_game_root": "nightcap/mini_games",
   "choice_config": {
     "budget": 6,
+    "public_progress": true,
     "free_look_beats": ["round_2", "round_3", "round_4"]
   },
   "solver_tie_break": "sudden_death",

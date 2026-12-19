@@ -26,6 +26,7 @@ interface FrameProps {
   now: ReactNode;
   investigation?: boolean;
   actionPending?: boolean;
+  briefContent?: ReactNode;
 }
 
 type Tab = "now" | "brief" | "notebook";
@@ -80,11 +81,13 @@ export default function PhoneRoundFrame(props: FrameProps) {
         {tab === "now" ? (
           props.now
         ) : tab === "brief" ? (
-          <Notebook
-            sessionId={props.sessionId}
-            getToken={props.getToken}
-            briefOnly
-          />
+          (props.briefContent ?? (
+            <Notebook
+              sessionId={props.sessionId}
+              getToken={props.getToken}
+              briefOnly
+            />
+          ))
         ) : (
           <Notebook
             sessionId={props.sessionId}
@@ -99,6 +102,7 @@ export default function PhoneRoundFrame(props: FrameProps) {
           type="button"
           role="tab"
           aria-selected={tab === "now"}
+          disabled={props.actionPending && tab !== "now"}
           className={`sh-button rd-tab${tab === "now" ? " rd-tab-on" : ""}`}
           onClick={() => setTab("now")}
         >
@@ -110,7 +114,7 @@ export default function PhoneRoundFrame(props: FrameProps) {
             role="tab"
             aria-selected={tab === "brief"}
             className={`sh-button rd-tab${tab === "brief" ? " rd-tab-on" : ""}`}
-            disabled={props.actionPending}
+            disabled={props.actionPending && tab !== "brief"}
             onClick={() => setTab("brief")}
           >
             Brief
@@ -120,7 +124,7 @@ export default function PhoneRoundFrame(props: FrameProps) {
           type="button"
           role="tab"
           aria-selected={tab === "notebook"}
-          disabled={props.actionPending}
+          disabled={props.actionPending && tab !== "notebook"}
           className={`sh-button rd-tab${tab === "notebook" ? " rd-tab-on" : ""}`}
           onClick={() => setTab("notebook")}
         >

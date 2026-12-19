@@ -758,7 +758,8 @@ button.cf-brief-person[aria-pressed="true"] {
   border: 1px solid var(--gold);
   border-radius: var(--radius-panel);
   display: grid;
-  align-items: end;
+  align-items: center;
+  justify-items: center;
 }
 .tv-round-card > img {
   position: absolute;
@@ -783,6 +784,7 @@ button.cf-brief-person[aria-pressed="true"] {
   margin: 1.5rem;
   width: fit-content;
   max-width: 90%;
+  text-align: center;
   border: 1px solid var(--gold);
   border-radius: var(--radius-panel);
   color: var(--text);
@@ -805,6 +807,7 @@ button.cf-brief-person[aria-pressed="true"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.8rem 1.5rem;
 }
 .tv-round-card:has(.tv-round-card-shared) {
@@ -865,6 +868,26 @@ button.cf-brief-person[aria-pressed="true"] {
   width: auto;
   flex-shrink: 0;
   min-height: 44px;
+}
+.rd-lead-cards {
+  display: grid;
+  gap: 0.65rem;
+}
+.rd-lead-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--bg-2);
+}
+.rd-lead-card .rd-subject,
+.rd-lead-card .sh-line {
+  margin: 0;
+  font-size: 1rem;
+}
+.rd-lead-card .rd-items {
+  margin: 0;
 }
 .tv-shot-filled > .tv-paper {
   width: min(100%, 80rem);

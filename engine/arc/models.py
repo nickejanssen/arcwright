@@ -489,6 +489,8 @@ class ChoiceConfig(BaseModel):
 
     free_look_beats: list[str] = Field(default_factory=list)
     """Beats offering a free random unvisited place to players with fewest prizes."""
+    public_progress: bool = False
+    """Opt in to public competition totals and anonymous choice activity."""
 
 
 class BeatDefinition(BaseModel):

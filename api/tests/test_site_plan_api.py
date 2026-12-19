@@ -78,7 +78,7 @@ def client(
     who: Who,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[TestClient]:
-    arc = phased_arc(case_path=CASE)
+    arc = phased_arc(case_path=CASE, public_progress=True)
     for target in (
         "engine.session.service.load_arc_definition",
         "engine.session.phases.load_arc_definition",
@@ -124,7 +124,7 @@ def client(
 async def seed_choices(
     factory: async_sessionmaker[AsyncSession], who: Who
 ) -> list[UUID]:
-    arc: ArcDefinition = phased_arc(case_path=CASE)
+    arc: ArcDefinition = phased_arc(case_path=CASE, public_progress=True)
     svc = SessionService()
     async with factory() as db:
         created, _ = await svc.create_session(
@@ -179,7 +179,16 @@ class TestMenuAndChoice:
         assert isinstance(shed["plan_number"], int)
         assert items["o_porter"]["plan_x"] is None
         assert items["o_shed"]["found"] == []
-        assert client.get(url(who, "/me/menu")).json()["plan_order"] == ["s_shed"]
+        assert items["o_shed"]["visited_by_anyone"] is False
+        menu = client.get(url(who, "/me/menu")).json()
+        assert menu["plan_order"][0] == "s_shed"
+        assert {
+            place["subject_id"]: place["opens_round"] for place in menu["locked_places"]
+        } == {"s_gate": 2, "s_bench": 2, "s_attic": 3, "s_cellar": 3}
+        assert all(
+            item["subject_id"] not in {"s_gate", "s_bench", "s_attic", "s_cellar"}
+            for item in menu["items"]
+        )
 
     @pytest.mark.asyncio
     async def test_a_choice_returns_found_objects_with_drawing_keys(
@@ -246,6 +255,7 @@ class TestTheRoomNeverLeaksAnUnsharedFinding:
         assert shed["visitors"] == [str(ids[0])]
         assert plan["cards"] == []
         assert plan["activity"] == [{"seq": 1, "kind": "first_find"}]
+        assert "visited_subjects" not in plan
         player = next(
             p for p in room.json()["players"] if p["participant_id"] == str(ids[0])
         )

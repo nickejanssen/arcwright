@@ -465,6 +465,7 @@ class MenuItemResponse(BaseModel):
     found: list["FoundObjectResponse"] = Field(default_factory=list)
     shared: bool = False
     talks: bool = False
+    visited_by_anyone: bool | None = None
     """True when this item opens a conversation with its subject."""
 
 
@@ -490,6 +491,7 @@ class LockedPlaceResponse(BaseModel):
     plan_x: float
     plan_y: float
     plan_number: int
+    opens_round: int | None = None
 
 
 class MenuResponse(BaseModel):

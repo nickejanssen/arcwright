@@ -21,6 +21,7 @@ import { priceFor } from "../../art/sitePlan";
 import type { SlotProps } from "../../shell/phaseScreens";
 import ConversationPhone from "./ConversationPhone";
 import PhoneRoundFrame, { ReadyControl } from "./PhoneRoundFrame";
+import Notebook from "../notebook/Notebook";
 import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
 import { groupPlaces } from "./planNumbers";
@@ -223,6 +224,7 @@ export default function InvestigatePhone(props: SlotProps) {
   const [view, setView] = useState<View>({ kind: "list" });
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [actionFromBrief, setActionFromBrief] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sending = useRef(false);
   // The place whose options are open, by subject.
@@ -356,7 +358,7 @@ export default function InvestigatePhone(props: SlotProps) {
     }
   }
 
-  function tap(item: MenuItem): void {
+  function tap(item: MenuItem, fromBrief = false): void {
     if (
       pending.current !== null ||
       sending.current ||
@@ -364,6 +366,7 @@ export default function InvestigatePhone(props: SlotProps) {
     )
       return;
     setFailed(false);
+    setActionFromBrief(fromBrief);
     if (item.talks && item.taken) {
       setView({ kind: "talk", subjectId: item.subjectId });
     } else if (item.taken) void send(item);
@@ -479,36 +482,25 @@ export default function InvestigatePhone(props: SlotProps) {
       drawings: [],
       found: false,
       locked: true,
+      opensRound: p.opensRound,
       selected: place === p.subjectId,
-      label: copy.round.lockedLabel(p.number, p.subjectLabel),
+      label: p.opensRound
+        ? `Opens round ${p.opensRound}`
+        : copy.round.lockedLabel(p.number, p.subjectLabel),
     };
   });
   const otherGroups = [...new Set(offPlan.map((item) => item.subjectId))].map(
     (id) => groupBySubject(offPlan.filter((item) => item.subjectId === id))[0],
   );
-  if (planned) {
-    for (const group of otherGroups) {
-      const first = group.items[0];
-      pins.push({
-        id: group.subjectId,
-        kind: group.kind,
-        number: 0,
-        x: 0,
-        y: 0,
-        name: first.subjectName ?? group.label,
-        drawings: [],
-        found: group.items.some((item) => item.taken),
-        selected: place === group.subjectId,
-        label: group.label,
-        price: menu ? priceFor(group.subjectId, menu) : null,
-      });
-    }
-  }
+  const people = otherGroups.filter((group) => group.kind === "person");
+  const records = otherGroups.filter((group) => group.kind === "record");
+  const objects = otherGroups.filter(
+    (group) => group.kind !== "person" && group.kind !== "record",
+  );
   const openPlace = places.find((p) => p.subjectId === place) ?? null;
   const openLocked = locked.find((p) => p.subjectId === place) ?? null;
-  const openOther = otherGroups.find((p) => p.subjectId === place) ?? null;
 
-  function options(items: MenuItem[]) {
+  function options(items: MenuItem[], fromBrief = false) {
     return (
       <ul className="rd-items">
         {items.map((item) => (
@@ -516,8 +508,8 @@ export default function InvestigatePhone(props: SlotProps) {
             <button
               type="button"
               className="rd-item"
-              disabled={busy}
-              onClick={() => tap(item)}
+              disabled={busy || view.kind === "pending"}
+              onClick={() => tap(item, fromBrief)}
             >
               <span className="rd-item-label">{item.label}</span>{" "}
               <span className="rd-item-meta">
@@ -558,6 +550,49 @@ export default function InvestigatePhone(props: SlotProps) {
       </div>
     ));
   }
+
+  function leadCards(groups: typeof otherGroups, fromBrief = false) {
+    return (
+      <div className="rd-lead-cards">
+        {groups.map((group) => (
+          <section className="rd-lead-card" key={group.subjectId}>
+            <h3 className="rd-subject">
+              {group.items[0].subjectName ?? group.label}
+            </h3>
+            {group.kind === "person" &&
+              group.items.every((item) => item.visitedByAnyone === false) && (
+                <p className="sh-line">Nobody has spoken to them yet.</p>
+              )}
+            {options(group.items, fromBrief)}
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  const pendingNotice =
+    view.kind === "pending" ? (
+      <section className="rd-sleuthing" aria-live="polite">
+        <div>
+          <strong>Sleuthing…</strong>
+          <p>{view.item.label}</p>
+        </div>
+        <button
+          type="button"
+          className="sh-button sh-button-quiet"
+          disabled={busy}
+          onClick={() => {
+            if (pending.current === null) return;
+            clearTimeout(pending.current);
+            pending.current = null;
+            setView({ kind: "list" });
+            setPlace(null);
+          }}
+        >
+          Undo
+        </button>
+      </section>
+    ) : null;
 
   // The share control for the finding on screen, when the case pins places.
   function shareFor(finding: Finding) {
@@ -635,28 +670,7 @@ export default function InvestigatePhone(props: SlotProps) {
     const choosing = view.kind === "pending";
     now = (
       <>
-        {choosing && (
-          <section className="rd-sleuthing" aria-live="polite">
-            <div>
-              <strong>Sleuthing…</strong>
-              <p>{view.item.label}</p>
-            </div>
-            <button
-              type="button"
-              className="sh-button sh-button-quiet"
-              disabled={busy}
-              onClick={() => {
-                if (pending.current === null) return;
-                clearTimeout(pending.current);
-                pending.current = null;
-                setView({ kind: "list" });
-                setPlace(null);
-              }}
-            >
-              Undo
-            </button>
-          </section>
-        )}
+        {pendingNotice}
         {!planned && <h2 className="sh-heading">{copy.round.sleuthWhere}</h2>}
         <p className="sh-line">{copy.round.priceRule}</p>
         {noneLeft && <p className="sh-line">{copy.round.noneLeft}</p>}
@@ -667,13 +681,6 @@ export default function InvestigatePhone(props: SlotProps) {
               disabled={busy || choosing}
               onPick={(id) => {
                 setFailed(false);
-                const group =
-                  places.find((p) => p.subjectId === id) ??
-                  otherGroups.find((p) => p.subjectId === id);
-                if (group?.items.length === 1) {
-                  tap(group.items[0]);
-                  return;
-                }
                 setPlace((now) => (now === id ? null : id));
               }}
             />
@@ -683,6 +690,9 @@ export default function InvestigatePhone(props: SlotProps) {
                   <h3 className="rd-subject">
                     {copy.round.placeHeading(openPlace.number, openPlace.label)}
                   </h3>
+                  {openPlace.items.every(
+                    (item) => item.visitedByAnyone === false,
+                  ) && <p className="sh-line">Nobody has searched it yet.</p>}
                   {options(openPlace.items)}
                   <button
                     type="button"
@@ -698,12 +708,18 @@ export default function InvestigatePhone(props: SlotProps) {
                   aria-label={openLocked.subjectLabel}
                 >
                   <h3 className="rd-subject">
-                    {copy.round.placeHeading(
-                      openLocked.number,
-                      openLocked.subjectLabel,
-                    )}
+                    {openLocked.opensRound
+                      ? `Opens round ${openLocked.opensRound}`
+                      : copy.round.placeHeading(
+                          openLocked.number,
+                          openLocked.subjectLabel,
+                        )}
                   </h3>
-                  <p className="sh-line">{copy.round.lockedNote}</p>
+                  <p className="sh-line">
+                    {openLocked.opensRound
+                      ? "Available in a later round."
+                      : copy.round.lockedNote}
+                  </p>
                   <button
                     type="button"
                     className="sh-button sh-button-quiet"
@@ -713,15 +729,24 @@ export default function InvestigatePhone(props: SlotProps) {
                   </button>
                 </section>
               ) : null)}
-            {!choosing && openOther && (
-              <section className="rd-place" aria-label={openOther.label}>
-                {options(openOther.items)}
-              </section>
-            )}
           </section>
         )}
         {planned ? (
-          <ShownToRoom round={round} />
+          <>
+            {people.length > 0 && (
+              <section className="rd-section">
+                <h2 className="sh-heading">People to question</h2>
+                {leadCards(people)}
+              </section>
+            )}
+            {objects.length > 0 && (
+              <section className="rd-section">
+                <h2 className="sh-heading">Other leads</h2>
+                {leadCards(objects)}
+              </section>
+            )}
+            <ShownToRoom round={round} />
+          </>
         ) : (
           !choosing && (
             <div className="rd-section">{subjectGroups(offPlan)}</div>
@@ -740,6 +765,23 @@ export default function InvestigatePhone(props: SlotProps) {
     );
   }
 
+  const briefContent = planned ? (
+    actionFromBrief && view.kind !== "list" && view.kind !== "pending" ? (
+      now
+    ) : (
+      <>
+        {actionFromBrief && pendingNotice}
+        {records.length > 0 && (
+          <section className="rd-section">
+            <h2 className="sh-heading">Records to read</h2>
+            {leadCards(records, true)}
+          </section>
+        )}
+        <Notebook sessionId={sessionId} getToken={getToken} briefOnly />
+      </>
+    )
+  ) : undefined;
+
   return (
     <PhoneRoundFrame
       sessionId={sessionId}
@@ -748,6 +790,7 @@ export default function InvestigatePhone(props: SlotProps) {
       round={round}
       left={menu ? menu.remainingBudget : null}
       now={now}
+      briefContent={briefContent}
       investigation
       actionPending={view.kind === "pending" || view.kind === "retry" || busy}
     />

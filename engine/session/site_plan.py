@@ -135,7 +135,7 @@ async def public_plan(
     for seq, row in enumerate(rows, start=1):
         who = str(row.context["participant_id"])
         subject_id = str(row.context["subject_id"])
-        if row.context.get("beat_id") == beat_id:
+        if arc.choice_config.public_progress and row.context.get("beat_id") == beat_id:
             if row.decision_type == SHARE_DECISION:
                 activity.append({"seq": seq, "kind": "shared"})
                 retained[who] = 0
@@ -210,7 +210,8 @@ async def public_plan(
     ]
     inactive = False
     if (
-        now is not None
+        arc.choice_config.public_progress
+        and now is not None
         and state.deadline_at is not None
         and state.status == "running"
         and any(not place.visitors for place in places)

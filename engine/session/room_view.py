@@ -6,7 +6,8 @@ scene lines, each seated player's flags, whether the game is over, and the
 public closing view. It is built from ``phases.round_view`` and
 ``closing.closing_view`` so it cannot drift from them, and it holds nothing a
 player keeps private: no choice, draft, concept, result slot or survey answer,
-and no beat or concept ID. Players show only yes-or-no flags.
+and no beat or concept ID. An authored competition can opt into aggregate
+budget and win totals.
 
 ``display_subject`` is the rule behind M4: a display address names a character
 and may return that player's own view only to a sign-in whose seat owns the
@@ -165,7 +166,9 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         else None
     )
     active_hunt = (
-        round_.phase in ("scene", "choices")
+        arc is not None
+        and arc.choice_config.public_progress
+        and round_.phase in ("scene", "choices")
         and beat is not None
         and any(phase.kind.value == "choices" for phase in beat.phases or [])
     )
