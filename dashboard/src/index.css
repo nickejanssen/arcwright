@@ -3455,10 +3455,16 @@ html:has(.tv-root) {
   display: none;
 }
 .mgk-confetti {
+  z-index: -1;
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+}
+/* Confetti falls behind the result text, never over it. */
+.mini-game-stage :has(> .mgk-confetti) {
+  position: relative;
+  isolation: isolate;
 }
 .mgk-confetti span {
   position: absolute;
@@ -3768,7 +3774,7 @@ html:has(.tv-root) {
 .lr-jam .lr-window {
   stroke: var(--red);
 }
-.lr-jam .lr-lockwrap {
+.mini-game-stage .lr-jam .lr-lockwrap {
   animation: lr-shake 0.4s ease-in-out infinite;
 }
 @keyframes lr-shake {
@@ -4053,14 +4059,14 @@ html:has(.tv-root) {
   background: transparent;
   border-color: transparent;
 }
-.lr-flood {
+.mini-game-stage .lr-flood {
   position: absolute;
   inset: -12%;
   z-index: -1;
   background: radial-gradient(circle, var(--gold) 0, transparent 62%);
   animation: lr-flood 1.6s ease-out 0.5s both;
 }
-.lr-rays {
+.mini-game-stage .lr-rays {
   position: absolute;
   inset: -30%;
   z-index: -2;
@@ -4096,9 +4102,9 @@ html[data-reduce-motion="always"] .lr-plug {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .lr-flood,
-  .lr-rays,
-  .lr-jam .lr-lockwrap {
+  .mini-game-stage .lr-flood,
+  .mini-game-stage .lr-rays,
+  .mini-game-stage .lr-jam .lr-lockwrap {
     animation: none;
   }
   .lr-pin,
