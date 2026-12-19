@@ -32,29 +32,32 @@ export function CaseBriefPage({
   busy?: boolean;
   tv?: boolean;
 }) {
-  const opening = !tv || (!page.questions_visible && page.people.length === 0);
   const people = !tv || (!page.questions_visible && page.people.length > 0);
   const shared = !tv || page.shared_count > 0;
   const ending = !tv || page.shared_count === 0;
   return (
     <Folder tab="Page one · Case file" title={page.title}>
       <article className="cf-brief-page">
-        {opening && (
+        {page.summary && (
           <section>
             <h4>The case</h4>
             <p>{page.summary}</p>
           </section>
         )}
-        {opening && (
+        {(page.where || page.when) && (
           <div className="cf-brief-where-when">
-            <section>
-              <h4>Where</h4>
-              <p>{page.where}</p>
-            </section>
-            <section>
-              <h4>When</h4>
-              <p>{page.when}</p>
-            </section>
+            {page.where && (
+              <section>
+                <h4>Where</h4>
+                <p>{page.where}</p>
+              </section>
+            )}
+            {page.when && (
+              <section>
+                <h4>When</h4>
+                <p>{page.when}</p>
+              </section>
+            )}
           </div>
         )}
         {people && (

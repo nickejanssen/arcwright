@@ -116,6 +116,31 @@ test("screen 10 explains when no mini-game is running", async () => {
   await page.unmount();
 });
 
+test("a mini-game caption expires when the next phase entry begins", async () => {
+  const services = fixtureServices();
+  const game = (phaseEntry: number) =>
+    createElement(MiniGameTv, {
+      ...base,
+      round: round({ phase: "mini_game", phaseEntry }),
+      stageServices: services,
+    });
+  const page = await mount(game(12));
+  const line = "A fine bit of detective work.";
+  const panel = page.container.querySelector(".tv-mini-game")!;
+  try {
+    await act(async () => {
+      panel.dispatchEvent(
+        new window.CustomEvent("mini-game-say", { detail: line }),
+      );
+    });
+    assert.ok(page.text().includes(line));
+    await page.rerender(game(13));
+    assert.ok(!page.text().includes(line));
+  } finally {
+    await page.unmount();
+  }
+});
+
 test("the TV says nothing about a failure under ten seconds and names the fix after", async () => {
   const stuck =
     "I can't reach the game. Host, open Menu on your phone and tap Cancel mini-game.";

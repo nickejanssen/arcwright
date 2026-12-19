@@ -528,9 +528,19 @@ async def test_practice_has_a_phone_job_even_when_every_tap_is_missed(
     starts = [0]
     for line in lines:
         starts.append(starts[-1] + line["hints"]["duration_ms"])
+    responses = {
+        response.response_id: response for response in definition.timed_responses
+    }
+    investigation = responses["investigate"]
+    sharing = responses["share"]
+    assert investigation.retry_duration_ms is not None
+    assert sharing.start_ms + sharing.duration_ms >= (
+        investigation.retry_start_ms + investigation.retry_duration_ms + 10_000
+    )
     for taps in (False, True):
         records = []
         last_job = 0
+        last_open_action = None
         previous = None
         for elapsed in range(0, starts[-1], 1000):
             index = next(i for i in range(len(lines)) if elapsed < starts[i + 1])
@@ -538,6 +548,14 @@ async def test_practice_has_a_phone_job_even_when_every_tap_is_missed(
             panel = (data.get("label", "Practice case"), data.get("body"))
             view = timed_responses._view(definition, records, player, elapsed, True)
             open_actions = [action for action in view["responses"] if action["open"]]
+            if not taps:
+                if open_actions:
+                    last_open_action = elapsed
+                if last_open_action is None:
+                    # The opening narration has an approved initial grace period.
+                    assert elapsed <= 40_000
+                else:
+                    assert elapsed - last_open_action <= 20_000, elapsed
             if (
                 panel != previous
                 or open_actions

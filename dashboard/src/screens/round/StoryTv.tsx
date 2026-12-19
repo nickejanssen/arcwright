@@ -48,6 +48,10 @@ export default function StoryTv({ round }: SlotProps) {
   const showing = useShot(shots, round);
   // The boss is talking: once as the tutorial or the briefing opens.
   const story = hostPaced ? null : storyOf(shots);
+  const practiceMapCaption =
+    showing?.shot.sceneId === "map" && showing.shot.data.interactive
+      ? (showing.shot.caption ?? showing.shot.text)
+      : null;
   const opening = showing?.index === 0;
   const stung = useRef("");
   useEffect(() => {
@@ -77,15 +81,16 @@ export default function StoryTv({ round }: SlotProps) {
           />
         )
       }
-      // The written lines are his voice here; his box speaks only without them.
+      // The practice map uses the stage for the map and the host bar for its caption.
       vesper={
-        lines.length > 0
+        practiceMapCaption ??
+        (lines.length > 0
           ? null
           : hostPaced
             ? copy.vesper.truth
             : truthScene
               ? copy.vesper.timedTruth
-              : copy.vesper.story
+              : copy.vesper.story)
       }
       tune={hostPaced || truthScene ? "truth" : story ? "tutorial" : "lobby"}
     >

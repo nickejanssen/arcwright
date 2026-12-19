@@ -237,7 +237,6 @@ function Framed({
             ]}
           />
         </div>
-        {landed && <Line shot={shot} />}
       </div>
     );
   }

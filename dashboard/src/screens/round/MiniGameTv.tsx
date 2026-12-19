@@ -29,7 +29,12 @@ export default function MiniGameTv(props: Props) {
   if (props.round.briefing) {
     return <BriefingTv round={props.round} load={props.loadBriefing} />;
   }
-  return <RunningGame {...props} />;
+  return (
+    <RunningGame
+      key={`${props.sessionId}:${props.round.phaseEntry ?? "mini-game"}`}
+      {...props}
+    />
+  );
 }
 
 function RunningGame(props: Props) {
@@ -64,13 +69,6 @@ function RunningGame(props: Props) {
         !state.startsWith("active:"),
     );
   }, []);
-  useEffect(() => {
-    setLoading(true);
-    setIdle(false);
-    setFailing(false);
-    setFailed(false);
-  }, [props.round.phaseEntry]);
-
   // No game is running while its result is held, so the room is named as
   // awaited only then.
   const over = (props.round.waitingFor?.length ?? 0) > 0;
