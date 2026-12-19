@@ -93,6 +93,11 @@
   /* The Lido at night, for the mini-games (the founder's mini-game palette). */
   --lido: #1d464a;
   --bone: #f3ece4;
+  /* Brass and steel for the padlock drawings (Lock Race). */
+  --brass-deep: #6b4513;
+  --steel-hi: #dce5e8;
+  --steel-lo: #5f7078;
+  --pin-idle: #7b6485;
 
   /* One border colour per seat. Never the only signal: a seat also has its
      number and its player's name. */
