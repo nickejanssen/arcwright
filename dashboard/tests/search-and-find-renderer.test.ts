@@ -6,25 +6,30 @@ import { join } from "node:path";
 import test from "node:test";
 import { Window as HappyWindow } from "happy-dom";
 
+import { OBJECT_ART } from "../../nightcap/mini_games/search-and-find/client/art.ts";
 import renderer from "../../nightcap/mini_games/search-and-find/client/renderer.ts";
-import definition from "../../nightcap/mini_games/search-and-find/definitions/0.1.0.json";
+import definition from "../../nightcap/mini_games/search-and-find/definitions/0.2.0.json";
 import type {
   MiniGameContext,
   MiniGameDefinition,
 } from "../src/mini-game-kit/index.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
 
-const items = [{ id: "duck", label: "Rubber duck", glyph: "D" }];
-const tiles = [
-  { id: "duck", glyph: "D" },
-  { id: "junk-0", glyph: "J" },
+// The picture has every object painted in; phones get names only. The first three are wanted.
+const items = [
+  { id: "duck", label: "Rubber duck" },
+  { id: "trumpet", label: "Brass trumpet" },
+  { id: "starfish", label: "Starfish" },
+  { id: "shoe", label: "High-heel shoe" },
+  { id: "sunglasses", label: "Sunglasses" },
 ];
+const wanted = ["duck", "trumpet", "starfish"];
 
 function mount(
   surface: MiniGameContext["surface"],
   racers: string[],
   reply: () => Promise<void> = async () => {},
-  leftMs = 60_000,
+  leftMs = 90_000,
   extra: Record<string, unknown> = {},
   status: MiniGameState["status"] = "active",
 ) {
@@ -48,8 +53,9 @@ function mount(
     deadlineAt: new Date(Date.now() + leftMs).toISOString(),
     runtimeState: {
       items,
-      floor: tiles,
+      wanted,
       claims: {},
+      points: {},
       racers,
       freeze_ms: 1500,
       ...extra,
@@ -73,11 +79,41 @@ function mount(
     reportPerf: () => {},
   };
   const view = renderer.mount(root as unknown as HTMLElement, ctx);
-  const click = (tile: string) =>
-    (
-      root.querySelector(`[data-tile="${tile}"]`) as unknown as HTMLElement
-    ).click();
-  return { window, root, ctx, state, view, sent, click, heard, says };
+  // A finger on the board: the map is 400 by 225 on this pretend screen.
+  const viewport = root.querySelector(
+    ".snf-viewport",
+  ) as unknown as HTMLElement;
+  const map = root.querySelector(".snf-map") as unknown as HTMLElement | null;
+  if (map)
+    map.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 400, height: 225 }) as DOMRect;
+  const touch = (type: string, x: number, y: number, id = 1) =>
+    viewport.dispatchEvent(
+      Object.assign(new window.Event(type, { bubbles: true }), {
+        pointerId: id,
+        clientX: x * 400,
+        clientY: y * 225,
+      }) as unknown as Event,
+    );
+  const tap = (x: number, y: number) => {
+    touch("pointerdown", x, y);
+    touch("pointerup", x, y);
+  };
+  const frozen = () =>
+    root.querySelector(".snf")?.classList.contains("snf-frozen") ?? false;
+  return {
+    window,
+    root,
+    ctx,
+    state,
+    view,
+    sent,
+    tap,
+    touch,
+    frozen,
+    heard,
+    says,
+  };
 }
 
 for (const racers of [
@@ -99,7 +135,11 @@ for (const racers of [
     assert.equal(tv.root.querySelectorAll("button").length, 0);
     tv.view.update({
       ...tv.state,
-      runtimeState: { ...tv.state.runtimeState, claims: { duck: "b" } },
+      runtimeState: {
+        ...tv.state.runtimeState,
+        claims: { duck: ["b"] },
+        points: { b: 1 },
+      },
     });
     // The strip keeps its order, so nobody hunts for their chip mid-race.
     assert.deepEqual(
@@ -119,7 +159,11 @@ test("the TV flashes who got what, then clears it", (t) => {
   assert.equal(flash(), "");
   tv.view.update({
     ...tv.state,
-    runtimeState: { ...tv.state.runtimeState, claims: { duck: "b" } },
+    runtimeState: {
+      ...tv.state.runtimeState,
+      claims: { duck: ["b"] },
+      points: { b: 1 },
+    },
   });
   assert.match(flash(), /Name b got the rubber duck!/);
   assert.equal(
@@ -132,29 +176,38 @@ test("the TV flashes who got what, then clears it", (t) => {
   tv.view.unmount();
 });
 
-test("a claim stamps the tile in place: no tile is rebuilt or moved", () => {
+test("nothing is drawn over the picture until a find, then a ring goes where it was", () => {
   const tv = mount("shared_display", ["a", "b"]);
-  const tiles = () => [...tv.root.querySelectorAll(".snf-tile")];
-  const before = tiles();
-  tv.view.update({
+  const rings = () => [...tv.root.querySelectorAll(".snf-obj")];
+  assert.equal(rings().length, 0);
+  assert.equal(tv.root.querySelectorAll(".snf-card").length, 3);
+  const after = {
     ...tv.state,
-    runtimeState: { ...tv.state.runtimeState, claims: { duck: "a" } },
-  });
-  const after = tiles();
-  assert.equal(after.length, before.length);
-  after.forEach((tile, index) => assert.equal(tile, before[index]));
-  const duck = after[0];
+    runtimeState: {
+      ...tv.state.runtimeState,
+      claims: { duck: ["a"] },
+      found: { duck: [0.25, 0.4] },
+      points: { a: 1 },
+      // The engine wants the next thing as soon as one is taken.
+      wanted: ["trumpet", "starfish", "shoe"],
+    },
+  };
+  tv.view.update(after);
+  const [duck] = rings() as HTMLElement[];
+  assert.equal(rings().length, 1);
   assert.equal(duck.classList.contains("snf-taken"), true);
-  // The stamp shares the glyph's grid cell; nothing is added to the floor.
-  assert.equal(duck.children.length, 2);
-  assert.equal(duck.querySelector(".snf-owner")?.textContent, "Na");
-  const card = tv.root.querySelector('[data-item="duck"]');
-  assert.equal(card?.classList.contains("snf-found"), true);
-  assert.match(
-    card?.textContent ?? "",
-    /Rubber duck/,
-    "the name stays readable",
+  assert.equal(duck.classList.contains("snf-p0"), true);
+  assert.equal(duck.style.left, "25%");
+  assert.equal(duck.style.top, "40%");
+  // On the TV the ring colour matches the name chip; initials only clip.
+  assert.equal(duck.querySelector(".snf-owner")?.textContent, "");
+  // A later paint moves nothing.
+  tv.view.update({ ...after });
+  assert.equal(rings()[0], duck);
+  const cards = [...tv.root.querySelectorAll(".snf-card")].map(
+    (card) => card.textContent,
   );
+  assert.deepEqual(cards, ["Brass trumpet", "Starfish", "High-heel shoe"]);
   tv.view.unmount();
 });
 
@@ -164,7 +217,11 @@ test("the TV crowns a clear winner, and a tie wins nothing", () => {
   const finish = (standing: string[][]) => {
     tv.view.update({
       ...tv.state,
-      runtimeState: { ...tv.state.runtimeState, claims: { duck: "a" } },
+      runtimeState: {
+        ...tv.state.runtimeState,
+        claims: { duck: ["a"] },
+        points: { a: 1 },
+      },
       resultHold: { phaseEntry: 1, standing },
     });
     return tv.root.textContent ?? "";
@@ -175,7 +232,10 @@ test("the TV crowns a clear winner, and a tie wins nothing", () => {
   assert.match(won, /1\. Name a: 1/);
   assert.match(won, /2\. Name b: 0/);
   finish([["a", "b"]]);
-  assert.equal(winner(), "A tie. Nobody gets the sleuth, and I'm keeping it.");
+  assert.equal(winner(), "A tie. Nobody gets the sleuth.");
+  // The engine sends no places when the lead is shared, with or without a tail.
+  finish([]);
+  assert.equal(winner(), "A tie. Nobody gets the sleuth.");
   tv.view.unmount();
 });
 
@@ -189,7 +249,8 @@ test("the result's standing names seats, and each counts its racer's finds", () 
     runtimeState: {
       ...tv.state.runtimeState,
       seats: { "seat-a": "a", "seat-b": "b" },
-      claims: { duck: "b" },
+      claims: { duck: ["b"] },
+      points: { b: 1 },
     },
     playerNames: {
       ...tv.state.playerNames,
@@ -235,198 +296,7 @@ test("the last find ends the run, and the result counts what the engine scored",
   // The phone counts by its own seat, not by the floor it last saw.
   const phone = mount("phone", ["a", "b"]);
   phone.view.update({ ...phone.state, ...result });
-  assert.match(phone.root.textContent ?? "", /You found 2 things\./);
-  phone.view.unmount();
-});
-
-test("a phone reloaded during a pause keeps its freeze, and the engine's end decides", (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
-  const frozen = (phone: ReturnType<typeof mount>) =>
-    (
-      phone.root.querySelector(
-        '[data-tile="duck"]',
-      ) as unknown as HTMLButtonElement
-    ).disabled;
-  const resume = (phone: ReturnType<typeof mount>, ms: number) =>
-    phone.view.update({
-      ...phone.state,
-      status: "active",
-      runtimeState: {
-        ...phone.state.runtimeState,
-        frozen_until: { a: new Date(Date.now() + ms).toISOString() },
-      },
-    });
-  // Frozen when the pause began, with a second still to serve.
-  const left = mount(
-    "phone",
-    ["a", "b"],
-    undefined,
-    60_000,
-    { frozen_until: { a: new Date(Date.now() + 1_000).toISOString() } },
-    "paused",
-  );
-  assert.match(left.root.textContent ?? "", /Paused/);
-  t.mock.timers.tick(10_000);
-  resume(left, 700);
-  t.mock.timers.tick(699);
-  assert.equal(frozen(left), true);
-  t.mock.timers.tick(1);
-  assert.equal(frozen(left), false);
-  left.view.unmount();
-  // Reloaded so late in the pause that the old end has passed: the engine
-  // still moved it on, so the freeze comes back with the resume.
-  const late = mount(
-    "phone",
-    ["a", "b"],
-    undefined,
-    60_000,
-    { frozen_until: { a: new Date(Date.now() - 100).toISOString() } },
-    "paused",
-  );
-  resume(late, 600);
-  t.mock.timers.tick(599);
-  assert.equal(frozen(late), true);
-  t.mock.timers.tick(1);
-  assert.equal(frozen(late), false);
-  late.view.unmount();
-  // A freeze that ended before the pause stays ended after it.
-  const done = mount(
-    "phone",
-    ["a", "b"],
-    undefined,
-    60_000,
-    { frozen_until: { a: new Date(Date.now() - 100).toISOString() } },
-    "paused",
-  );
-  resume(done, -100);
-  assert.equal(frozen(done), false);
-  done.view.unmount();
-});
-
-test("a pause holds a phone's freeze, and the engine's end wins after it", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
-  const phone = mount("phone", ["a", "b"]);
-  const frozen = () =>
-    (
-      phone.root.querySelector(
-        '[data-tile="duck"]',
-      ) as unknown as HTMLButtonElement
-    ).disabled;
-  phone.click("junk-0");
-  for (let i = 0; i < 4; i++) await Promise.resolve();
-  t.mock.timers.tick(500);
-  assert.equal(frozen(), true);
-  // Paused well past the phone's own thaw time: the freeze does not run.
-  phone.view.update({ ...phone.state, status: "paused" });
-  t.mock.timers.tick(10_000);
-  assert.equal(frozen(), true);
-  // Resumed with no word from the engine yet: the second that was left.
-  phone.view.update({ ...phone.state, status: "active" });
-  t.mock.timers.tick(999);
-  assert.equal(frozen(), true);
-  t.mock.timers.tick(1);
-  assert.equal(frozen(), false);
-
-  // Again, but the engine's refresh says when its moved freeze ends.
-  phone.click("junk-0");
-  for (let i = 0; i < 4; i++) await Promise.resolve();
-  phone.view.update({ ...phone.state, status: "paused" });
-  t.mock.timers.tick(10_000);
-  phone.view.update({
-    ...phone.state,
-    status: "active",
-    runtimeState: {
-      ...phone.state.runtimeState,
-      frozen_until: { a: new Date(Date.now() + 800).toISOString() },
-    },
-  });
-  t.mock.timers.tick(799);
-  assert.equal(frozen(), true);
-  t.mock.timers.tick(1);
-  assert.equal(frozen(), false);
-  phone.view.unmount();
-});
-
-test("a phone claims a wanted tile, and junk freezes it", async () => {
-  const phone = mount("phone", ["a", "b"]);
-  const said = () =>
-    phone.root.querySelector(".snf-feedback") as unknown as HTMLElement;
-  assert.equal(said().dataset.kind, "hint");
-  phone.click("duck");
-  await new Promise((done) => setTimeout(done, 0));
-  assert.deepEqual(phone.sent, [{ action: "claim", object_id: "duck" }]);
-  assert.match(
-    phone.root.querySelector(".snf-race")?.textContent ?? "",
-    /You\s*1/,
-  );
-  assert.equal(said().dataset.kind, "found");
-  assert.equal(
-    phone.root.querySelector('[data-tile="duck"] .snf-owner')?.textContent,
-    "You",
-  );
-  phone.click("junk-0");
-  assert.deepEqual(phone.sent[1], { action: "miss" });
-  assert.match(phone.root.textContent ?? "", /frozen/);
-  assert.equal(said().dataset.kind, "junk");
-  const panel = phone.root.querySelector(".snf");
-  assert.equal(panel?.classList.contains("snf-frozen"), true);
-  assert.ok(phone.root.querySelector(".snf-ice"), "the freeze is drawn");
-  assert.equal(
-    phone.root
-      .querySelector('[data-tile="junk-0"]')
-      ?.classList.contains("snf-shake"),
-    true,
-  );
-  phone.view.unmount();
-});
-
-test("a phone that loses a race says so", async () => {
-  const window = new HappyWindow();
-  const root = window.document.createElement("section");
-  const phone = mount("phone", ["a", "b"]);
-  phone.view.unmount();
-  const view = renderer.mount(root as unknown as HTMLElement, {
-    ...phone.ctx,
-    submit: async () => ({ submissionId: "x", isAccepted: false }),
-  });
-  (root.querySelector('[data-tile="duck"]') as unknown as HTMLElement).click();
-  await new Promise((done) => setTimeout(done, 0));
-  const said = root.querySelector(".snf-feedback") as unknown as HTMLElement;
-  assert.equal(said.dataset.kind, "slow");
-  assert.match(said.textContent ?? "", /Too slow/);
-  assert.equal(
-    root.querySelector('[data-tile="duck"] .snf-owner')?.textContent,
-    "",
-  );
-  view.unmount();
-});
-
-test("the floor stays frozen until the engine has had the miss", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  let answer: () => void = () => {};
-  const phone = mount(
-    "phone",
-    ["a", "b"],
-    () => new Promise<void>((done) => (answer = done)),
-  );
-  const frozen = () =>
-    (
-      phone.root.querySelector(
-        '[data-tile="duck"]',
-      ) as unknown as HTMLButtonElement
-    ).disabled;
-  phone.click("junk-0");
-  // A slow send: the engine has not started its freeze yet.
-  t.mock.timers.tick(5_000);
-  assert.equal(frozen(), true);
-  answer();
-  await Promise.resolve();
-  await Promise.resolve();
-  await Promise.resolve();
-  t.mock.timers.tick(1_499);
-  assert.equal(frozen(), true);
-  t.mock.timers.tick(1);
-  assert.equal(frozen(), false);
+  assert.match(phone.root.textContent ?? "", /You scored 2\./);
   phone.view.unmount();
 });
 
@@ -448,17 +318,13 @@ test("a phone with a wrong clock counts and thaws on the server's", (t) => {
       },
     },
   });
-  const duck = () =>
-    phone.root.querySelector(
-      '[data-tile="duck"]',
-    ) as unknown as HTMLButtonElement;
   assert.match(
     phone.root.querySelector(".snf-timer")?.textContent ?? "",
     /0:(30|29)/,
   );
-  assert.equal(duck().disabled, true);
+  assert.equal(phone.frozen(), true);
   t.mock.timers.tick(1_000);
-  assert.equal(duck().disabled, false);
+  assert.equal(phone.frozen(), false);
   reloaded.unmount();
 });
 
@@ -550,20 +416,6 @@ function buzzer(phone: ReturnType<typeof mount>): unknown[] {
   return buzzes;
 }
 
-test("a phone clicks on a tap, chimes on its find and buzzes on junk", async () => {
-  const phone = mount("phone", ["a", "b"]);
-  const buzzes = buzzer(phone);
-  assert.deepEqual(phone.heard, [], "the TV is the speaker");
-  phone.click("duck");
-  assert.deepEqual(buzzes, [15]);
-  await new Promise((done) => setTimeout(done, 0));
-  assert.deepEqual(buzzes, [15, [30, 60, 30]]);
-  phone.click("junk-0");
-  assert.deepEqual(buzzes, [15, [30, 60, 30], 200]);
-  assert.deepEqual(phone.heard, []);
-  phone.view.unmount();
-});
-
 test("a muted phone stays still, and its switch is on the screen", () => {
   const phone = mount("phone", ["a", "b"]);
   const buzzes = buzzer(phone);
@@ -572,7 +424,7 @@ test("a muted phone stays still, and its switch is on the screen", () => {
   ) as unknown as HTMLButtonElement;
   assert.ok(toggle, "the mute switch sits in the head");
   toggle.click();
-  phone.click("junk-0");
+  phone.tap(0.5, 0.5);
   assert.deepEqual(buzzes, []);
   phone.window.localStorage.removeItem("mini-game-muted");
   phone.view.unmount();
@@ -615,8 +467,8 @@ test("the TV and the phone each say what to do in eight words or fewer", () => {
   const phone = mount("phone", ["a", "b"]);
   const tvVerb = tv.root.querySelector(".snf-kicker")?.textContent;
   const phoneVerb = phone.root.querySelector(".snf-feedback")?.textContent;
-  assert.match(tvVerb ?? "", /Tap your phone/);
-  assert.match(phoneVerb ?? "", /^Tap/);
+  assert.match(tvVerb ?? "", /^Find the wanted/);
+  assert.match(phoneVerb ?? "", /^Spot/);
   for (const line of [
     tvVerb,
     phoneVerb,
@@ -629,11 +481,11 @@ test("the TV and the phone each say what to do in eight words or fewer", () => {
   phone.view.unmount();
 });
 
-test("a 3-2-1 covers the floor before it opens, then it says go", () => {
+test("a 3-2-1 covers the board before it opens, then it says go", () => {
   const opens = (ms: number) => new Date(Date.now() + ms).toISOString();
-  // The engine sets both from one moment: the floor opens a minute before the end.
+  // The engine sets both from one moment: the board opens ninety seconds before the end.
   const counting = (surface: MiniGameContext["surface"]) => {
-    const screen = mount(surface, ["a", "b"], undefined, 62_500, {
+    const screen = mount(surface, ["a", "b"], undefined, 92_500, {
       opens_at: opens(2_500),
     });
     const end = Date.parse(screen.state.deadlineAt ?? "");
@@ -641,7 +493,7 @@ test("a 3-2-1 covers the floor before it opens, then it says go", () => {
       ...screen.state,
       runtimeState: {
         ...screen.state.runtimeState,
-        opens_at: new Date(end - 60_000).toISOString(),
+        opens_at: new Date(end - 90_000).toISOString(),
       },
     });
     return screen;
@@ -650,19 +502,17 @@ test("a 3-2-1 covers the floor before it opens, then it says go", () => {
   const panel = () => phone.root.querySelector(".snf");
   assert.equal(panel()?.classList.contains("snf-counting"), true);
   assert.equal(phone.root.querySelector(".snf-go-count")?.textContent, "3");
-  // The clock holds the full minute of play through the count-in.
-  assert.equal(phone.root.querySelector(".snf-timer")?.textContent, "1:00");
-  const duck = () =>
-    phone.root.querySelector('[data-tile="duck"]') as unknown as {
-      disabled: boolean;
-    };
-  assert.equal(duck().disabled, true, "nothing can be taken yet");
+  // The clock holds the full ninety seconds of play through the count-in.
+  assert.equal(phone.root.querySelector(".snf-timer")?.textContent, "1:30");
+  phone.tap(0.2, 0.3);
+  assert.deepEqual(phone.sent, [], "nothing can be taken yet");
   phone.view.update({
     ...phone.state,
     runtimeState: { ...phone.state.runtimeState, opens_at: opens(-100) },
   });
   assert.equal(phone.root.querySelector(".snf-go-count")?.textContent, "Go!");
-  assert.equal(duck().disabled, false);
+  phone.tap(0.2, 0.3);
+  assert.equal(phone.sent.length, 1);
   phone.view.unmount();
 
   const tv = counting("shared_display");
@@ -684,41 +534,34 @@ test("the phone shows the live race, so a frozen player still watches it", () =>
   assert.deepEqual(chips(), ["You0", "Name b0"]);
   phone.view.update({
     ...phone.state,
-    runtimeState: { ...phone.state.runtimeState, claims: { duck: "b" } },
+    runtimeState: {
+      ...phone.state.runtimeState,
+      claims: { duck: ["b"] },
+      points: { b: 1 },
+    },
   });
   assert.deepEqual(chips(), ["You0", "Name b1"]);
   phone.view.unmount();
 });
-
-const many = [
-  { id: "duck", label: "Rubber duck", glyph: "D" },
-  { id: "key", label: "Key", glyph: "K" },
-  { id: "tooth", label: "Tooth", glyph: "T" },
-  { id: "comb", label: "Comb", glyph: "C" },
-];
 
 test("Vesper reacts to the first find, a new leader and a junk tap", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const tv = mount("shared_display", ["a", "b"]);
   const quip = () => tv.says[tv.says.length - 1];
   const line = () => tv.root.querySelector(".snf-flash-line")?.textContent;
-  let claims: Record<string, string> = {};
+  let claims: Record<string, string[]> = {};
+  let points: Record<string, number> = {};
   const play = (extra: Record<string, unknown>) => {
     tv.view.update({
       ...tv.state,
-      runtimeState: {
-        ...tv.state.runtimeState,
-        items: many,
-        floor: many.map(({ id, glyph }) => ({ id, glyph })),
-        claims,
-        ...extra,
-      },
+      runtimeState: { ...tv.state.runtimeState, claims, points, ...extra },
     });
   };
   play({});
   const heardSoFar: string[] = [];
   const find = (item: string, who: string) => {
-    claims = { ...claims, [item]: who };
+    claims = { ...claims, [item]: [who] };
+    points = { ...points, [who]: (points[who] ?? 0) + 1 };
     play({});
     const said = quip() ?? "";
     heardSoFar.push(said);
@@ -726,8 +569,8 @@ test("Vesper reacts to the first find, a new leader and a junk tap", (t) => {
     return said;
   };
   assert.match(find("duck", "a"), /First in the bag\. Name a/);
-  assert.equal(find("key", "b"), "Grubby little fingers. Good.");
-  assert.match(find("tooth", "b"), /Name b/, "b takes the lead from a");
+  assert.equal(find("trumpet", "b"), "Grubby little fingers. Good.");
+  assert.match(find("starfish", "b"), /Name b/, "b takes the lead from a");
 
   play({ misses: { a: 1 } });
   assert.equal(line(), "Name a grabbed junk!");
@@ -770,4 +613,258 @@ test("the TV calls the last ten seconds once", () => {
   const reloaded = mount("shared_display", ["a", "b"], undefined, 4_000);
   assert.equal(reloaded.root.querySelector(".snf-flash-line"), null);
   reloaded.view.unmount();
+});
+
+const settle = () => new Promise((done) => setTimeout(done, 0));
+
+test("a phone sends only where the finger landed, as a share of the map", async () => {
+  const phone = mount("phone", ["a", "b"]);
+  phone.tap(0.25, 0.5);
+  await settle();
+  assert.deepEqual(phone.sent, [{ action: "tap", x: 0.25, y: 0.5 }]);
+  // The ring at the finger shows at once, before the engine has answered.
+  assert.ok(phone.root.querySelector(".snf-ripple"));
+  // The phone does not judge: a tap on nothing is sent all the same.
+  phone.tap(0.95, 0.95);
+  assert.equal(phone.sent.length, 2);
+  phone.view.unmount();
+});
+
+test("a drag pans the map and is not a tap", async () => {
+  const phone = mount("phone", ["a", "b"]);
+  phone.touch("pointerdown", 0.5, 0.5);
+  phone.touch("pointermove", 0.6, 0.6);
+  phone.touch("pointerup", 0.6, 0.6);
+  await settle();
+  assert.deepEqual(phone.sent, []);
+  phone.view.unmount();
+});
+
+test("a phone cannot tap while frozen, paused or in the 3-2-1", async () => {
+  const frozen = mount("phone", ["a", "b"], undefined, 90_000, {
+    frozen_until: { a: new Date(Date.now() + 1_000).toISOString() },
+  });
+  frozen.tap(0.2, 0.3);
+  assert.deepEqual(frozen.sent, []);
+  frozen.view.unmount();
+  const paused = mount("phone", ["a", "b"], undefined, 90_000, {}, "paused");
+  paused.tap(0.2, 0.3);
+  assert.deepEqual(paused.sent, []);
+  paused.view.unmount();
+});
+
+test("a phone is told when the engine gave it the find, and thanks the double", () => {
+  const phone = mount("phone", ["a", "b"]);
+  const said = () =>
+    phone.root.querySelector(".snf-feedback") as unknown as HTMLElement;
+  phone.view.update({
+    ...phone.state,
+    runtimeState: {
+      ...phone.state.runtimeState,
+      claims: { duck: ["a"] },
+      points: { a: 1 },
+      wanted: ["trumpet", "starfish", "shoe"],
+    },
+  });
+  assert.equal(said().dataset.kind, "found");
+  assert.equal(said().textContent, "Got the rubber duck!");
+  assert.match(
+    phone.root.querySelector(".snf-race")?.textContent ?? "",
+    /You\s*1/,
+  );
+  phone.view.update({
+    ...phone.state,
+    runtimeState: {
+      ...phone.state.runtimeState,
+      claims: { duck: ["a"], trumpet: ["a"] },
+      points: { a: 3 },
+    },
+  });
+  assert.equal(said().textContent, "Got the brass trumpet! Double!");
+  phone.view.unmount();
+});
+
+test("a wrong tap freezes the phone until the engine's end, and a pause holds it", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const phone = mount("phone", ["a", "b"]);
+  const buzzes: unknown[] = [];
+  Object.defineProperty(phone.window.navigator, "vibrate", {
+    configurable: true,
+    value: (pattern: unknown) => buzzes.push(pattern),
+  });
+  const miss = (until: number) =>
+    phone.view.update({
+      ...phone.state,
+      runtimeState: {
+        ...phone.state.runtimeState,
+        misses: { a: 1 },
+        frozen_until: { a: new Date(until).toISOString() },
+      },
+    });
+  miss(Date.now() + 1_500);
+  assert.equal(phone.frozen(), true);
+  assert.ok(phone.root.querySelector(".snf-ice"), "the freeze is drawn");
+  assert.equal(
+    phone.root.querySelector(".snf")?.classList.contains("snf-shake"),
+    true,
+  );
+  assert.match(phone.root.textContent ?? "", /frozen/);
+  assert.equal(buzzes.length, 1, "a buzz for the miss");
+  phone.tap(0.2, 0.3);
+  assert.deepEqual(phone.sent, [], "frozen fingers send nothing");
+  t.mock.timers.tick(1_000);
+  assert.equal(phone.frozen(), true);
+  // A pause stops the freeze where it stood; the engine moves its end on.
+  phone.view.update({ ...phone.state, status: "paused" });
+  t.mock.timers.tick(10_000);
+  assert.equal(phone.frozen(), true);
+  phone.view.update({
+    ...phone.state,
+    status: "active",
+    runtimeState: {
+      ...phone.state.runtimeState,
+      frozen_until: { a: new Date(Date.now() + 800).toISOString() },
+    },
+  });
+  t.mock.timers.tick(799);
+  assert.equal(phone.frozen(), true);
+  t.mock.timers.tick(1);
+  assert.equal(phone.frozen(), false);
+  phone.view.unmount();
+});
+
+test("a phone reloaded during a pause keeps a freeze that is still on", () => {
+  const phone = mount(
+    "phone",
+    ["a", "b"],
+    undefined,
+    90_000,
+    { frozen_until: { a: new Date(Date.now() + 1_000).toISOString() } },
+    "paused",
+  );
+  assert.equal(phone.frozen(), true);
+  phone.view.unmount();
+});
+
+test("a phone that loses a race says so, and is not frozen for it", async () => {
+  const phone = mount("phone", ["a", "b"]);
+  phone.view.unmount();
+  const root = phone.window.document.createElement("section");
+  const view = renderer.mount(root as unknown as HTMLElement, {
+    ...phone.ctx,
+    submit: async () => ({ submissionId: "x", isAccepted: false }),
+  });
+  const viewport = root.querySelector(
+    ".snf-viewport",
+  ) as unknown as HTMLElement;
+  (
+    root.querySelector(".snf-map") as unknown as HTMLElement
+  ).getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 400, height: 225 }) as DOMRect;
+  for (const type of ["pointerdown", "pointerup"]) {
+    viewport.dispatchEvent(
+      Object.assign(new phone.window.Event(type, { bubbles: true }), {
+        pointerId: 1,
+        clientX: 80,
+        clientY: 70,
+      }) as unknown as Event,
+    );
+  }
+  await settle();
+  const said = root.querySelector(".snf-feedback") as unknown as HTMLElement;
+  assert.equal(said.dataset.kind, "slow");
+  assert.match(said.textContent ?? "", /Too slow/);
+  assert.equal(
+    root.querySelector(".snf")?.classList.contains("snf-frozen"),
+    false,
+  );
+  view.unmount();
+});
+
+test("the last fifteen seconds are lit as double, and the TV says so once", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const soon = new Date(Date.now() + 100_000).toISOString();
+  const tv = mount("shared_display", ["a", "b"], undefined, 90_000, {
+    double_at: soon,
+  });
+  const panel = () => tv.root.querySelector(".snf");
+  assert.equal(panel()?.classList.contains("snf-lights-out"), false);
+  tv.view.update({
+    ...tv.state,
+    runtimeState: {
+      ...tv.state.runtimeState,
+      double_at: new Date(Date.now() - 1_000).toISOString(),
+    },
+  });
+  assert.equal(panel()?.classList.contains("snf-lights-out"), true);
+  assert.match(
+    tv.root.querySelector(".snf-flash-line")?.textContent ?? "",
+    /Lights out/,
+  );
+  assert.equal(tv.says.filter((line) => /Lights out/.test(line)).length, 1);
+  tv.view.unmount();
+});
+
+test("a dead heat is called out, and both finders are ringed", () => {
+  const tv = mount("shared_display", ["a", "b"]);
+  tv.view.update({
+    ...tv.state,
+    runtimeState: {
+      ...tv.state.runtimeState,
+      claims: { duck: ["a"] },
+      points: { a: 1 },
+    },
+  });
+  tv.view.update({
+    ...tv.state,
+    runtimeState: {
+      ...tv.state.runtimeState,
+      claims: { duck: ["a", "b"] },
+      points: { a: 1, b: 1 },
+    },
+  });
+  assert.match(
+    tv.root.querySelector(".snf-flash-line")?.textContent ?? "",
+    /Dead heat! Name b too/,
+  );
+  assert.match(tv.says[tv.says.length - 1] ?? "", /Dead heat/);
+  assert.match(
+    tv.root.querySelector(".snf-race")?.textContent ?? "",
+    /Name a\s*1/,
+  );
+  assert.match(
+    tv.root.querySelector(".snf-race")?.textContent ?? "",
+    /Name b\s*1/,
+  );
+  tv.view.unmount();
+});
+
+test("no object, card or word on the board is a stock emoji (#691)", () => {
+  const tv = mount("shared_display", ["a", "b"]);
+  const emoji = /\p{Extended_Pictographic}/u;
+  assert.equal(emoji.test(tv.root.textContent ?? ""), false);
+  assert.equal(emoji.test(JSON.stringify(definition)), false);
+  // Every card is a picture of its own.
+  const pictures = [...tv.root.querySelectorAll(".snf-card-art")];
+  assert.ok(pictures.length >= 3);
+  for (const picture of pictures) {
+    // A case's own painted icon first; a failed load drops to the committed prop.
+    assert.match(
+      picture.getAttribute("src") ?? "",
+      /^\/assets\/local-case\/search-scene\/icons\/\w+\.png$/,
+    );
+    (picture as HTMLImageElement).onerror?.(new Event("error"));
+    assert.match(picture.getAttribute("src") ?? "", /^data:image\/svg\+xml,/);
+  }
+  tv.view.unmount();
+});
+
+test("every authored object has its own art", () => {
+  const authored = (
+    definition as unknown as {
+      authored_content: { items: { id: string }[] };
+    }
+  ).authored_content.items;
+  assert.equal(authored.length, 22);
+  for (const { id } of authored) assert.ok(OBJECT_ART[id], `no art for ${id}`);
 });

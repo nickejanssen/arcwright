@@ -216,6 +216,7 @@ const GROUNDS: Record<string, string[]> = {
   ".snf-kicker": ["--bg", "--bg-2"],
   '.snf-feedback[data-kind="hint"]': ["--bg"],
   ".snf-list-head": ["--plum"],
+  ".snf-obj .snf-owner": ["--gold", "--teal", "--red", "--cream"],
   ".lr-kicker": ["--bg", "--bg-2"],
   ".lr-go-num": ["--bg"],
   ".lr-kicker-flash": ["--bg", "--bg-2"],

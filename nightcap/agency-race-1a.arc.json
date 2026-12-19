@@ -534,7 +534,7 @@
         {
           "binding_id": "round-2-race",
           "game_id": "search-and-find",
-          "version": "0.1.0",
+          "version": "0.2.0",
           "release_content": false,
           "reward": {"kind": "investigation", "amount": 1, "to": "sole_winner"}
         }

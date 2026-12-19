@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "game_id": "search-and-find",
+  "mechanic_type": "evidence-search-race",
+  "participation_mode": "individual",
+  "content_mode": "authored",
+  "min_players": 2,
+  "max_players": 4,
+  "behavioral_outputs": [],
+  "clue_fallback": {
+    "delay_seconds": 0,
+    "clue_variant": "reduced",
+    "host_override": false
+  },
+  "version": "0.2.0",
+  "duration_seconds": 93,
+  "rules": {
+    "scoring": "wanted_board",
+    "wanted_count": 3,
+    "grace_ms": 300,
+    "freeze_ms": 1500,
+    "lead_ms": 3000,
+    "double_ms": 15000,
+    "hit_radius": 0.04,
+    "aspect": 1.7777777777777777,
+    "hotspot_files": [
+      "nightcap/cases/local/search-and-find/hotspots.json",
+      "nightcap/mini_games/search-and-find/scenes/practice/hotspots.json"
+    ]
+  },
+  "authored_content": {
+    "items": [
+      {
+        "id": "duck",
+        "label": "Rubber Duck"
+      },
+      {
+        "id": "goggles",
+        "label": "Swim Goggles"
+      },
+      {
+        "id": "lifering",
+        "label": "Life Ring"
+      },
+      {
+        "id": "flipflops",
+        "label": "Flip-Flops"
+      },
+      {
+        "id": "beachball",
+        "label": "Beach Ball"
+      },
+      {
+        "id": "whistle",
+        "label": "Whistle"
+      },
+      {
+        "id": "poolnoodle",
+        "label": "Pool Noodle"
+      },
+      {
+        "id": "towel",
+        "label": "Striped Towel"
+      },
+      {
+        "id": "sunglasses",
+        "label": "Sunglasses"
+      },
+      {
+        "id": "pocketwatch",
+        "label": "Pocket Watch"
+      },
+      {
+        "id": "record",
+        "label": "Vinyl Record"
+      },
+      {
+        "id": "partyhorn",
+        "label": "Party Horn"
+      },
+      {
+        "id": "sodabottle",
+        "label": "Soda Bottle"
+      },
+      {
+        "id": "bowtie",
+        "label": "Bow Tie"
+      },
+      {
+        "id": "heel",
+        "label": "High-Heel Shoe"
+      },
+      {
+        "id": "sheetmusic",
+        "label": "Sheet Music"
+      },
+      {
+        "id": "sailboat",
+        "label": "Toy Sailboat"
+      },
+      {
+        "id": "stopwatch",
+        "label": "Stopwatch"
+      },
+      {
+        "id": "papercup",
+        "label": "Paper Cup"
+      },
+      {
+        "id": "flashlight",
+        "label": "Flashlight"
+      },
+      {
+        "id": "sunscreen",
+        "label": "Sunscreen Bottle"
+      },
+      {
+        "id": "starfish",
+        "label": "Starfish"
+      }
+    ]
+  }
+}

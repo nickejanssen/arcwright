@@ -3,7 +3,7 @@
   "game_id": "search-and-find",
   "title": "Search and Find",
   "lifecycle": "draft",
-  "current_version": "0.1.0",
-  "definition_path": "definitions/0.1.0.json",
+  "current_version": "0.2.0",
+  "definition_path": "definitions/0.2.0.json",
   "asset_paths": []
 }

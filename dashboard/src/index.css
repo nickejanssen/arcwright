@@ -330,8 +330,8 @@ html:has(.tv-root) {
   gap: 0.5rem;
 }
 .tv-button {
-  min-height: 44px;
-  padding: 0.375rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
   background: var(--surface);
   color: var(--text);
   border: var(--border-w) solid var(--border);
@@ -2245,12 +2245,25 @@ html:has(.tv-root) {
 /* Mini-game packages draw their own screens; their controls take the same
    colours as the rest. */
 .mini-game-stage button {
-  padding: 0.5rem 0.75rem;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.5rem 1.25rem;
   background: var(--surface);
   color: var(--text);
-  border: 2px solid var(--border);
-  border-radius: 6px;
+  border: var(--border-w) solid var(--border);
+  border-radius: 0.75rem;
   font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.mini-game-stage button:active:not(:disabled) {
+  background: var(--surface-2);
+  transform: scale(0.97);
+}
+.mini-game-stage button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 .mini-game-stage button:disabled {
   background: var(--surface-2);
@@ -2731,76 +2744,10 @@ html:has(.tv-root) {
 }
 
 /* The pool floor: teal tiles with dark grout, in a deco frame. */
-.snf-board {
-  position: relative;
-  padding: 0.5rem;
-  background-color: var(--lido);
-  background-image:
-    linear-gradient(var(--teal-deep) 2px, transparent 2px),
-    linear-gradient(90deg, var(--teal-deep) 2px, transparent 2px);
-  background-size: 1.5rem 1.5rem;
-  color: var(--text);
-  border: 4px double var(--accent);
-  border-radius: 0.75rem;
-  box-shadow: 0 0 0 4px var(--plum);
-}
-.snf-floor {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.3rem;
-}
+
 /* A fixed size, with the stamp laid over the object: a claim never grows a row
    and moves a target under somebody's thumb. */
-.snf-tile {
-  display: grid;
-  grid-template: 100% / 100%;
-  place-items: center;
-  aspect-ratio: 1;
-  min-block-size: 3.5rem;
-  min-inline-size: 0;
-  background: var(--bone);
-  color: var(--paper-ink);
-  border: 3px solid var(--brown);
-  border-radius: 0.6rem;
-  overflow: hidden;
-  transition: transform 0.08s;
-}
-.mini-game-stage .snf-floor button.snf-tile,
-.mini-game-stage .snf-floor button.snf-tile:disabled {
-  padding: 0;
-  background: var(--bone);
-  color: var(--paper-ink);
-  border-style: solid;
-}
-.snf-floor button.snf-tile:active,
-.snf-pending {
-  transform: scale(0.9);
-}
-.snf-pending,
-.mini-game-stage .snf-floor button.snf-pending:disabled {
-  border-color: var(--accent);
-}
-.snf-shake {
-  animation: snf-shake 0.45s ease-in-out;
-}
-@keyframes snf-shake {
-  20%,
-  60% {
-    transform: translateX(-0.3rem) rotate(-4deg);
-  }
-  40%,
-  80% {
-    transform: translateX(0.3rem) rotate(4deg);
-  }
-}
-.snf-glyph,
-.snf-owner {
-  grid-area: 1 / 1;
-}
-.snf-glyph {
-  font-size: 2.2rem;
-  line-height: 1;
-}
+
 .snf-owner {
   max-inline-size: 100%;
   font-size: 0.8rem;
@@ -2814,18 +2761,7 @@ html:has(.tv-root) {
   display: none;
 }
 /* A claimed thing is stamped in its claimer's colour, never faded. */
-.snf-taken .snf-owner,
-.snf-card .snf-owner {
-  align-self: end;
-  padding: 0 0.3rem;
-  background: var(--bone);
-  color: var(--on-accent);
-  border: 2px solid var(--on-accent);
-  border-radius: 4px;
-  text-transform: uppercase;
-  transform: rotate(-8deg);
-  animation: snf-stamp 0.25s ease-out;
-}
+
 @keyframes snf-stamp {
   from {
     transform: rotate(-8deg) scale(2.2);
@@ -2847,51 +2783,15 @@ html:has(.tv-root) {
   background: var(--cream);
   color: var(--on-accent);
 }
-.snf-p0,
-.mini-game-stage .snf-floor button.snf-p0:disabled {
-  border-color: var(--gold);
-}
-.snf-p1,
-.mini-game-stage .snf-floor button.snf-p1:disabled {
-  border-color: var(--teal);
-}
-.snf-p2,
-.mini-game-stage .snf-floor button.snf-p2:disabled {
-  border-color: var(--red);
-}
-.snf-p3,
-.mini-game-stage .snf-floor button.snf-p3:disabled {
-  border-color: var(--cream);
-}
+
 .snf-wanted,
 .snf-race {
   padding: 0;
   list-style: none;
 }
-.snf-wanted {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.3rem 0.4rem;
-}
+
 /* A card is one line: the picture, then its name. */
-.snf-card {
-  display: grid;
-  grid-template: 100% / 2.1rem minmax(0, 1fr);
-  align-items: center;
-  justify-items: start;
-  block-size: 2.1rem;
-  padding: 0 0.3rem;
-  background: var(--bone);
-  color: var(--paper-ink);
-  border: 2px solid var(--brown);
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-.snf-card-glyph {
-  grid-area: 1 / 1;
-  font-size: 1.35rem;
-  line-height: 1;
-}
+
 .snf-card-label {
   grid-area: 1 / 2;
   min-inline-size: 0;
@@ -2904,29 +2804,7 @@ html:has(.tv-root) {
   white-space: nowrap;
 }
 /* A found thing keeps its name: the stamp sits over the picture only. */
-.snf-card .snf-owner {
-  grid-area: 1 / 1;
-  align-self: center;
-  justify-self: center;
-  padding: 0 0.1rem;
-  font-size: 0.65rem;
-}
-.snf-found.snf-p0 {
-  background: var(--gold);
-  color: var(--on-accent);
-}
-.snf-found.snf-p1 {
-  background: var(--teal);
-  color: var(--on-accent);
-}
-.snf-found.snf-p2 {
-  background: var(--red);
-  color: var(--on-accent);
-}
-.snf-found.snf-p3 {
-  background: var(--cream);
-  color: var(--on-accent);
-}
+
 /* Always two lines tall, at any text size, so a message that wraps on a
    narrow phone and one that does not take the same room. */
 .snf-feedback {
@@ -3069,9 +2947,7 @@ html:has(.tv-root) {
   display: flex;
 }
 /* Nothing to aim at until it opens. */
-.snf-counting .snf-floor {
-  visibility: hidden;
-}
+
 .snf-go-count {
   background: var(--plum);
   color: var(--accent);
@@ -3102,7 +2978,8 @@ html:has(.tv-root) {
   background: var(--gold);
   color: var(--on-accent);
   border: 4px solid var(--plum);
-  border-radius: 999px;
+  border-radius: 0.6rem;
+  line-height: 1.2;
 }
 .snf-chip.snf-p1 {
   background: var(--teal);
@@ -3118,7 +2995,6 @@ html:has(.tv-root) {
 }
 .snf-chip.snf-lead {
   border-color: var(--bone);
-  box-shadow: 0 0 0 4px var(--accent);
 }
 .snf-racer {
   min-inline-size: 0;
@@ -3133,16 +3009,39 @@ html:has(.tv-root) {
 }
 .snf-chip.snf-lead .snf-racer::before {
   content: "\2605  ";
+  line-height: 0;
 }
 /* The phone's strip: small, one row, so the floor keeps its room. */
 .snf-phone .snf-race {
-  gap: 0.3rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 .snf-phone .snf-chip {
   gap: 0.3rem;
-  padding: 0 0.5rem;
-  border-width: 2px;
+  padding: 0.2rem 0.6rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--surface-2);
+  border-inline-start: 0.4rem solid var(--seat, var(--border));
+  border-radius: 0.35rem;
   font-size: 0.95rem;
+}
+.snf-phone .snf-chip.snf-p0 {
+  --seat: var(--player-1);
+}
+.snf-phone .snf-chip.snf-p1 {
+  --seat: var(--player-2);
+}
+.snf-phone .snf-chip.snf-p2 {
+  --seat: var(--player-3);
+}
+.snf-phone .snf-chip.snf-p3 {
+  --seat: var(--player-4);
+}
+.snf-phone .snf-chip.snf-lead {
+  border-color: var(--gold);
+  border-inline-start-color: var(--seat);
 }
 .snf-tally {
   font-size: 1.5rem;
@@ -3166,50 +3065,11 @@ html:has(.tv-root) {
   padding: 0 1.5rem;
   border-width: 0.3rem;
 }
-.snf-stage {
-  position: relative;
-}
-.snf-tv .snf-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 54rem;
-  gap: 1.25rem;
-  block-size: 22rem;
-}
-.snf-tv .snf-board {
-  display: grid;
-  padding: 0.75rem;
-  border-width: 0.5rem;
-  box-shadow: 0 0 0 0.4rem var(--plum);
-  background-size: 2.5rem 2.5rem;
-}
-.snf-tv .snf-floor {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
+
 /* Cards lying on the pool floor: taller than wide, filling the frame. */
-.snf-tv .snf-tile {
-  aspect-ratio: auto;
-  min-block-size: 0;
-  border-width: 0.2rem;
-}
+
 /* From the sofa a claim reads by colour: the whole card turns the claimer's. */
-.snf-tv .snf-taken.snf-p0 {
-  background: var(--gold);
-  color: var(--on-accent);
-}
-.snf-tv .snf-taken.snf-p1 {
-  background: var(--teal);
-  color: var(--on-accent);
-}
-.snf-tv .snf-taken.snf-p2 {
-  background: var(--red);
-  color: var(--on-accent);
-}
-.snf-tv .snf-taken.snf-p3 {
-  background: var(--cream);
-  color: var(--on-accent);
-}
+
 /* On the TV a claimed card shows its stamp alone, in the picture's place:
    from the sofa, words laid over a picture read as neither. */
 .snf-tv .snf-owner {
@@ -3220,14 +3080,7 @@ html:has(.tv-root) {
   text-overflow: clip;
   transform: none;
 }
-.snf-tv .snf-taken .snf-glyph,
-.snf-tv .snf-found .snf-card-glyph {
-  visibility: hidden;
-}
-.tv-mini-game .mini-game-stage .snf-tv .snf-glyph {
-  font-size: 3.4rem !important;
-  line-height: 1;
-}
+
 .tv-mini-game .mini-game-stage .snf-tv .snf-flash-line {
   font-size: 3rem !important;
 }
@@ -3238,17 +3091,7 @@ html:has(.tv-root) {
 .tv-mini-game .mini-game-stage .snf-tv .snf-go-verb {
   font-size: 3.5rem !important;
 }
-.snf-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--plum);
-  color: var(--bone);
-  border: 0.3rem solid var(--accent);
-  border-radius: 0.75rem;
-  text-align: start;
-}
+
 .snf-list-head {
   color: var(--accent);
   font-family: var(--font-disp);
@@ -3256,40 +3099,378 @@ html:has(.tv-root) {
   line-height: 1;
   text-transform: uppercase;
 }
-.snf-tv .snf-wanted {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem 0.5rem;
-}
-.snf-tv .snf-card {
-  grid-template: 100% / 4.25rem minmax(0, 1fr);
-  align-items: center;
-  justify-items: start;
-  block-size: 3.6rem;
-  padding: 0 0.25rem;
-  border-width: 0.2rem;
-}
-.snf-tv .snf-card .snf-owner {
-  line-height: 1.05;
-}
-.snf-tv .snf-race {
-  block-size: 4.5rem;
-}
+
 .tv-mini-game .mini-game-stage .snf-tv .snf-score {
   font-size: 3.25rem !important;
 }
 .snf-tv .snf-racer {
   text-overflow: clip;
 }
-.snf-tv .snf-race-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem 1rem;
-  block-size: auto;
+
+.tv-mini-game .mini-game-stage .snf-tv .snf-race-grid .snf-score {
+  font-size: 2.75rem !important;
+  line-height: 1;
 }
-.snf-tv .snf-race-grid .snf-chip {
+
+/* The board (AW-415): the one map with every lost thing laid on it, and three
+   wanted at a time. The engine owns each position; this is only paint. */
+.snf-board {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--teal-deep);
+  border: 4px double var(--accent);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 4px var(--plum);
+}
+.snf-viewport {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  touch-action: none;
+}
+.snf-map {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--lido) center / cover no-repeat;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.snf-lights-out .snf-map {
+  filter: brightness(0.55) saturate(1.15);
+}
+.snf-obj {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: 5.5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+/* A found thing is ringed in its finder's colour where it was painted. */
+.snf-obj.snf-taken {
+  border: 0.2rem solid var(--ring, var(--accent));
+  border-radius: 50%;
+  box-shadow: 0 0 0.6rem var(--ring, var(--accent));
+}
+.snf-obj .snf-owner {
+  grid-area: 1 / 1;
+  align-self: end;
+  padding: 0 0.25rem;
+  background: var(--ring, var(--accent));
+  color: var(--on-accent);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  animation: snf-stamp 0.25s ease-out;
+}
+@keyframes snf-stamp {
+  from {
+    transform: scale(2.2);
+  }
+}
+.snf-p0 {
+  --ring: var(--gold);
+}
+.snf-p1 {
+  --ring: var(--teal);
+}
+.snf-p2 {
+  --ring: var(--red);
+}
+.snf-p3 {
+  --ring: var(--cream);
+}
+/* The ring at the finger answers before the engine does. */
+.snf-ripple {
+  position: absolute;
+  inline-size: 5%;
+  aspect-ratio: 1;
+  border: 0.2rem solid var(--bone);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: snf-ripple 0.6s ease-out forwards;
+}
+@keyframes snf-ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  to {
+    border-color: transparent;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+.snf-shake .snf-board {
+  animation: snf-shake 0.45s ease-in-out;
+}
+@keyframes snf-shake {
+  20%,
+  60% {
+    transform: translateX(-0.3rem);
+  }
+  40%,
+  80% {
+    transform: translateX(0.3rem);
+  }
+}
+.snf-double-badge {
+  display: none;
+  margin: 0;
+  padding: 0.1rem 0.6rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 999px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.snf-lights-out .snf-double-badge {
+  display: inline-block;
+}
+.snf-zoom {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-end: 0.5rem;
+  display: flex;
+  gap: 0.4rem;
+}
+.mini-game-stage button.snf-zoom-btn {
+  min-inline-size: 3rem;
+  min-block-size: 3rem;
+  padding: 0;
+  background: var(--plum);
+  color: var(--bone);
+  border: var(--border-w) solid var(--accent);
+  border-radius: 50%;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.snf-wanted,
+.snf-race {
+  padding: 0;
+  list-style: none;
+}
+/* The phone's three wanted things sit in a row above the board. */
+.snf-wanted {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+}
+.snf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 0.15rem;
+  background: var(--bone);
+  color: var(--paper-ink);
+  border: 2px solid var(--brown);
+  border-radius: 0.5rem;
+  animation: snf-card-in 0.3s ease-out;
+}
+@keyframes snf-card-in {
+  from {
+    transform: translateY(0.5rem) scale(0.92);
+  }
+}
+.snf-card-art {
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+}
+.snf-card-label {
+  max-inline-size: 100%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.snf-stage {
+  position: relative;
+}
+/* The result, on a phone: the things this player found, then the count. */
+.snf-phone:has(.snf-haul) .snf-kicker,
+.snf-phone:has(.snf-tally) .snf-kicker {
+  text-align: center;
+  font-size: 1.6rem;
+}
+.snf-haul {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  list-style: none;
+  background: var(--plum);
+  border: 3px solid var(--accent);
+  border-radius: 0.75rem;
+}
+.snf-haul .snf-card {
+  flex-direction: row;
+  gap: 0.75rem;
+  padding: 0.3rem 0.75rem;
+}
+.snf-haul .snf-card-art {
+  flex: none;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+}
+.snf-haul .snf-card-label {
+  font-size: 1.2rem;
+}
+.snf-phone:has(.snf-tally) {
+  flex: 1;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+.sh-phone:has(.snf-tally) {
+  min-height: 100svh;
+}
+.sh-phone-body:has(.snf-tally),
+.rd-frame:has(.snf-tally) {
+  flex: 1;
+  min-height: 0;
+}
+.rd-mini-game:has(.snf-tally) {
+  flex: 1;
+  align-items: stretch;
+}
+.rd-mini-game:has(.snf-tally) .mini-game-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+}
+.snf-phone .snf-tally {
+  font-size: 2.25rem;
+  font-family: var(--font-disp);
+  line-height: 1.1;
+}
+.snf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  background: var(--plum);
+  color: var(--bone);
+  border: 0.3rem solid var(--accent);
+  border-radius: 0.75rem;
+  text-align: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snf *,
+  .snf *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The TV: the map takes the height, the three wanted things and the score
+   take the rest. */
+/* The result: one centred column that fills the panel. */
+.tv-mini-game .mini-game-stage section.snf-tv:has(.mgk-result) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "result";
+  grid-template-rows: auto 1fr;
+  align-items: stretch;
+}
+.snf-tv:has(.mgk-result) > .snf-kicker {
+  grid-area: head;
+  text-align: center;
+}
+.snf-tv:has(.mgk-result) .mgk-result {
+  grid-area: result;
+  justify-content: center;
+  gap: 2rem;
+  min-block-size: 0;
+}
+.tv-mini-game .mini-game-stage .snf-tv .mgk-winner {
+  font-size: 6.5rem !important;
+  line-height: 1.05;
+  text-wrap: balance;
+  padding: 1.25rem 2rem;
+}
+.snf-tv .mgk-ranking {
+  gap: 1rem 1.5rem;
+}
+.tv-mini-game .mini-game-stage .snf-tv .mgk-row {
+  font-size: 4rem !important;
+  padding: 0.75rem 1.5rem;
+}
+.tv-mini-game .mini-game-stage section.snf-tv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "head head"
+    "stage list";
+  grid-template-rows: auto 1fr;
+  column-gap: 1.25rem;
+  align-items: start;
+}
+.snf-tv .snf-head {
+  grid-area: head;
+}
+.snf-tv .snf-list {
+  grid-area: list;
+  align-self: stretch;
+  min-block-size: 0;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+}
+.snf-tv .snf-stage {
+  grid-area: stage;
+  block-size: 100%;
+  min-block-size: 0;
+}
+.snf-tv .snf-board {
+  block-size: 100%;
+  aspect-ratio: 16 / 9;
+  border-width: 0.5rem;
+  box-shadow: 0 0 0 0.4rem var(--plum);
+}
+.snf-tv .snf-viewport {
+  block-size: 100%;
+  aspect-ratio: auto;
+}
+.snf-tv .snf-obj .snf-owner {
+  padding: 0 0.15rem;
+  font-size: 1.6rem;
+}
+.snf-tv .snf-wanted {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.snf-tv .snf-card {
+  flex-direction: row;
+  gap: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-width: 0.2rem;
+}
+.snf-tv .snf-card-art {
+  flex: none;
+  inline-size: 4rem;
+  block-size: 4rem;
+}
+.tv-mini-game .mini-game-stage .snf-tv .snf-card-label {
+  font-size: 2.5rem !important;
+  text-align: start;
+}
+.snf-tv .snf-race {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  margin: 0;
+}
+.snf-tv .snf-race .snf-chip {
   block-size: 3.4rem;
 }
-.tv-mini-game .mini-game-stage .snf-tv .snf-race-grid .snf-score {
+.tv-mini-game .mini-game-stage .snf-tv .snf-race .snf-score {
   font-size: 2.75rem !important;
   line-height: 1;
 }
@@ -3474,8 +3655,10 @@ html:has(.tv-root) {
 }
 .mini-game-stage button.mgk-mute {
   align-self: flex-end;
-  min-block-size: 44px;
+  padding: 0.25rem 1rem;
+  border-radius: var(--radius-pill);
   font-size: 0.95rem;
+  white-space: nowrap;
 }
 .tv-mini-game .mini-game-stage .mgk-winner {
   font-size: 6rem !important;

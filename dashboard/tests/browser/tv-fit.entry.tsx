@@ -281,18 +281,24 @@ const hold = (standing: string[][]) => ({
     ),
   },
 });
+const FLOOR_IDS = [
+  "duck",
+  "trumpet",
+  "starfish",
+  "shoe",
+  "sunglasses",
+  "whistle",
+];
 const FLOOR = {
-  items: EVERYONE.concat(["p4", "p5"]).map((_, i) => ({
-    id: `t${i}`,
-    label: "Thing",
-    glyph: "\u{1F511}",
-  })),
-  floor: Array.from({ length: 30 }, (_, i) => ({
-    id: `t${i}`,
-    glyph: "\u{1F9E6}",
-  })),
-  claims: { t0: "p0", t1: "p1", t2: "p2", t3: "p3" },
+  items: FLOOR_IDS.map((id) => ({ id, label: id })),
+  wanted: ["duck", "trumpet", "starfish"],
+  claims: { shoe: ["p0"], whistle: ["p1"] },
+  found: { shoe: [0.3, 0.6], whistle: [0.6, 0.6] },
+  points: { p0: 3, p1: 2, p2: 1, p3: 0 },
   racers: EVERYONE,
+  seats: Object.fromEntries(EVERYONE.map((id, i) => [id, i])),
+  freeze_ms: 1500,
+  misses: {},
 };
 
 const GAMES: Screen[] = (
@@ -349,12 +355,7 @@ const GAMES: Screen[] = (
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
-    [
-      "search floor",
-      search,
-      { runtimeState: FLOOR },
-      ["left to find", NAMES[3]],
-    ],
+    ["search floor", search, { runtimeState: FLOOR }, [NAMES[3]]],
     [
       "search result",
       search,
@@ -1216,6 +1217,17 @@ function look(): { problems: string[]; whole: string[] } {
       if (box.getClientRects().length === 0) continue;
       if (outside(box.getBoundingClientRect(), zoneBox, 2, 2)) {
         problems.push(`${name}: ${box.className} spills out of the zone`);
+      }
+    }
+    // A picture or panel a game draws whole must sit whole inside its frame,
+    // not run past the frame's edge where it is cropped.
+    for (const part of zone.querySelectorAll(
+      ".snf-board, .snf-list, .snf-stage",
+    )) {
+      const frame = part.closest(".tv-panel")?.getBoundingClientRect();
+      if (!frame || part.getClientRects().length === 0) continue;
+      if (outside(part.getBoundingClientRect(), frame, 2, 2)) {
+        problems.push(`${name}: ${part.className} is cut off by its frame`);
       }
     }
     const drawn: Array<{ box: DOMRect; node: Node; text: string }> = [];

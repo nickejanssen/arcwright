@@ -303,16 +303,20 @@ async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
             run = await game.get_active_run(seated.session_id)
             assert run is not None
             played.append(run)
+            board = game._mechanic_state(run)
+            first = (
+                board.get("spots", {}).get(board.get("wanted", [None])[0]) or [None]
+            )[0]
             press = (
-                {"action": "claim", "object_id": "duck"}
-                if round_id == "round_2"
+                {"action": "tap", "x": first[0], "y": first[1]}
+                if first is not None
                 # Steady Hands counts in for three seconds before its first pin.
                 else {"tap": True, "offset_ms": 3400}
             )
             if round_id == "round_3":
                 now += timedelta(milliseconds=3400)
             if round_id == "round_2":
-                # Search and Find counts in for three seconds before the floor opens.
+                # Search and Find counts in for three seconds before the board opens.
                 now += timedelta(seconds=3)
             await game.submit_action(
                 run.run_id, f"winner-{round_id}", seated.characters[0], press
