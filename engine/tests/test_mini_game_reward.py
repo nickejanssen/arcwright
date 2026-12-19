@@ -641,3 +641,23 @@ class TestReadBack:
             "kind",
         }
         assert str(other) not in repr(read)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "places,expected",
+    [([1, 2, 2], [7, 6, 6]), ([1, 1, 2], [6, 6, 6]), ([1, 1, 1], [6, 6, 6])],
+)
+async def test_sole_winner_reward_policy(
+    db, registered, monkeypatch, no_model_calls, places, expected
+):
+    binding = reward_binding(1)
+    binding["reward"]["to"] = "sole_winner"
+    arc = phased_arc(mini_games={"beat_one": [binding]})
+    seated, rec = await in_mini_game(db, registered, monkeypatch, arc)
+    await place_players(db, seated, places)
+    await tick(db, seated.session_id, at(AFTER_DEADLINE), rec)
+    await tick(db, seated.session_id, at(AFTER_DEADLINE + 1), rec)
+    assert await budgets(db, seated) == expected
+    assert len(await grants(db, seated.session_id)) == expected.count(7)
+    assert len(rec.of_type("mini_game_reward_granted")) == expected.count(7)

@@ -405,3 +405,11 @@ Recorded by the Scribe from the founder's message in session on 2026-11-16. Deci
 **Task.** AW-328, after AW-303 and AW-325. It also records the standing, which AW-326 then reads.
 
 **What this changes above.** "Out of Scope" lists the reward as Q1; it is now in scope through AW-328. The line that says Q1 "is not approved by this spec" is answered by D-126. Part E's "what a package releases is not changed" still holds for the code: releases are switched off in the session 1 arc file, not removed.
+
+## Economy update (18 December 2026, #721)
+
+D-213 supersedes the shared first-place payout for case 1a. Its reward bindings use `sole_winner`, so a unique first place receives one investigation and ties receive zero. Legacy `top_ranked` bindings and saved reward rows keep their meaning. D-214 fixes the opening allowance at six and ordinary prizes at one, including the eventual Battle of Wits finale. The fourth mini-game slot follows the approved lineup work.
+
+`choice_config.free_look_beats` opts into a private free investigation before each listed hunt. Players tied for the fewest prize sleuths receive one accessible and globally unvisited paid place opportunity at zero cost, selected randomly without truth weighting. The saved choice grants its normal knowledge; the batch and choice rows make resume/retry idempotent. An exhausted candidate pool gives no further free look.
+
+Acceptance: initial budgets, unique/tied rewards, free-look eligibility, no repeat or charge, private knowledge, and retry safety are exercised in `test_mini_game_reward.py`, `test_sleuth_economy.py` and the case 1a headless evening test.

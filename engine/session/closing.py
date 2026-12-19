@@ -274,7 +274,7 @@ async def enter(
         )
         sealed = await solution_sealed(db, session_id, arc, case)
         await _enter_result(
-            db, case, session_id, state, now, publish, defer_winner, sealed
+            db, arc, case, session_id, state, now, publish, defer_winner, sealed
         )
     elif kind is PhaseKind.winner:
         await _enter_winner(db, session_id, state, now, publish)
@@ -286,6 +286,7 @@ async def enter(
 
 async def _enter_result(
     db: AsyncSession,
+    arc: ArcDefinition,
     case: AuthoredCase,
     session_id: UUID,
     state: phases.PhaseState,
@@ -296,7 +297,9 @@ async def _enter_result(
 ) -> None:
     if await _saved(db, session_id, RESULT_DECISION, state.entry) is not None:
         return
-    result = await resolve_endgame(db, session_id, case)
+    result = await resolve_endgame(
+        db, session_id, case, solver_tie_break=arc.solver_tie_break
+    )
     public = _public_result(case, result, sealed)
     saved_winners = public["winners"]
     if defer_winner:
