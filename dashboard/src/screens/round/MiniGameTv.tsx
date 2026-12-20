@@ -53,15 +53,28 @@ function RunningGame(props: Props) {
   const [said, setSaid] = useState("");
   const [result, setResult] = useState<MiniGameState["resultHold"]>();
   const [awardVisible, setAwardVisible] = useState(false);
+  const resultShown = useRef(false);
   useEffect(() => {
+    resultShown.current = Boolean(result);
     if (!result) return;
-    const timer = setTimeout(() => setAwardVisible(true), 1600);
+    // The game's own winner cue says its staged reveal has landed.
+    // This timer is the fallback for a game that makes none, and it waits
+    // out the slowest staged reveal (900 ms a place, then the headline).
+    const places = result.standing.flat().length;
+    const timer = setTimeout(
+      () => setAwardVisible(true),
+      Math.max(1600, places * 900 + 200),
+    );
     return () => clearTimeout(timer);
   }, [result]);
   // A game's screen asks for its sounds; only the TV makes them.
   useEffect(() => {
     const panel = stage.current;
-    const sound = (event: Event) => playCue((event as CustomEvent<Cue>).detail);
+    const sound = (event: Event) => {
+      const cue = (event as CustomEvent<Cue>).detail;
+      if (resultShown.current && cue === "winner") setAwardVisible(true);
+      playCue(cue);
+    };
     const say = (event: Event) =>
       setSaid((event as CustomEvent<string>).detail);
     const finish = (event: Event) => {
