@@ -210,6 +210,34 @@ async def test_a_sealed_case_names_the_closest_without_counts_or_marks(
 
 
 @pytest.mark.asyncio
+async def test_legacy_sealed_result_does_not_broadcast_scores_at_winner(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+    no_model_calls: None,
+) -> None:
+    seated, rec, _ = await to_result(db, registered, tmp_path, [TWO_RIGHT, ALL_WRONG])
+    saved = await closing._saved(db, seated.session_id, closing.RESULT_DECISION)
+    assert saved is not None
+    public = dict(saved.outcome["public"])
+    public["players"] = [
+        {**player, "correct_count": count}
+        for player, count in zip(public["players"], (2, 0), strict=True)
+    ]
+    saved.outcome = {**saved.outcome, "public": public}
+    await db.flush()
+    state = await phases.current_phase(db, seated.session_id)
+    assert state is not None
+    await closing._enter_winner(db, seated.session_id, state, at(40), rec)
+    event = rec.of_type(closing.WINNER_DECISION)[-1]
+    winner = await closing._saved(db, seated.session_id, closing.WINNER_DECISION)
+    assert winner is not None
+    for result in (event.payload, winner.outcome["public"]):
+        assert result["solution_sealed"] is True
+        assert all("correct_count" not in player for player in result["players"])
+
+
+@pytest.mark.asyncio
 async def test_naming_the_culprit_plays_the_truth_even_if_nobody_solved_it(
     db: AsyncSession,
     registered: Callable[[ArcDefinition], None],

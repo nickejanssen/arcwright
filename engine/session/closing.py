@@ -442,6 +442,8 @@ async def _enter_winner(
         else:
             result["decided_by"] = "duel" if len(winners) == 1 else "duel_shared"
         result["winners"] = [{"participant_id": who, "proof": None} for who in winners]
+    if result.get("solution_sealed"):
+        result = _sealed_public(result)
     db.add(
         Decision(
             session_id=session_id,
