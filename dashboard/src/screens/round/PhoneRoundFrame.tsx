@@ -10,12 +10,10 @@ import type { PlayerApi } from "../../api/player";
 import type { RoundState } from "../../api/round";
 import { formatClock, isNudging, useCountdown } from "../../shell/clock";
 import { copy } from "../../shell/copy";
-import FirstUseHelp from "../../shell/FirstUseHelp";
-import { helpKey } from "../../shell/helpSeen";
-import type { HelpTopic } from "../../shell/helpSeen";
 import LockedIn from "../../shell/LockedIn";
 import type { SlotSeat } from "../../shell/phaseScreens";
 import Notebook from "../notebook/Notebook";
+import { nextGameTitle } from "./TvParts";
 
 interface FrameProps {
   sessionId: string;
@@ -26,13 +24,12 @@ interface FrameProps {
   left: number | null;
   showClock?: boolean;
   now: ReactNode;
-  // The parts on the "Now" screen that a first visit explains.
-  help?: readonly HelpTopic[];
+  investigation?: boolean;
+  actionPending?: boolean;
+  briefContent?: ReactNode;
 }
 
-type Tab = "now" | "notebook";
-
-const NOTEBOOK_HELP: readonly HelpTopic[] = ["notebook"];
+type Tab = "now" | "brief" | "notebook";
 
 export default function PhoneRoundFrame(props: FrameProps) {
   const { round } = props;
@@ -49,7 +46,9 @@ export default function PhoneRoundFrame(props: FrameProps) {
         : null;
 
   return (
-    <div className="rd-frame">
+    <div
+      className={`rd-frame${props.investigation ? " rd-frame-investigation" : ""}`}
+    >
       <header className="rd-header">
         {props.seat?.displayName && (
           <span className="rd-name">{props.seat.displayName}</span>
@@ -62,6 +61,14 @@ export default function PhoneRoundFrame(props: FrameProps) {
         {props.left !== null && (
           <span className="rd-left">{copy.round.left(props.left)}</span>
         )}
+        {props.investigation &&
+          round.nextGame &&
+          clock !== null &&
+          clock <= 60 && (
+            <span className="rd-next-event">
+              Next up: {nextGameTitle(round.nextGame.gameId)}
+            </span>
+          )}
       </header>
 
       {nudgeLine && (
@@ -73,31 +80,51 @@ export default function PhoneRoundFrame(props: FrameProps) {
       <div className="rd-body">
         {tab === "now" ? (
           props.now
+        ) : tab === "brief" ? (
+          (props.briefContent ?? (
+            <Notebook
+              sessionId={props.sessionId}
+              getToken={props.getToken}
+              briefOnly
+            />
+          ))
         ) : (
-          <Notebook sessionId={props.sessionId} getToken={props.getToken} />
+          <Notebook
+            sessionId={props.sessionId}
+            getToken={props.getToken}
+            hideCaseBrief={props.investigation}
+          />
         )}
       </div>
-
-      <FirstUseHelp
-        key={helpKey(props.sessionId, props.seat?.participantId)}
-        gameKey={helpKey(props.sessionId, props.seat?.participantId)}
-        topics={tab === "notebook" ? NOTEBOOK_HELP : (props.help ?? [])}
-      />
 
       <nav className="rd-tabs" role="tablist">
         <button
           type="button"
           role="tab"
           aria-selected={tab === "now"}
+          disabled={props.actionPending && tab !== "now"}
           className={`sh-button rd-tab${tab === "now" ? " rd-tab-on" : ""}`}
           onClick={() => setTab("now")}
         >
-          {copy.round.tabNow}
+          {props.investigation ? "Map" : copy.round.tabNow}
         </button>
+        {props.investigation && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "brief"}
+            className={`sh-button rd-tab${tab === "brief" ? " rd-tab-on" : ""}`}
+            disabled={props.actionPending && tab !== "brief"}
+            onClick={() => setTab("brief")}
+          >
+            Brief
+          </button>
+        )}
         <button
           type="button"
           role="tab"
           aria-selected={tab === "notebook"}
+          disabled={props.actionPending && tab !== "notebook"}
           className={`sh-button rd-tab${tab === "notebook" ? " rd-tab-on" : ""}`}
           onClick={() => setTab("notebook")}
         >

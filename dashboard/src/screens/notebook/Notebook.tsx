@@ -32,14 +32,25 @@ function groupHoldings(held: Holding[]): Group[] {
 interface Props {
   sessionId: string;
   getToken: (() => Promise<string>) | undefined;
+  hideCaseBrief?: boolean;
+  briefOnly?: boolean;
 }
 
-export default function Notebook({ sessionId, getToken }: Props) {
+export default function Notebook({
+  sessionId,
+  getToken,
+  hideCaseBrief = false,
+  briefOnly = false,
+}: Props) {
   const api = usePlayerApi(sessionId, getToken);
   const [held, setHeld] = useState<Holding[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const { page } = usePrivateCaseBrief(sessionId, getToken, true);
+  const { page } = usePrivateCaseBrief(
+    sessionId,
+    hideCaseBrief ? undefined : getToken,
+    !hideCaseBrief,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -108,6 +119,22 @@ export default function Notebook({ sessionId, getToken }: Props) {
     </ul>
   );
 
+  if (briefOnly)
+    return (
+      <section className="rd-notebook">
+        {page && <CaseBriefPage page={page} />}
+        {brief && (
+          <div className="rd-brief">
+            <h2 className="sh-heading">Opening facts</h2>
+            {notes(brief)}
+          </div>
+        )}
+        {!page && !brief && (
+          <p className="sh-line">Your briefing will appear here.</p>
+        )}
+      </section>
+    );
+
   return (
     <section className="rd-notebook">
       <header className="rd-notebook-head">
@@ -117,8 +144,8 @@ export default function Notebook({ sessionId, getToken }: Props) {
         )}
       </header>
 
-      {page && <CaseBriefPage page={page} />}
-      {brief && (
+      {page && !hideCaseBrief && <CaseBriefPage page={page} />}
+      {brief && !hideCaseBrief && (
         <details className="rd-brief">
           <summary className="rd-summary">
             {page ? "Opening facts" : copy.notebook.brief(brief.items.length)}

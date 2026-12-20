@@ -29,6 +29,23 @@ const sampleBrief = {
   pin: null,
 };
 
+test("the TV brief displays newly read location and timing after a person appears", async () => {
+  const page = await mount(
+    createElement(CaseBriefPage, {
+      tv: true,
+      page: { ...sampleBrief, questions_visible: false },
+    }),
+  );
+  try {
+    assert.ok(page.text().includes(sampleBrief.summary));
+    assert.ok(page.text().includes(sampleBrief.where));
+    assert.ok(page.text().includes(sampleBrief.when));
+    assert.ok(page.text().includes(sampleBrief.people[0].name));
+  } finally {
+    await page.unmount();
+  }
+});
+
 test("an open notebook refreshes the shared brief", async () => {
   const original = globalThis.fetch;
   const engine = fakeEngine({ holdings: [] });

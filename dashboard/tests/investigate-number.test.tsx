@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { createElement } from "react";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
-import { mount } from "./helpers/dom.js";
+import { finishUndo, mount } from "./helpers/dom.js";
 import type { Mounted } from "./helpers/dom.js";
 import {
   ITEMS,
@@ -48,11 +48,9 @@ test("the header number equals the route's number at every step", async () => {
 
     await page.clickContaining("Ask about the evening");
     assertMatches(page, engine, "confirm open");
-    assert.ok(
-      page.text().includes("This costs 1 sleuth. You have 3. Sleuth it?"),
-    );
+    assert.ok(page.text().includes("Sleuthing…"));
 
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.equal(engine.budget, 2, "the route spent one");
     assertMatches(
       page,
@@ -75,9 +73,9 @@ test("the header number equals the route's number at every step", async () => {
     // The route's number changes outside the screen (a reward in a mini-game).
     engine.budget = 7;
     await page.clickContaining("Search the desk");
-    await page.click("Not now");
+    await page.click("Undo");
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.equal(engine.budget, 6);
     assertMatches(page, engine, "after a number the screen did not compute");
 
@@ -85,7 +83,7 @@ test("the header number equals the route's number at every step", async () => {
     engine.budget = 1;
     await page.click("Back to the list");
     await page.clickContaining("Read the last page"); // cost 2, one left
-    await page.click("Sleuth it");
+    await finishUndo();
     // The route refused (it cannot be afforded); the number is still its own.
     assert.ok(page.text().includes("That did not work. Try again."));
     assertMatches(page, engine, "refused choice");
@@ -114,10 +112,8 @@ test("with none left the screen says so, still opens a seen item, and the engine
     // The screen does not decide a new item cannot be afforded: it asks, and
     // the engine says no.
     await page.clickContaining("Search the desk");
-    assert.ok(
-      page.text().includes("This costs 1 sleuth. You have 0. Sleuth it?"),
-    );
-    await page.click("Sleuth it");
+    assert.ok(page.text().includes("Sleuthing…"));
+    await finishUndo();
     assert.ok(page.text().includes("That did not work. Try again."));
     assert.equal(
       engine.effects.length,

@@ -6,7 +6,8 @@ scene lines, each seated player's flags, whether the game is over, and the
 public closing view. It is built from ``phases.round_view`` and
 ``closing.closing_view`` so it cannot drift from them, and it holds nothing a
 player keeps private: no choice, draft, concept, result slot or survey answer,
-and no beat or concept ID. Players show only yes-or-no flags.
+and no beat or concept ID. An authored competition can opt into aggregate
+budget and win totals.
 
 ``display_subject`` is the rule behind M4: a display address names a character
 and may return that player's own view only to a sign-in whose seat owns the
@@ -23,9 +24,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine.arc.registry import load_arc_definition
 from engine.db.orm import Event, SessionParticipant
 from engine.db.orm import Session as OrmSession
 from engine.session import (
+    choices,
     closing,
     commit_phase,
     host_seat,
@@ -50,6 +53,8 @@ class RoomPlayer:
     locked: bool
     answered_survey: bool
     is_host: bool
+    budget: int | None = None
+    wins: int | None = None
 
 
 @dataclass(frozen=True)
@@ -81,6 +86,7 @@ class RoomView:
     """Participant IDs the room is waiting for, in seat order: players not yet
     ready or locked, or the host in a phase the host paces."""
     plan: site_plan.PlanView | None = None
+    next_game: dict[str, str | int] | None = None
     """The shared site plan while a choices phase runs: this beat's places,
     who found something at each, and what players chose to show."""
 
@@ -154,6 +160,38 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         )
     )
     seated = sorted(rows.all(), key=lambda r: ((r[1] or "").casefold(), str(r[0])))
+    arc = load_arc_definition(orm.arc_id)
+    beat = (
+        next((beat for beat in arc.beats if beat.beat_id == round_.beat_id), None)
+        if arc
+        else None
+    )
+    active_hunt = (
+        arc is not None
+        and arc.choice_config.public_progress
+        and round_.phase in ("scene", "choices")
+        and beat is not None
+        and any(phase.kind.value == "choices" for phase in beat.phases or [])
+    )
+    totals = (
+        await choices.public_budget_totals(
+            db, session_id, arc, (pid for pid, _ in seated)
+        )
+        if active_hunt and arc is not None
+        else {}
+    )
+    next_game: dict[str, str | int] | None = None
+    if active_hunt and arc is not None:
+        if beat is not None and beat.mini_games:
+            game = next(
+                (game for game in beat.mini_games if game.tie_break_attempt is None),
+                None,
+            )
+            if game is not None:
+                next_game = {
+                    "game_id": game.game_id,
+                    "prize": game.reward.amount if game.reward else 0,
+                }
     players = tuple(
         RoomPlayer(
             participant_id=str(pid),
@@ -162,6 +200,8 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
             locked=str(pid) in locked,
             answered_survey=str(pid) in answered,
             is_host=pid == host,
+            budget=totals.get(str(pid), (None, None))[0],
+            wins=totals.get(str(pid), (None, None))[1],
         )
         for pid, name in seated
     )
@@ -217,7 +257,8 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
             p.participant_id for p in players if p.participant_id in waiting
         ),
         eligible_to_play=round_.eligible_to_play,
-        plan=await site_plan.public_plan(db, session_id),
+        plan=await site_plan.public_plan(db, session_id, now=now),
+        next_game=next_game,
     )
 
 

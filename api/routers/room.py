@@ -30,6 +30,7 @@ from api.schemas.room import (
     BriefingResponse,
     HandOverRequest,
     HandOverResponse,
+    NextGameResponse,
     PlanCardResponse,
     PlanObjectResponse,
     PlanPlaceResponse,
@@ -107,6 +108,8 @@ async def get_room(
                 locked=p.locked,
                 answered_survey=p.answered_survey,
                 is_host=p.is_host,
+                budget=p.budget,
+                wins=p.wins,
             )
             for p in view.players
         ],
@@ -128,8 +131,14 @@ async def get_room(
         host_page=view.host_page,
         waiting_for=list(view.waiting_for),
         eligible_to_play=list(view.eligible_to_play),
+        next_game=NextGameResponse.model_validate(view.next_game)
+        if view.next_game
+        else None,
         plan=(
             PlanResponse(
+                activity=list(view.plan.activity),
+                inactive=view.plan.inactive,
+                visit_revision=view.plan.visit_revision,
                 places=[
                     PlanPlaceResponse(
                         subject_id=p.subject_id,

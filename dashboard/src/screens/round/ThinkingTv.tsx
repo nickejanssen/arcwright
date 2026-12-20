@@ -17,7 +17,13 @@ import { useHeldCards } from "./heldCards";
 import Portrait from "./Portrait";
 import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
-import { ReadyList, TvClock, TvTitle } from "./TvParts";
+import {
+  nextGameTitle,
+  ReadyList,
+  RoundLedger,
+  TvClock,
+  TvTitle,
+} from "./TvParts";
 
 // The most findings shown at once: the newest, so the screen never overflows.
 const SHOWN = 2;
@@ -25,6 +31,136 @@ const SHOWN = 2;
 const MARKS = 2;
 // How long a reaction fills the side of the screen, in milliseconds.
 const SQUIRM_MS = 7000;
+const REACTION_INTERVAL_MS = 40_000;
+
+const HUNT_LINES: Record<string, string[]> = {
+  nudge: [copy.vesper.choicesNudge],
+  first_find: [
+    "That's the first find of the round. If it was yours, it's in your notebook.",
+    "Our first find. Do try to build on it.",
+    "And we have a find. Read all of it before you believe it.",
+  ],
+  shared: [
+    "Something new on the table. Have a look, it may change your mind.",
+    "One of you has shared. That is not at all how I trained you, and I'm very pleased.",
+    "One of you has shared a find. It's on the TV, so have a read.",
+  ],
+  retained: [
+    "One of you hasn't shared a thing in some time. I mention it purely to cause trouble.",
+    "Somebody is building quite a collection and showing it to nobody.",
+    "If you've kept a find, open it again on your telephone and tap Show everyone.",
+  ],
+  inactive: [
+    "If you're not sure where to go, pick a place nobody has searched.",
+    "If you're stuck, scroll to People to question. Try someone you haven't spoken to.",
+    "Read your notebook again. There's usually a name in it you've skated over.",
+  ],
+};
+
+interface HuntHistory {
+  lastAt: number;
+  used: string[];
+  seen: number;
+  idleEntries: number[];
+  caption?: HuntCaption;
+}
+interface HuntCaption {
+  sessionId: string;
+  entry: number | null;
+  text: string;
+  kind: string;
+  eventSeq?: number;
+  shownAt: number;
+}
+const huntHistory = new Map<string, HuntHistory>();
+
+function historyFor(sessionId: string): HuntHistory {
+  const existing = huntHistory.get(sessionId);
+  if (existing) return existing;
+  const history: HuntHistory = {
+    lastAt: 0,
+    used: [],
+    seen: 0,
+    idleEntries: [],
+  };
+  try {
+    const saved = sessionStorage.getItem(`hunt-lines:${sessionId}`);
+    if (saved) Object.assign(history, JSON.parse(saved));
+  } catch {
+    /* The in-memory history still works when storage is unavailable. */
+  }
+  huntHistory.set(sessionId, history);
+  return history;
+}
+
+function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
+  const [reaction, setReaction] = useState<HuntCaption | null>(null);
+  useEffect(() => {
+    const plan = round.plan;
+    if (!plan || round.status !== "running") return;
+    const history = historyFor(sessionId);
+    const now = Date.now();
+    const caption = history.caption;
+    if (
+      caption &&
+      (caption.entry !== round.phaseEntry ||
+        !Number.isFinite(caption.shownAt) ||
+        now - caption.shownAt >= REACTION_INTERVAL_MS ||
+        (caption.kind === "retained" &&
+          !plan.activity?.some((event) => event.seq === caption.eventSeq)))
+    ) {
+      delete history.caption;
+    }
+    setReaction(history.caption ?? null);
+    if (now - history.lastAt < REACTION_INTERVAL_MS) return;
+    let next: { seq: number; kind: string } | undefined;
+    for (const event of plan.activity ?? []) {
+      if (
+        event.seq > history.seen &&
+        HUNT_LINES[event.kind]?.some((line) => !history.used.includes(line))
+      ) {
+        next = event;
+      }
+    }
+    const idle =
+      plan.inactive &&
+      round.phaseEntry !== null &&
+      !history.idleEntries.includes(round.phaseEntry) &&
+      HUNT_LINES.inactive.some((line) => !history.used.includes(line));
+    const kind = next?.kind ?? (idle ? "inactive" : nudge ? "nudge" : null);
+    const line = kind
+      ? HUNT_LINES[kind].find((candidate) => !history.used.includes(candidate))
+      : undefined;
+    if (!line) return;
+    history.lastAt = now;
+    history.used.push(line);
+    history.caption = {
+      sessionId,
+      entry: round.phaseEntry,
+      text: line,
+      kind: kind ?? "",
+      eventSeq: next?.seq,
+      shownAt: now,
+    };
+    if (next) history.seen = next.seq;
+    else if (kind === "inactive" && round.phaseEntry !== null)
+      history.idleEntries.push(round.phaseEntry);
+    try {
+      sessionStorage.setItem(
+        `hunt-lines:${sessionId}`,
+        JSON.stringify(history),
+      );
+    } catch {
+      /* Storage is optional. */
+    }
+    setReaction(history.caption);
+  }, [sessionId, round.phaseEntry, round.plan, round.status, nudge]);
+  return reaction?.sessionId === sessionId &&
+    reaction.entry === round.phaseEntry &&
+    round.status === "running"
+    ? reaction.text
+    : null;
+}
 
 const initial = (name: string | null) =>
   (Array.from((name ?? copy.unnamedPlayer).trim())[0] ?? "?").toUpperCase();
@@ -113,7 +249,7 @@ function PlanStage({
             </p>
           </div>
         ) : (
-          <p className="tv-plan-heading">{copy.round.investigateOnPhones}</p>
+          <h2 className="tv-plan-heading">On the table</h2>
         )}
         <ul className="tv-shared">
           {shown.map((card) => (
@@ -145,6 +281,11 @@ function PlanStage({
             </li>
           ))}
         </ul>
+        {!fresh && shown.length === 0 && (
+          <p className="tv-found-line">
+            No finds shared yet. Tap Show everyone on a finding.
+          </p>
+        )}
         {everUp > shown.length && (
           <p className="tv-found-line">
             {copy.round.tvMoreShown(everUp - shown.length)}
@@ -155,21 +296,42 @@ function PlanStage({
   );
 }
 
-export default function ThinkingTv({ round }: SlotProps) {
+export default function ThinkingTv({ round, sessionId }: SlotProps) {
   const nudge = useNudge(round);
   const plan = round.plan ?? null;
+  const reaction = useHuntReaction(sessionId, round, nudge);
+  const hasLedger =
+    round.players.length > 0 &&
+    round.players.length <= 4 &&
+    round.players.every((p) => p.budget != null && p.wins != null);
   return (
     <TvLayout
       round={round}
       title={<TvTitle title={round.beatName} />}
       aside={
-        <TvClock
-          seconds={round.secondsLeft}
-          running={round.status === "running"}
-        />
+        <div className="tv-hunt-timing">
+          {round.nextGame &&
+            round.secondsLeft !== null &&
+            round.secondsLeft <= 60 && (
+              <span>Next up: {nextGameTitle(round.nextGame.gameId)}</span>
+            )}
+          <TvClock
+            seconds={round.secondsLeft}
+            running={round.status === "running"}
+          />
+        </div>
       }
-      vesper={nudge ? copy.vesper.choicesNudge : copy.vesper.choices}
+      vesper={
+        reaction ??
+        (plan
+          ? copy.vesper.huntChoices
+          : nudge
+            ? copy.vesper.choicesNudge
+            : copy.vesper.choices)
+      }
+      showHost
       tune="band"
+      players={hasLedger ? <RoundLedger players={round.players} /> : undefined}
     >
       {plan && plan.places.length > 0 ? (
         <PlanStage plan={plan} round={round} />

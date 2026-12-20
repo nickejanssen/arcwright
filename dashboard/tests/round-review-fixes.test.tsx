@@ -9,7 +9,7 @@ import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
 import InvestigatePhone, {
   clearHeldFinding,
 } from "../src/screens/round/InvestigatePhone.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import {
   ITEMS,
   ME,
@@ -40,7 +40,7 @@ test("a held finding never hides Ready, and it goes when its hold is over", asyn
       createElement(InvestigatePhone, slot("choices")),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Sleuth it");
+    await finishUndo();
     await investigate.unmount();
 
     const eyes = await mount(createElement(EyesUpPhone, slot("scene")));
@@ -77,10 +77,10 @@ test("an older menu reply cannot replace a newer budget", async () => {
       }),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     await page.click("Back to the list");
     await page.clickContaining("Ask about the evening");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(
       page.text().includes("2 sleuths left"),
       "the newer budget is shown",
@@ -108,7 +108,7 @@ test("a choice refused after the screen is gone starts no request", async () => 
     engine.holdNextChoice = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.click("Sleuth it");
+    await finishUndo();
     await page.unmount(); // thinking time ends while the choice is in flight
     const reads = engine.calls.filter((c) =>
       c.path.endsWith("/me/menu"),
@@ -120,6 +120,17 @@ test("a choice refused after the screen is gone starts no request", async () => 
       reads,
       "no menu read after the screen is gone",
     );
+    const reopened = await mount(
+      createElement(InvestigatePhone, slot("choices")),
+    );
+    assert.ok(reopened.text().includes("Search the desk"));
+    assert.ok(
+      !reopened
+        .buttons()
+        .some((button) => button.textContent?.trim() === "Undo"),
+      "the refused choice is cleared",
+    );
+    await reopened.unmount();
   });
 });
 
@@ -169,7 +180,7 @@ test("the held finding survives React StrictMode, which the dev server uses", as
       createElement(InvestigatePhone, slot("choices")),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Sleuth it");
+    await finishUndo();
     await investigate.unmount();
 
     const eyes = await mount(

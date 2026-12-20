@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { createElement } from "react";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
-import { mount } from "./helpers/dom.js";
+import { finishUndo, mount } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -78,7 +78,7 @@ test("talking costs one sleuth and opens a chat with the first line in it", asyn
   await withFetch(engine, async () => {
     const page = await mount(screen());
     await page.clickContaining("Talk to Pip");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.equal(engine.budget, 2, "one sleuth spent");
     assert.ok(page.text().includes("Talking to Pip the porter"));
     assert.ok(page.text().includes("the crossword will not solve itself"));
@@ -92,7 +92,7 @@ test("a reply appears right under its question, and the question is spent", asyn
   await withFetch(engine, async () => {
     const page = await mount(screen());
     await page.clickContaining("Talk to Pip");
-    await page.click("Sleuth it");
+    await finishUndo();
     const before = engine.budget;
     await page.clickContaining("Where were you at night?");
     const bubbles = [...page.container.querySelectorAll(".rd-bubble")].map(
@@ -122,7 +122,7 @@ test("a catch reads as a squirm, and a finding can be shown only once", async ()
   await withFetch(engine, async () => {
     const page = await mount(screen());
     await page.clickContaining("Talk to Pip");
-    await page.click("Sleuth it");
+    await finishUndo();
     await page.click("Show a finding");
     await page.clickContaining("The torn ledger");
     assert.ok(page.text().includes("Pip goes pale. Fine, I looked."));
@@ -148,7 +148,7 @@ test("a finding that means nothing gets a shrug, not a squirm", async () => {
   await withFetch(engine, async () => {
     const page = await mount(screen());
     await page.clickContaining("Talk to Pip");
-    await page.click("Sleuth it");
+    await finishUndo();
     await page.click("Show a finding");
     await page.clickContaining("A yellow glove");
     assert.ok(page.text().includes("Pip shrugs. Never seen it."));

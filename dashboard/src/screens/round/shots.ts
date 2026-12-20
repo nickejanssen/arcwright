@@ -99,6 +99,10 @@ export interface Showing {
   startedAt?: number;
 }
 
+export function isPracticeMapShot(shot: Shot | undefined): boolean {
+  return Boolean(shot?.sceneId === "map" && shot.data.interactive);
+}
+
 // How far into the story the phase's clock already is, in milliseconds.
 function alreadyPlayed(total: number, secondsLeft: number | null): number {
   if (secondsLeft === null) return 0;

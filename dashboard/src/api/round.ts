@@ -13,6 +13,8 @@ export interface RoundPlayer {
   // Whether this player has answered the survey. Never what they said.
   answeredSurvey?: boolean;
   isHost?: boolean;
+  budget?: number | null;
+  wins?: number | null;
 }
 
 // The rules step shown before a timed phase starts. A mini-game names its
@@ -117,11 +119,15 @@ export interface RoundState {
   // waits for nobody in particular.
   waitingFor?: string[];
   eligibleToPlay?: string[];
+  nextGame?: { gameId: string; prize: number } | null;
   // The shared site plan; null or absent outside a sleuthing phase.
   plan?: {
     places: PlanPlace[];
     cards: PlanCard[];
     squirms?: PlanSquirm[];
+    activity?: Array<{ seq: number; kind: string }>;
+    inactive?: boolean;
+    visitRevision?: number;
   } | null;
   closing?: {
     reveal?: {
@@ -159,6 +165,8 @@ interface RoomWire {
     locked?: boolean;
     answered_survey?: boolean;
     is_host?: boolean;
+    budget?: number | null;
+    wins?: number | null;
   }>;
   briefing?: {
     game_id?: string | null;
@@ -169,6 +177,7 @@ interface RoomWire {
   host_page?: number;
   waiting_for?: string[];
   eligible_to_play?: string[];
+  next_game?: { game_id: string; prize: number } | null;
   plan?: {
     places: Array<{
       subject_id: string;
@@ -200,6 +209,9 @@ interface RoomWire {
       subject_label: string;
       subject_name?: string | null;
     }>;
+    activity?: Array<{ seq: number; kind: string }>;
+    inactive?: boolean;
+    visit_revision?: number;
   } | null;
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
@@ -238,6 +250,8 @@ export async function fetchRound(
       locked: Boolean(p.locked),
       answeredSurvey: Boolean(p.answered_survey),
       isHost: Boolean(p.is_host),
+      budget: p.budget ?? null,
+      wins: p.wins ?? null,
     })),
     briefing: wire.briefing
       ? {
@@ -252,8 +266,14 @@ export async function fetchRound(
     hostPage: wire.host_page ?? 0,
     waitingFor: wire.waiting_for ?? [],
     eligibleToPlay: wire.eligible_to_play ?? [],
+    nextGame: wire.next_game
+      ? { gameId: wire.next_game.game_id, prize: wire.next_game.prize }
+      : null,
     plan: wire.plan
       ? {
+          activity: wire.plan.activity ?? [],
+          inactive: wire.plan.inactive ?? false,
+          visitRevision: wire.plan.visit_revision,
           places: wire.plan.places.map((p) => ({
             subjectId: p.subject_id,
             number: p.number,

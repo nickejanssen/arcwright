@@ -182,12 +182,14 @@ function Framed({
   voice,
   over,
   startedAt,
+  captionInHost = false,
 }: {
   shot: Shot;
   art: string[];
   voice: string | null;
   over: Overlay;
   startedAt?: number;
+  captionInHost?: boolean;
 }) {
   const [at, setAt] = useState(() =>
     Math.max(
@@ -214,7 +216,7 @@ function Framed({
     return (
       <div className="tv-shot tv-brief-page">
         <CaseBriefPage page={shot.caseBrief} tv />
-        {landed && <Line shot={shot} />}
+        {landed && !captionInHost && <Line shot={shot} />}
       </div>
     );
   }
@@ -237,7 +239,6 @@ function Framed({
             ]}
           />
         </div>
-        {landed && <Line shot={shot} />}
       </div>
     );
   }
@@ -298,7 +299,7 @@ function Framed({
             </p>
           )}
         </Folder>
-        {landed && <Line shot={shot} />}
+        {landed && !captionInHost && <Line shot={shot} />}
       </div>
     );
   }
@@ -334,7 +335,7 @@ function Framed({
             </p>
           )}
         </Folder>
-        {landed && <Line shot={shot} />}
+        {landed && !captionInHost && <Line shot={shot} />}
       </div>
     );
   }
@@ -376,7 +377,7 @@ function Framed({
         (shot.sceneId === "card" && !shot.data.body) ? null : (
         <div className={`tv-shot-over tv-shot-over-${over}`}>{drawn}</div>
       )}
-      {landed && <Line shot={shot} />}
+      {landed && !captionInHost && <Line shot={shot} />}
     </div>
   );
 }
@@ -386,11 +387,13 @@ export function TvShot({
   art = [],
   voice = null,
   over = "right",
+  captionInHost = false,
 }: {
   showing: Showing;
   art?: string[];
   voice?: string | null;
   over?: Overlay;
+  captionInHost?: boolean;
 }) {
   return (
     <Framed
@@ -400,6 +403,7 @@ export function TvShot({
       voice={voice}
       over={over}
       startedAt={showing.startedAt}
+      captionInHost={captionInHost}
     />
   );
 }

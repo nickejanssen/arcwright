@@ -30,6 +30,7 @@ interface Props {
   // What Vesper tells the room to do. Null where the stage is already
   // narrating: there is one Vesper voice at a time.
   vesper: string | null;
+  showHost?: boolean;
   // Given for a screen of a running game, so it can name who is awaited.
   round?: RoundState;
   tune?: Tune;
@@ -90,7 +91,7 @@ export default function TvLayout(props: Props) {
           {props.players}
         </div>
       )}
-      {vesper !== null && (
+      {(vesper !== null || props.showHost) && (
         <div
           className="tv-zone tv-host"
           data-zone="host"

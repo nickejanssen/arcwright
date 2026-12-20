@@ -34,6 +34,7 @@ export interface MenuItem {
   shared: boolean;
   // True when taking this opens a conversation with the subject.
   talks: boolean;
+  visitedByAnyone?: boolean;
 }
 
 // A place the round offers that this player cannot open yet: it needs a find
@@ -46,6 +47,7 @@ export interface LockedPlace {
   x: number;
   y: number;
   number: number;
+  opensRound?: number | null;
 }
 
 export interface Menu {
@@ -128,7 +130,11 @@ export interface Holding {
 
 export interface PlayerApi {
   menu(): Promise<Menu>;
-  choose(choiceId: string, opportunityId: string): Promise<Choice>;
+  choose(
+    choiceId: string,
+    opportunityId: string,
+    phaseEntry?: number,
+  ): Promise<Choice>;
   // Shows what this player found at one place to the room's plan.
   share(opportunityId: string): Promise<void>;
   // This player's conversation with one subject.
@@ -157,6 +163,7 @@ interface MenuWire {
     plan_x: number;
     plan_y: number;
     plan_number: number;
+    opens_round?: number | null;
   }>;
   items: Array<{
     opportunity_id: string;
@@ -173,6 +180,7 @@ interface MenuWire {
     found?: FoundWire[];
     shared?: boolean;
     talks?: boolean;
+    visited_by_anyone?: boolean | null;
   }>;
 }
 
@@ -295,6 +303,7 @@ export function createPlayerApi(
           found: foundFrom(i.found),
           shared: Boolean(i.shared),
           talks: Boolean(i.talks),
+          visitedByAnyone: i.visited_by_anyone ?? undefined,
         })),
         planOrder: wire.plan_order ?? [],
         lockedPlaces: (wire.locked_places ?? []).map((p) => ({
@@ -305,13 +314,15 @@ export function createPlayerApi(
           x: p.plan_x,
           y: p.plan_y,
           number: p.plan_number,
+          opensRound: p.opens_round,
         })),
       };
     },
-    async choose(choiceId, opportunityId) {
+    async choose(choiceId, opportunityId, phaseEntry) {
       const wire = await call<ChoiceWire>("/choices", {
         choice_id: choiceId,
         opportunity_id: opportunityId,
+        phase_entry: phaseEntry,
       });
       return {
         choiceId: wire.choice_id,

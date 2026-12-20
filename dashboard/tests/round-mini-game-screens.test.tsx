@@ -11,7 +11,7 @@ import InvestigatePhone, {
   clearHeldFinding,
 } from "../src/screens/round/InvestigatePhone.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -40,7 +40,7 @@ async function leaveDeskFinding(remainingMs?: number) {
     }),
   );
   await investigate.clickContaining("Search the desk");
-  await investigate.click("Sleuth it");
+  await finishUndo();
 
   const realNow = Date.now;
   if (remainingMs !== undefined) {
@@ -114,6 +114,31 @@ test("screen 10 explains when no mini-game is running", async () => {
 
   assert.ok(page.text().includes("No mini-game in progress."));
   await page.unmount();
+});
+
+test("a mini-game caption expires when the next phase entry begins", async () => {
+  const services = fixtureServices();
+  const game = (phaseEntry: number) =>
+    createElement(MiniGameTv, {
+      ...base,
+      round: round({ phase: "mini_game", phaseEntry }),
+      stageServices: services,
+    });
+  const page = await mount(game(12));
+  const line = "A fine bit of detective work.";
+  const panel = page.container.querySelector(".tv-mini-game")!;
+  try {
+    await act(async () => {
+      panel.dispatchEvent(
+        new window.CustomEvent("mini-game-say", { detail: line }),
+      );
+    });
+    assert.ok(page.text().includes(line));
+    await page.rerender(game(13));
+    assert.ok(!page.text().includes(line));
+  } finally {
+    await page.unmount();
+  }
 });
 
 test("the TV says nothing about a failure under ten seconds and names the fix after", async () => {
@@ -376,7 +401,7 @@ test("a finding left open at time-up is shown once on the mini-game phone", asyn
       }),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Sleuth it");
+    await finishUndo();
     assert.ok(
       investigate.text().includes("A torn page is wedged behind the drawer."),
     );

@@ -4,13 +4,15 @@
 // tests.
 
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { fetchRound } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
-import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
+import InvestigatePhone, {
+  clearHeldFinding,
+} from "../src/screens/round/InvestigatePhone.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import TimedResponsePanel from "../src/screens/round/TimedResponsePanel.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
@@ -24,7 +26,7 @@ import { scheduleLines } from "../src/screens/round/staging.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
 import { DEFAULT_SLOTS, resolveScreen } from "../src/shell/phaseScreens.js";
 import { DEFAULT_SETTINGS } from "../src/shell/settings.js";
-import { gameButtons, mount, settle } from "./helpers/dom.js";
+import { finishUndo, gameButtons, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -35,6 +37,277 @@ import {
 
 const getToken = async () => "player-sign-in";
 const seat = { participantId: ME, displayName: "Jordan" };
+
+test("later round cards display the latest shared findings and the remaining count", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) =>
+    String(input).endsWith("/case-brief")
+      ? Response.json({
+          shared: ["Recent find", "Another find", "Third find"],
+          shared_count: 7,
+        })
+      : new Response("", { status: 404 })) as typeof fetch;
+  const page = await mount(
+    createElement(
+      StoryTv,
+      slotProps({
+        round: round({
+          phase: "scene",
+          beatName: "Round 2",
+          secondsLeft: 8,
+          phaseEntry: 41,
+        }),
+      }),
+    ),
+  );
+  try {
+    assert.ok(page.text().includes("Latest on the table"));
+    assert.ok(page.text().includes("Recent find"));
+    assert.ok(page.text().includes("+4 more in Brief"));
+  } finally {
+    await page.unmount();
+    globalThis.fetch = original;
+  }
+});
+
+test("a delayed purchase survives a reload and a lost reply without charging twice", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  const phone = () =>
+    createElement(InvestigatePhone, {
+      ...slotProps({ round: round({ phase: "choices", phaseEntry: 23 }) }),
+      sessionId: "undo-reconnect-fixture",
+    });
+  await withFetch(engine, async () => {
+    const originalNow = Date.now;
+    let now = 20_000;
+    Date.now = () => now;
+    mock.timers.enable({ apis: ["setTimeout"] });
+    let page = await mount(phone());
+    try {
+      await page.clickContaining("Search the desk");
+      now += 1500;
+      await act(async () => {
+        mock.timers.tick(1500);
+      });
+      await page.unmount();
+      page = await mount(phone());
+      assert.ok(page.text().includes("Sleuthing…"));
+      now += 1499;
+      await act(async () => {
+        mock.timers.tick(1499);
+      });
+      assert.equal(engine.effects.length, 0);
+      engine.dropAnswerOnce = true;
+      now += 1;
+      await act(async () => {
+        mock.timers.tick(1);
+      });
+      await settle();
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      await page.unmount();
+      page = await mount(phone());
+      await act(async () => {
+        mock.timers.tick(1);
+      });
+      await settle();
+      const sends = engine.calls.filter((call) =>
+        call.path.endsWith("/me/choices"),
+      );
+      assert.equal(sends.length, 2);
+      assert.equal(sends[0].body?.choice_id, sends[1].body?.choice_id);
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      assert.ok(
+        page.text().includes("A torn page is wedged behind the drawer."),
+      );
+    } finally {
+      await page.unmount();
+      clearHeldFinding();
+      mock.timers.reset();
+      Date.now = originalNow;
+    }
+  });
+});
+
+for (const [secondsLeft, delay] of [
+  [4, 3000],
+  [2, 1000],
+  [0.5, 0],
+]) {
+  test(`an investigation tapped with ${secondsLeft}s left is sent before the deadline`, async () => {
+    const engine = fakeEngine({ budget: 4 });
+    const originalNow = Date.now;
+    let now = 20_000;
+    Date.now = () => now;
+    mock.timers.enable({ apis: ["setTimeout"] });
+    await withFetch(engine, async () => {
+      const page = await mount(
+        createElement(InvestigatePhone, {
+          ...slotProps({
+            round: round({ phase: "choices", phaseEntry: 11, secondsLeft }),
+          }),
+          sessionId: `late-choice-${secondsLeft}`,
+        }),
+      );
+      try {
+        await page.clickContaining("Search the desk");
+        if (delay > 0) {
+          now += delay - 1;
+          await act(async () => {
+            mock.timers.tick(delay - 1);
+          });
+          assert.equal(engine.effects.length, 0);
+          now += 1;
+          await act(async () => {
+            mock.timers.tick(1);
+          });
+        }
+        await settle();
+        assert.equal(engine.effects.length, 1);
+        assert.equal(engine.budget, 3);
+        assert.ok(now < 20_000 + secondsLeft * 1000);
+      } finally {
+        await page.unmount();
+        clearHeldFinding();
+        mock.timers.reset();
+        Date.now = originalNow;
+      }
+    });
+  });
+}
+
+test("a delayed browser timer never sends a new investigation after the deadline", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  const originalNow = Date.now;
+  let now = 20_000;
+  Date.now = () => now;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(InvestigatePhone, {
+        ...slotProps({
+          round: round({ phase: "choices", phaseEntry: 11, secondsLeft: 2 }),
+        }),
+        sessionId: "late-browser-timer",
+      }),
+    );
+    try {
+      await page.clickContaining("Search the desk");
+      now += 2500;
+      await act(async () => {
+        mock.timers.tick(1000);
+      });
+      await settle();
+      assert.equal(
+        engine.calls.filter((c) => c.path.endsWith("/me/choices")).length,
+        0,
+      );
+      assert.equal(engine.budget, 4);
+    } finally {
+      await page.unmount();
+      mock.timers.reset();
+      Date.now = originalNow;
+    }
+  });
+});
+
+test("a lost final search response directs the player to saved findings without a late retry", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  engine.dropAnswerOnce = true;
+  const originalNow = Date.now;
+  let now = 20_000;
+  Date.now = () => now;
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(InvestigatePhone, {
+        ...slotProps({
+          round: round({ phase: "choices", phaseEntry: 11, secondsLeft: 0.5 }),
+        }),
+        sessionId: "late-lost-reply",
+      }),
+    );
+    try {
+      await page.clickContaining("Search the desk");
+      await settle();
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      now += 600;
+      await page.click("Retry");
+      assert.equal(
+        engine.calls.filter((c) => c.path.endsWith("/me/choices")).length,
+        1,
+      );
+      assert.ok(
+        page.text().includes("Check your notebook for any saved findings."),
+      );
+      assert.ok(!page.buttons().some((b) => b.textContent?.trim() === "Retry"));
+    } finally {
+      await page.unmount();
+      Date.now = originalNow;
+    }
+  });
+});
+
+test("a new detective has three tabs, no dismissals, and Undo cancels before any choice request", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(
+        InvestigatePhone,
+        slotProps({ round: round({ phase: "choices", phaseEntry: 22 }) }),
+      ),
+    );
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      assert.deepEqual(
+        [...page.container.querySelectorAll('[role="tab"]')].map(
+          (tab) => tab.textContent,
+        ),
+        ["Map", "Brief", "Notebook"],
+      );
+      assert.equal(page.container.querySelector(".rd-help"), null);
+      await page.click("Brief");
+      assert.equal(page.container.querySelector(".rd-help"), null);
+      await page.click("Notebook");
+      assert.equal(page.container.querySelector(".rd-help"), null);
+      await page.click("Map");
+      await page.clickContaining("Search the desk");
+      await act(async () => {
+        mock.timers.tick(2999);
+      });
+      assert.equal(engine.effects.length, 0);
+      assert.equal(engine.budget, 4);
+      assert.ok(
+        !page.text().includes("A torn page is wedged behind the drawer."),
+      );
+      await page.click("Undo");
+      await act(async () => {
+        mock.timers.tick(1);
+      });
+      assert.equal(engine.effects.length, 0);
+      await page.clickContaining("Search the desk");
+      await act(async () => {
+        mock.timers.tick(3000);
+      });
+      await settle();
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      assert.equal(
+        engine.calls.find((call) => call.path.endsWith("/me/choices"))?.body
+          ?.phase_entry,
+        22,
+      );
+      assert.ok(
+        page.text().includes("A torn page is wedged behind the drawer."),
+      );
+    } finally {
+      await page.unmount();
+      clearHeldFinding();
+      mock.timers.reset();
+    }
+  });
+});
 
 test("the practice phone sends its authored hunch and displays the saved response", async () => {
   const original = globalThis.fetch;
@@ -461,23 +734,21 @@ test("screens 7 and 8, the investigate menu and a finding", async () => {
     );
     assert.ok(text.includes("costs 1 sleuth"), "the price is on the option");
     assert.ok(text.includes("done, free to reread"), "a taken option says so");
-    assert.ok(text.includes("Opening a place is free."));
+    assert.ok(text.includes("Choose a priced action."));
     assert.ok(
       page.buttons().some((b) => b.textContent?.trim() === "I'm ready"),
     );
 
     // A new item confirms with the route's numbers, then shows the finding.
     await page.clickContaining("Search the desk");
-    assert.ok(
-      page.text().includes("This costs 1 sleuth. You have 4. Sleuth it?"),
-    );
-    await page.click("Not now");
+    assert.ok(page.text().includes("Sleuthing…"));
+    await page.click("Undo");
     assert.ok(
       page.text().includes("Sleuth where?"),
-      "Not now goes back to the list",
+      "Undo goes back to the list",
     );
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("A torn page is wedged behind the drawer."));
     assert.ok(page.text().includes("Saved to your notebook."));
     assert.ok(
@@ -513,7 +784,7 @@ test("screen 7: a closed menu and a refused choice use the approved sentences", 
       ),
     );
     await page.clickContaining("Search the desk");
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("That did not work. Try again."));
     await page.unmount();
   });
@@ -587,7 +858,7 @@ test("a finding on screen when thinking time ends stays, with the time's-up word
       ),
     );
     await investigate.clickContaining("Search the desk");
-    await investigate.click("Sleuth it");
+    await finishUndo();
     assert.ok(
       investigate.text().includes("A torn page is wedged behind the drawer."),
     );

@@ -20,7 +20,7 @@ import type {
   MiniGameState,
 } from "../src/mini-game-kit/wire-types.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
-import { mount, settle } from "./helpers/dom.js";
+import { finishUndo, mount, settle } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -70,16 +70,13 @@ test("the investigation list keeps its buttons while others update the room", as
       pressed.click();
     });
     await settle();
-    assert.ok(page.text().includes("This costs 1 sleuth."), "the tap counted");
+    assert.ok(page.text().includes("Sleuthing…"), "the tap counted");
 
     // The confirm button survives an update too.
-    const yes = page.button("Sleuth it");
+    const yes = page.button("Undo");
     await page.rerender(investigate({ ...before, secondsLeft: 39 }));
-    assert.equal(page.button("Sleuth it"), yes);
-    await act(async () => {
-      yes.click();
-    });
-    await settle();
+    assert.equal(page.button("Undo"), yes);
+    await finishUndo();
     assert.equal(engine.effects.length, 1);
     await page.unmount();
   });

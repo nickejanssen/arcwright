@@ -149,6 +149,7 @@ def phased_arc(
     mini_game_root: str | None = MINI_GAME_ROOT,
     extra_beats: list[str] | None = None,
     mini_game_pick: str | None = None,
+    public_progress: bool = False,
 ) -> ArcDefinition:
     """The fixture arc: opening, three rounds, a final beat, all phased. Each
     round is bound to the test-only mini-game unless ``mini_games`` says
@@ -214,6 +215,11 @@ def phased_arc(
     )
     if budget is not None:
         data["choice_config"] = {"budget": budget}
+    if public_progress:
+        data["choice_config"] = {
+            **data.get("choice_config", {}),
+            "public_progress": True,
+        }
     return ArcDefinition.model_validate(data)
 
 
@@ -323,6 +329,7 @@ def fixture_arc_registered(arc: ArcDefinition) -> Iterator[None]:
         patch("engine.session.service.load_arc_definition", lambda _id: arc),
         patch("engine.session.phases.load_arc_definition", lambda _id: arc),
         patch("engine.session.choices.load_arc_definition", lambda _id: arc),
+        patch("engine.session.room_view.load_arc_definition", lambda _id: arc),
         patch("engine.session.closing.load_arc_definition", lambda _id: arc),
         patch("engine.session.mini_game_phase.build_registry", timer_race_registry),
     ):
@@ -338,6 +345,7 @@ def registered(monkeypatch: pytest.MonkeyPatch) -> Callable[[ArcDefinition], Non
             "engine.session.choices.load_arc_definition",
             "engine.session.closing.load_arc_definition",
             "engine.session.site_plan.load_arc_definition",
+            "engine.session.room_view.load_arc_definition",
         ):
             monkeypatch.setattr(target, lambda _id, _arc=arc: _arc)
         monkeypatch.setattr(

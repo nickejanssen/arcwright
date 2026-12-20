@@ -476,7 +476,7 @@ test("in a real browser, the site plan's pins are on the map and big enough to t
   }
   const page = await fitPage();
   const wrong: string[] = [];
-  for (const width of [360, 390]) {
+  for (const width of [360, 375, 390]) {
     const report = measure(browser, page, `p${width}`);
     assert.equal(report.length, 1, `the phone at ${width} was measured`);
     wrong.push(...report[0].problems);

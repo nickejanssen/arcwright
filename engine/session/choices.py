@@ -14,7 +14,7 @@ a choice was made.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from random import Random
 from typing import Any
@@ -77,6 +77,7 @@ class LockedPlace:
     subject_name: str | None
     plan: tuple[float, float]
     plan_number: int
+    opens_round: int | None = None
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,7 @@ class MenuItem:
     shared: bool = False
     """Whether this player has shown what they found here to the room."""
     talks: bool = False
+    visited_by_anyone: bool | None = None
     """True when this item opens a conversation with its subject; the questions
     of that conversation are not on the menu, they are in the conversation."""
 
@@ -168,6 +170,7 @@ class _Ledger:
     confrontations: tuple[Decision, ...] = ()
     """This player's shown findings, oldest first."""
     rows: tuple[Decision, ...] = ()
+    visited_subjects: frozenset[str] = frozenset()
     """Every row above, in the order they happened."""
 
     @property
@@ -199,9 +202,10 @@ async def _ledger(db: AsyncSession, session_id: UUID, participant_id: UUID) -> _
         )
         .order_by(Decision.timestamp, Decision.decision_id)
     )
+    all_rows = result.scalars().all()
     mine = [
         row
-        for row in result.scalars().all()
+        for row in all_rows
         if row.context.get("participant_id") == str(participant_id)
     ]
     return _Ledger(
@@ -221,6 +225,13 @@ async def _ledger(db: AsyncSession, session_id: UUID, participant_id: UUID) -> _
         ),
         confrontations=tuple(r for r in mine if r.decision_type == CONFRONT_DECISION),
         rows=tuple(mine),
+        visited_subjects=frozenset(
+            str(row.context["subject_id"])
+            for row in all_rows
+            if row.decision_type == CHOICE_DECISION
+            and row.outcome.get("first_time")
+            and "subject_id" in row.context
+        ),
     )
 
 
@@ -235,6 +246,38 @@ async def remaining_budget(
         raise RoundError("not_phased")
     ledger = await _ledger(db, session_id, participant_id)
     return budget_allowance(arc, granted=ledger.granted) - ledger.spent
+
+
+async def public_budget_totals(
+    db: AsyncSession, session_id: UUID, arc: ArcDefinition, participants: Iterable[UUID]
+) -> dict[str, tuple[int, int]]:
+    """Public competition totals, without choices, findings or reward identifiers."""
+    rows = await db.scalars(
+        select(Decision).where(
+            Decision.session_id == session_id,
+            Decision.decision_type.in_([CHOICE_DECISION, BUDGET_GRANT_DECISION]),
+        )
+    )
+    by_player: dict[str, list[Decision]] = {}
+    for row in rows:
+        by_player.setdefault(str(row.context.get("participant_id")), []).append(row)
+    totals = {}
+    for participant in participants:
+        mine = by_player.get(str(participant), [])
+        grants = [row for row in mine if row.decision_type == BUDGET_GRANT_DECISION]
+        spent = sum(
+            int(row.outcome.get("cost", 0))
+            for row in mine
+            if row.decision_type == CHOICE_DECISION
+        )
+        totals[str(participant)] = (
+            budget_allowance(
+                arc, granted=(int(row.outcome.get("amount", 0)) for row in grants)
+            )
+            - spent,
+            len({reward.run_id for reward in rewards_from_rows(grants)}),
+        )
+    return totals
 
 
 # --- shared checks --------------------------------------------------------------
@@ -339,6 +382,45 @@ def _locked_places(
     )
 
 
+def _future_places(
+    case: AuthoredCase, arc: ArcDefinition, beat_id: str
+) -> tuple[LockedPlace, ...]:
+    """Show only authored positions that first become available in a later choice round."""
+    rounds = [
+        beat.beat_id
+        for beat in arc.beats
+        if any(phase.kind.value == "choices" for phase in beat.phases or [])
+    ]
+    if beat_id not in rounds:
+        return ()
+    current = rounds.index(beat_id)
+    seen = {
+        subject.subject_id
+        for round_id in rounds[: current + 1]
+        for subject in case.plan_places(round_id)
+    }
+    future = []
+    number = len(case.plan_places(beat_id))
+    for index, round_id in enumerate(rounds[current + 1 :], start=current + 2):
+        for subject in case.plan_places(round_id):
+            if subject.subject_id in seen or subject.plan is None:
+                continue
+            seen.add(subject.subject_id)
+            number += 1
+            future.append(
+                LockedPlace(
+                    subject.subject_id,
+                    subject.kind,
+                    subject.label,
+                    subject.name,
+                    (subject.plan.x, subject.plan.y),
+                    number,
+                    opens_round=index,
+                )
+            )
+    return tuple(future)
+
+
 def offered(
     case: AuthoredCase,
     o: AuthoredOpportunity,
@@ -437,18 +519,32 @@ async def read_menu(
     items = _menu_items(
         ctx.case, ctx.orm.current_beat_id, held, ledger.taken, ledger.shared
     )
+    if ctx.arc.choice_config.public_progress:
+        items = [
+            replace(item, visited_by_anyone=item.subject_id in ledger.visited_subjects)
+            for item in items
+        ]
     await _save_menu_shown(db, ctx, participant_id, items, now)
+    future = (
+        _future_places(ctx.case, ctx.arc, ctx.orm.current_beat_id)
+        if ctx.arc.choice_config.public_progress
+        else ()
+    )
     return Menu(
         open=True,
         remaining_budget=left,
         items=tuple(items),
         rewards=rewards,
-        locked_places=_locked_places(ctx.case, ctx.orm.current_beat_id, items),
+        locked_places=(
+            *_locked_places(ctx.case, ctx.orm.current_beat_id, items),
+            *future,
+        ),
         plan_order=tuple(
             s.subject_id
             for s in ctx.case.plan_places(ctx.orm.current_beat_id)
             if s.plan is not None
-        ),
+        )
+        + tuple(place.subject_id for place in future),
     )
 
 
@@ -648,6 +744,8 @@ async def choose(
     opportunity_id: str,
     now: datetime,
     publish: Publish = None,
+    *,
+    expected_entry: int | None = None,
 ) -> ChoiceResult:
     """Make a choice from the menu.
 
@@ -685,6 +783,10 @@ async def choose(
         if not await _choices_open(db, ctx.orm):
             raise RoundError("not_in_choices_phase")
         state = await current_phase(db, session_id)
+        if expected_entry is not None and (
+            state is None or state.entry != expected_entry
+        ):
+            raise RoundError("stale_phase")
         if (
             state is not None
             and state.deadline_at is not None

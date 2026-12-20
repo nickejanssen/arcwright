@@ -8,7 +8,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { createChoiceTracker, createPlayerApi } from "../src/api/player.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
-import { mount } from "./helpers/dom.js";
+import { finishUndo, mount } from "./helpers/dom.js";
 import {
   ME,
   fakeEngine,
@@ -68,7 +68,7 @@ test("a different item after an unanswered one gets its own ID", () => {
   assert.notEqual(a.choiceId, b.choiceId);
 });
 
-test("on the screen, a dropped send keeps the confirm and the retry reuses the ID", async () => {
+test("on the screen, a dropped send offers Retry and reuses the ID", async () => {
   const engine = fakeEngine({ budget: 4 });
   await withFetch(engine, async () => {
     const page = await mount(
@@ -82,14 +82,14 @@ test("on the screen, a dropped send keeps the confirm and the retry reuses the I
     );
     await page.clickContaining("Search the desk");
     engine.dropAnswerOnce = true;
-    await page.click("Sleuth it");
+    await finishUndo();
     assert.ok(page.text().includes("That did not work. Try again."));
     assert.ok(
-      page.buttons().some((b) => b.textContent?.trim() === "Sleuth it"),
+      page.buttons().some((b) => b.textContent?.trim() === "Retry"),
       "the choice is kept so it can be sent again",
     );
 
-    await page.click("Sleuth it");
+    await page.click("Retry");
     const sends = engine.calls.filter((c) => c.path.endsWith("/me/choices"));
     assert.equal(sends.length, 2);
     assert.equal(
