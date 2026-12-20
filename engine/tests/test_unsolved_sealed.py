@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -52,6 +53,32 @@ TWO_RIGHT = {
     "slot_proof": "c_ledger",
 }
 WHO_RIGHT_ONLY = {**ALL_WRONG, "slot_who": "marlowe"}
+ALL_RIGHT = {**TWO_RIGHT, "slot_who": "marlowe", "slot_proof": "c_tool_marks"}
+
+
+def test_activity_awards_use_saved_actions_and_preserve_ties() -> None:
+    measures = {
+        "a": {
+            "investigations_used": 4,
+            "subjects_looked_into": 2,
+            "investigations_left": 1,
+            "slots_right": 0,
+        },
+        "b": {
+            "investigations_used": 4,
+            "subjects_looked_into": 3,
+            "investigations_left": 0,
+            "slots_right": 4,
+        },
+    }
+    awards = closing._activity_awards(measures)
+    assert awards == [
+        {"kind": "investigations_used", "participants": ["a", "b"]},
+        {"kind": "subjects_looked_into", "participants": ["b"]},
+        {"kind": "investigations_left", "participants": ["a"]},
+    ]
+    measures["a"]["slots_right"], measures["b"]["slots_right"] = 4, 0
+    assert closing._activity_awards(measures) == awards
 
 
 @pytest_asyncio.fixture
@@ -88,7 +115,7 @@ async def to_result(
     await phases.tick(db, seated.session_id, at(0), rec)
     await reach_phase(db, seated, "finale", "commit", at(10), rec)
     for index, theory in enumerate(theories):
-        for concept in ("c_ledger", "c_note", "c_how_true"):
+        for concept in ("c_ledger", "c_note", "c_how_true", "c_tool_marks"):
             await grant(db, seated, index, concept)
         if theory is None:
             continue
@@ -142,22 +169,31 @@ async def test_nothing_sent_after_an_unsolved_case_carries_the_solution(
     shown = await everything_shown(db, seated, rec, start)
     for secret in [*ACCEPTED, *CLOSING_LINES]:
         assert secret not in shown, secret
-    assert '"right": true' not in shown and '"right": false' not in shown
+    assert '"right"' not in shown
+    assert '"correct_count"' not in shown
+    assert '"loose_ends"' not in shown
     view = await closing.closing_view(db, seated.session_id, seated.participants[0])
     assert view.result is not None and view.private is not None
     assert view.result["solution_sealed"] is True
     assert view.private["sealed"] is True
-    assert {slot["right"] for slot in view.private["slots"]} == {None}
+    assert "slots" not in view.private
+    assert "correct_count" not in view.private
+    assert "loose_ends" not in view.private
+    assert all("correct_count" not in p for p in view.result["players"])
 
 
 @pytest.mark.asyncio
-async def test_a_sealed_case_still_names_the_closest_detective_and_only_counts(
+@pytest.mark.parametrize("players", [2, 3, 4])
+async def test_a_sealed_case_names_the_closest_without_counts_or_marks(
     db: AsyncSession,
     registered: Callable[[ArcDefinition], None],
     tmp_path: Path,
     no_model_calls: None,
+    players: int,
 ) -> None:
-    seated, rec, _ = await to_result(db, registered, tmp_path, [TWO_RIGHT, ALL_WRONG])
+    seated, rec, _ = await to_result(
+        db, registered, tmp_path, [TWO_RIGHT, *([ALL_WRONG] * (players - 1))]
+    )
     first = seated.participants[0]
     view = await closing.closing_view(db, seated.session_id, first)
 
@@ -165,10 +201,40 @@ async def test_a_sealed_case_still_names_the_closest_detective_and_only_counts(
     assert view.result["solution_sealed"] is True
     assert view.result["decided_by"] == "closest"
     assert view.result["winners"] == [{"participant_id": str(first), "proof": None}]
-    counts = {p["participant_id"]: p["correct_count"] for p in view.result["players"]}
-    assert counts[str(first)] == 2
-    assert view.private["correct_count"] == 2
-    assert {slot["right"] for slot in view.private["slots"]} == {None}
+    assert all("correct_count" not in p for p in view.result["players"])
+    assert "correct_count" not in view.private
+    assert "slots" not in view.private
+    shown = await everything_shown(db, seated, rec, 0)
+    assert '"correct_count"' not in shown
+    assert '"right"' not in shown
+
+
+@pytest.mark.asyncio
+async def test_legacy_sealed_result_does_not_broadcast_scores_at_winner(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+    no_model_calls: None,
+) -> None:
+    seated, rec, _ = await to_result(db, registered, tmp_path, [TWO_RIGHT, ALL_WRONG])
+    saved = await closing._saved(db, seated.session_id, closing.RESULT_DECISION)
+    assert saved is not None
+    public = dict(saved.outcome["public"])
+    public["players"] = [
+        {**player, "correct_count": count}
+        for player, count in zip(public["players"], (2, 0), strict=True)
+    ]
+    saved.outcome = {**saved.outcome, "public": public}
+    await db.flush()
+    state = await phases.current_phase(db, seated.session_id)
+    assert state is not None
+    await closing._enter_winner(db, seated.session_id, state, at(40), rec)
+    event = rec.of_type(closing.WINNER_DECISION)[-1]
+    winner = await closing._saved(db, seated.session_id, closing.WINNER_DECISION)
+    assert winner is not None
+    for result in (event.payload, winner.outcome["public"]):
+        assert result["solution_sealed"] is True
+        assert all("correct_count" not in player for player in result["players"])
 
 
 @pytest.mark.asyncio
@@ -187,6 +253,7 @@ async def test_naming_the_culprit_plays_the_truth_even_if_nobody_solved_it(
     assert view.result is not None and view.private is not None
     assert view.result["solution_sealed"] is False
     assert sum(slot["right"] for slot in view.private["slots"]) == 1
+    assert "loose_ends" not in view.private
 
 
 @pytest.mark.asyncio
@@ -202,6 +269,29 @@ async def test_no_locked_report_keeps_the_solution_sealed(
     shown = await everything_shown(db, seated, rec, start)
     for secret in [*ACCEPTED, *CLOSING_LINES]:
         assert secret not in shown, secret
+
+
+@pytest.mark.asyncio
+async def test_solved_case_shows_exposed_deceptions_only_to_player(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+    no_model_calls: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seated, _, _ = await to_result(db, registered, tmp_path, [ALL_RIGHT, ALL_WRONG])
+
+    async def holdings(*args: object) -> list[SimpleNamespace]:
+        return [SimpleNamespace(concept_id="c_how_false2", found_from="Room")]
+
+    monkeypatch.setattr("engine.session.choices.read_holdings", holdings)
+    own = await closing.closing_view(db, seated.session_id, seated.participants[0])
+    public = await closing.closing_view(db, seated.session_id)
+    assert own.private is not None
+    assert len(own.private["loose_ends"]) == 2
+    assert [pair["found"] for pair in own.private["loose_ends"]] == [True, False]
+    assert all(pair["exposed_by"] for pair in own.private["loose_ends"])
+    assert "loose_ends" not in json.dumps(public.result)
 
 
 def test_unsolved_lines_belong_only_to_the_written_truth() -> None:

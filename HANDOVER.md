@@ -181,6 +181,9 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-20** PR #735 (L3b mini-games as headline events, #699) merged as `58006e68`. A Claude review fixed an early-reward finding in the TV shell: the reward now waits for the game's winner cue. Physical TV and phone readability, pacing and the Guess-labelled timings are still unvalidated.
+- **2026-12-20** PR #738 (decision gate for every AI) merged as `ef743bba`. Every PR body now needs labelled choices, a quality bar and a usage section.
+- **2026-12-20** PR #733 (L4b round screen flow) merged as `d11523a7`. L4c follows in AW-409 (#632); L3b (#699) is being built separately.
 - **2026-12-20** AW-439 L3b (#699): authored four headline mini-games, session-specific slot 3 comparison and public reward presentation. Round 4 mini-game precedes choices by founder-approved phase order. Local synthetic evening and visual evidence prepared for PR review. No merge or real TV and phone sign-off.
 - **2026-12-19** AW-441 (#704): fairness rule A9, safe rule summaries and startup budget verification prepared for review. Map visibility remains L4b (#633); post-solve loose ends is later L4c scope.
 - **2026-12-19** Question editor merged (#732, `56bc4e51`): edit Battle of Wits questions locally with `python scripts/arcwright.py minigame edit battle-of-wits --screen`.

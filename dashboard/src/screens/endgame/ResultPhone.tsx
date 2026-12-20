@@ -12,6 +12,8 @@ import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import PhoneRoundFrame from "../round/PhoneRoundFrame";
 import WinnerCard from "./WinnerCard";
+import { awardsOf } from "./awards";
+import CaseFileCard from "./CaseFileCard";
 
 interface Own {
   result: PrivateResult;
@@ -75,6 +77,10 @@ export default function ResultPhone({
   const line = round.closing?.recap?.lines.find(
     (item) => item.participant_id === seat?.participantId,
   );
+  const awards = awardsOf(round).filter(
+    (award) =>
+      seat?.participantId && award.participants.includes(seat.participantId),
+  );
 
   return (
     <PhoneRoundFrame
@@ -86,6 +92,16 @@ export default function ResultPhone({
       now={
         <>
           <WinnerCard round={round} me={seat?.participantId} />
+          {awards.length > 0 && (
+            <section>
+              <h2 className="sh-heading">Your awards</h2>
+              <ul>
+                {awards.map((award) => (
+                  <li key={award.kind}>{award.title}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           {line && (
             <section className="endgame-line">
               <h2 className="sh-heading">{copy.endgame.postmortem}</h2>
@@ -98,11 +114,11 @@ export default function ResultPhone({
               {own.result.sealed && (
                 <p className="sh-line">{copy.endgame.sealedNote}</p>
               )}
-              {own.result.state === "no_theory" ? (
+              {own.result.sealed ? null : own.result.state === "no_theory" ? (
                 <p className="sh-line">{copy.endgame.noTheory}</p>
               ) : (
                 <ul className="endgame-slots">
-                  {own.result.slots.map((slot) => (
+                  {(own.result.slots ?? []).map((slot) => (
                     <li className="endgame-slot" key={slot.slot_id}>
                       <span>{slot.label}</span>{" "}
                       {own.answers[slot.slot_id] && (
@@ -120,6 +136,28 @@ export default function ResultPhone({
                 </ul>
               )}
             </section>
+          )}
+          {!own?.result.sealed && Boolean(own?.result.loose_ends?.length) && (
+            <section>
+              <h2 className="sh-heading">Loose ends</h2>
+              <ul>
+                {own?.result.loose_ends?.map((item, index) => (
+                  <li key={`${item.concept}:${index}`}>
+                    <strong>{item.concept}</strong>
+                    {item.found && " (you found this)"}
+                    {" · Disproved by: "}
+                    {item.exposed_by.join(", ")}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {seat && (
+            <CaseFileCard
+              round={round}
+              participantId={seat.participantId}
+              sessionId={sessionId}
+            />
           )}
           {failed && (
             <>

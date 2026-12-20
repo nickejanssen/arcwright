@@ -895,16 +895,16 @@ export default function InvestigatePhone(props: SlotProps) {
                   aria-label={openLocked.subjectLabel}
                 >
                   <h3 className="rd-subject">
+                    {copy.round.placeHeading(
+                      openLocked.number,
+                      openLocked.subjectLabel,
+                    )}
+                  </h3>
+                  <p className="sh-line">
                     {openLocked.opensRound
                       ? `Opens round ${openLocked.opensRound}`
-                      : copy.round.placeHeading(
-                          openLocked.number,
-                          openLocked.subjectLabel,
-                        )}
-                  </h3>
-                  {!openLocked.opensRound && (
-                    <p className="sh-line">{copy.round.lockedNote}</p>
-                  )}
+                      : copy.round.lockedNote}
+                  </p>
                   <button
                     type="button"
                     className="sh-button sh-button-quiet"

@@ -11,9 +11,11 @@ import { splitLong } from "../round/pages";
 import { TvTitle } from "../round/TvParts";
 import { useStagedLines } from "../round/staging";
 import TurnedLines from "../round/TurnedLines";
+import { awardsOf } from "./awards";
 
 export default function PostmortemTv({ round }: SlotProps) {
   const lines = recapLines(round);
+  const awards = awardsOf(round);
   const contentKey = `${round.phaseEntry}:${lines.map((line) => line.text).join("|")}`;
   const shown = useStagedLines(lines, contentKey).length;
   // A very long line is set as several, which arrive together.
@@ -49,6 +51,15 @@ export default function PostmortemTv({ round }: SlotProps) {
       tune="lobby"
     >
       <div className="tv-thinking tv-panel">
+        {awards.length > 0 && (
+          <div aria-label="Awards">
+            {awards.map((award) => (
+              <p className="tv-line" key={award.kind}>
+                <strong>{award.title}:</strong> {award.names.join(", ")}
+              </p>
+            ))}
+          </div>
+        )}
         {round.hostPaced ? (
           <TurnedLines round={round} />
         ) : (

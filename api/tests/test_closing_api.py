@@ -113,7 +113,7 @@ def client(
 
 
 async def seed(
-    factory: async_sessionmaker[AsyncSession], who: Who
+    factory: async_sessionmaker[AsyncSession], who: Who, players: int = 2
 ) -> tuple[list[UUID], list[UUID]]:
     """A started two-player session at the start of Last Call. The overridden
     auth speaks for the first player. Returns participant and character IDs."""
@@ -125,7 +125,7 @@ async def seed(
         )
         ids: list[UUID] = []
         characters: list[UUID] = []
-        for _ in range(2):
+        for _ in range(players):
             participant, _ = await svc.add_player(db, created.session_id)
             ids.append(participant.participant_id)
             characters.append(participant.character_id)
@@ -277,6 +277,7 @@ class TestBeforeTheResult:
             ] * 2
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("players", [2, 3, 4])
     async def test_an_unsolved_case_answers_no_route_with_the_solution(
         self,
         client: TestClient,
@@ -284,13 +285,14 @@ class TestBeforeTheResult:
         who: Who,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
+        players: int,
     ) -> None:
         arc = sealing_arc(tmp_path)
         for target in ("service", "phases", "choices", "closing"):
             monkeypatch.setattr(
                 f"engine.session.{target}.load_arc_definition", lambda _: arc
             )
-        ids, characters = await seed(db_factory, who)
+        ids, characters = await seed(db_factory, who, players)
         async with db_factory() as db:
             for pid, character in zip(ids, characters, strict=True):
                 for concept in ("c_how_false1", "c_ledger"):
@@ -309,21 +311,31 @@ class TestBeforeTheResult:
         assert await move_on(db_factory, who) == "scene"
         assert await move_on(db_factory, who) == "result"
 
-        closing = client.get(url(who, "/closing"))
-        room = client.get(url(who, "/room"))
-        mine = client.get(url(who, "/me/result"))
-        assert (closing.status_code, room.status_code, mine.status_code) == (
-            200,
-            200,
-            200,
-        )
-        assert closing.json()["result"]["solution_sealed"] is True
-        assert mine.json()["sealed"] is True
-        assert {slot["right"] for slot in mine.json()["slots"]} == {None}
-        for response in (closing, room, mine):
-            for secret in ("marlowe", "c_how_true", "The porter had it all along."):
-                assert secret not in response.text
-            assert '"right":true' not in response.text
+        # Each request opens a fresh database session, as a reload does.
+        for _ in range(2):
+            for player in ids:
+                who.player_id = player
+                closing = client.get(url(who, "/closing"))
+                room = client.get(url(who, "/room"))
+                mine = client.get(url(who, "/me/result"))
+                assert (closing.status_code, room.status_code, mine.status_code) == (
+                    200,
+                    200,
+                    200,
+                )
+                assert closing.json()["result"]["solution_sealed"] is True
+                assert mine.json()["sealed"] is True
+                assert "slots" not in mine.json()
+                for response in (closing, room, mine):
+                    for secret in (
+                        "marlowe",
+                        "c_how_true",
+                        "The porter had it all along.",
+                    ):
+                        assert secret not in response.text
+                    assert '"right"' not in response.text
+                    assert '"correct_count"' not in response.text
+                    assert '"loose_ends"' not in response.text
 
     @pytest.mark.asyncio
     async def test_nothing_is_reached_while_players_are_still_building_theories(

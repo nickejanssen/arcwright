@@ -25,6 +25,7 @@ export default function ReportCards({
   waitingFor?: readonly string[];
 }) {
   const [active, setActive] = useState(0);
+  const [preview, setPreview] = useState<string | null>(null);
   const { answers, state } = form.theory;
   const complete = form.slots.every((slot) => answers[slot.slot_id]);
   return (
@@ -53,7 +54,10 @@ export default function ReportCards({
               className="sh-button sh-button-quiet report-card-tab"
               aria-expanded={i === active}
               aria-controls={`report-card-${i}`}
-              onClick={() => setActive(i)}
+              onClick={() => {
+                setActive(i);
+                setPreview(null);
+              }}
             >
               <span>{slot.label}</span>
               <small>{answer?.label ?? copy.endgame.cardEmpty}</small>
@@ -83,8 +87,16 @@ export default function ReportCards({
                 className="sh-button sh-button-quiet report-option"
                 aria-label={`${slot.label}: ${option.label}`}
                 aria-pressed={option.value === picked?.value}
+                aria-expanded={
+                  option.text ? option.value === preview : undefined
+                }
                 onClick={() =>
-                  void save({ ...answers, [slot.slot_id]: option.value }, null)
+                  option.text
+                    ? setPreview(option.value)
+                    : void save(
+                        { ...answers, [slot.slot_id]: option.value },
+                        null,
+                      )
                 }
               >
                 <span aria-hidden="true">
@@ -93,7 +105,26 @@ export default function ReportCards({
                 <span>{option.label}</span>
               </button>
             ))}
-            {picked?.text && <p>{picked.text}</p>}
+            {slot.options
+              .filter((option) => option.value === preview && option.text)
+              .map((option) => (
+                <div key={option.value} className="report-preview">
+                  <p>{option.text}</p>
+                  <button
+                    type="button"
+                    className="sh-button"
+                    onClick={() => {
+                      void save(
+                        { ...answers, [slot.slot_id]: option.value },
+                        null,
+                      );
+                      setPreview(null);
+                    }}
+                  >
+                    Choose {option.label}
+                  </button>
+                </div>
+              ))}
           </fieldset>
         );
       })}

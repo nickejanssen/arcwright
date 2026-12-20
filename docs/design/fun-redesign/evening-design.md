@@ -97,8 +97,8 @@ Times assume 4 players who play the practice case. With the practice skipped, ev
 | 36:30 | **Last Call explainer** | The four blank cards of the case file. What to do, how scoring works, one tip. 60 s. | Your notebook laid out for revision by objective facts only (person, place, source), plus groups you made, with anything you starred first, then "Start my report". | Voiced explainer (AW-409 lines). | 3 |
 | 37:30 | **Last Call** | A quiet clock and who has filed. Nothing to read on the TV. | One card at a time: Suspect, Motive, Method, Evidence. Every option readable in full. File, then confirm on its own sheet. | Silent, then one nudge at 60 s left. | 3 (quiet) |
 | 41:30 | **The accused reveal** | All accusations flip at once. Anyone whose pick matches their briefing pin is marked. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
-| 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene, the file stamped CASE STILL OPEN, and Vesper's 15 s dressing-down naming the closest detective (D-192, D-201). | Solved: your cards light green or grey as each answer is told. Unsolved: "You were 1 card away", without saying which. | Voiced. | 5 |
-| 43:30 | **Verdict and winner** | Who won and why, in one line. Cards right per player, for example "3 of 4". On an unsolved case, which cards were right stays secret. The winner's nameplate gets its title. | Your result. | Voiced verdict. | 4 |
+| 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene, the file stamped CASE STILL OPEN, and Vesper's 15 s dressing-down naming the closest detective (D-192, D-201). | Solved: your cards light green or grey as each answer is told. Unsolved: no scores or per-card results (D-219). | Voiced. | 5 |
+| 43:30 | **Verdict and winner** | Who won and why, in one line. Show cards right only when the solution is revealed. The winner's nameplate gets its title. | Your result. | Voiced verdict. | 4 |
 | 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place, and, on a solved case only, called it from the briefing (D-192). | Your award, if you got one, then your case-file card to save. | The comedy beat. Truthful exaggeration. | 4 |
 | 45:30 | **Play again** | "Same agents, new night?" One tap for the host: "Reopen case 1a" if nobody caught them, or "New case". Titles stay on the nameplates. | Three survey questions, then a thank-you screen. The survey never blocks Play again. | A closing line, different if the case is still open. | 2 |
 
@@ -343,7 +343,7 @@ Your answer was clear on four things. Your script stays. It should read like a m
 
 **Solved.** The Truth, staged and voiced, about 90 s. Then the verdict: the winner and why in one line ("Ada named the culprit and 4 of 4 cards"). The D-125 tie-breaks for solvers.
 
-**Unsolved (D-192, D-201).** A 20 s escape scene: a door swinging, a getaway, the file stamped CASE STILL OPEN, then Vesper's 15 s dressing-down of the agency, naming the closest detective (see "Every persona at the bar", section 5). Then the verdict: the closest detective wins (D-187), with each player's count ("2 of 4") and no word on which cards. That also fixes the blank Motive and Method fields on the phone: the postmortem shows the count, not a half-empty list. A tie for closest goes to sudden death.
+**Unsolved (D-192, D-201, D-219).** A 20 s escape scene: a door swinging, a getaway, the file stamped CASE STILL OPEN, then Vesper's 15 s dressing-down of the agency. The closest detective wins (D-187), and a tie for closest goes to sudden death. Name who came closest without saying by how much. If nobody reached two cards, say nobody came close enough, without numbers. Phones, TV, the case-file card and API replies omit all counts and per-card results. Awards and lines reveal no more than the accepted hint that a winner had at least two right.
 
 **Postmortem awards, both endings.** 2 or 3 awards from things the engine actually recorded: most sleuths spent in one place, the biggest hoard, the most shares, the most mini-game wins, the boldest wrong accusation. Each comes with one Vesper line. That is the GDD's "truthful, exaggerated social comedy", and it gives a losing table something to laugh about and argue over.
 
@@ -426,7 +426,7 @@ The rule: **if the TV holds a scene for more than 20 s, every phone has somethin
 | Briefing room | 60 to 75 s | **Pin your first read:** as each person on page one is read out, tap the one you'd bet on now. Private. It comes back at the reveal, and in the awards on a solved case only (section 4) |
 | Last Call explainer | 60 s | **Your notebook, laid out for revision:** your finds grouped by objective facts only (the person, the place, the source: found yourself or shared at the table), plus any groups you made yourself, with anything you starred first. It never sorts finds under Suspect, Motive, Method or Evidence, because deciding what a clue proves is the deduction (GDD case board, Automatic Organization) |
 | The Truth (solved) | about 90 s | **Your cards light up as it is told:** as Vesper reveals each answer, your own card for it turns green or grey on your phone only. The room watches the TV; each player gets a private "yes!" or "no!" beat by beat |
-| The escape (unsolved) | about 35 s | **Your closest call:** "You were 1 card away", without saying which (D-192 keeps the answer secret) |
+| The escape (unsolved) | about 35 s | **Closest detective:** name who came closest, without a score or per-card results (D-219). |
 | Verdict and awards | about 2 min | Your result, then your award or your share card (section 6) |
 
 ### 4. Every tap decides something (P27 UX specialist)
@@ -447,7 +447,7 @@ A loss now runs about 35 s instead of 20 s, and it changes the group:
 
 ### 6. Something worth showing friends (P21 entrepreneur)
 
-At the end, each phone shows **your case-file card**: one portrait-format image with the case number, the stamp (SOLVED or CASE STILL OPEN), your title or award, your score ("3 of 4"), and one Vesper line written for you. One tap saves it. It carries no answers, suspect names or clue wording, so it cannot spoil the case for the friends you show it to. It uses the case-file components (layer L1) and no new art beyond the stamps. This is the "tell your friends" moment the first draft lacked.
+At the end, each phone shows **your case-file card**: one portrait-format image with the case number, the stamp (SOLVED or CASE STILL OPEN), your title or award, a score only when the solution is revealed (D-219), and one Vesper line written for you. One tap saves it. It carries no answers, suspect names or clue wording, so it cannot spoil the case for the friends you show it to. It uses the case-file components (layer L1) and no new art beyond the stamps. This is the "tell your friends" moment the first draft lacked.
 
 ### 7. Cost per evening is known (P23 private equity)
 

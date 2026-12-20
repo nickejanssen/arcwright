@@ -79,7 +79,9 @@ def _refuse(error: RoundError) -> HTTPException:
     )
 
 
-@router.get("/{session_id}/room", response_model=RoomResponse)
+@router.get(
+    "/{session_id}/room", response_model=RoomResponse, response_model_exclude_unset=True
+)
 async def get_room(
     session_id: UUID,
     db: AsyncSession = Depends(get_async_session),

@@ -145,7 +145,7 @@ def _public_result(
             "text": concept.text,
         }
 
-    return {
+    result_payload = {
         "decided_by": result.decided_by,
         "contenders": list(result.contenders),
         "winners": [
@@ -167,6 +167,81 @@ def _public_result(
         "report_size": len(case.solution),
         "closest_wins": case.four_card_report,
     }
+    return _sealed_public(result_payload) if sealed else result_payload
+
+
+def _sealed_public(result: dict[str, Any]) -> dict[str, Any]:
+    """Remove scores even from results saved before the sealed policy changed."""
+    return {
+        **result,
+        "players": [
+            {key: value for key, value in player.items() if key != "correct_count"}
+            for player in result["players"]
+        ],
+    }
+
+
+def _sealed_private(result: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: value
+        for key, value in result.items()
+        if key not in {"correct_count", "slots"}
+    }
+
+
+def _activity_awards(measures: dict[str, dict[str, int]]) -> list[dict[str, Any]]:
+    """Select leaders using only recorded activity, never answer correctness."""
+    awards = []
+    for measure in (
+        "investigations_used",
+        "subjects_looked_into",
+        "investigations_left",
+    ):
+        highest = max((values[measure] for values in measures.values()), default=0)
+        if highest > 0:
+            awards.append(
+                {
+                    "kind": measure,
+                    "participants": sorted(
+                        player
+                        for player, values in measures.items()
+                        if values[measure] == highest
+                    ),
+                }
+            )
+    return awards
+
+
+async def _exposed_deceptions(
+    db: AsyncSession, session_id: UUID, participant_id: UUID, case: AuthoredCase
+) -> list[dict[str, Any]]:
+    from engine.session.choices import read_holdings
+
+    found = {
+        item.concept_id
+        for item in await read_holdings(db, session_id, participant_id)
+        if item.found_from is not None
+    }
+    concepts = {item.concept_id: item for item in case.concepts if not item.hidden}
+    pairs = []
+    for deception in case.deceptions:
+        misleading = concepts.get(deception.concept_id)
+        if misleading is None:
+            continue
+        exposers = [
+            concepts[ref].name or concepts[ref].label
+            for ref in deception.exposed_by
+            if ref in concepts and concepts[ref].standing == "true"
+        ]
+        if exposers:
+            pairs.append(
+                {
+                    "concept": misleading.name or misleading.label,
+                    "exposed_by": exposers,
+                    "found": deception.concept_id in found,
+                }
+            )
+    return sorted(pairs, key=lambda pair: not pair["found"])
 
 
 def _private_results(
@@ -337,7 +412,7 @@ async def _enter_result(
                 event_type=PRIVATE_RESULT_EVENT,
                 audience=AudienceTarget.specific_player,
                 target_player_id=UUID(player),
-                payload=part,
+                payload=_sealed_private(part) if sealed else part,
             ),
         )
 
@@ -367,6 +442,8 @@ async def _enter_winner(
         else:
             result["decided_by"] = "duel" if len(winners) == 1 else "duel_shared"
         result["winners"] = [{"participant_id": who, "proof": None} for who in winners]
+    if result.get("solution_sealed"):
+        result = _sealed_public(result)
     db.add(
         Decision(
             session_id=session_id,
@@ -423,7 +500,14 @@ async def _enter_recap(
             for player, part in private.items()
         },
     )
-    chosen = recap.select_lines(recap_config, measures, [str(p) for p in humans])
+    awards = _activity_awards(measures)
+    # Authored recap lines may depend on correctness or imply a particular pick.
+    # Until explicitly classified as safe, none may leave a sealed game.
+    chosen = (
+        []
+        if saved.outcome["public"].get("solution_sealed")
+        else recap.select_lines(recap_config, measures, [str(p) for p in humans])
+    )
     lines = [
         {"participant_id": c.participant_id, "text": c.text, "hints": c.hints}
         for c in chosen
@@ -436,6 +520,7 @@ async def _enter_recap(
             context={"beat_id": state.beat_id, "phase_entry": state.entry},
             outcome={
                 "lines": lines,
+                "awards": awards,
                 "measures": measures,
                 "fallback": {c.participant_id: c.fallback for c in chosen},
             },
@@ -450,7 +535,7 @@ async def _enter_recap(
             category=EventCategory.narrative,
             event_type=RECAP_EVENT,
             audience=AudienceTarget.all,
-            payload={"lines": lines},
+            payload={"lines": lines, "awards": awards},
         ),
     )
 
@@ -511,9 +596,29 @@ async def closing_view(
         else None
     )
     public_result = winner_row or result_row
+    public = public_result.outcome["public"] if public_result is not None else None
+    sealed = bool(public and public.get("solution_sealed"))
+    if (
+        private
+        and not sealed
+        and public
+        and any(player.get("solved") for player in public["players"])
+        and participant_id is not None
+    ):
+        private = {
+            **private,
+            "loose_ends": await _exposed_deceptions(
+                db, session_id, participant_id, await _case(db, session_id, arc)
+            ),
+        }
     return ClosingView(
         reveal=reveal,
-        result=public_result.outcome["public"] if public_result is not None else None,
-        recap={"lines": recap_row.outcome["lines"]} if recap_row is not None else None,
-        private=private,
+        result=_sealed_public(public) if sealed and public else public,
+        recap={
+            "lines": [] if sealed else recap_row.outcome["lines"],
+            "awards": recap_row.outcome.get("awards", []),
+        }
+        if recap_row is not None
+        else None,
+        private=_sealed_private(private) if sealed and private else private,
     )

@@ -90,7 +90,12 @@ def assert_counts_only(value: object) -> None:
     for result in found:
         assert result["players"]
         for entry in result["players"]:
-            assert set(entry) == PLAYER_KEYS
+            expected = (
+                PLAYER_KEYS - {"correct_count"}
+                if result.get("solution_sealed")
+                else PLAYER_KEYS
+            )
+            assert set(entry) == expected
 
 
 async def assert_nothing_public_says_which(
@@ -157,7 +162,8 @@ async def test_the_room_never_hears_which_cards_were_right(
     assert view.result is not None and view.private is not None
     assert view.result["solution_sealed"] is (ending == "sealed")
     if ending == "sealed":
-        assert {slot["right"] for slot in view.private["slots"]} == {None}
+        assert "slots" not in view.private
+        assert "correct_count" not in view.private
 
 
 @pytest.mark.asyncio

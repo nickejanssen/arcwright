@@ -241,7 +241,7 @@ async def test_full_game_join_to_recap(
     async with factory() as fresh:
         view = await closing.closing_view(fresh, seated.session_id)
     assert view.result == outcome
-    assert view.recap == {"lines": lines}
+    assert view.recap == recap[0].payload
     assert view.reveal == shown
 
 

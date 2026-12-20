@@ -683,7 +683,11 @@ async def lock_theory(
     return _theory_response(theory)
 
 
-@router.get("/{session_id}/closing", response_model=ClosingResponse)
+@router.get(
+    "/{session_id}/closing",
+    response_model=ClosingResponse,
+    response_model_exclude_unset=True,
+)
 async def get_closing(
     session_id: UUID,
     claims: JwtClaims | None = Depends(optional_player_or_host_jwt),
@@ -706,7 +710,11 @@ async def get_closing(
     )
 
 
-@router.get("/{session_id}/me/result", response_model=PrivateResultResponse)
+@router.get(
+    "/{session_id}/me/result",
+    response_model=PrivateResultResponse,
+    response_model_exclude_unset=True,
+)
 async def get_my_result(
     session_id: UUID,
     who: ParticipantContext = Depends(require_valid_participant),
