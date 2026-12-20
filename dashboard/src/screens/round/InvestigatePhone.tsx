@@ -36,6 +36,7 @@ interface Finding {
 
 type View =
   | { kind: "list" }
+  | { kind: "expired" }
   | { kind: "pending" | "retry"; item: MenuItem }
   | { kind: "talk"; subjectId: string }
   | { kind: "finding"; finding: Finding };
@@ -345,7 +346,9 @@ export default function InvestigatePhone(props: SlotProps) {
   useEffect(() => {
     pendingChoice.current = null;
     setView((old) =>
-      old.kind === "pending" || old.kind === "retry" ? { kind: "list" } : old,
+      old.kind === "pending" || old.kind === "retry" || old.kind === "expired"
+        ? { kind: "list" }
+        : old,
     );
   }, [round.phaseEntry, round.status]);
 
@@ -406,7 +409,11 @@ export default function InvestigatePhone(props: SlotProps) {
   }, []);
 
   async function send(item: MenuItem, saved?: PendingChoice): Promise<void> {
-    if (sending.current || timeLeft() <= 0) return;
+    if (sending.current) return;
+    if (timeLeft() <= 0) {
+      expireAttempt(saved ?? pendingChoice.current);
+      return;
+    }
     sending.current = true;
     const intent = saved ?? pendingChoice.current;
     const attempt =
@@ -462,7 +469,8 @@ export default function InvestigatePhone(props: SlotProps) {
         void reread();
       } else {
         if (!alive.current) return;
-        setView({ kind: "retry", item });
+        if (timeLeft() <= 0) expireAttempt(intent);
+        else setView({ kind: "retry", item });
       }
       // Otherwise the send may not have arrived: the same choice stays ready to
       // be sent again with the same ID.
@@ -477,10 +485,13 @@ export default function InvestigatePhone(props: SlotProps) {
     if (
       pending.current !== null ||
       sending.current ||
-      round.status !== "running" ||
-      timeLeft() <= 0
+      round.status !== "running"
     )
       return;
+    if (timeLeft() <= 0) {
+      expireAttempt();
+      return;
+    }
     setFailed(false);
     setActionFromBrief(fromBrief);
     if (item.talks && item.taken) {
@@ -500,10 +511,17 @@ export default function InvestigatePhone(props: SlotProps) {
     }
   }
 
+  function expireAttempt(intent = pendingChoice.current) {
+    if (intent && readPending(pendingKey)?.choiceId === intent.choiceId)
+      writePending(pendingKey, null);
+    pendingChoice.current = null;
+    tracker.answered();
+    setView({ kind: "expired" });
+  }
+
   function schedule(item: MenuItem, intent: PendingChoice, delay: number) {
     if (timeLeft() <= 0) {
-      writePending(pendingKey, null);
-      pendingChoice.current = null;
+      expireAttempt(intent);
       return;
     }
     pendingChoice.current = intent;
@@ -522,9 +540,7 @@ export default function InvestigatePhone(props: SlotProps) {
         return;
       }
       if (timeLeft() <= 0) {
-        writePending(pendingKey, null);
-        pendingChoice.current = null;
-        setView({ kind: "list" });
+        expireAttempt(intent);
         return;
       }
       void send(item, intent);
@@ -807,6 +823,8 @@ export default function InvestigatePhone(props: SlotProps) {
         }}
       />
     );
+  } else if (view.kind === "expired") {
+    now = <p className="sh-title">{copy.round.expiredSearch}</p>;
   } else if (closed) {
     now = <p className="sh-title">{copy.round.timesUp}</p>;
   } else if (view.kind === "retry") {

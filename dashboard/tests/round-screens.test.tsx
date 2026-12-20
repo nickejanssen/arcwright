@@ -212,6 +212,43 @@ test("a delayed browser timer never sends a new investigation after the deadline
   });
 });
 
+test("a lost final search response directs the player to saved findings without a late retry", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  engine.dropAnswerOnce = true;
+  const originalNow = Date.now;
+  let now = 20_000;
+  Date.now = () => now;
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(InvestigatePhone, {
+        ...slotProps({
+          round: round({ phase: "choices", phaseEntry: 11, secondsLeft: 0.5 }),
+        }),
+        sessionId: "late-lost-reply",
+      }),
+    );
+    try {
+      await page.clickContaining("Search the desk");
+      await settle();
+      assert.equal(engine.effects.length, 1);
+      assert.equal(engine.budget, 3);
+      now += 600;
+      await page.click("Retry");
+      assert.equal(
+        engine.calls.filter((c) => c.path.endsWith("/me/choices")).length,
+        1,
+      );
+      assert.ok(
+        page.text().includes("Check your notebook for any saved findings."),
+      );
+      assert.ok(!page.buttons().some((b) => b.textContent?.trim() === "Retry"));
+    } finally {
+      await page.unmount();
+      Date.now = originalNow;
+    }
+  });
+});
+
 test("a new detective has three tabs, no dismissals, and Undo cancels before any choice request", async () => {
   const engine = fakeEngine({ budget: 4 });
   await withFetch(engine, async () => {

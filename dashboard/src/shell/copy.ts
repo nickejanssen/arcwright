@@ -283,6 +283,7 @@ export const copy = {
       `${number}. ${label}, needs a find first`,
     lockedTag: "needs a find first",
     timesUp: "Time's up. It's in your notebook.",
+    expiredSearch: "Time's up. Check your notebook for any saved findings.",
     saved: "Saved to your notebook.",
     backToList: "Back to the list",
     tabNow: "Now",
