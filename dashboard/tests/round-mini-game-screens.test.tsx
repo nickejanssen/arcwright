@@ -81,10 +81,11 @@ test("screen 10 loads a fixture package on the public display address without si
     }),
   );
   assert.ok(page.text().includes("Getting the game ready..."));
+  assert.ok(page.text().includes("A Quiet Evening"));
   release();
   await settle();
 
-  assert.ok(page.text().includes("A Quiet Evening"));
+  assert.ok(page.text().includes("Fixture Game"));
   assert.ok(
     page.text().includes("Fixture shared view"),
     `${page.text()} ${page.container.innerHTML} ${seen.join(" | ")}`,

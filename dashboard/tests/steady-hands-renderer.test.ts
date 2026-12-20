@@ -202,9 +202,19 @@ test("a lone tapper is shown taking the sleuth the engine gives them", () => {
   const rows = [...tv.root.querySelectorAll(".lk-row")];
   assert.equal(rows.length, 3);
   assert.ok(rows[0].classList.contains("lk-winner"));
-  assert.match(rows[0].textContent ?? "", /miss · 0 · miss/);
-  assert.match(rows[0].textContent ?? "", /2000 off/);
-  assert.match(rows[1].textContent ?? "", /No tap/);
+  assert.deepEqual(
+    [...rows[0].querySelectorAll(".lk-result-pin")].map((pin) =>
+      pin.getAttribute("data-tone"),
+    ),
+    ["miss", "hit", "miss"],
+  );
+  assert.doesNotMatch(rows[0].textContent ?? "", /off/);
+  assert.deepEqual(
+    [...rows[1].querySelectorAll(".lk-result-pin")].map((pin) =>
+      pin.getAttribute("data-tone"),
+    ),
+    ["miss", "miss", "miss"],
+  );
   // A ready tap elsewhere updates the hold, and the table is not drawn again.
   tv.view.update({
     ...tv.state,
@@ -215,30 +225,29 @@ test("a lone tapper is shown taking the sleuth the engine gives them", () => {
 });
 
 // Every result the engine can pay, on the TV (words, gold rows, sound) and on
-// each phone (its own line). Rewarded players: the round's top tier unless it
-// holds everyone; the duel's lone leader.
+// each phone (its own line). Only a sole first place earns the prize (D-213).
 const RESULTS = [
   {
     what: "a shared first",
     standing: [["a", "b"], ["c"]],
-    tv: /Name a and Name b each get an extra sleuth\./,
-    gold: ["a", "b"],
-    sound: "winner",
+    tv: /Tied first\. Nobody gets the extra sleuth\./,
+    gold: [],
+    sound: "wrong",
     phones: {
-      a: /You get an extra sleuth\./,
-      b: /You get an extra sleuth\./,
-      c: /Name a and Name b each get an extra sleuth\./,
+      a: /Tied first\. Nobody gets the extra sleuth\./,
+      b: /Tied first\. Nobody gets the extra sleuth\./,
+      c: /Tied first\. Nobody gets the extra sleuth\./,
     },
   },
   {
     what: "a full tie",
     standing: [["a", "b", "c"]],
-    tv: /Nobody pulled ahead\. No extra sleuth this time\./,
+    tv: /Tied first\. Nobody gets the extra sleuth\./,
     gold: [],
     sound: "wrong",
     phones: {
-      a: /Nobody pulled ahead\. No extra sleuth this time\./,
-      c: /Nobody pulled ahead\. No extra sleuth this time\./,
+      a: /Tied first\. Nobody gets the extra sleuth\./,
+      c: /Tied first\. Nobody gets the extra sleuth\./,
     },
   },
   {

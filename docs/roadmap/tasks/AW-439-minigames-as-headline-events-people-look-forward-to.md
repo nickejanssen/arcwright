@@ -37,7 +37,7 @@ The founder's 15 December playtest found case 1a "feels like improvements have b
 
 ## Human Collaboration Contract
 
-Independent execution once the founder's gate below is met. Founder gate: his yes on the mini-game order and the 2-sleuth finale prize (#699, D-204). Never infer approval from silence.
+Independent execution once the founder's gate below is met. Founder gate: his yes on the mini-game order (#699, D-204), one-sleuth prizes (D-214), and the fourth round phase ordering (#699, 20 December 2026). Never infer approval from silence.
 
 ## Acceptance Criteria
 

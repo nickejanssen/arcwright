@@ -674,8 +674,17 @@ def start(options: argparse.Namespace) -> dict[str, Any]:
                 "Put the local case file at the location configured in its arc.",
             )
         script, args = HOST_SCRIPT, ["--arc", case.arc]
+        if options.compare:
+            args.extend(["--compare", options.compare])
         result = {"kind": kind, "game": game, "case": name}
     else:
+        if options.compare:
+            raise StartError(
+                2,
+                "bad_input",
+                "Comparisons are for full evenings.",
+                "Choose --game and --case.",
+            )
         packages = list_minigames(root, games)
         name = choose(
             "mini-game",
@@ -855,6 +864,11 @@ def build_parser() -> StartParser:
         help="Open the sample mini-game with a phone join code",
     )
     parser.add_argument("--case", help="Case name")
+    parser.add_argument(
+        "--compare",
+        metavar="SLOT=GAME",
+        help="Select an authored mini-game comparison for the evening",
+    )
     parser.add_argument("--minigame", help="Mini-game package name")
     parser.add_argument(
         "--all", action="store_true", help="Check all registered mini-games"

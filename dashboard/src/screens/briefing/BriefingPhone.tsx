@@ -2,6 +2,7 @@
 // when every player has tapped it, or the host starts it.
 
 import { usePlayerApi } from "../../api/usePlayerApi";
+import { useState } from "react";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import PhoneRoundFrame, { ReadyControl } from "../round/PhoneRoundFrame";
@@ -15,6 +16,10 @@ export default function BriefingPhone(
   const api = usePlayerApi(sessionId, getToken);
   const card = useBriefingCard(round.briefing, props.load);
   const whole = typeof card === "object" ? card : null;
+  const headline = Boolean(
+    round.briefing?.gameId && !round.briefing.tieBreakAttempt,
+  );
+  const [readRules, setReadRules] = useState(false);
   const eligible = round.eligibleToPlay ?? [];
   const watching =
     eligible.length > 0 && !eligible.includes(seat?.participantId ?? "");
@@ -36,11 +41,19 @@ export default function BriefingPhone(
             {watching ? (
               <p>{copy.endgame.duelWatching}</p>
             ) : whole ? (
-              <ul className="rd-rules">
-                {whole.rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
+              headline ? (
+                <PhoneRuleCards
+                  key={whole.title}
+                  rules={whole.rules}
+                  onRead={setReadRules}
+                />
+              ) : (
+                <ul className="rd-rules">
+                  {whole.rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+              )
             ) : (
               <p>
                 {card === "missing"
@@ -49,17 +62,61 @@ export default function BriefingPhone(
               </p>
             )}
           </section>
-          {!watching && (
-            <ReadyControl
-              api={api}
-              round={round}
-              seat={seat}
-              label={copy.briefing.gotIt}
-              done={copy.briefing.done}
-            />
-          )}
+          {!watching &&
+            (!headline ||
+              (whole && (readRules || whole.rules.length === 1))) && (
+              <ReadyControl
+                api={api}
+                round={round}
+                seat={seat}
+                label={copy.briefing.gotIt}
+                done={copy.briefing.done}
+              />
+            )}
         </>
       }
     />
+  );
+}
+
+function PhoneRuleCards({
+  rules,
+  onRead,
+}: {
+  rules: readonly string[];
+  onRead: (read: boolean) => void;
+}) {
+  const [page, setPage] = useState(0);
+  const changePage = (next: number) => {
+    setPage(next);
+    if (next === rules.length - 1) onRead(true);
+  };
+  return (
+    <div className="mg-phone-rules">
+      <p className="mg-rule-page" aria-live="polite">
+        {rules[page]}
+      </p>
+      <div className="mg-rule-nav">
+        <button
+          type="button"
+          className="sh-button"
+          disabled={page === 0}
+          onClick={() => changePage(page - 1)}
+        >
+          Back
+        </button>
+        <span>
+          {page + 1} / {rules.length}
+        </span>
+        <button
+          type="button"
+          className="sh-button"
+          disabled={page === rules.length - 1}
+          onClick={() => changePage(page + 1)}
+        >
+          Next
+        </button>
+      </div>
+    </div>
   );
 }

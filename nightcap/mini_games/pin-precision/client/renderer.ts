@@ -28,6 +28,7 @@ interface Wording {
   watching: string;
   // A round of the evening, not a tie-break: the phone asks for "I'm ready".
   round: boolean;
+  visualResultPins?: boolean;
 }
 
 // One pin: its live window in ms from the start, its sweep period, and its
@@ -582,34 +583,27 @@ function mount(
       );
   }
 
-  // Who the result rewards, as the engine pays it. A round pays its top tier,
-  // each player in it, unless that tier holds everyone. A duel has a winner
-  // only when one player is alone on top; level, sudden death goes again.
-  function rewarded(standing: string[][], everyone: number): string[] {
+  // A sole first place earns the prize under D-213. Level duelists go again.
+  function rewarded(standing: string[][]): string[] {
     const top = standing[0] ?? [];
-    if (!wording.round) return top.length === 1 ? top : [];
-    return standing.length < 2 || top.length >= everyone ? [] : top;
+    return top.length === 1 ? top : [];
   }
 
-  function winnerLine(standing: string[][], everyone: number): string {
-    const paid = rewarded(standing, everyone);
+  function winnerLine(standing: string[][]): string {
+    const paid = rewarded(standing);
     if (!wording.round) {
       return paid.length ? `${name(paid[0] ?? "")} takes it.` : "Dead level.";
     }
-    if (!paid.length) return "Nobody pulled ahead. No extra sleuth this time.";
-    if (paid.length === 1)
-      return `${name(paid[0] ?? "")} takes the extra sleuth.`;
-    const names = paid.map(name);
-    return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} each get an extra sleuth.`;
+    if (!paid.length) return "Tied first. Nobody gets the extra sleuth.";
+    return `${name(paid[0] ?? "")} takes the extra sleuth.`;
   }
 
   // The phone's own line: what this player won, or the room's result.
   function phoneResultLine(standing: string[][]): string {
-    const everyone = standing.flat().length;
-    if (rewarded(standing, everyone).includes(ctx.participantId)) {
+    if (rewarded(standing).includes(ctx.participantId)) {
       return wording.round ? "You get an extra sleuth." : "You take it.";
     }
-    return winnerLine(standing, everyone);
+    return winnerLine(standing);
   }
 
   // The result: worst first, one row at a time, the winner stamped last.
@@ -617,11 +611,11 @@ function mount(
     const result = state.resultHold!;
     const marks = result.landingMarks ?? {};
     const order = result.standing.flat();
-    const paid = new Set(rewarded(result.standing, order.length));
+    const paid = new Set(rewarded(result.standing));
     setText(pinTitle, many ? "The pins are in" : "The pin is in");
     pips.replaceChildren();
     setText(clock, "");
-    setText(status, winnerLine(result.standing, order.length));
+    setText(status, winnerLine(result.standing));
     // Drawn once, so a ready tap elsewhere never restarts the reveal.
     if (revealedFor === result.phaseEntry) {
       // Names that arrive late are written in without replaying the reveal.
@@ -666,17 +660,55 @@ function mount(
             el(doc, "span", { class: "lk-row-name", "data-id": id }, [
               name(id),
             ]),
-            el(doc, "span", { class: "lk-row-pins" }, [
-              mark === undefined
-                ? "No tap"
-                : row
-                    .map((value, i) =>
-                      value === null ? "miss" : String(miss(plan, i, value)),
-                    )
-                    .join(" · "),
-            ]),
+            wording.visualResultPins
+              ? el(
+                  doc,
+                  "span",
+                  { class: "lk-result-pins" },
+                  plan.pins.map((pin, i) => {
+                    const value = row[i];
+                    const off = miss(plan, i, value);
+                    const tone =
+                      value == null
+                        ? "miss"
+                        : off <= pin.halfWidth
+                          ? "hit"
+                          : off <= pin.halfWidth * 2
+                            ? "near"
+                            : "miss";
+                    return el(
+                      doc,
+                      "span",
+                      {
+                        class: "lk-result-pin",
+                        "data-tone": tone,
+                        role: "img",
+                        "aria-label":
+                          tone === "hit"
+                            ? "Pin set"
+                            : tone === "near"
+                              ? "Close"
+                              : "Missed pin",
+                      },
+                      [tone === "hit" ? "✓" : tone === "near" ? "~" : "×"],
+                    );
+                  }),
+                )
+              : el(doc, "span", { class: "lk-row-pins" }, [
+                  mark === undefined
+                    ? "No tap"
+                    : row
+                        .map((value, i) =>
+                          value === null
+                            ? "miss"
+                            : String(miss(plan, i, value)),
+                        )
+                        .join(" · "),
+                ]),
             el(doc, "span", { class: "lk-row-total" }, [
-              mark === undefined ? "" : `${total} off`,
+              wording.visualResultPins || mark === undefined
+                ? ""
+                : `${total} off`,
             ]),
           ],
         );

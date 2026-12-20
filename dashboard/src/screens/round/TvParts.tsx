@@ -35,6 +35,7 @@ export function RoundLedger({ players }: { players: RoundPlayer[] }) {
 }
 
 export function nextGameTitle(gameId: string) {
+  if (gameId === "lock-race") return "The Lock Race";
   return gameId
     .split("-")
     .map((word) =>

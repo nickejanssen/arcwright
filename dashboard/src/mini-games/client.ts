@@ -312,6 +312,7 @@ export async function bootMiniGameStage(
         phase_entry: number;
         deadline_at: string | null;
         standing: string[][];
+        rewards?: Array<{ participant_id: string; amount: number }>;
         landing_marks?: Record<string, number | (number | null)[]>;
         claim_counts?: Record<string, number>;
       };
@@ -371,6 +372,7 @@ export async function bootMiniGameStage(
         resultHold: {
           phaseEntry: data.phase_entry,
           standing: data.standing,
+          rewards: data.rewards,
           landingMarks: data.landing_marks,
           claimCounts: data.claim_counts,
           myReady,
@@ -646,6 +648,12 @@ export async function bootMiniGameStage(
       return;
     }
     if (state.resultHold) {
+      stage.dispatchEvent(
+        new CustomEvent("mini-game-result", {
+          bubbles: true,
+          detail: state.resultHold,
+        }),
+      );
       resultPoll = setTimeout(() => {
         void refresh(true);
       }, 2000);

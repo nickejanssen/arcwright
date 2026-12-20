@@ -1472,6 +1472,98 @@ html:has(.tv-root) {
 .lk-row-total {
   text-align: end;
 }
+.mg-award {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.mg-award-token {
+  display: inline-flex;
+  position: relative;
+  z-index: 30;
+  flex: none;
+}
+.mg-rule-page {
+  font-size: clamp(1.5rem, 3vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tv-rule-list:has(.mg-rule-page) {
+  flex: 1;
+  justify-content: center;
+}
+.tv-rule-list .mg-rule-page {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 55%;
+  padding: 1.5rem 2rem;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(2.75rem, 4vw, 5rem);
+  border: 1px solid var(--border);
+}
+.tv-rule-list .mg-rule-page::before {
+  content: attr(data-rule);
+  inline-size: auto;
+  block-size: auto;
+  min-width: 3rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 2rem;
+  font-size: 1.25rem;
+}
+.mg-phone-rules .mg-rule-page {
+  font-size: 1.5rem;
+  min-height: 5rem;
+}
+.mg-rule-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+.mg-tonight h2 {
+  font-size: 1.35rem;
+  margin: 0 0 0.4rem;
+}
+.mg-tonight ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.mg-tonight li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.lk-result-pins {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+.lk-result-pin {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.6em;
+  border-radius: 0.25em 0.25em 0.5em 0.5em;
+  font-weight: 800;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 0.15rem solid var(--text-muted);
+}
+.lk-result-pin[data-tone="hit"] {
+  color: var(--venom);
+  background: var(--venom-deep);
+  border-color: var(--venom);
+}
+.lk-result-pin[data-tone="near"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
 /* The phone: one plate, one rail, one very large button. */
 .lk-phone {
   align-items: center;
@@ -4447,18 +4539,38 @@ html[data-reduce-motion="always"] .lr-plug {
   inline-size: 0.9rem;
   margin-inline-start: -0.45rem;
 }
+.tv-mini-game .mini-game-stage > section.lr-tv.lr-result {
+  justify-content: flex-start;
+}
+.lr-tv.lr-result .lr-result-kicker {
+  flex-shrink: 0;
+}
 .lr-tv .lr-payoff {
-  block-size: 100%;
+  flex: 1;
+  min-block-size: 0;
   padding-block: 0.5rem;
 }
+.lr-tv .lr-payoff-art {
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: clip;
+}
+.lr-tv .lr-payoff-art .lr-lane {
+  block-size: 100%;
+  min-block-size: 0;
+}
 .lr-tv .lr-payoff-art .lr-lockwrap {
-  block-size: 24rem;
+  flex: 1;
+  min-block-size: 0;
+  block-size: auto;
+  max-block-size: 24rem;
 }
 .lr-tv .lr-payoff[data-tie="1"] {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .lr-tv .lr-payoff[data-tie="1"] .lr-payoff-art .lr-lockwrap {
-  block-size: 12rem;
+  max-block-size: 12rem;
 }
 .lr-tv .lr-payoff[data-tie="1"] .lr-payoff-art .lr-lane {
   padding-block-start: 0.5rem;

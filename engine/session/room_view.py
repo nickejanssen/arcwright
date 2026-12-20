@@ -169,7 +169,7 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
     active_hunt = (
         arc is not None
         and arc.choice_config.public_progress
-        and round_.phase in ("scene", "choices")
+        and round_.phase in ("scene", "choices", "mini_game")
         and beat is not None
         and any(phase.kind.value == "choices" for phase in beat.phases or [])
     )
@@ -181,12 +181,15 @@ async def room_view(db: AsyncSession, session_id: UUID, now: datetime) -> RoomVi
         else {}
     )
     next_game: dict[str, str | int] | None = None
-    if active_hunt and arc is not None:
-        if beat is not None and beat.mini_games:
-            game = next(
-                (game for game in beat.mini_games if game.tie_break_attempt is None),
-                None,
-            )
+    if active_hunt and beat is not None and round_.phase_index is not None:
+        prior = (beat.phases or [])[: round_.phase_index + 1]
+        remaining = (beat.phases or [])[round_.phase_index + 1 :]
+        if any(phase.kind.value == "mini_game" for phase in remaining):
+            slot = sum(phase.kind.value == "mini_game" for phase in prior)
+            games = [
+                game for game in beat.mini_games or [] if game.tie_break_attempt is None
+            ]
+            game = games[slot] if slot < len(games) else None
             if game is not None:
                 next_game = {
                     "game_id": game.game_id,

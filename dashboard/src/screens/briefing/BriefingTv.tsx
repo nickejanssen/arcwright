@@ -59,11 +59,19 @@ export default function BriefingTv({
           <h2 className="tv-subhead">{copy.briefing.howItWorks}</h2>
           {whole ? (
             <ol className="tv-rule-list">
-              {whole.rules.map((rule) => (
-                <li key={rule} className="tv-rule">
-                  {rule}
-                </li>
-              ))}
+              {round.briefing?.gameId && !round.briefing.tieBreakAttempt ? (
+                <HeadlineRules
+                  key={whole.title}
+                  rules={whole.rules}
+                  running={round.status === "running"}
+                />
+              ) : (
+                whole.rules.map((rule) => (
+                  <li key={rule} className="tv-rule">
+                    {rule}
+                  </li>
+                ))
+              )}
             </ol>
           ) : (
             <p className="tv-rule">
@@ -76,6 +84,33 @@ export default function BriefingTv({
         {whole && <Demo key={whole.title} demo={whole.demo} />}
       </div>
     </TvLayout>
+  );
+}
+
+function HeadlineRules({
+  rules,
+  running,
+}: {
+  rules: readonly string[];
+  running: boolean;
+}) {
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(
+      () => setPage((current) => (current + 1) % rules.length),
+      DEMO_STEP_MS,
+    );
+    return () => clearInterval(timer);
+  }, [rules.length, running]);
+  return (
+    <li
+      className="tv-rule mg-rule-page"
+      aria-live="polite"
+      data-rule={`${page + 1}/${rules.length}`}
+    >
+      {rules[page]}
+    </li>
   );
 }
 

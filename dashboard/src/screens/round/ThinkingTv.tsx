@@ -310,11 +310,12 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
       title={<TvTitle title={round.beatName} />}
       aside={
         <div className="tv-hunt-timing">
-          {round.nextGame &&
-            round.secondsLeft !== null &&
-            round.secondsLeft <= 60 && (
-              <span>Next up: {nextGameTitle(round.nextGame.gameId)}</span>
-            )}
+          {round.nextGame && (
+            <span>
+              Next up: {nextGameTitle(round.nextGame.gameId)} ·{" "}
+              {round.nextGame.prize} sleuth
+            </span>
+          )}
           <TvClock
             seconds={round.secondsLeft}
             running={round.status === "running"}
@@ -322,7 +323,9 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
         </div>
       }
       vesper={
-        reaction ??
+        (nudge && round.nextGame
+          ? copy.miniGameIntro.tease(nextGameTitle(round.nextGame.gameId))
+          : reaction) ??
         (plan
           ? copy.vesper.huntChoices
           : nudge
