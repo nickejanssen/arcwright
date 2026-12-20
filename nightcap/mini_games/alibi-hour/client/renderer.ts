@@ -172,7 +172,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       stamp("Final standings");
       title(
         hold.standing[0]?.length === 1
-          ? `${name(hold.standing[0][0])} wins one sleuth.`
+          ? `${name(hold.standing[0][0]!)} wins one sleuth.`
           : "A tie. Nobody gets the sleuth.",
       );
       hold.standing.forEach((tier, i) =>

@@ -207,6 +207,8 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                     body = response.json()
                     body["my_submissions"].sort(key=lambda item: item["submission_id"])
                     state: dict[str, Any] = {"stage": stage}
+                    if stage is question_view:
+                        state["stage"] = {**stage, "lifeline": True}
                     if stage is question_view and viewer in private:
                         state["player"] = private[viewer]
                     assert body == {
