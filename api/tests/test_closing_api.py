@@ -319,11 +319,13 @@ class TestBeforeTheResult:
         )
         assert closing.json()["result"]["solution_sealed"] is True
         assert mine.json()["sealed"] is True
-        assert {slot["right"] for slot in mine.json()["slots"]} == {None}
+        assert "slots" not in mine.json()
+        assert "correct_count" not in mine.json()
         for response in (closing, room, mine):
             for secret in ("marlowe", "c_how_true", "The porter had it all along."):
                 assert secret not in response.text
             assert '"right":true' not in response.text
+            assert '"correct_count"' not in response.text
 
     @pytest.mark.asyncio
     async def test_nothing_is_reached_while_players_are_still_building_theories(

@@ -139,6 +139,13 @@ export interface RoundState {
     result?: RoundResult | null;
     // In the engine's order.
     recap?: {
+      awards?: Array<{
+        kind:
+          | "investigations_used"
+          | "subjects_looked_into"
+          | "investigations_left";
+        participants: string[];
+      }>;
       lines: Array<{
         participant_id: string;
         text: string;

@@ -26,7 +26,9 @@ export function scoresOf(
           {
             id: player.participantId,
             name: player.name ?? copy.unnamedPlayer,
-            count: entry.correct_count ?? null,
+            count: result.solution_sealed
+              ? null
+              : (entry.correct_count ?? null),
             won: winners.has(player.participantId),
           },
         ]
@@ -49,9 +51,11 @@ export function winReason(result: RoundResult, scores: Score[]): string | null {
     case "shared":
       return copy.endgame.sharedWin;
     case "closest":
-      return first && first.count !== null
-        ? copy.endgame.closestWin(first.name, first.count, result.report_size)
-        : null;
+      return result.solution_sealed && first
+        ? `${first.name} came closest.`
+        : first && first.count !== null
+          ? copy.endgame.closestWin(first.name, first.count, result.report_size)
+          : null;
     case "closest_tie":
       return copy.endgame.tiedOnCards;
     case "duel":
@@ -61,9 +65,11 @@ export function winReason(result: RoundResult, scores: Score[]): string | null {
     case "duel_unavailable":
       return copy.endgame.duelUnavailable;
     case "no_solver":
-      return result.closest_wins
-        ? copy.endgame.noneCloseEnough
-        : copy.endgame.noOneSolved;
+      return result.solution_sealed && result.closest_wins
+        ? "Nobody came close enough."
+        : result.closest_wins
+          ? copy.endgame.noneCloseEnough
+          : copy.endgame.noOneSolved;
     default:
       return null;
   }

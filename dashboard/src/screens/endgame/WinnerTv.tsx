@@ -3,6 +3,7 @@ import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { playCue } from "../../tv/sfx";
 import TvLayout from "../../tv/TvLayout";
+import Stamp from "../../shell/Stamp";
 import { TvTitle } from "../round/TvParts";
 import { caseStatus, scoresOf, winReason } from "./outcome";
 
@@ -43,6 +44,10 @@ export default function WinnerTv({ round }: SlotProps) {
       <section className="tv-panel tv-verdict tv-m4-winner" aria-live="polite">
         {ready && result && (
           <>
+            <Stamp
+              label={result.solution_sealed ? "CASE STILL OPEN" : "SOLVED"}
+              size="l"
+            />
             {winners.length > 0 ? (
               winners.map((score) => (
                 <p className="tv-m4-winner-name" key={score.id}>

@@ -22,10 +22,11 @@ export interface TheoryForm {
 // engine has worked the result out.
 export interface PrivateResult {
   state: "locked" | "no_theory";
-  // ``right`` is null when the solution is sealed.
-  slots: Array<{ slot_id: string; label: string; right: boolean | null }>;
+  // Omitted entirely when the solution is sealed.
+  slots?: Array<{ slot_id: string; label: string; right: boolean | null }>;
   correct_count?: number | null;
   sealed?: boolean;
+  loose_ends?: Array<{ clue: string; exposed_by: string[]; found: boolean }>;
 }
 
 export function theoryApi(sessionId: string, getToken: () => Promise<string>) {

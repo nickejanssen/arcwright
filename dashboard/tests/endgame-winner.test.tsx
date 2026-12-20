@@ -7,6 +7,9 @@ import { createElement } from "react";
 import type { RoundResult } from "../src/api/round.js";
 import { copy } from "../src/shell/copy.js";
 import WinnerCard from "../src/screens/endgame/WinnerCard.js";
+import CaseFileCard, {
+  cardDetails,
+} from "../src/screens/endgame/CaseFileCard.js";
 import {
   caseStatus,
   scoresOf,
@@ -61,7 +64,7 @@ test("a sealed case reads as got away, not as solved or unsolved", () => {
   );
 });
 
-test("the phone names the winner, the reason and every score", async () => {
+test("a sealed result names the winner without any scores or marks", async () => {
   const state = round({
     phase: "winner",
     players,
@@ -72,8 +75,8 @@ test("the phone names the winner, the reason and every score", async () => {
   );
   try {
     assert.match(page.text(), /Avery wins the evening/);
-    assert.match(page.text(), /most cards right: 2 of 4/);
-    assert.match(page.text(), /Blair\s*1 of 4/);
+    assert.match(page.text(), /Avery came closest/);
+    assert.doesNotMatch(page.text(), /\b[0-4]\b|cards right/i);
     assert.match(page.text(), /The culprit got away/);
     assert.doesNotMatch(page.text(), /Right|Wrong/);
   } finally {
@@ -130,8 +133,84 @@ test("a two-card case nobody solved does not speak of two cards", async () => {
 });
 
 test("a result with no report size shows the count alone", async () => {
-  const text = await cardFor(result({ report_size: undefined }));
+  const text = await cardFor(
+    result({ report_size: undefined, solution_sealed: false }),
+  );
   assert.match(text, /most cards right: 2\./);
   assert.match(text, /Blair\s*1 card right/);
   assert.doesNotMatch(text, /of 4/);
+});
+
+test("a sealed result with no winner gives no numeric threshold", async () => {
+  const text = await cardFor(result({ decided_by: "no_solver", winners: [] }));
+  assert.match(text, /Nobody came close enough/);
+  assert.doesNotMatch(text, /\b[0-9]+\b|two cards|cards right/i);
+});
+
+test("the saveable card omits sealed scores even if stale data contains them", () => {
+  const state = round({
+    phase: "recap",
+    players,
+    closing: { result: result() },
+  });
+  const card = cardDetails(state, "a");
+  assert.ok(card);
+  assert.equal(card.status, "CASE STILL OPEN");
+  assert.equal(card.score, null);
+  assert.doesNotMatch(JSON.stringify(card), /Avery|Blair|2 of 4/);
+});
+
+test("saving a sealed card downloads an image without a score", async () => {
+  const state = round({
+    phase: "recap",
+    players,
+    closing: { result: result() },
+  });
+  const page = await mount(
+    createElement(CaseFileCard, { round: state, participantId: "a" }),
+  );
+  const originalCreate = document.createElement.bind(document);
+  const originalStyle = globalThis.getComputedStyle;
+  const originalCreateUrl = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const text: string[] = [];
+  let downloaded = false;
+  const context = {
+    fillRect() {},
+    strokeRect() {},
+    fillText(value: string) {
+      text.push(value);
+    },
+  };
+  try {
+    globalThis.getComputedStyle = (() => ({
+      getPropertyValue: () => "black",
+    })) as typeof getComputedStyle;
+    URL.createObjectURL = () => "blob:test";
+    URL.revokeObjectURL = () => {};
+    document.createElement = ((name: string) => {
+      if (name === "canvas")
+        return {
+          getContext: () => context,
+          toBlob: (callback: (blob: Blob) => void) => callback(new Blob()),
+        };
+      if (name === "a")
+        return {
+          click: () => {
+            downloaded = true;
+          },
+        };
+      return originalCreate(name);
+    }) as typeof document.createElement;
+    await page.click("Save card");
+    assert.equal(downloaded, true);
+    assert.ok(text.includes("CASE STILL OPEN"));
+    assert.doesNotMatch(text.join(" "), /2 of 4|Avery|Blair/);
+  } finally {
+    document.createElement = originalCreate;
+    globalThis.getComputedStyle = originalStyle;
+    URL.createObjectURL = originalCreateUrl;
+    URL.revokeObjectURL = originalRevoke;
+    await page.unmount();
+  }
 });

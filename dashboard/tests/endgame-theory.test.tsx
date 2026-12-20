@@ -2,8 +2,54 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { act, createElement } from "react";
 import { endgameScreens } from "../src/screens/endgame/index.js";
+import ReportCards from "../src/screens/endgame/ReportCards.js";
 import { mount, settle } from "./helpers/dom.js";
 import { lobby, round, ME } from "./helpers/round-fixtures.js";
+
+test("a finding's full text opens before it is chosen", async () => {
+  const calls: Record<string, string>[] = [];
+  const form = {
+    ...formResponse(),
+    four_card_report: true,
+    slots: [
+      {
+        slot_id: "evidence",
+        label: "Evidence",
+        options: [
+          { value: "note", label: "Note", text: "The complete finding." },
+        ],
+      },
+    ],
+    theory: {
+      state: "drafting" as const,
+      answers: {},
+      proof: null,
+      revision: 1,
+    },
+  };
+  const page = await mount(
+    createElement(ReportCards, {
+      form,
+      locked: false,
+      busy: false,
+      confirm: false,
+      setConfirm: () => {},
+      save: async (answers) => {
+        calls.push(answers);
+      },
+      lock: async () => {},
+    }),
+  );
+  try {
+    await page.click("○Note");
+    assert.match(page.text(), /The complete finding\./);
+    assert.equal(calls.length, 0);
+    await page.click("Choose Note");
+    assert.deepEqual(calls, [{ evidence: "note" }]);
+  } finally {
+    await page.unmount();
+  }
+});
 
 function formResponse(overrides: Record<string, unknown> = {}) {
   return {

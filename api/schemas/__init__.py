@@ -710,8 +710,14 @@ class RecapLineResponse(BaseModel):
     hints: dict[str, Any] = Field(default_factory=dict)
 
 
+class RecapAwardResponse(BaseModel):
+    kind: Literal["investigations_used", "subjects_looked_into", "investigations_left"]
+    participants: list[str]
+
+
 class RecapResponse(BaseModel):
     lines: list[RecapLineResponse]
+    awards: list[RecapAwardResponse] = Field(default_factory=list)
 
 
 class ClosingResponse(BaseModel):
@@ -730,12 +736,19 @@ class PrivateSlotResponse(BaseModel):
     """None when the solution is sealed."""
 
 
+class LooseEndResponse(BaseModel):
+    clue: str
+    exposed_by: list[str]
+    found: bool
+
+
 class PrivateResultResponse(BaseModel):
     """A player's own result. Reaches only that player."""
 
     participant_id: str
     state: Literal["locked", "no_theory"]
     solved: bool
-    slots: list[PrivateSlotResponse]
+    slots: list[PrivateSlotResponse] = Field(default_factory=list)
     correct_count: int | None = None
     sealed: bool = False
+    loose_ends: list[LooseEndResponse] = Field(default_factory=list)
