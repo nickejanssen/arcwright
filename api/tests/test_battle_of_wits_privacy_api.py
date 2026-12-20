@@ -159,6 +159,7 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                 # Lives are public. The fixture gives 9; one was silent so far.
                 "lives": {leader: 9, catch_up: 8},
                 "answer_seconds": 20,
+                "lifeline": True,
                 "van": {},
                 # Who is ahead, from the questions already closed.
                 "scores": {leader: 4, catch_up: 0},
@@ -207,8 +208,6 @@ async def test_battle_of_wits_routes_keep_answers_and_catch_up_private(
                     body = response.json()
                     body["my_submissions"].sort(key=lambda item: item["submission_id"])
                     state: dict[str, Any] = {"stage": stage}
-                    if stage is question_view:
-                        state["stage"] = {**stage, "lifeline": True}
                     if stage is question_view and viewer in private:
                         state["player"] = private[viewer]
                     assert body == {
