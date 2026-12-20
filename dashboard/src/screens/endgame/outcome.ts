@@ -82,3 +82,11 @@ export function caseStatus(result: RoundResult): string {
     ? copy.endgame.caseSolved
     : copy.endgame.caseUnsolved;
 }
+
+// The answer may be revealed even though no player solved the whole case.
+export function caseStamp(result: RoundResult): string {
+  if (result.solution_sealed) return "CASE STILL OPEN";
+  return result.players.some((player) => player.solved)
+    ? "SOLVED"
+    : "CASE UNSOLVED";
+}

@@ -2,6 +2,7 @@ import Stamp from "../../shell/Stamp";
 import type { RoundState } from "../../api/round";
 import { useState } from "react";
 import { awardsOf } from "./awards";
+import { caseStamp } from "./outcome";
 
 const lines = {
   investigations_used: "You spent the most. Accounts noticed.",
@@ -26,7 +27,7 @@ export function cardDetails(
   );
   return {
     reference: sessionId.replace(/-/g, "").slice(0, 12).toUpperCase(),
-    status: sealed ? "CASE STILL OPEN" : "SOLVED",
+    status: caseStamp(result),
     award: award?.title ?? "Agent",
     score:
       !sealed && player?.correct_count != null && result.report_size != null

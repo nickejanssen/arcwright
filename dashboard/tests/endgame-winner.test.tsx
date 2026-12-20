@@ -11,6 +11,7 @@ import CaseFileCard, {
   cardDetails,
 } from "../src/screens/endgame/CaseFileCard.js";
 import {
+  caseStamp,
   caseStatus,
   scoresOf,
   winReason,
@@ -61,6 +62,31 @@ test("a sealed case reads as got away, not as solved or unsolved", () => {
   assert.equal(
     caseStatus(result({ solution_sealed: false })),
     copy.endgame.caseUnsolved,
+  );
+});
+
+test("stamps distinguish sealed, solved and revealed but unsolved results", () => {
+  const unsolved = result({
+    solution_sealed: false,
+    decided_by: "no_solver",
+    winners: [],
+  });
+  const state = round({
+    phase: "recap",
+    players,
+    closing: { result: unsolved },
+  });
+  assert.equal(caseStamp(result()), "CASE STILL OPEN");
+  assert.equal(caseStamp(unsolved), "CASE UNSOLVED");
+  assert.equal(cardDetails(state, "a", "12345678")?.status, "CASE UNSOLVED");
+  assert.equal(
+    caseStamp(
+      result({
+        solution_sealed: false,
+        players: [{ participant_id: "a", solved: true }],
+      }),
+    ),
+    "SOLVED",
   );
 });
 
