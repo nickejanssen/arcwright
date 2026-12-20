@@ -737,7 +737,7 @@ class PrivateSlotResponse(BaseModel):
 
 
 class LooseEndResponse(BaseModel):
-    clue: str
+    concept: str
     exposed_by: list[str]
     found: bool
 

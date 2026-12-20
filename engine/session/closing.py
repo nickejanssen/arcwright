@@ -236,7 +236,7 @@ async def _exposed_deceptions(
         if exposers:
             pairs.append(
                 {
-                    "clue": misleading.name or misleading.label,
+                    "concept": misleading.name or misleading.label,
                     "exposed_by": exposers,
                     "found": deception.concept_id in found,
                 }

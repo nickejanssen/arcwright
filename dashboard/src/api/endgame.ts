@@ -26,7 +26,7 @@ export interface PrivateResult {
   slots?: Array<{ slot_id: string; label: string; right: boolean | null }>;
   correct_count?: number | null;
   sealed?: boolean;
-  loose_ends?: Array<{ clue: string; exposed_by: string[]; found: boolean }>;
+  loose_ends?: Array<{ concept: string; exposed_by: string[]; found: boolean }>;
 }
 
 export function theoryApi(sessionId: string, getToken: () => Promise<string>) {

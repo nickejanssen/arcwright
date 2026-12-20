@@ -142,8 +142,8 @@ export default function ResultPhone({
               <h2 className="sh-heading">Loose ends</h2>
               <ul>
                 {own?.result.loose_ends?.map((item, index) => (
-                  <li key={`${item.clue}:${index}`}>
-                    <strong>{item.clue}</strong>
+                  <li key={`${item.concept}:${index}`}>
+                    <strong>{item.concept}</strong>
                     {item.found && " (you found this)"}
                     {" · Disproved by: "}
                     {item.exposed_by.join(", ")}
