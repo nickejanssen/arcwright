@@ -26,6 +26,7 @@ from engine.db import get_async_session
 from engine.db.orm import Session as OrmSession
 from engine.db.orm import SessionParticipant as OrmParticipant
 from engine.safety.player_text import PlayerTextRefused
+from engine.session.case_brief import evening_lineup
 from engine.session.service import (
     NameTakenError,
     SeatClosedError,
@@ -71,6 +72,9 @@ async def get_lobby_state(
         has_alternate_opening=bool(
             arc_definition and arc_definition.has_alternate_opening
         ),
+        tonight=evening_lineup(arc_definition)
+        if arc_definition and arc_definition.is_phased
+        else [],
         players=[
             LobbyPlayerEntry(
                 participant_id=p.participant_id,

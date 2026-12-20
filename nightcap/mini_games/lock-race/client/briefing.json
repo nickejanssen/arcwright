@@ -3,15 +3,20 @@
   "prize": "One extra sleuth for whoever opens the lock first, or sets the most pins",
   "host_line": "Set all four pins before anyone else. Most pins at time wins.",
   "rules": [
-    "Everyone picks the same lock on their phone.",
-    "A needle sweeps the track. Tap when it is on the gold line.",
-    "A hit sets the pin. A miss drops your last pin.",
-    "Two misses in a row jam you for two seconds.",
-    "First to set all four pins wins. At time, the most pins wins."
+    "Tap when the needle touches gold.",
+    "A hit sets a pin.",
+    "A miss drops the last pin.",
+    "Two misses jam you for two seconds.",
+    "First to set four pins wins.",
+    "At time: most pins, then fastest.",
+    "Tied first? Nobody earns a sleuth."
   ],
   "demo": {
     "prompt": "Catch the gold line",
-    "options": ["Outside the gold", "On the gold line"],
+    "options": [
+      "Outside the gold",
+      "On the gold line"
+    ],
     "answer": 1,
     "steps": [
       "Three, two, one: the needle starts to sweep.",

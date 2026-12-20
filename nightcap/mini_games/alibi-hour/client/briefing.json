@@ -3,14 +3,25 @@
   "prize": "1 sleuth for a solo win. Ties pay nobody.",
   "host_line": "One of you will tell the truth. I appreciate the effort.",
   "rules": [
-    "Your turn? Type the truth on your phone. Everyone else types a lie about you.",
-    "Pick the truth about the other agents. Score one for a correct guess or for each agent you fool.",
-    "With three or four players, you also score for each agent who spots your truth."
+    "Your turn: tell the truth.",
+    "Everyone else: invent a believable lie.",
+    "Write within 25 seconds. 40 characters maximum.",
+    "10 seconds to pick the truth.",
+    "Score for guessing correctly or fooling someone.",
+    "Three or four players: your truth scores too.",
+    "Two players: only correct guesses score.",
+    "Most points wins. Tied first pays nobody."
   ],
   "demo": {
     "prompt": "What would you order at midnight?",
-    "options": ["Garlic bread", "Cold noodles"],
+    "options": [
+      "Garlic bread",
+      "Cold noodles"
+    ],
     "answer": 1,
-    "steps": ["Type up to 40 characters on your phone.", "Pick the truth. Your own lie stays off your ballot."]
+    "steps": [
+      "Type up to 40 characters on your phone.",
+      "Pick the truth. Your own lie stays off your ballot."
+    ]
   }
 }

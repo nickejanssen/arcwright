@@ -6,7 +6,11 @@
     },
     {
       "id_prefix": "nightcap-agency-race-1a",
-      "path": "nightcap/agency-race-1a.arc.json"
+      "path": "nightcap/agency-race-1a.arc.json",
+      "mini_game_comparisons": {
+        "3=steady-hands": { "binding_id": "round-3-race", "game_id": "steady-hands", "version": "0.1.0" },
+        "3=lock-race": { "binding_id": "round-3-race", "game_id": "lock-race", "version": "0.1.0" }
+      }
     },
     {
       "id_prefix": "nightcap",

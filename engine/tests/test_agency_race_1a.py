@@ -31,6 +31,7 @@ from engine.session.phases import (
     host_move_on,
     lock_theory,
     mark_ready,
+    public_mini_game_result,
     round_view,
     save_theory_draft,
     thaw_phase,
@@ -40,6 +41,7 @@ from engine.session.room_view import room_view
 from engine.session.service import SessionService
 from engine.tests.rounds_support import VALID_CASE, Recorder, at, seat_session, where
 from engine.tests.test_battle_of_wits import aware, choice
+from engine.tests.test_lock_race import find_hit
 from engine.tests.test_spine_headless import entered_once, phase_order
 
 ARC_ID = "nightcap-agency-race-1a"
@@ -102,9 +104,15 @@ def test_registered_schedule():
         if any(phase.kind.value == "choices" for phase in beat.phases or [])
     ]
     assert [beat.beat_id for beat in rounds] == ROUNDS
-    assert [beat.mini_game_slots for beat in rounds] == [1, 1, 1, 0]
+    assert [beat.mini_game_slots for beat in rounds] == [1, 1, 1, 1]
+    assert [[p.kind.value for p in beat.phases or []] for beat in rounds] == [
+        ["scene", "choices", "mini_game", "bridge"],
+        ["scene", "choices", "mini_game", "bridge"],
+        ["scene", "choices", "mini_game", "bridge"],
+        ["scene", "mini_game", "choices"],
+    ]
     bound = []
-    for beat in rounds[:3]:
+    for beat in rounds:
         (binding,) = beat.mini_games or []
         bound.append(binding.game_id)
         assert not binding.release_content
@@ -118,7 +126,7 @@ def test_registered_schedule():
         assert loaded.definition.version == binding.version
         assert loaded.definition.min_players <= arc.min_players
         assert loaded.definition.max_players >= arc.max_players
-    assert bound == ["battle-of-wits", "search-and-find", "steady-hands"]
+    assert bound == ["search-and-find", "alibi-hour", "lock-race", "battle-of-wits"]
     for arc_id in ("nightcap", "nightcap-couch-race"):
         legacy = load_arc_definition(arc_id)
         assert legacy is not None and not legacy.is_phased
@@ -142,7 +150,9 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
                     staged_seconds(phase),
                 ), beat
             elif beat in ROUNDS:
-                assert (phase.advance, phase.seconds) == ("timed", 8)
+                assert (phase.advance, phase.seconds) == (
+                    (None, 60) if beat == "round_4" else ("timed", 8)
+                )
             else:
                 assert (phase.advance, phase.seconds) == (
                     "timed",
@@ -152,7 +162,7 @@ def test_narration_runs_on_time_and_player_actions_keep_long_backstops():
             assert (phase.advance, phase.seconds) == ("timed", 10)
         elif kind == "recap":
             assert (phase.advance, phase.seconds) == ("timed", 30)
-    quiz = phases["round_1", "mini_game"]
+    quiz = phases["round_4", "mini_game"]
     assert (quiz.briefing_seconds, quiz.result_hold_seconds) == (BRIEFING, QUIZ_RESULT)
     commit = phases["finale", "commit"]
     # Vesper explains Last Call on time, so no rules card waits on taps (AW-409).
@@ -222,7 +232,7 @@ async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
         Path(__file__).parent / "fixtures" / "mini_games" / "battle-of-wits",
         games / "battle-of-wits",
     )
-    for game_id in ("search-and-find", "steady-hands", "pin-precision"):
+    for game_id in ("search-and-find", "alibi-hour", "lock-race", "pin-precision"):
         shutil.copytree(MINI_GAMES / game_id, games / game_id)
     arc = agency_arc().model_copy(
         update={
@@ -263,8 +273,99 @@ async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
         assert view.lines and all(line["hints"]["duration_ms"] for line in view.lines)
         await run_out(state)
     played = []
+
+    async def play_game(round_id: str) -> None:
+        nonlocal now
+        await run_out(await expect(round_id, "mini_game", briefing=True))
+        await expect(round_id, "mini_game")
+        game = MiniGameRuntime(
+            db, SessionEventBus(), default_registry(), clock=lambda: now
+        )
+        run = await game.get_active_run(seated.session_id)
+        assert run is not None
+        played.append(run)
+        first = seated.characters[0]
+        budget_before = await remaining_budget(
+            db, seated.session_id, seated.participants[0]
+        )
+        if round_id == "round_1":
+            board = game._mechanic_state(run)
+            spot = board["spots"][board["wanted"][0]][0]
+            now += timedelta(seconds=3)
+            reply = await game.submit_action(
+                run.run_id, "find", first, {"action": "tap", "x": spot[0], "y": spot[1]}
+            )
+            assert reply.is_accepted
+        elif round_id == "round_3":
+            snap = game._decode_snapshot(run)
+            started = now
+            offset = 3000
+            for index in range(4):
+                board = game._mechanic_state(run)
+                offset = find_hit(snap, board, str(first), offset)
+                now = started + timedelta(milliseconds=offset)
+                reply = await game.submit_action(
+                    run.run_id, f"pin-{index}", first, {"tap": True, "at_ms": offset}
+                )
+                assert reply.is_accepted
+                offset += snap.rules["snap_ms"] + 5
+        elif round_id == "round_4":
+            now += timedelta(seconds=3)
+            reply = await game.submit_action(
+                run.run_id, "quiz", first, choice(0, "four")
+            )
+            assert reply.is_accepted
+        for index in range(100):
+            if run.status in ("completed", "timed_out"):
+                break
+            board = game._mechanic_state(run)
+            if round_id == "round_2" and board["phase"] == "write":
+                for player_index, character in enumerate(seated.characters):
+                    reply = await game.submit_action(
+                        run.run_id,
+                        f"write-{board['turn']}-{player_index}",
+                        character,
+                        {
+                            "turn": board["turn"],
+                            "text": f"Invented answer {player_index}",
+                        },
+                    )
+                    assert reply.is_accepted
+                continue
+            if (
+                round_id == "round_2"
+                and board["phase"] == "vote"
+                and str(first) != board["subject"]
+            ):
+                truth = next(card for card in board["deck"] if card["truth"])
+                reply = await game.submit_action(
+                    run.run_id,
+                    f"vote-{board['turn']}",
+                    first,
+                    {"turn": board["turn"], "card": truth["id"]},
+                )
+                assert reply.is_accepted
+            now = aware(run.deadline) + timedelta(milliseconds=1)
+            await tick(db, seated.session_id, now, rec)
+        assert run.status in ("completed", "timed_out")
+        assert run.outcome["standing"][0] == [str(seated.participants[0])]
+        assert not run.clue_unlock_record["unlocked"]
+        held = await current_phase(db, seated.session_id)
+        assert held is not None and held.result_run_id == str(run.run_id)
+        result = await public_mini_game_result(db, seated.session_id)
+        assert result is not None and result["rewards"] == [
+            {"participant_id": str(seated.participants[0]), "amount": 1}
+        ]
+        await run_out(held)
+        assert (
+            await remaining_budget(db, seated.session_id, seated.participants[0])
+            == budget_before + 1
+        )
+
     for round_id in ROUNDS:
         await run_out(await expect(round_id, "scene"))
+        if round_id == "round_4":
+            await play_game(round_id)
         state = await expect(round_id, "choices")
         for player in seated.participants:
             if round_id == "round_1":
@@ -280,69 +381,21 @@ async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
                     now,
                     rec,
                 )
+        if round_id == "round_4":
+            assert (
+                await remaining_budget(db, seated.session_id, seated.participants[0])
+                == 8
+            )
         await run_out(state)
-        if round_id == "round_1":
-            await run_out(await expect(round_id, "mini_game", briefing=True))
-            await expect(round_id, "mini_game")
-            game = MiniGameRuntime(
-                db, SessionEventBus(), default_registry(), clock=lambda: now
-            )
-            run = await game.get_active_run(seated.session_id)
-            assert run is not None
-            played.append(run)
-            await game.submit_action(
-                run.run_id, "winner", seated.characters[0], choice(0, "four")
-            )
-            for _ in range(12):
-                if run.status in ("completed", "timed_out"):
-                    break
-                now = aware(run.deadline) + timedelta(milliseconds=1)
-                await tick(db, seated.session_id, now, rec)
-            assert run.status in ("completed", "timed_out")
-            assert not run.clue_unlock_record["unlocked"]
-            # The result stays on screen until the room is ready.
-            held = await current_phase(db, seated.session_id)
-            assert held is not None and held.result_run_id == str(run.run_id)
-            await run_out(held)
-        if round_id in ("round_2", "round_3"):
-            await run_out(await expect(round_id, "mini_game", briefing=True))
-            await expect(round_id, "mini_game")
-            game = MiniGameRuntime(
-                db, SessionEventBus(), default_registry(), clock=lambda: now
-            )
-            run = await game.get_active_run(seated.session_id)
-            assert run is not None
-            played.append(run)
-            board = game._mechanic_state(run)
-            first = (
-                board.get("spots", {}).get(board.get("wanted", [None])[0]) or [None]
-            )[0]
-            press = (
-                {"action": "tap", "x": first[0], "y": first[1]}
-                if first is not None
-                # Steady Hands counts in for three seconds before its first pin.
-                else {"tap": True, "offset_ms": 3400}
-            )
-            if round_id == "round_3":
-                now += timedelta(milliseconds=3400)
-            if round_id == "round_2":
-                # Search and Find counts in for three seconds before the board opens.
-                now += timedelta(seconds=3)
-            await game.submit_action(
-                run.run_id, f"winner-{round_id}", seated.characters[0], press
-            )
-            now = aware(run.deadline) + timedelta(milliseconds=1)
-            await tick(db, seated.session_id, now, rec)
-            assert run.status == "timed_out"
-            held = await current_phase(db, seated.session_id)
-            assert held is not None and held.result_run_id == str(run.run_id)
-            await run_out(held)
         if round_id != "round_4":
+            await play_game(round_id)
             await run_out(await expect(round_id, "bridge"))
-
-    assert len(played) == 3
-    for run in played:
-        assert run.outcome["standing"][0] == [str(seated.participants[0])]
+    assert [run.game_id for run in played] == [
+        "search-and-find",
+        "alibi-hour",
+        "lock-race",
+        "battle-of-wits",
+    ]
     await run_out(await expect("finale", "scene"))
     await expect("finale", "commit")
     assert await where(db, seated.session_id) == ("finale", "commit", "running")

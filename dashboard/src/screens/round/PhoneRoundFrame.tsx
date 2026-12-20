@@ -61,14 +61,12 @@ export default function PhoneRoundFrame(props: FrameProps) {
         {props.left !== null && (
           <span className="rd-left">{copy.round.left(props.left)}</span>
         )}
-        {props.investigation &&
-          round.nextGame &&
-          clock !== null &&
-          clock <= 60 && (
-            <span className="rd-next-event">
-              Next up: {nextGameTitle(round.nextGame.gameId)}
-            </span>
-          )}
+        {props.investigation && round.nextGame && (
+          <span className="rd-next-event">
+            Next up: {nextGameTitle(round.nextGame.gameId)} ·{" "}
+            {round.nextGame.prize} sleuth
+          </span>
+        )}
       </header>
 
       {nudgeLine && (

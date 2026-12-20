@@ -104,6 +104,32 @@ def test_flags_select_case_without_opening_case_files(project, cli, monkeypatch)
     assert cli == [(arcwright.HOST_SCRIPT, ["--arc", "island-arc"], False)]
 
 
+def test_comparison_flag_is_forwarded_for_full_evening(project, cli):
+    assert (
+        arcwright.main(
+            [
+                "start",
+                "--root",
+                str(project),
+                "--game",
+                "island",
+                "--case",
+                "demo",
+                "--compare",
+                "3=steady-hands",
+            ]
+        )
+        == 0
+    )
+    assert cli == [
+        (
+            arcwright.HOST_SCRIPT,
+            ["--arc", "island-arc", "--compare", "3=steady-hands"],
+            False,
+        )
+    ]
+
+
 @pytest.mark.parametrize(
     ("args", "code", "hint"),
     [

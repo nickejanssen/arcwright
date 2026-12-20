@@ -17,6 +17,19 @@ from engine.session.case_seating import session_case
 PIN_DECISION = "briefing_pin"
 
 
+def evening_lineup(arc: ArcDefinition) -> list[dict[str, str | int]]:
+    """Public schedule, excluding conditional tie-break games."""
+    return [
+        {
+            "game": binding.game_id,
+            "prize": binding.reward.amount if binding.reward else 0,
+        }
+        for beat in arc.beats
+        for binding in beat.mini_games or []
+        if binding.tie_break_attempt is None
+    ]
+
+
 def _page(case: AuthoredCase) -> dict[str, Any]:
     """Only explicit case-author wording belongs on the opening page."""
     cast = {person.cast_id: person for person in case.cast if person.nameable}
@@ -131,15 +144,7 @@ async def public(
                 for key in opportunity.gives
                 if key in concepts and not concepts[key].hidden
             )
-    tonight = [
-        {
-            "game": binding.game_id,
-            "prize": binding.reward.amount if binding.reward else 0,
-        }
-        for beat in arc.beats
-        for binding in beat.mini_games or []
-        if binding.tie_break_attempt is None
-    ]
+    tonight = evening_lineup(arc)
     return {
         "title": case.title,
         "summary": page["summary"]

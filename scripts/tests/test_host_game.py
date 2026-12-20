@@ -16,6 +16,16 @@ REAL_ROOT = Path(__file__).resolve().parents[2]
 SECRETS = ("invented-api-key", "invented-web-key", "invented-refresh-token")
 
 
+def test_comparison_is_selected_from_the_arc_registry():
+    base = "nightcap-agency-race-1a"
+    assert (
+        host_game.comparison_arc_id(REAL_ROOT, base, "3=steady-hands")
+        == f"{base}+compare=3=steady-hands"
+    )
+    with pytest.raises(ValueError, match="Available: 3=steady-hands"):
+        host_game.comparison_arc_id(REAL_ROOT, base, "2=steady-hands")
+
+
 def make_root(tmp_path: Path, *, case: bool = True) -> Path:
     """A throwaway checkout holding one invented arc and, usually, its case."""
     files = {

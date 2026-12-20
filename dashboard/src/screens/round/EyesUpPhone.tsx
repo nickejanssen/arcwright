@@ -124,9 +124,9 @@ export default function EyesUpPhone(props: SlotProps) {
       ) : (
         <p className="sh-title">{copy.round.eyesUp}</p>
       )}
-      {cardNumber === null && !showing && waitingForReady && (
-        <ReadyControl api={api} round={round} seat={seat} />
-      )}
+      {(cardNumber === null || cardNumber === 4) &&
+        !showing &&
+        waitingForReady && <ReadyControl api={api} round={round} seat={seat} />}
       {cardNumber === null && !pending && !showing && (
         <BriefPointer sessionId={sessionId} getToken={getToken} />
       )}

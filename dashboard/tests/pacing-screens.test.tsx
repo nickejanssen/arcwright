@@ -564,6 +564,13 @@ test("Got it sends ready for the step the player is reading", async () => {
     );
     assert.ok(page.text().includes(cardFile().rules[0]), "the rules are read");
     assert.doesNotMatch(page.text(), /\d:\d\d/, "no clock yet");
+    assert.equal(engine.readyEntries.length, 0);
+    assert.ok(!page.text().includes("Got it"));
+    for (const rule of cardFile().rules.slice(1)) {
+      await page.click("Next");
+      assert.ok(page.text().includes(rule));
+      assert.ok(rule.split(/\s+/).length <= 8);
+    }
     await page.click("Got it");
     assert.deepEqual(engine.readyEntries, [7]);
     assert.ok(page.container.querySelector(".locked-in"));

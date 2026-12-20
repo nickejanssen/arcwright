@@ -146,6 +146,21 @@ def case_file_for(root: Path, arc_id: str) -> str | None:
     raise LookupError(arc_id)
 
 
+def comparison_arc_id(root: Path, arc_id: str, comparison: str) -> str:
+    """Select an authored slot variant without modifying the arc or saved room."""
+    registry = json.loads((root / "config/arcs.json").read_text(encoding="utf-8"))
+    for entry in registry["arcs"]:
+        if arc_id.startswith(entry["id_prefix"]):
+            variants = entry.get("mini_game_comparisons", {})
+            if comparison in variants:
+                return f"{arc_id}+compare={comparison}"
+            choices = ", ".join(variants) or "none"
+            raise ValueError(
+                f"Unknown comparison {comparison!r}. Available: {choices}."
+            )
+    raise ValueError(f"Unknown arc {arc_id!r}.")
+
+
 def preflight(root: Path, arc_id: str, probes: Probes) -> list[Problem]:
     """Every reason the game cannot start, each with its fix."""
     found: list[Problem] = []
@@ -711,12 +726,26 @@ def run(
     parser = argparse.ArgumentParser(description="Host a home game.")
     parser.add_argument("--arc", default=DEFAULT_ARC_ID, help="which game to create")
     parser.add_argument(
+        "--compare",
+        metavar="SLOT=GAME",
+        help="choose an authored game variant for this evening",
+    )
+    parser.add_argument(
         "--continue",
         dest="resume_last",
         action="store_true",
         help="reconnect to the last game instead of creating one",
     )
     options = parser.parse_args(argv)
+    if options.compare:
+        if options.resume_last:
+            parser.error(
+                "--compare starts a new evening; --continue uses the saved comparison"
+            )
+        try:
+            options.arc = comparison_arc_id(root, options.arc, options.compare)
+        except ValueError as error:
+            parser.error(str(error))
     probes = probes or Probes()
 
     say("[..] Checking this PC.")

@@ -14,6 +14,8 @@ import { copy } from "../shell/copy";
 import { resolveScreen } from "../shell/phaseScreens";
 import type { SlotTable } from "../shell/phaseScreens";
 import QrCode from "../shell/QrCode";
+import SleuthToken from "../shell/SleuthToken";
+import { nextGameTitle } from "./round/TvParts";
 import { useFeed } from "../shell/useFeed";
 import { playCue } from "../tv/sfx";
 import TvLayout, { TvNotices, TvTrouble } from "../tv/TvLayout";
@@ -213,6 +215,26 @@ function Lobby({
           )}
         </div>
         <div className="tv-table tv-panel">
+          {lobby.tonight && lobby.tonight.length > 0 && (
+            <section className="mg-tonight">
+              <h2>Tonight</h2>
+              <ol>
+                {lobby.tonight.map((game, index) => (
+                  <li key={`${game.game}:${index}`}>
+                    <strong>{nextGameTitle(game.game)}</strong>
+                    {game.prize > 0 && (
+                      <SleuthToken
+                        count={game.prize}
+                        kind="prize"
+                        label="sleuth"
+                        size="s"
+                      />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
           <p className="tv-text">
             {enough
               ? copy.tv.readyToStart(lobby.player_count)

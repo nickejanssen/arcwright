@@ -281,7 +281,7 @@ test("TV ignores stale runs and shows correctness and ranking only at the curren
   }
 });
 
-test("result hold reads the saved standing from last to first and names shared winners", async () => {
+test("result hold reads the saved standing from last to first and pays no tied winner", async () => {
   const display = mount(
     "shared_display",
     {},
@@ -296,12 +296,15 @@ test("result hold reads the saved standing from last to first and names shared w
   );
   try {
     const text = display.root.textContent;
-    assert.match(text, /2\. Pat.*1\. River, Kit.*Winners: River, Kit/s);
+    assert.match(
+      text,
+      /2\. Pat.*1\. River, Kit.*A tie\. Nobody gets the sleuth/s,
+    );
     assert.match(text, /Tap I'm ready on your phones/);
     assert.doesNotMatch(JSON.stringify(definition), /correct_order|answer_key/);
     const winnerIsHidden = () =>
       [...display.root.querySelectorAll("p")].find((line) =>
-        line.textContent.startsWith("Winners:"),
+        line.textContent.startsWith("A tie."),
       )?.hidden;
     assert.equal(winnerIsHidden(), true);
     display.lifecycle.update({
