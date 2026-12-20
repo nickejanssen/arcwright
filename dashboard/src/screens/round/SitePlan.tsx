@@ -250,14 +250,23 @@ function Pin(props: {
   const name = at.name ?? pin.name;
   const person = at.kind === "person";
   const locked = pin.locked || pin.price?.kind === "locked";
+  const future = Boolean(props.onPick && pin.opensRound);
   const inside = (
     <>
-      {person ? (
-        <Face map={props.map} pin={at} />
+      {!future &&
+        (person ? (
+          <Face map={props.map} pin={at} />
+        ) : (
+          at.icon !== "painted" && <Glyph icon={at.icon} />
+        ))}
+      {future ? (
+        <span className="rd-pin-round" aria-hidden="true">
+          {LOCK}
+          <span>R{pin.opensRound}</span>
+        </span>
       ) : (
-        at.icon !== "painted" && <Glyph icon={at.icon} />
+        locked && LOCK
       )}
-      {locked && LOCK}
       <Token price={locked ? null : pin.price} />
       {(pin.drawings.length > 0 || (pin.marks?.length ?? 0) > 0) && (
         <span className="rd-pin-extras">
@@ -271,7 +280,7 @@ function Pin(props: {
           ))}
         </span>
       )}
-      {(name || pin.opensRound) && (
+      {!future && (name || pin.opensRound) && (
         <span
           className={`rd-pin-name sp-name-${at.label}${
             props.named || pin.selected || pin.opensRound ? "" : " sp-name-off"
@@ -282,7 +291,7 @@ function Pin(props: {
       )}
     </>
   );
-  const classes = `${classesFor(pin)}${person ? " rd-pin-person" : ""}${
+  const classes = `${classesFor(pin)}${future ? " rd-pin-future" : ""}${person ? " rd-pin-person" : ""}${
     at.icon === "painted" && !person ? " rd-pin-painted" : ""
   }`;
   return (

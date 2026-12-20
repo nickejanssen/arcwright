@@ -286,8 +286,11 @@ test("a future authored place shows its opening round and cannot spend a sleuth"
   await withFetch(engine, async () => {
     const page = await mount(screen());
     try {
-      assert.ok(page.text().includes("Opens round 2"));
-      await page.clickContaining("Opens round 2");
+      const pin =
+        page.container.querySelector<HTMLButtonElement>(".rd-pin-future")!;
+      assert.equal(pin.textContent?.trim(), "R2");
+      assert.equal(pin.getAttribute("aria-label"), "Vault, Opens round 2");
+      await page.clickContaining("R2");
       assert.ok(page.text().includes("Opens round 2"));
       assert.equal(engine.effects.length, 0);
       assert.equal(engine.budget, 3);

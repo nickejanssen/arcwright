@@ -49,6 +49,7 @@ type View =
 const HOLD_MS = 30_000;
 export const MENU_RETRY_MS = 2000;
 export const UNDO_MS = 3000;
+const SEND_MARGIN_MS = 1000;
 interface PendingChoice {
   choiceId: string;
   opportunityId: string;
@@ -270,6 +271,15 @@ export default function InvestigatePhone(props: SlotProps) {
   const [actionFromBrief, setActionFromBrief] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingChoice = useRef<PendingChoice | null>(null);
+  const deadline = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    deadline.current =
+      round.secondsLeft === null ? null : Date.now() + round.secondsLeft * 1000;
+  }, [round.phaseEntry, round.secondsLeft, round.status]);
+  const timeLeft = () =>
+    deadline.current === null ? Infinity : deadline.current - Date.now();
+  const undoDelay = () =>
+    Math.max(0, Math.min(UNDO_MS, timeLeft() - SEND_MARGIN_MS));
   const pendingNoticeRef = useRef<HTMLElement>(null);
   const sending = useRef(false);
   // The place whose options are open, by subject.
@@ -362,7 +372,11 @@ export default function InvestigatePhone(props: SlotProps) {
       writePending(pendingKey, null);
       return;
     }
-    schedule(item, saved, Math.max(0, saved.dueAt - Date.now()));
+    schedule(
+      item,
+      saved,
+      Math.min(undoDelay(), Math.max(0, saved.dueAt - Date.now())),
+    );
   }, [menu, round.phaseEntry, round.status, pendingKey, view.kind]);
 
   useLayoutEffect(() => {
@@ -392,7 +406,7 @@ export default function InvestigatePhone(props: SlotProps) {
   }, []);
 
   async function send(item: MenuItem, saved?: PendingChoice): Promise<void> {
-    if (sending.current) return;
+    if (sending.current || timeLeft() <= 0) return;
     sending.current = true;
     const intent = saved ?? pendingChoice.current;
     const attempt =
@@ -463,7 +477,8 @@ export default function InvestigatePhone(props: SlotProps) {
     if (
       pending.current !== null ||
       sending.current ||
-      round.status !== "running"
+      round.status !== "running" ||
+      timeLeft() <= 0
     )
       return;
     setFailed(false);
@@ -473,25 +488,41 @@ export default function InvestigatePhone(props: SlotProps) {
     } else if (item.taken) void send(item);
     else {
       const attempt = tracker.attempt(item.opportunityId);
+      const delay = undoDelay();
       const intent: PendingChoice = {
         ...attempt,
         phaseEntry: round.phaseEntry,
-        dueAt: Date.now() + UNDO_MS,
+        dueAt: Date.now() + delay,
         fromBrief,
       };
       writePending(pendingKey, intent);
-      schedule(item, intent, UNDO_MS);
+      schedule(item, intent, delay);
     }
   }
 
   function schedule(item: MenuItem, intent: PendingChoice, delay: number) {
+    if (timeLeft() <= 0) {
+      writePending(pendingKey, null);
+      pendingChoice.current = null;
+      return;
+    }
     pendingChoice.current = intent;
     setPlace(item.subjectId);
     setActionFromBrief(intent.fromBrief);
+    if (delay === 0) {
+      void send(item, intent);
+      return;
+    }
     setView({ kind: "pending", item });
     pending.current = setTimeout(() => {
       pending.current = null;
       if (readPending(pendingKey)?.choiceId !== intent.choiceId) {
+        pendingChoice.current = null;
+        setView({ kind: "list" });
+        return;
+      }
+      if (timeLeft() <= 0) {
+        writePending(pendingKey, null);
         pendingChoice.current = null;
         setView({ kind: "list" });
         return;
@@ -605,7 +636,7 @@ export default function InvestigatePhone(props: SlotProps) {
       opensRound: p.opensRound,
       selected: place === p.subjectId,
       label: p.opensRound
-        ? `Opens round ${p.opensRound}`
+        ? `${p.subjectName ?? p.subjectLabel}, Opens round ${p.opensRound}`
         : copy.round.lockedLabel(p.number, p.subjectLabel),
     };
   });

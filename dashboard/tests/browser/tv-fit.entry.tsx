@@ -784,6 +784,20 @@ const SCREENS: Screen[] = [
 // This page has no server, so the map's manifest is answered here, with the
 // subjects these screens invent, and the missing picture is kept from swapping
 // the map for its list. map-plate.test.tsx measures the real picture.
+// Coordinates only, with invented subjects. This crowded layout exercises
+// the same edge and spacing constraints as the approved map.
+const DENSE_POINTS = [
+  [66, 32],
+  [76.5, 20.7],
+  [61.6, 73.8],
+  [39.8, 15.9],
+  [50.5, 79.4],
+  [90, 29.3],
+  [6.8, 48.3],
+  [35.5, 80.4],
+  [61.3, 8.6],
+  [18.2, 81.4],
+];
 const MAP_POINTS: Array<[string, number, number]> = [
   ...CASE_SPOTS.map(([x, y], i): [string, number, number] => [
     `place-${i}`,
@@ -796,6 +810,11 @@ const MAP_POINTS: Array<[string, number, number]> = [
   ["ticket", 17, 58],
   ["net", 83, 58],
   ["vault", 50, 81],
+  ...DENSE_POINTS.map(([x, y], i): [string, number, number] => [
+    `dense-${i}`,
+    x,
+    y,
+  ]),
 ];
 function serveMap(before: typeof fetch): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) =>
@@ -812,7 +831,7 @@ function serveMap(before: typeof fetch): typeof fetch {
               kind: "place",
               x: x / 100,
               y: y / 100,
-              icon: "place",
+              icon: subject.startsWith("dense-") ? "painted" : "place",
               label: "below",
             })),
           }),
@@ -959,6 +978,106 @@ async function runPhone(width: number) {
     const lockedPins = document.querySelectorAll(".rd-pin-locked").length;
     if (found !== 3 || lockedPins !== 1) {
       problems.push(`phone ${width}: expected 3 found and 1 locked shapes`);
+    }
+    root.unmount();
+    host.remove();
+  });
+  return problems;
+}
+
+async function runDensePhone(width: number, roundNumber: number) {
+  const tag = `dense phone ${width}, round ${roundNumber}`;
+  const points = DENSE_POINTS.map(([x, y], i) => ({
+    id: `dense-${i}`,
+    name: `Room ${i + 1}`,
+    x,
+    y,
+    number: i + 1,
+  }));
+  const isFuture = (i: number) => roundNumber < 4 && i % 3 === roundNumber % 3;
+  const engine = fakeEngine({
+    budget: 5,
+    items: points
+      .filter((_, i) => !isFuture(i))
+      .map((p) => ({
+        opportunity_id: `search-${p.id}`,
+        subject_id: p.id,
+        subject_kind: "place",
+        subject_label: p.name,
+        subject_name: p.name,
+        label: `Search ${p.name}`,
+        cost: 1,
+        taken: false,
+        content: "An invented finding.",
+        gives: [],
+        plan: { x: p.x, y: p.y, number: p.number },
+        found: [],
+      })),
+  });
+  engine.lockedPlaces = points
+    .filter((_, i) => isFuture(i))
+    .map((p) => ({
+      subject_id: p.id,
+      subject_kind: "place",
+      subject_label: p.name,
+      subject_name: p.name,
+      plan_x: p.x,
+      plan_y: p.y,
+      plan_number: p.number,
+      opens_round: roundNumber + 1,
+    }));
+  engine.fetch = serveMap(engine.fetch);
+  const problems: string[] = [];
+  await withFetch(engine, async () => {
+    const host = document.createElement("div");
+    host.className = "sh-phone";
+    host.style.width = `${width}px`;
+    host.style.boxSizing = "border-box";
+    document.body.append(host);
+    const root = createRoot(host);
+    root.render(
+      createElement(InvestigatePhone, {
+        sessionId: `dense-${roundNumber}`,
+        lobby: lobby(),
+        round: round({ phase: "choices", beatName: `Round ${roundNumber}` }),
+        seat: { participantId: ME, displayName: "Jordan" },
+        getToken: async () => "player-sign-in",
+      }),
+    );
+    for (let i = 0; i < 50 && !host.querySelector(".rd-pin"); i++)
+      await sleep(100);
+    await document.fonts.ready;
+    await sleep(100);
+    problems.push(...planProblems(tag));
+    const frame = host.querySelector(".sp-view")!.getBoundingClientRect();
+    const markers = [
+      ...host.querySelectorAll<HTMLElement>(
+        ".sp-view .rd-pin-price, .sp-view .rd-pin-round, .sp-view .rd-pin-name:not(.sp-name-off)",
+      ),
+    ].map((el) => ({
+      box: el.getBoundingClientRect(),
+      text: el.closest("button")?.getAttribute("aria-label") ?? "",
+    }));
+    if (markers.length !== points.length)
+      problems.push(
+        `${tag}: expected one visible marker per pin, got ${markers.length}`,
+      );
+    for (const [i, a] of markers.entries()) {
+      if (
+        a.box.left < frame.left ||
+        a.box.top < frame.top ||
+        a.box.right > frame.right ||
+        a.box.bottom > frame.bottom
+      )
+        problems.push(`${tag}: ${a.text} marker leaves map`);
+      for (const b of markers.slice(i + 1)) {
+        if (
+          Math.min(a.box.right, b.box.right) >
+            Math.max(a.box.left, b.box.left) &&
+          Math.min(a.box.bottom, b.box.bottom) > Math.max(a.box.top, b.box.top)
+        )
+          problems.push(`${tag}: ${a.text} overlaps ${b.text}`);
+      }
     }
     root.unmount();
     host.remove();
@@ -1461,6 +1580,8 @@ async function run() {
     await document.fonts.ready;
     const width = Number(mode.slice(1));
     const problems = await runPhone(width);
+    for (let n = 1; n <= 4; n++)
+      problems.push(...(await runDensePhone(width, n)));
     const out = document.createElement("pre");
     out.id = "fit-report";
     out.textContent = encodeURIComponent(

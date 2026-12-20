@@ -1704,6 +1704,39 @@ html:has(.tv-root) {
   height: 42%;
   color: var(--text);
 }
+.sp-view button.rd-pin-future {
+  background: transparent;
+  border-color: transparent;
+}
+.rd-pin-round {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 1px 3px;
+  background: var(--bg-2);
+  color: var(--text);
+  border: 1px solid var(--cream);
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.rd-pin-round .rd-pin-lock {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.sp-view button.rd-pin-painted > .rd-pin-price {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.sp-view button.rd-pin-painted > .rd-pin-price .cf-token {
+  font-size: 14px;
+}
 .rd-pin-price {
   position: absolute;
   left: calc(100% - var(--sp-mark) * 0.7);

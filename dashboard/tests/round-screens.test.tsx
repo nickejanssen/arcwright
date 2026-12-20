@@ -130,6 +130,88 @@ test("a delayed purchase survives a reload and a lost reply without charging twi
   });
 });
 
+for (const [secondsLeft, delay] of [
+  [4, 3000],
+  [2, 1000],
+  [0.5, 0],
+]) {
+  test(`an investigation tapped with ${secondsLeft}s left is sent before the deadline`, async () => {
+    const engine = fakeEngine({ budget: 4 });
+    const originalNow = Date.now;
+    let now = 20_000;
+    Date.now = () => now;
+    mock.timers.enable({ apis: ["setTimeout"] });
+    await withFetch(engine, async () => {
+      const page = await mount(
+        createElement(InvestigatePhone, {
+          ...slotProps({
+            round: round({ phase: "choices", phaseEntry: 11, secondsLeft }),
+          }),
+          sessionId: `late-choice-${secondsLeft}`,
+        }),
+      );
+      try {
+        await page.clickContaining("Search the desk");
+        if (delay > 0) {
+          now += delay - 1;
+          await act(async () => {
+            mock.timers.tick(delay - 1);
+          });
+          assert.equal(engine.effects.length, 0);
+          now += 1;
+          await act(async () => {
+            mock.timers.tick(1);
+          });
+        }
+        await settle();
+        assert.equal(engine.effects.length, 1);
+        assert.equal(engine.budget, 3);
+        assert.ok(now < 20_000 + secondsLeft * 1000);
+      } finally {
+        await page.unmount();
+        clearHeldFinding();
+        mock.timers.reset();
+        Date.now = originalNow;
+      }
+    });
+  });
+}
+
+test("a delayed browser timer never sends a new investigation after the deadline", async () => {
+  const engine = fakeEngine({ budget: 4 });
+  const originalNow = Date.now;
+  let now = 20_000;
+  Date.now = () => now;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await withFetch(engine, async () => {
+    const page = await mount(
+      createElement(InvestigatePhone, {
+        ...slotProps({
+          round: round({ phase: "choices", phaseEntry: 11, secondsLeft: 2 }),
+        }),
+        sessionId: "late-browser-timer",
+      }),
+    );
+    try {
+      await page.clickContaining("Search the desk");
+      now += 2500;
+      await act(async () => {
+        mock.timers.tick(1000);
+      });
+      await settle();
+      assert.equal(
+        engine.calls.filter((c) => c.path.endsWith("/me/choices")).length,
+        0,
+      );
+      assert.equal(engine.budget, 4);
+    } finally {
+      await page.unmount();
+      mock.timers.reset();
+      Date.now = originalNow;
+    }
+  });
+});
+
 test("a new detective has three tabs, no dismissals, and Undo cancels before any choice request", async () => {
   const engine = fakeEngine({ budget: 4 });
   await withFetch(engine, async () => {

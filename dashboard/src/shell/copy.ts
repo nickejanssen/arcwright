@@ -239,9 +239,10 @@ export const copy = {
     youAreReady: "You're ready.",
     briefPointer: "Open the Notebook to reread your brief.",
     sleuthWhere: "Sleuth where?",
-    priceRule: "Choose a priced action. Undo within three seconds.",
+    priceRule:
+      "Choose a priced action. Undo within three seconds if time allows.",
     mapPriceRule:
-      "Tap a pin for options. Pinch to zoom. Undo a search within three seconds.",
+      "Tap a pin for options. Pinch to zoom. Undo within three seconds if time allows.",
     left: (n: number) => `${sleuths(n)} left`,
     free: "free",
     costs: (n: number) => `costs ${sleuths(n)}`,
