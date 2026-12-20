@@ -396,6 +396,7 @@ Founder's words: "Sounds like we want opus for planning and orchestration , but 
 **How the orchestrator keeps its own cost down**
 
 0. **Keep every chat small, Codex's too.** Follow "Keep AI chats small" in `docs/conventions/ai-cost-policy.md` when you write briefs and choose what runs at once. One build at a time on each plan, with blockers settled first. The 19 December L3b and L4c briefs broke this and cost a full Codex limit.
+0. **Pass the decision gate yourself.** It covers your advice, briefs, guides and artifacts, not only code (`docs/conventions/ai-contributions.md`). Ask the owning specialist before you write a production or design spec.
 1. **Stay short.** Check context size with the session usage tool. Hand off at the end of a batch of work, or at about 200,000 tokens of context, whichever comes first. Update this file first.
 2. **One level of sessions.** The orchestrator starts plan and build sessions directly. A session does not start another session, and none exists only to relay messages. When a plan is approved, the plan session stops and the orchestrator starts the build session from the pushed plan.
 3. **No status-only turns.** A note that says nothing changed gets no reply, or one line. Do not poll. Save updates for a result or a decision.

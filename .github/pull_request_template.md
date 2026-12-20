@@ -27,6 +27,27 @@ Spec: <!-- link or "N/A for small fix" -->
 - [ ] Major (ADR added: <!-- link -->)
 
 
+## Choices and evidence
+
+<!-- Required. Every number, size, limit, design choice or request to Nico that
+     this PR adds. One line each: - choice | Decided, Measured or Guess | evidence
+     Decided: name the decision, issue or doc. Measured: say what you measured.
+     Guess: say what would prove it, and that Nico was told.
+     If there are none, write: No new choices -->
+
+
+## Quality bar
+
+- Player or user sees: <!-- what gets better for them -->
+- Weakest part: <!-- what is still below the bar; never "none" -->
+
+
+## Usage
+
+- Chats used: <!-- number, and roughly how much of a limit -->
+- Avoidable rework: <!-- what was done twice and why, or None -->
+
+
 ## Type of Change
 
 - [ ] Feature

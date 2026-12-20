@@ -57,6 +57,8 @@ Follow "Keep AI chats small" in `docs/conventions/ai-cost-policy.md` for the who
 
 ### 5. Produce a Plan and Wait for Approval
 
+Label every choice in the plan *Decided*, *Measured* or *Guess*, as "The decision gate" in `docs/conventions/ai-contributions.md` says. The same list goes in the pull request.
+
 - After reading, send a short implementation plan before writing code.
 - Include ambiguities, missing decisions, conflicting instructions, or prerequisite gaps in the same message.
 - Quote the exact unclear ticket or spec text when asking for clarification.
