@@ -192,7 +192,7 @@ function SleuthAward({
       [
         { transform: "translate(0, 0) scale(1)", opacity: 1 },
         {
-          transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.65)`,
+          transform: `translate(${to.x + to.width / 2 - from.x - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.65)`,
           opacity: 1,
           offset: 0.85,
         },
