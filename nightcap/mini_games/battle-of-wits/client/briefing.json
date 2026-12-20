@@ -10,8 +10,8 @@
     "Sort four cards in 20 seconds.",
     "Each correctly placed sort card scores 1 point.",
     "Two correct sort placements keep your heart.",
-    "Wrong choice, fewer than 2 correct placements, or no answer: lose a heart.",
-    "If all remaining players would go out together, hearts stay.",
+    "Unsafe or missing answer: lose one heart.",
+    "Simultaneous elimination? Remaining players keep their hearts.",
     "No hearts? Play from the van.",
     "Van points count for pride only.",
     "Lowest-scoring survivors get a lifeline.",
@@ -20,7 +20,7 @@
     "All survivors tied on points? No lifeline.",
     "Last survivor wins, or finish after 14 questions.",
     "Most hearts, then most points.",
-    "If out, lasting longer ranks higher; points break ties.",
+    "Eliminated: rank by survival time, then points.",
     "Tied first? Nobody earns a sleuth."
   ],
   "demo": {
