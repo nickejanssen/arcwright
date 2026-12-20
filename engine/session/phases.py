@@ -1140,6 +1140,27 @@ async def public_mini_game_result(
         ):
             return None
         public_details: dict[str, Any] = {}
+        binding = (run.definition_snapshot or {}).get("binding") or {}
+        if arc.choice_config.public_progress and binding.get("reward"):
+            from engine.session.choices import BUDGET_GRANT_DECISION
+            from engine.session.mini_game_reward import REWARD_SOURCE
+
+            grants = await db.execute(
+                select(Decision).where(
+                    Decision.session_id == session_id,
+                    Decision.decision_type == BUDGET_GRANT_DECISION,
+                )
+            )
+            public_details["rewards"] = [
+                {
+                    "participant_id": row.context["participant_id"],
+                    "amount": row.outcome["amount"],
+                }
+                for row in grants.scalars()
+                if row.context.get("source") == REWARD_SOURCE
+                and row.context.get("run_id") == str(run.run_id)
+                and row.context.get("participant_id") in eligible
+            ]
         # Per-player marks a result may show beside the standing, keyed like
         # the standing: by seat, not by character. Each has its own shape.
         per_player = {

@@ -3,14 +3,20 @@
   "prize": "One extra sleuth for whoever scores the most",
   "host_line": "Grubby work, detectives. Find my lost property before your colleagues do. Tap the wrong thing and I will freeze your fingers.",
   "rules": [
-    "Everyone searches the same picture, with lost things hidden in it.",
-    "Three things are wanted. Tap one first and it is yours.",
-    "Tap anything else and you freeze for a second and a half.",
-    "90 seconds. The last 15 are worth double. Most points wins one extra sleuth."
+    "Find the three wanted objects.",
+    "First tap claims each object.",
+    "Wrong taps freeze you for 1.5 seconds.",
+    "90 seconds. Last 15 score double.",
+    "Most points wins one sleuth.",
+    "Tied first? Nobody earns a sleuth."
   ],
   "demo": {
     "prompt": "Find the rubber duck",
-    "options": ["Rubber duck", "Starfish", "Life ring"],
+    "options": [
+      "Rubber duck",
+      "Starfish",
+      "Life ring"
+    ],
     "answer": 0,
     "steps": [
       "The wanted things show on every phone.",

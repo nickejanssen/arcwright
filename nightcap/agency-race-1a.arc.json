@@ -671,8 +671,8 @@
       "mini_games": [
         {
           "binding_id": "round-1-race",
-          "game_id": "battle-of-wits",
-          "version": "0.1.0",
+          "game_id": "search-and-find",
+          "version": "0.2.0",
           "release_content": false,
           "reward": {
             "kind": "investigation",
@@ -724,8 +724,8 @@
       "mini_games": [
         {
           "binding_id": "round-2-race",
-          "game_id": "search-and-find",
-          "version": "0.2.0",
+          "game_id": "alibi-hour",
+          "version": "0.1.0",
           "release_content": false,
           "reward": {
             "kind": "investigation",
@@ -777,7 +777,7 @@
       "mini_games": [
         {
           "binding_id": "round-3-race",
-          "game_id": "steady-hands",
+          "game_id": "lock-race",
           "version": "0.1.0",
           "release_content": false,
           "reward": {
@@ -797,16 +797,36 @@
       "phases": [
         {
           "kind": "scene",
-          "seconds": 8,
-          "advance": "timed",
+          "seconds": 60,
           "lines": [
             {
-              "text": "Last round of sleuthing. Unspent sleuths buy you nothing in this life. Empty your pockets.",
+              "text": "Battle of Wits is next. One sleuth for the final sweep. Ready when you are, pets.",
               "speaker": "Vesper"
             }
           ]
         },
+        {
+          "kind": "mini_game",
+          "seconds": 900,
+          "briefing_seconds": 180,
+          "result_public": true,
+          "result_hold_seconds": 180
+        },
         { "kind": "choices", "seconds": 300 }
+      ],
+      "mini_game_pick": "listed",
+      "mini_games": [
+        {
+          "binding_id": "round-4-race",
+          "game_id": "battle-of-wits",
+          "version": "0.1.0",
+          "release_content": false,
+          "reward": {
+            "kind": "investigation",
+            "amount": 1,
+            "to": "sole_winner"
+          }
+        }
       ]
     },
     {

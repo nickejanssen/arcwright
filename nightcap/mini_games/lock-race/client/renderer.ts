@@ -512,17 +512,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   ): void {
     append(parent, "p", "lr-kicker lr-result-kicker", "Time. Hands off.");
     const top = held.standing[0] ?? [];
-    const level = held.standing.length < 2;
+    const level = top.length !== 1;
     const mine = held.claimCounts?.[ctx.participantId];
     if (phone) {
       const me = ctx.characterId;
       const cell = append(parent, "div", `lr-lane ${colour(me)}`);
-      lockArt(cell).paint(
-        pinsOf(me),
-        lock.finish?.[me] !== undefined,
-        false,
-        true,
-      );
+      const count = mine ?? pinsOf(me);
+      lockArt(cell).paint(count, count === total(), false, true);
       append(
         parent,
         "p",
@@ -568,14 +564,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const stage = append(payoff, "div", "lr-payoff-art");
     append(stage, "div", "lr-flood");
     append(stage, "div", "lr-rays");
-    const winners = level
-      ? [...(lock.racers ?? [])]
-          .sort((a, b) => pinsOf(b) - pinsOf(a))
-          .slice(0, 4)
-      : top.map(racerOf);
+    const winners = top;
     stage.dataset.count = String(winners.length);
     payoff.dataset.tie = level ? "1" : "0";
-    const locks = winners.map((id) => {
+    const locks = winners.map((seat) => {
+      const id = racerOf(seat);
       const cell = append(stage, "div", `lr-lane ${colour(id)}`);
       // A tie names nobody here: the standing under it carries the names.
       if (!level) {
@@ -583,15 +576,15 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         append(plate, "span", "lr-name", name(id));
       }
       const art = lockArt(cell);
-      append(art.wrap, "span", "lr-count", `${pinsOf(id)}/${total()}`);
-      const done = lock.finish?.[id] !== undefined;
-      art.paint(pinsOf(id), false, false, false);
-      return { art, id, done };
+      const count = held.claimCounts?.[seat] ?? pinsOf(id);
+      append(art.wrap, "span", "lr-count", `${count}/${total()}`);
+      art.paint(count, false, false, false);
+      return { art, count };
     });
     // The lock swings open once the room has had a look at it closed.
     const swing = (): void =>
-      locks.forEach(({ art, id, done }) =>
-        art.paint(pinsOf(id), !level || done, false, false),
+      locks.forEach(({ art, count }) =>
+        art.paint(count, count === total(), false, false),
       );
     if (view && prefersReducedMotion(view)) swing();
     else standingTimers.push(setTimeout(swing, 600));

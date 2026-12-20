@@ -355,6 +355,7 @@ class LobbyStateResponse(BaseModel):
     player_count: int
     has_alternate_opening: bool = False
     players: list[LobbyPlayerEntry]
+    tonight: list[dict[str, str | int]] = Field(default_factory=list)
     successor_join_code: Optional[str] = None
 
 

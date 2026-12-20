@@ -160,6 +160,21 @@ class TestArcFile:
         with pytest.raises(ValidationError, match="order"):
             phased_arc(phases={"beat_one": reordered})
 
+    def test_minigame_may_precede_choices(self) -> None:
+        scene, choices, game, bridge = round_phases("beat_one")
+        arc = phased_arc(phases={"beat_one": [scene, game, choices, bridge]})
+        assert [p.kind.value for p in arc.beats[1].phases or []] == [
+            "scene",
+            "mini_game",
+            "choices",
+            "bridge",
+        ]
+
+    def test_minigames_cannot_be_split_around_choices(self) -> None:
+        scene, choices, game, bridge = round_phases("beat_one")
+        with pytest.raises(ValidationError, match="order"):
+            phased_arc(phases={"beat_one": [scene, game, choices, game, bridge]})
+
     def test_a_repeated_phase_is_refused(self) -> None:
         doubled = round_phases("beat_one")
         doubled.insert(1, dict(doubled[0]))

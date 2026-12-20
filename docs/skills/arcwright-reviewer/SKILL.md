@@ -34,6 +34,12 @@ The canonical checklist this skill enforces lives at `docs/conventions/review-ch
 - If a founder decision changed, verify dependent work and approvals were
   reopened and updated.
 
+Then check the decision gate (`docs/conventions/ai-contributions.md`):
+
+- Compare the diff with "Choices and evidence". Block on any new number, limit, design choice or founder request that is missing, or whose evidence does not support it. Open at least one cited source.
+- Block if the founder's art, music, recordings or writing was altered without his quoted yes.
+- Block if "Weakest part" hides something you found, or if the change is bigger than the player benefit it names.
+
 ### 3. Read Every Changed File
 
 - Read every file in the diff, not just the highlights.

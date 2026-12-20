@@ -46,3 +46,17 @@ def test_default_arc_path_points_at_registered_definition() -> None:
 
     assert path.is_file()
     assert path == resolve_arc_path("nightcap")
+
+
+def test_registered_comparison_is_session_specific_and_preserves_reward():
+    base = load_arc_definition("nightcap-agency-race-1a")
+    comparison = load_arc_definition("nightcap-agency-race-1a+compare=3=steady-hands")
+    assert base is not None and comparison is not None
+    original = next(beat for beat in base.beats if beat.beat_id == "round_3")
+    swapped = next(beat for beat in comparison.beats if beat.beat_id == "round_3")
+    assert original.mini_games and swapped.mini_games
+    assert original.mini_games[0].game_id == "lock-race"
+    assert swapped.mini_games[0].game_id == "steady-hands"
+    assert original.mini_games[0].reward == swapped.mini_games[0].reward
+    assert original.phases == swapped.phases
+    assert load_arc_definition("nightcap-agency-race-1a+compare=1=steady-hands") is None

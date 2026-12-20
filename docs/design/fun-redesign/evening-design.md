@@ -92,7 +92,7 @@ Times assume 4 players who play the practice case. With the practice skipped, ev
 | 17:30 | **Mini-game 2: Alibi Hour** (ported, D-179, D-204) | Players vote on the truth about one another. The loudest laughs of the night, in the middle of the evening. | Type, then vote. | Host and needler. | 5 |
 | 21:30 | **Round 3 card → Hunt 3** | "The police are on their way." Vesper hands out the round's Tip-offs to whoever has won the fewest prize sleuths. | The hunt, with a Tip-off for those behind. | Urgency rises. | 3 → 4 |
 | 26:30 | **Mini-game 3: the lock race** (Steady Hands or the ported lock race, whichever wins your comparison play) | Fast and tense, 25 to 60 s of play. The result reads in one look: who opened most locks, and by how close. | Play. | Short, sharp. | 5 |
-| 28:30 | **Mini-game 4, the finale: Battle of Wits** (D-204) | The quiz show, staged bigger: lights, the van for players out of lives (D-197), the lifeline announced (D-202). The prize is the biggest of the night: 2 sleuths for the final sweep. | Answer. | The full game-show host. | 5 |
+| 28:30 | **Mini-game 4, the finale: Battle of Wits** (D-204) | The quiz show, staged bigger: lights, the van for players out of lives (D-197), the lifeline announced (D-202). The prize is 1 sleuth for the final sweep (D-214). | Answer. | The full game-show host. | 5 |
 | 33:30 | **Final sweep** (today's round 4) | "Last look. Spend everything." 3 minutes. The last Tip-offs. | Spend the last sleuths, prizes and Tip-offs included. | Counts down. | 4 |
 | 36:30 | **Last Call explainer** | The four blank cards of the case file. What to do, how scoring works, one tip. 60 s. | Your notebook laid out for revision by objective facts only (person, place, source), plus groups you made, with anything you starred first, then "Start my report". | Voiced explainer (AW-409 lines). | 3 |
 | 37:30 | **Last Call** | A quiet clock and who has filed. Nothing to read on the TV. | One card at a time: Suspect, Motive, Method, Evidence. Every option readable in full. File, then confirm on its own sheet. | Silent, then one nudge at 60 s left. | 3 (quiet) |
@@ -277,14 +277,14 @@ You said Battle of Wits goes last, all the Gemini drafts get ported so you can c
 
 | Slot | Game | Why here | Prize |
 |---|---|---|---|
-| After hunt 1 | **Search and Find** (current, or the Gemini MG-1 port) | The easiest to read, and loud: everyone shouts and points. It teaches in round 1 that a mini-game win means a sleuth. | 1 sleuth |
+| After hunt 1 | **Search and Find** (Gemini MG-1 port) | The easiest to read, and loud: everyone shouts and points. It teaches in round 1 that a mini-game win means a sleuth. | 1 sleuth |
 | After hunt 2 | **Alibi Hour** (Gemini MG-2 port, D-179) | About the players, not the case, so it lands mid-evening once people are warmed up. The night's biggest laughs. It needs the typed-text safety check you approved on #609. | 1 sleuth |
-| After hunt 3 | **The lock race** (Steady Hands or the Gemini MG-3 port, by your comparison) | Short and tense: a breath before the finale. | 1 sleuth |
-| Finale, before the final sweep | **Battle of Wits** (current, or the Gemini mg-4 port) | The longest and most game-show-like, and it ends with a clear leader (D-163). Your Trivia Murder Party reference puts its big race at the end too. | 2 sleuths, spent in the final sweep |
+| After hunt 3 | **The Lock Race** (default, with Steady Hands available for comparison) | Short and tense: a breath before the finale. | 1 sleuth |
+| Finale, before the final sweep | **Battle of Wits** | The longest and most game-show-like, and it ends with a clear leader (D-163). Your Trivia Murder Party reference puts its big race at the end too. | 1 sleuth, spent in the final sweep |
 
-This needs one change to the arc: a mini-game slot on round 4, with the hunt after it. Round 4 already exists as the final hunt, so the beat graph does not change. The 2-sleuth finale prize needs your yes (see the end of this file). It is the one new number here.
+This needs one change to the arc: a mini-game slot on round 4, with the hunt after it. Round 4 already exists as the final hunt, so the beat graph does not change. D-214 confirms a one-sleuth prize for every mini-game, including the finale.
 
-**Comparison play.** Each slot can run either version, chosen by a launcher flag, so you can play current against ported in one sitting and pick. The fit check and `arcwright minigame check` run on every package. The winner becomes the default and the other is shelved (AW-415).
+**Comparison play.** An authored alternate can be selected for a slot using `--compare SLOT=GAME` on the launcher. Today slot 3 can run `3=steady-hands` or `3=lock-race` (default). The fit check and `arcwright minigame check` run on every package. The winner becomes the default and the other is shelved (AW-415).
 
 ### What makes each one a headline (the same five beats for every game)
 
@@ -301,7 +301,7 @@ This needs one change to the arc: a mini-game slot on round 4, with the hunt aft
 - **The lifeline is announced** (D-202). The rules card says the player in last place gets a lifeline (two wrong answers struck out). Vesper says it out loud each time, as backhanded charity, and the phone labels it "Lifeline". Trivia Murder Party shows the same thing: players accept a lopsided rule when the host owns it in character ([GameGene](https://gamegene.app/en/game/trivia-murder-party)).
 - **Every rule players experience is stated.** If a player marked Missed can still score on the sort, or nobody loses a heart when everyone misses, the rules card says so. Otherwise the engine changes to match the card. The design prefers stating the rule, and the builder checks each case against `engine/` and lists it in the PR.
 - **One line per question, never the same twice.** "Eyes up, thumbs ready…" every question goes. The pool comes from the voice recording session.
-- **The prize is said at the start and at the end:** "2 sleuths for the final sweep."
+- **The prize is said at the start and at the end:** "One sleuth for the final sweep."
 - **Questions are yours** (D-193, #634). Until your bank arrives, the drafted set runs only with your one-time yes.
 
 ### Steady Hands result (#683)
@@ -511,7 +511,7 @@ Each is a separate approval. Your yes is quoted on the issue named.
 
 1. **The direction of this whole design** (#693). Approved on 16 December 2026: "Approve direction" (D-208).
 2. **Vesper's look** (#694): keep your Gemini sheet and update D-173 to match it (recommended), or one viper-nod edit of the same image.
-3. **The 2-sleuth finale prize** for Battle of Wits (#699), and the starting economy (6 sleuths, 1 per mini-game, Tip-offs), all tuned by the simulation (AW-442).
+3. **The one-sleuth finale prize** for Battle of Wits (#699), and the starting economy (6 sleuths, 1 per mini-game, Tip-offs), approved in D-214 following the simulation (AW-442).
 4. **The mini-game order** (#699, D-204): Search and Find, Alibi Hour, the lock race, Battle of Wits.
 5. **The one change to your script** (#680): "like Nico" becomes a room player's name in the caption, and "like some of you" in the voice.
 6. **The comedy rule sheet** (#695), then a 10-line sample.

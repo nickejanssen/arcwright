@@ -16,6 +16,7 @@ export interface LobbyState {
   player_count: number;
   has_alternate_opening?: boolean;
   players: LobbyPlayer[];
+  tonight?: Array<{ game: string; prize: number }>;
   // In a room that a new one replaced, the new room's code.
   successor_join_code?: string | null;
 }

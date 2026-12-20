@@ -145,7 +145,7 @@ Map visibility is tested in L4b (#633), not by this check. The post-solve loose 
 
 ## Part C. Rounds that move by rule
 
-- A beat in an arc file may list ordered **phases** from a fixed set: `scene`, `choices`, `mini_game`, `bridge`. An arc file lists phases on every beat or on none. Each kind appears once, except `mini_game`, which may repeat one after another (Part E, D-147). A beat without phases behaves exactly as today, so both registered arc files load and run unchanged.
+- A beat in an arc file may list ordered **phases** from a fixed set: `scene`, `choices`, `mini_game`, `bridge`. An arc file lists phases on every beat or on none. Each kind appears once, except `mini_game`, which may repeat one after another (Part E, D-147). With founder approval on #699 (AW-439, 20 December 2026), the contiguous mini-game block may also precede `choices`, so an authored reward is available in the subsequent choice phase. Phase execution still follows the authored index. A beat without phases behaves exactly as today, so both registered arc files load and run unchanged.
 - The engine moves from phase to phase, and from the last phase to the next beat, by these rules only:
 
 | Phase | On entry | Ends when |

@@ -1,0 +1,33 @@
+name: Decision gate
+
+# "edited" reruns this one when only the description changes.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  decision-gate:
+    name: Decision gate
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Test the check
+        run: |
+          python -m pip install --quiet pytest==8.3.4
+          python -m pytest scripts/checks/tests/test_pr_evidence_check.py -q --noconftest
+      - name: Check that every choice names its source
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python scripts/checks/pr_evidence_check.py

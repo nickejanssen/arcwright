@@ -513,6 +513,7 @@ class BattleOfWitsPlugin:
         }
         # Catch-up help goes to the lowest scorers among the players still in.
         tiers = _tiers({c: s for c, s in scores.items() if lives[c] > 0})
+        stage["lifeline"] = len(tiers) > 1
         if len(tiers) > 1:
             for character in tiers[-1]:
                 if kind == "choice":

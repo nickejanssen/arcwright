@@ -5,12 +5,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
+import type { MiniGameState } from "../../mini-game-kit/wire-types";
+import { prefersReducedMotion } from "../../mini-game-kit/dom";
+import SleuthToken from "../../shell/SleuthToken";
 import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
 import TvLayout from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
-import { TvTitle } from "./TvParts";
+import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 import { MiniGameIntroTv, useIntro } from "./MiniGameIntro";
 import RoundMiniGameStage from "./RoundMiniGameStage";
 import type { StageServices } from "./RoundMiniGameStage";
@@ -44,20 +47,49 @@ function RunningGame(props: Props) {
   // A blip is not news. The room hears of it once it has lasted.
   const stuck = useLasted(failing, TROUBLE_AFTER_MS);
   const [failed, setFailed] = useState(false);
+  const [gameTitle, setGameTitle] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement | null>(null);
   // A line a game gives the host to say about what just happened.
   const [said, setSaid] = useState("");
+  const [result, setResult] = useState<MiniGameState["resultHold"]>();
+  const [awardVisible, setAwardVisible] = useState(false);
+  const resultShown = useRef(false);
+  useEffect(() => {
+    resultShown.current = Boolean(result);
+    if (!result) return;
+    // The game's own winner cue says its staged reveal has landed.
+    // This timer is the fallback for a game that makes none, and it waits
+    // out the slowest staged reveal (900 ms a place, then the headline).
+    const places = result.standing.flat().length;
+    const timer = setTimeout(
+      () => setAwardVisible(true),
+      Math.max(1600, places * 900 + 200),
+    );
+    return () => clearTimeout(timer);
+  }, [result]);
   // A game's screen asks for its sounds; only the TV makes them.
   useEffect(() => {
     const panel = stage.current;
-    const sound = (event: Event) => playCue((event as CustomEvent<Cue>).detail);
+    const sound = (event: Event) => {
+      const cue = (event as CustomEvent<Cue>).detail;
+      if (resultShown.current && cue === "winner") setAwardVisible(true);
+      playCue(cue);
+    };
     const say = (event: Event) =>
       setSaid((event as CustomEvent<string>).detail);
+    const finish = (event: Event) => {
+      const held = (event as CustomEvent<MiniGameState["resultHold"]>).detail;
+      setResult((previous) =>
+        previous?.phaseEntry === held?.phaseEntry ? previous : held,
+      );
+    };
     panel?.addEventListener("mini-game-cue", sound);
     panel?.addEventListener("mini-game-say", say);
+    panel?.addEventListener("mini-game-result", finish);
     return () => {
       panel?.removeEventListener("mini-game-cue", sound);
       panel?.removeEventListener("mini-game-say", say);
+      panel?.removeEventListener("mini-game-result", finish);
     };
   }, []);
   const stageStateChanged = useCallback((state: string) => {
@@ -68,20 +100,44 @@ function RunningGame(props: Props) {
         state !== "unavailable" &&
         !state.startsWith("active:"),
     );
+    if (state.startsWith("active:"))
+      setGameTitle(nextGameTitle(state.slice("active:".length)));
   }, []);
   // No game is running while its result is held, so the room is named as
   // awaited only then.
   const over = (props.round.waitingFor?.length ?? 0) > 0;
+  const hasLedger = props.round.players.every(
+    (player) => player.budget != null && player.wins != null,
+  );
+  const winner = props.round.players.find(
+    (player) => player.participantId === result?.rewards?.[0]?.participant_id,
+  );
+  const rewardLine =
+    awardVisible && result?.rewards && hasLedger
+      ? winner
+        ? copy.miniGameIntro.win(winner.name ?? copy.unnamedPlayer)
+        : result.standing[0]?.length > 1
+          ? copy.miniGameIntro.tie
+          : null
+      : null;
   return (
     <TvLayout
       round={props.round}
-      title={<TvTitle title={props.round.beatName} />}
+      title={<TvTitle title={gameTitle ?? props.round.beatName} />}
+      aside={
+        awardVisible && result?.rewards && hasLedger ? (
+          <SleuthAward result={result} round={props.round} />
+        ) : undefined
+      }
       vesper={
         stuck && !over
           ? copy.vesper.miniGameUnreachable
-          : said || (over ? copy.vesper.miniGameOver : null)
+          : rewardLine || said || (over ? copy.vesper.miniGameOver : null)
       }
       tune="quiz"
+      players={
+        hasLedger ? <RoundLedger players={props.round.players} /> : undefined
+      }
     >
       <div ref={stage} className="tv-mini-game tv-panel">
         {loading && (
@@ -111,5 +167,77 @@ function RunningGame(props: Props) {
         />
       </div>
     </TvLayout>
+  );
+}
+
+function SleuthAward({
+  result,
+  round,
+}: {
+  result: NonNullable<MiniGameState["resultHold"]>;
+  round: Props["round"];
+}) {
+  const token = useRef<HTMLSpanElement>(null);
+  const award = result.rewards?.[0];
+  const seat = round.players.findIndex(
+    (player) => player.participantId === award?.participant_id,
+  );
+  const winner = round.players[seat]?.name;
+  useEffect(() => {
+    if (seat < 0 || !token.current || prefersReducedMotion(window)) return;
+    const target = token.current
+      .closest(".tv-frame")
+      ?.querySelector(`[data-seat="${seat + 1}"].cf-ledger-player`);
+    if (!target) return;
+    const from = token.current.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const flight = token.current.cloneNode(true) as HTMLElement;
+    Object.assign(flight.style, {
+      position: "fixed",
+      left: `${from.left}px`,
+      top: `${from.top}px`,
+      zIndex: "1000",
+      pointerEvents: "none",
+    });
+    document.body.append(flight);
+    token.current.style.visibility = "hidden";
+    const animation = flight.animate?.(
+      [
+        { transform: "translate(0, 0) scale(1)", opacity: 1 },
+        {
+          transform: `translate(${to.x + to.width / 2 - from.x - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.65)`,
+          opacity: 1,
+          offset: 0.85,
+        },
+        { opacity: 0 },
+      ],
+      { duration: 1100, easing: "ease-in-out", fill: "forwards" },
+    );
+    if (!animation) {
+      flight.remove();
+      token.current.style.visibility = "visible";
+      return;
+    }
+    animation.onfinish = () => {
+      flight.remove();
+      if (token.current) token.current.style.visibility = "visible";
+    };
+    return () => {
+      animation.cancel();
+      flight.remove();
+      if (token.current) token.current.style.visibility = "visible";
+    };
+  }, [seat]);
+  if (!award)
+    return result.standing[0]?.length > 1 ? (
+      <p role="status">{copy.miniGameIntro.tie}</p>
+    ) : null;
+  return (
+    <div className="mg-award" role="status">
+      <span ref={token} className="mg-award-token">
+        <SleuthToken count={award.amount} kind="prize" label="sleuth" />
+      </span>
+      <strong>{winner ?? copy.unnamedPlayer}</strong>
+    </div>
   );
 }

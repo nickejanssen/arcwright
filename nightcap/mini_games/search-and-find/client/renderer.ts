@@ -703,7 +703,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   ): void {
     append(parent, "p", "snf-kicker", "Time. Hands off.");
     const top = held.standing[0] ?? [];
-    const level = held.standing.length < 2;
+    const level = top.length !== 1;
     // The engine's final count, by seat. The last find can end the run in
     // the same move, so the floor this screen last saw may be one short.
     // Without it, a screen reloaded during the result has nothing to count.

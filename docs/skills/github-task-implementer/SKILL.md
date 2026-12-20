@@ -46,6 +46,8 @@ Implement a single GitHub work item with a strict plan-before-code workflow and 
 
 ### 4. Inspect Repo State Before Editing
 
+Follow "Keep AI chats small" in `docs/conventions/ai-cost-policy.md` for the whole task. If the brief is too big for one chat or depends on a blocked decision, say so and stop before building. Push at each working point, and hand over to a fresh chat at about 100,000 tokens.
+
 - Run a repo-state check such as `git status` before editing.
 - Read the repo's agent instruction file and workflow docs first, such as `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, or docs under `docs/`.
 - Read the specific PRD, architecture, design, or spec files referenced by the ticket.
@@ -54,6 +56,8 @@ Implement a single GitHub work item with a strict plan-before-code workflow and 
 - Do not clean up unrelated local changes. Call them out only if they affect the task.
 
 ### 5. Produce a Plan and Wait for Approval
+
+Label every choice in the plan *Decided*, *Measured* or *Guess*, as "The decision gate" in `docs/conventions/ai-contributions.md` says. The same list goes in the pull request.
 
 - After reading, send a short implementation plan before writing code.
 - Include ambiguities, missing decisions, conflicting instructions, or prerequisite gaps in the same message.

@@ -3,10 +3,12 @@
   "prize": "One extra sleuth for the steadiest hands",
   "host_line": "Three pins, one tap each, no second chances. Exactly like your probation.",
   "rules": [
-    "A needle sweeps across the lock on the TV and your phone.",
-    "Tap once per pin, when the needle crosses the gold line.",
-    "Three pins. Each one is faster, with less gold.",
-    "Closest over all three wins one extra sleuth. A missed pin counts as wide as it gets."
+    "Tap as the needle touches gold.",
+    "One tap per pin. Three pins.",
+    "Each pin gets faster and narrower.",
+    "A missed pin counts as widest.",
+    "Closest across three pins wins.",
+    "Tied first? Nobody earns a sleuth."
   ],
   "demo": {
     "prompt": "Catch the gold line",

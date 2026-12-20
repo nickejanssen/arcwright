@@ -42,8 +42,8 @@ def test_the_rules_card_gives_the_numbers_and_the_prize_rule_in_force():
         f"{rules['sort_seconds']} seconds",
         f"{rules['lives']} hearts",
         f"after {len(questions())} questions",
-        "Last one standing",
-        "most hearts, then most points",
-        "extra sleuth",
+        "Last survivor wins",
+        "Most hearts, then most points",
+        "One sleuth for the final sweep",
     ):
         assert said in card, said

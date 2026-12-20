@@ -11,7 +11,7 @@ import TvLayout from "../../tv/TvLayout";
 import { playCue } from "../../tv/sfx";
 import { useBriefingCard, type LoadBriefing } from "../briefing/cards";
 import PhoneRoundFrame from "./PhoneRoundFrame";
-import { TvTitle } from "./TvParts";
+import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 
 export const INTRO_MS = 4000;
 
@@ -38,6 +38,11 @@ function Card({
 }) {
   const card = useBriefingCard(round.briefing, load);
   const whole = typeof card === "object" ? card : null;
+  const headline =
+    whole?.title ??
+    (round.briefing?.gameId
+      ? nextGameTitle(round.briefing.gameId)
+      : round.beatName);
   const box = useRef<HTMLElement>(null);
   // The card lands with a punch, unless the player asked for less motion.
   useEffect(() => {
@@ -50,11 +55,11 @@ function Card({
   return (
     <section ref={box} className={`mg-intro ${className}`} role="status">
       <p className="mg-intro-kicker">{copy.miniGameIntro.kicker}</p>
-      <h1 className="mg-intro-title">{whole?.title ?? round.beatName}</h1>
+      <h1 className="mg-intro-title">{headline}</h1>
       {whole?.prize && (
-        <p className="mg-intro-prize">
-          {copy.miniGameIntro.prize(whole.prize)}
-        </p>
+        <div className="mg-intro-prize">
+          <p>{whole.prize}</p>
+        </div>
       )}
     </section>
   );
@@ -74,6 +79,7 @@ export function MiniGameIntroTv({
       title={<TvTitle title={round.beatName} />}
       vesper={copy.miniGameIntro.vesper}
       tune="band"
+      players={<RoundLedger players={round.players} />}
     >
       <Card round={round} load={load} className="tv-panel tv-mg-intro" />
     </TvLayout>

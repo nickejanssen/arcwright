@@ -84,6 +84,11 @@ export const copy = {
     kicker: "Mini-game time",
     prize: (prize: string) => `Up for grabs: ${prize}`,
     vesper: "Notebooks down. There's a prize to be won.",
+    tie: "Dead heat. Nobody gets a sleuth.",
+    win: (name: string) =>
+      `${name} wins a sleuth. One more door before Last Call.`,
+    tease: (game: string) =>
+      `${game} is up next. One sleuth on the table. Finish your search.`,
   },
   briefing: {
     gotIt: "Got it",

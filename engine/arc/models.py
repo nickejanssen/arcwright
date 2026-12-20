@@ -160,7 +160,8 @@ class NarratorConfig(BaseModel):
 class PhaseKind(str, Enum):
     """The fixed set of steps a beat may be divided into (spec 0093, Part C).
 
-    The order here is the only order a beat may list them in.
+    The order here is the default order. A contiguous mini-game block may
+    also precede choices, so its reward can be spent in the same beat.
     """
 
     scene = "scene"
@@ -532,8 +533,17 @@ class BeatDefinition(BaseModel):
             raise ValueError(msg)
         kinds = [phase.kind for phase in self.phases]
         positions = [PHASE_ORDER.index(kind) for kind in kinds]
+        # The only alternative ordering moves the entire mini-game block
+        # before choices. All other ordering and uniqueness rules still apply.
+        alternate = list(PHASE_ORDER)
+        alternate.remove(PhaseKind.mini_game)
+        alternate.insert(alternate.index(PhaseKind.choices), PhaseKind.mini_game)
+        alternative_positions = [alternate.index(kind) for kind in kinds]
         distinct = sorted(set(positions))
-        if positions != sorted(positions) or any(
+        if (
+            positions != sorted(positions)
+            and alternative_positions != sorted(alternative_positions)
+        ) or any(
             positions.count(position) > 1
             and PHASE_ORDER[position] is not PhaseKind.mini_game
             for position in distinct
@@ -541,7 +551,7 @@ class BeatDefinition(BaseModel):
             msg = (
                 f"beat {self.beat_id} phases must follow the order "
                 f"{', '.join(kind.value for kind in PHASE_ORDER)}, each at most once "
-                "(mini_game may repeat, one after another)"
+                "(mini_game may repeat contiguously before or after choices)"
             )
             raise ValueError(msg)
         return self

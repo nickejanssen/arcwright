@@ -41,6 +41,7 @@ type Stage = {
   // Who kept a life on a partly right answer, and who paid one.
   half?: string[];
   lost?: string[];
+  lifeline?: boolean;
 };
 type PlayerView = {
   locked: boolean;
@@ -197,7 +198,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   }
 
   function say(key: string, words: string): void {
-    if (!phone) once(`say ${key}`, () => hostSays(root, words));
+    if (!phone)
+      once(`say ${key}`, () => {
+        let spoken = SPOKEN.get(ctx.sessionId);
+        if (!spoken) SPOKEN.set(ctx.sessionId, (spoken = new Set()));
+        if (spoken.has(words)) return;
+        spoken.add(words);
+        hostSays(root, words);
+      });
   }
 
   function now(): number {
@@ -674,9 +682,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       return;
     }
     if (current.kind === "sort") {
+      if (player.pinned)
+        append(parent, "p", "Lifeline: first card placed for you.");
       renderSort(parent, current);
       return;
     }
+    if (player.disabled?.length)
+      append(parent, "p", "Lifeline: two wrong answers ruled out.");
     const options = append(parent, "div");
     options.className = "bow-answers";
     for (const [index, option] of current.options.entries()) {
@@ -765,8 +777,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     hold: NonNullable<MiniGameContext["state"]["resultHold"]>,
   ): void {
     append(parent, "h3", phone ? "Quiz over" : "Final standing");
-    // A run that separated nobody is won by nobody: one tier holds everyone.
-    const tie = hold.standing.length < 2;
+    const tie = hold.standing[0]?.length !== 1;
     if (phone) {
       append(
         parent,
@@ -782,7 +793,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const firstTier = hold.standing[0] ?? [];
       const headline = tie
         ? "A tie. Nobody gets the sleuth, and I'm keeping it."
-        : `${firstTier.length === 1 ? "Winner" : "Winners"}: ${names(firstTier)}`;
+        : `Winner: ${names(firstTier)}. +1 sleuth`;
       showStandings(parent, {
         standing: hold.standing,
         name: (id) => names([id]),
@@ -805,7 +816,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         "result",
         tie
           ? "A tie. How very unsatisfying for all of you."
-          : "Take a bow. Briefly.",
+          : "One sleuth for the final sweep. Take a bow, briefly.",
       );
     }
     append(
@@ -897,6 +908,16 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (stage.phase === "question") {
       asked = at;
       cue(`question ${at}`, "question");
+      if (stage.lifeline) {
+        const help =
+          stage.kind === "sort"
+            ? "your first card is placed"
+            : "two wrong answers are gone";
+        say(
+          `lifeline ${at}`,
+          `Question ${at + 1}. Lifeline for the lowest-scoring agents still in: ${help}.`,
+        );
+      }
       for (const id of stage.locked ?? []) {
         once(`lock ${at} ${id}`, () => {
           tvCue(root, "lock");

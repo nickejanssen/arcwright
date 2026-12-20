@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from engine.arc.models import ArcDefinition
@@ -41,7 +41,7 @@ class ArcRegistryError(Exception):
 @lru_cache(maxsize=1)
 def _registry_entries(
     registry_path: Path = DEFAULT_REGISTRY_PATH,
-) -> tuple[tuple[str, Path], ...]:
+) -> tuple[tuple[str, Path, dict[str, Any]], ...]:
     """Load and validate the registry file into (id_prefix, absolute_path) pairs."""
     try:
         raw = json.loads(registry_path.read_text(encoding="utf-8"))
@@ -58,7 +58,7 @@ def _registry_entries(
             f"Arc registry must contain a non-empty 'arcs' list: {registry_path}"
         )
 
-    entries: list[tuple[str, Path]] = []
+    entries: list[tuple[str, Path, dict[str, Any]]] = []
     for entry in arcs:
         prefix = entry.get("id_prefix")
         rel_path = entry.get("path")
@@ -66,13 +66,16 @@ def _registry_entries(
             raise ArcRegistryError(
                 f"Each registry entry needs 'id_prefix' and 'path': {entry!r}"
             )
-        entries.append((prefix, registry_path.parent.parent / rel_path))
+        comparisons = entry.get("mini_game_comparisons", {})
+        if not isinstance(comparisons, dict):
+            raise ArcRegistryError("mini_game_comparisons must be an object")
+        entries.append((prefix, registry_path.parent.parent / rel_path, comparisons))
     return tuple(entries)
 
 
 def resolve_arc_path(arc_id: str) -> Path | None:
     """Return the arc definition path for ``arc_id``, or None if unregistered."""
-    for prefix, path in _registry_entries():
+    for prefix, path, _ in _registry_entries():
         if arc_id.startswith(prefix):
             return path
     return None
@@ -92,10 +95,38 @@ def load_arc_definition(arc_id: str) -> "ArcDefinition | None":
     whether an unknown arc is an error (session creation) or a no-op
     (advancing a session type the engine does not manage).
     """
-    arc_path = resolve_arc_path(arc_id)
+    base_id, separator, comparison = arc_id.partition("+compare=")
+    arc_path = resolve_arc_path(base_id)
     if arc_path is None:
         return None
-    return _load_definition_from_path(arc_path)
+    base = _load_definition_from_path(arc_path)
+    if not separator:
+        return base
+    # Only explicitly registered comparisons can be selected. The session's
+    # stored arc id carries the choice through restarts and reconnects.
+    for prefix, _, comparisons in _registry_entries():
+        if base_id.startswith(prefix):
+            variant = comparisons.get(comparison)
+            if not isinstance(variant, dict):
+                return None
+            return _with_comparison(base, variant)
+    return None
+
+
+def _with_comparison(base: "ArcDefinition", variant: dict[str, Any]) -> "ArcDefinition":
+    from engine.arc.models import ArcDefinition
+
+    data = base.model_dump(mode="json")
+    matches = [
+        binding
+        for beat in data["beats"]
+        for binding in beat.get("mini_games") or []
+        if binding["binding_id"] == variant.get("binding_id")
+    ]
+    if len(matches) != 1:
+        raise ArcRegistryError("comparison must select exactly one binding")
+    matches[0].update(game_id=variant["game_id"], version=variant["version"])
+    return ArcDefinition.model_validate(data)
 
 
 def default_arc_path() -> Path:

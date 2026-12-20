@@ -7,4 +7,5 @@ export default precisionRenderer({
   title: "Steady Hands",
   watching: "Eyes on the TV.",
   round: true,
+  visualResultPins: true,
 });

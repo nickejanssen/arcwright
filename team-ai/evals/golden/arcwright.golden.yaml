@@ -498,3 +498,14 @@
   source_path: architecture/06-model-routing.md
   generated_on: "2026-12-16"
   answer_evidence: The engine log has one `model_call` line for every attempt at a model call, whether it worked or not.
+
+- id: eval.nightcap.music-loop-length
+  question: How long should a looping music track be, such as the lobby music?
+  expect_namespace: nightcap
+  expect_paths: [design/audio/sound-and-music-checklist.md]
+  expect_route: nightcap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/audio/sound-and-music-checklist.md
+  generated_on: "2026-12-20"
+  answer_evidence: "**Length: a 30-second loop**"
