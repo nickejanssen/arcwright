@@ -153,11 +153,36 @@ test("the saveable card omits sealed scores even if stale data contains them", (
     players,
     closing: { result: result() },
   });
-  const card = cardDetails(state, "a");
+  const card = cardDetails(state, "a", "12345678-1234-5678-1234-567812345678");
   assert.ok(card);
   assert.equal(card.status, "CASE STILL OPEN");
   assert.equal(card.score, null);
   assert.doesNotMatch(JSON.stringify(card), /Avery|Blair|2 of 4/);
+});
+
+test("the card line reflects this player's recorded activity without scores", () => {
+  const state = round({
+    phase: "recap",
+    players,
+    closing: {
+      result: result(),
+      recap: {
+        lines: [],
+        awards: [{ kind: "subjects_looked_into", participants: ["a"] }],
+      },
+    },
+  });
+  const first = cardDetails(state, "a", "12345678-1234-5678-1234-567812345678");
+  const second = cardDetails(
+    state,
+    "b",
+    "12345678-1234-5678-1234-567812345678",
+  );
+  assert.equal(first?.reference, "123456781234");
+  assert.equal(first?.line, "You covered the ground. Thoroughly.");
+  assert.equal(second?.line, "You stayed on the case. Noted.");
+  assert.equal(first?.score, null);
+  assert.equal(second?.score, null);
 });
 
 test("saving a sealed card downloads an image without a score", async () => {
@@ -167,7 +192,11 @@ test("saving a sealed card downloads an image without a score", async () => {
     closing: { result: result() },
   });
   const page = await mount(
-    createElement(CaseFileCard, { round: state, participantId: "a" }),
+    createElement(CaseFileCard, {
+      round: state,
+      participantId: "a",
+      sessionId: "12345678-1234-5678-1234-567812345678",
+    }),
   );
   const originalCreate = document.createElement.bind(document);
   const originalStyle = globalThis.getComputedStyle;
@@ -205,6 +234,9 @@ test("saving a sealed card downloads an image without a score", async () => {
     await page.click("Save card");
     assert.equal(downloaded, true);
     assert.ok(text.includes("CASE STILL OPEN"));
+    assert.ok(text.includes("SESSION REF 123456781234"));
+    assert.ok(text.includes("VESPER"));
+    assert.ok(text.includes("You stayed on the case. Noted."));
     assert.doesNotMatch(text.join(" "), /2 of 4|Avery|Blair/);
   } finally {
     document.createElement = originalCreate;

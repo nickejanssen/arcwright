@@ -153,7 +153,11 @@ export default function ResultPhone({
             </section>
           )}
           {seat && (
-            <CaseFileCard round={round} participantId={seat.participantId} />
+            <CaseFileCard
+              round={round}
+              participantId={seat.participantId}
+              sessionId={sessionId}
+            />
           )}
           {failed && (
             <>
