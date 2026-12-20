@@ -4539,18 +4539,38 @@ html[data-reduce-motion="always"] .lr-plug {
   inline-size: 0.9rem;
   margin-inline-start: -0.45rem;
 }
+.tv-mini-game .mini-game-stage > section.lr-tv.lr-result {
+  justify-content: flex-start;
+}
+.lr-tv.lr-result .lr-result-kicker {
+  flex-shrink: 0;
+}
 .lr-tv .lr-payoff {
-  block-size: 100%;
+  flex: 1;
+  min-block-size: 0;
   padding-block: 0.5rem;
 }
+.lr-tv .lr-payoff-art {
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: clip;
+}
+.lr-tv .lr-payoff-art .lr-lane {
+  block-size: 100%;
+  min-block-size: 0;
+}
 .lr-tv .lr-payoff-art .lr-lockwrap {
-  block-size: 24rem;
+  flex: 1;
+  min-block-size: 0;
+  block-size: auto;
+  max-block-size: 24rem;
 }
 .lr-tv .lr-payoff[data-tie="1"] {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .lr-tv .lr-payoff[data-tie="1"] .lr-payoff-art .lr-lockwrap {
-  block-size: 12rem;
+  max-block-size: 12rem;
 }
 .lr-tv .lr-payoff[data-tie="1"] .lr-payoff-art .lr-lane {
   padding-block-start: 0.5rem;
