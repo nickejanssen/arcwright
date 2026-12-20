@@ -29,7 +29,10 @@ def sections(body: str) -> dict[str, list[str]]:
             name = heading.group(1).lower()
             found.setdefault(name, [])
         elif name and line.strip():
-            found[name].append(line.strip())
+            if line[0] in " \t" and found[name] and not re.match(r"\s*[-*]\s", line):
+                found[name][-1] += " " + line.strip()
+            else:
+                found[name].append(re.sub(r"\*\*|__", "", line).strip())
     return found
 
 
@@ -41,7 +44,7 @@ def problems(body: str) -> list[str]:
         bad.append(
             'Add "## Choices and evidence". List each choice, or write "No new choices".'
         )
-    elif choices != ["No new choices"]:
+    elif " ".join(choices).lower().rstrip(".") != "no new choices":
         for line in choices:
             match = CHOICE.match(line)
             if not match:
@@ -54,7 +57,7 @@ def problems(body: str) -> list[str]:
                 bad.append(
                     f"Decided needs a decision, issue, link or docs path: {line[:80]}"
                 )
-            elif len(evidence) < 12:
+            elif kind != "decided" and len(evidence) < 12:
                 bad.append(
                     f"Say what was measured, or what would prove the guess: {line[:80]}"
                 )

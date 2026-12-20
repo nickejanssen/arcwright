@@ -24,10 +24,27 @@ def test_a_complete_description_passes():
     assert problems(GOOD.replace("\n", "\r\n")) == []
 
 
-def test_no_new_choices_is_allowed():
+@pytest.mark.parametrize("text", ["No new choices", "No new choices."])
+def test_no_new_choices_is_allowed(text):
     start = GOOD.index("- Lobby")
-    body = GOOD[:start] + "No new choices\n\n" + GOOD[GOOD.index("## Quality") :]
+    body = GOOD[:start] + text + "\n\n" + GOOD[GOOD.index("## Quality") :]
     assert problems(body) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("| Nico on #697", "| D-12"),
+        (
+            "players notice it in the rehearsal;",
+            "players notice it\n  in the rehearsal;",
+        ),
+        ("- Weakest part:", "- **Weakest part:**"),
+    ],
+)
+def test_ordinary_formatting_passes(old, new):
+    assert old in GOOD
+    assert problems(GOOD.replace(old, new)) == []
 
 
 @pytest.mark.parametrize(
@@ -37,6 +54,7 @@ def test_no_new_choices_is_allowed():
         ("| Decided | Nico on #697", ""),
         ("| Measured | timed five loads on the dev build", "| Measured | yes"),
         ("- Weakest part: the stamp has no sound yet", "- Weakest part: none"),
+        ("- Weakest part: the stamp has no sound yet", "- **Weakest part:**"),
         ("- Player or user sees: a stamp when the report is sealed", ""),
         ("- Avoidable rework: None", "- Avoidable rework:"),
         ("## Choices and evidence", "## Notes"),
