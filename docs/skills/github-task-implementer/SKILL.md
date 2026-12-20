@@ -46,6 +46,8 @@ Implement a single GitHub work item with a strict plan-before-code workflow and 
 
 ### 4. Inspect Repo State Before Editing
 
+Follow "Keep AI chats small" in `docs/conventions/ai-cost-policy.md` for the whole task. If the brief is too big for one chat or depends on a blocked decision, say so and stop before building. Push at each working point, and hand over to a fresh chat at about 100,000 tokens.
+
 - Run a repo-state check such as `git status` before editing.
 - Read the repo's agent instruction file and workflow docs first, such as `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, or docs under `docs/`.
 - Read the specific PRD, architecture, design, or spec files referenced by the ticket.

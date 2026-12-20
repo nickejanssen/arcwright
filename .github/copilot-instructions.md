@@ -132,6 +132,7 @@ The founder, 15 December 2026 (D-199): "there should be an arcwright sme and ove
 
    Check it against the code, have an independent reviewer read it as a beginner, and follow it once yourself before you call it done.
 4. **Don't waste usage (D-196).** The cheapest route is to look first and get it right the first time. Rework after the founder catches a gap is the expensive path.
+5. **Keep every AI chat small.** An AI rereads its whole chat at every step, so a long chat makes every later step cost more. One job per chat, one building chat at a time on each plan, and a fresh chat from pushed work when the chat gets long. The limits and the handoff steps are in `docs/conventions/ai-cost-policy.md`, "Keep AI chats small". Follow them in every tool.
 
 ## Who Does the Work: the Capability Ladder
 
