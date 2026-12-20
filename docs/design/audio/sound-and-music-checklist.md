@@ -29,6 +29,10 @@ For each item, send any of these: a YouTube or Spotify link (with the time, for 
 
 Tone references for everything: Archer, Knives Out, Slow Horses, Psych, Sherlock, Jackbox and Dungeon Crawler Carl (D-171, D-188). The look is an adult cartoon (D-186). Setting of case 1: a 1970s English seaside open-air pool at night.
 
+## How long should a music track be?
+
+**Length: a 30-second loop** (founder, 20 December 2026, #697). He judged this right for architecture, gameplay and resources. A 30-second loop is about 0.7 MB as a 192 kbps MP3; 120 seconds is about 2.9 MB. Music tied to one scene, such as the winner's fanfare, plays once and fits that scene. Use his tracks as he delivers them, with no trimming or editing unless he says yes.
+
 ## Music (loops under a whole screen)
 
 - [ ] **M-01 Agency office lobby.** Waiting for players at The Redacted Group's shabby office. Relaxed, sly, a bit jazzy; loops for minutes without getting annoying.
@@ -96,6 +100,15 @@ Tone references for everything: Archer, Knives Out, Slow Horses, Psych, Sherlock
 - [ ] **S-32** Solved.
 - [ ] **S-33** Unsolved: a door swinging, then a rubber stamp.
 - [ ] **S-40** An award handed out.
+
+**Already played by the game, codes added 20 December 2026**
+- [ ] **S-41** A question appears.
+- [ ] **S-42** An answer is locked in.
+- [ ] **S-43** Go, after 3, 2, 1.
+- [ ] **S-44** Each of the last five seconds.
+- [ ] **S-45** The answer is revealed.
+- [ ] **S-46** Tension rising under a timed tap.
+- [x] **S-47** The toilet flush in the practice case.
 
 ## What happens next
 

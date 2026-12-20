@@ -60,6 +60,9 @@ def main() -> int:
         "Use dated decisions and approved specs for scope, git for history, and code and tests for behavior.",
         "On handoff, record the task ID, commit, constraints, approvals, source paths, checks, blockers and next action "
         "in the existing task or pull request.",
+        "Decision gate: before setting a number, adding scope or asking the founder for work, look it up, label it "
+        "Decided, Measured or Guess, and name what the player notices and what it costs. Pick the smallest version that "
+        "meets the bar. Never alter the founder's creative files without his yes.",
     ]
     try:
         domains = read_domains(MANIFEST.read_text(encoding="utf-8"))
