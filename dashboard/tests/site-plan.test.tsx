@@ -139,11 +139,11 @@ function nameOf(pin: Element): string | null {
   return pin.querySelector(".rd-pin-name")!.textContent;
 }
 
-function screen() {
+function screen(secondsLeft = 102) {
   return createElement(InvestigatePhone, {
     sessionId: "game-uuid-1111",
     lobby: lobby(),
-    round: round({ phase: "choices" }),
+    round: round({ phase: "choices", secondsLeft }),
     seat: { participantId: ME, displayName: "Jordan" },
     getToken: async () => "player-sign-in",
   });
@@ -235,6 +235,27 @@ test("every paid search is reachable from its visible map, person, object or Bri
       assert.ok(page.text().includes("A brief."));
       assert.equal(engine.effects.length, 1);
       assert.equal(page.container.querySelector(".rd-help"), null);
+    } finally {
+      await page.unmount();
+    }
+  });
+});
+
+test("an expired record tap shows the deadline status on Brief without a purchase", async () => {
+  const engine = fakeEngine({ items: PLAN_ITEMS });
+  await withFetch(engine, async () => {
+    const page = await mount(screen(0));
+    try {
+      await page.click("Brief");
+      await page.clickContaining("Read the Night Clerk's brief");
+      assert.ok(
+        page.text().includes("Check your notebook for any saved findings."),
+      );
+      assert.equal(engine.effects.length, 0);
+      assert.equal(
+        engine.calls.filter((c) => c.path.endsWith("/me/choices")).length,
+        0,
+      );
     } finally {
       await page.unmount();
     }

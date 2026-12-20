@@ -488,12 +488,12 @@ export default function InvestigatePhone(props: SlotProps) {
       round.status !== "running"
     )
       return;
+    setActionFromBrief(fromBrief);
     if (timeLeft() <= 0) {
       expireAttempt();
       return;
     }
     setFailed(false);
-    setActionFromBrief(fromBrief);
     if (item.talks && item.taken) {
       setView({ kind: "talk", subjectId: item.subjectId });
     } else if (item.taken) void send(item);
@@ -520,13 +520,13 @@ export default function InvestigatePhone(props: SlotProps) {
   }
 
   function schedule(item: MenuItem, intent: PendingChoice, delay: number) {
+    setActionFromBrief(intent.fromBrief);
     if (timeLeft() <= 0) {
       expireAttempt(intent);
       return;
     }
     pendingChoice.current = intent;
     setPlace(item.subjectId);
-    setActionFromBrief(intent.fromBrief);
     if (delay === 0) {
       void send(item, intent);
       return;
