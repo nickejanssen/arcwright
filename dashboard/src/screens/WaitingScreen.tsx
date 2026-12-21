@@ -11,7 +11,14 @@ import { fetchMyRole, handOverAvailable } from "../api/seam";
 import type { SeatRole } from "../api/seam";
 import { seatStore } from "../api/seatStore";
 import type { StoredSeat } from "../api/seatStore";
-import { ApiError, claimRetry, readRetry, startRetry } from "../api/lobby";
+import {
+  ApiError,
+  claimRetry,
+  getOrCreateAttemptKey,
+  readRetry,
+  startRetry,
+} from "../api/lobby";
+import type { LobbyJoinResult } from "../api/lobby";
 import type { FeedState } from "../shell/feed";
 import { copy } from "../shell/copy";
 import PhoneFrame from "../shell/PhoneFrame";
@@ -89,58 +96,118 @@ function Seated({ seat }: { seat: StoredSeat }) {
   useEffect(() => {
     if (feed.lobby?.status !== "completed") return;
     let cancelled = false;
-    void getToken()
-      .then((token) => readRetry(seat.gameId, token))
-      .then((state) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function check() {
+      try {
+        const state = await readRetry(seat.gameId, await getToken());
         if (!cancelled) setCanRetry(state.available);
-      })
-      .catch(() => undefined);
+      } catch {
+        if (!cancelled) timer = setTimeout(check, 2000);
+      }
+    }
+    void check();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [feed.lobby?.status, getToken, seat.gameId]);
 
+  const pendingRetryKey = `arcwright:pending-retry:${seat.gameId}`;
+  const retainAttempt = useCallback(
+    (code: string) => {
+      const attempt = getOrCreateAttemptKey(pendingRetryKey);
+      window.sessionStorage.setItem(`arcwright:pending-join:${code}`, attempt);
+      return attempt;
+    },
+    [pendingRetryKey],
+  );
+
+  const enterNewRoom = useCallback(
+    async (result: LobbyJoinResult, code: string) => {
+      const auth = await exchangePlayerToken(result.player_token);
+      if (
+        !seatStore.save({
+          gameId: result.session_id,
+          joinCode: code,
+          participantId: result.participant_id,
+          characterId: result.character_id,
+          displayName: result.display_name,
+          joinToken: result.join_token,
+          auth,
+        })
+      )
+        throw new Error("Could not save seat");
+      seatStore.clear(seat.gameId);
+      try {
+        window.sessionStorage.removeItem(pendingRetryKey);
+        window.sessionStorage.removeItem(`arcwright:pending-join:${code}`);
+      } catch {
+        // The successor seat is already saved.
+      }
+      window.history.replaceState({ gameId: result.session_id }, "", "/play");
+      window.location.reload();
+    },
+    [pendingRetryKey, seat.gameId],
+  );
+
+  const fallback = useCallback(() => {
+    seatStore.clear(seat.gameId);
+    window.location.replace("/join?retry=1");
+  }, [seat.gameId]);
+
   useEffect(() => {
-    if (!successorId || !successorCode || claiming.current) return;
+    if (!successorId || !successorCode || claiming.current || retryBusy) return;
     claiming.current = true;
     void (async () => {
       try {
+        const attempt = retainAttempt(successorCode);
         if (!seat.joinToken) throw new Error("Missing old sign-in");
-        const result = await claimRetry(seat.gameId, seat.joinToken);
-        const auth = await exchangePlayerToken(result.player_token);
-        if (
-          !seatStore.save({
-            gameId: result.session_id,
-            joinCode: successorCode,
-            participantId: result.participant_id,
-            characterId: result.character_id,
-            displayName: result.display_name,
-            joinToken: result.join_token,
-            auth,
-          })
-        ) {
-          throw new Error("Could not save seat");
-        }
-        seatStore.clear(seat.gameId);
-        window.history.replaceState({ gameId: result.session_id }, "", "/play");
-        window.location.reload();
+        const result = await claimRetry(seat.gameId, seat.joinToken, attempt);
+        await enterNewRoom(result, successorCode);
       } catch {
-        seatStore.clear(seat.gameId);
-        window.location.replace("/join?retry=1");
+        fallback();
       }
     })();
-  }, [seat, successorId, successorCode]);
+  }, [
+    seat,
+    successorId,
+    successorCode,
+    retryBusy,
+    retainAttempt,
+    enterNewRoom,
+    fallback,
+  ]);
 
   async function retry() {
-    if (retryBusy) return;
+    if (claiming.current || retryBusy) return;
+    claiming.current = true;
     setRetryBusy(true);
     setRetryError(false);
+    let readyCode: string | null = null;
     try {
-      await startRetry(seat.gameId, await getToken());
+      if (!seat.joinToken) throw new Error("Missing old sign-in");
+      const attempt = getOrCreateAttemptKey(pendingRetryKey);
+      const result = await startRetry(
+        seat.gameId,
+        await getToken(),
+        seat.joinToken,
+        attempt,
+      );
+      readyCode = result.join_code;
+      if (readyCode) retainAttempt(readyCode);
+      if (result.claim && readyCode) {
+        await enterNewRoom(result.claim, readyCode);
+        return;
+      }
     } catch {
+      if (readyCode) {
+        fallback();
+        return;
+      }
       setRetryError(true);
-      setRetryBusy(false);
     }
+    claiming.current = false;
+    setRetryBusy(false);
   }
 
   const controls = useMemo(

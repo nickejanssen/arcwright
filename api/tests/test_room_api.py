@@ -470,12 +470,34 @@ def test_retry_finished_sealed_room(
     monkeypatch.setattr(
         firebase_auth, "create_custom_token", lambda *args: b"fresh-player-token"
     )
+    arc = closing_arc().model_copy(update={"max_players": count})
+    monkeypatch.setattr("engine.session.service.load_arc_definition", lambda _: arc)
+
     ids = asyncio.run(
         seed(db_factory, signed, names=("Ada", "Bo", "Cy", "Dee")[:count], start=False)
     )
     previous = signed.session_id
     svc = SessionService()
-    assert client.post(url(signed, "/host/retry")).status_code == 409
+
+    async def read_tokens() -> dict[UUID, str]:
+        async with db_factory() as db:
+            return {
+                p.participant_id: p.join_token
+                for p in await svc.list_participants(db, previous)
+            }
+
+    tokens = asyncio.run(read_tokens())
+
+    def body_for(participant_id: UUID) -> dict[str, str]:
+        return {
+            "join_token": tokens[participant_id],
+            "join_attempt_key": f"{ids.index(participant_id) + 1:064x}",
+        }
+
+    assert (
+        client.post(url(signed, "/host/retry"), json=body_for(ids[0])).status_code
+        == 409
+    )
 
     async def finish(
         session_id: UUID, sealed: bool, winner: UUID
@@ -528,19 +550,40 @@ def test_retry_finished_sealed_room(
 
     old, tokens = asyncio.run(finish(previous, True, ids[0]))
     signed.participant_id = ids[1]
-    assert client.post(url(signed, "/host/retry")).status_code == 403
+    assert (
+        client.post(url(signed, "/host/retry"), json=body_for(ids[1])).status_code
+        == 403
+    )
     signed.participant_id = ids[0]
+    assert (
+        client.post(url(signed, "/host/retry"), json=body_for(ids[1])).status_code
+        == 403
+    )
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = list(
-            pool.map(lambda _: client.post(url(signed, "/host/retry")), range(2))
+            pool.map(
+                lambda _: client.post(
+                    url(signed, "/host/retry"), json=body_for(ids[0])
+                ),
+                range(2),
+            )
         )
-    response = first
-    assert response.status_code == second.status_code == 200, response.text
-    assert response.json() == second.json()
-    assert set(response.json()) == {"available", "session_id", "join_code"}
-    assert response.json()["join_code"] != old.join_code
-    assert client.post(url(signed, "/host/retry")).json() == response.json()
-    assert client.get(url(signed, "/me/retry")).json() == response.json()
+    assert first.status_code == second.status_code == 200, first.text
+    assert first.json()["session_id"] == second.json()["session_id"]
+    assert first.json()["join_code"] == second.json()["join_code"] != old.join_code
+    response = first if first.json()["claim"] else second
+    claim = response.json()["claim"]
+    assert claim is not None
+    assert sum(reply.json()["claim"] is not None for reply in (first, second)) == 1
+    assert set(response.json()) == {"available", "session_id", "join_code", "claim"}
+    state = {
+        key: response.json()[key] for key in ("available", "session_id", "join_code")
+    }
+    assert client.get(url(signed, "/me/retry")).json() == state
+    assert client.post(url(signed, "/host/retry"), json=body_for(ids[0])).json() == {
+        **state,
+        "claim": None,
+    }
     successor = UUID(response.json()["session_id"])
 
     async def read_new() -> tuple[Session, list[SessionParticipant]]:
@@ -552,7 +595,17 @@ def test_retry_finished_sealed_room(
 
     session, people = asyncio.run(read_new())
     assert session.status.value == "created" and session.arc_id == old.arc_id
-    assert people == []
+    assert len(people) == session.player_count == 1
+    assert people[0].participant_id == UUID(claim["participant_id"])
+    from engine.session import host_seat
+
+    async def assert_host() -> None:
+        async with db_factory() as db:
+            assert await host_seat.current_host(db, successor) == UUID(
+                claim["participant_id"]
+            )
+
+    asyncio.run(assert_host())
     assert (
         client.get(
             f"/v1/sessions/{successor}/join", params={"token": tokens[ids[0]]}
@@ -572,23 +625,11 @@ def test_retry_finished_sealed_room(
 
     assert (
         client.post(
-            f"/v1/sessions/{successor}/me/claim-seat",
-            json={"join_token": tokens[ids[0]]},
+            f"/v1/sessions/{successor}/me/claim-seat", json=body_for(ids[0])
         ).status_code
         == 403
     )
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        replies = list(
-            pool.map(
-                lambda _: client.post(
-                    url(signed, "/me/claim-seat"), json={"join_token": tokens[ids[0]]}
-                ),
-                range(2),
-            )
-        )
-    assert sorted(reply.status_code for reply in replies) == [200, 409]
-    claim = next(reply for reply in replies if reply.status_code == 200)
-    assert set(claim.json()) == {
+    assert set(claim) == {
         "session_id",
         "participant_id",
         "character_id",
@@ -596,12 +637,9 @@ def test_retry_finished_sealed_room(
         "join_token",
         "player_token",
     }
-    assert claim.json()["join_token"] != tokens[ids[0]]
-    assert claim.json()["display_name"] == "Ada"
+    assert claim["join_token"] != tokens[ids[0]] and claim["display_name"] == "Ada"
     assert (
-        client.post(
-            url(signed, "/me/claim-seat"), json={"join_token": tokens[ids[0]]}
-        ).status_code
+        client.post(url(signed, "/me/claim-seat"), json=body_for(ids[0])).status_code
         == 409
     )
     assert (
@@ -610,17 +648,73 @@ def test_retry_finished_sealed_room(
         ).status_code
         == 409
     )
+    claims = [claim]
+    present = list(reversed(ids[1:2] if count == 3 else ids[1:]))
+    # Reusing the host's attempt key must never map two old seats to one new seat.
+    reused = {
+        **body_for(present[0]),
+        "join_attempt_key": body_for(ids[0])["join_attempt_key"],
+    }
+    assert client.post(url(signed, "/me/claim-seat"), json=reused).status_code == 409
     session, people = asyncio.run(read_new())
     assert len(people) == session.player_count == 1
-    assert people[0].join_token == claim.json()["join_token"]
-    # Claim the other present phones in reverse order to check ordered seating.
-    claims = [claim.json()]
-    for participant_id in reversed(ids[1:2] if count == 3 else ids[1:]):
+    # Duplicate phone requests are refused even in flight.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(
+            pool.map(
+                lambda _: client.post(
+                    url(signed, "/me/claim-seat"), json=body_for(present[0])
+                ),
+                range(2),
+            )
+        )
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    claims.append(next(reply.json() for reply in replies if reply.status_code == 200))
+    for participant_id in present[1:]:
         reply = client.post(
-            url(signed, "/me/claim-seat"), json={"join_token": tokens[participant_id]}
+            url(signed, "/me/claim-seat"), json=body_for(participant_id)
         )
         assert reply.status_code == 200, reply.text
         claims.append(reply.json())
+    asyncio.run(assert_host())
+    # The host is already seated before the successor is exposed, and a non-host
+    # cannot start even if other phones claim earlier than its response arrives.
+    signed.session_id = successor
+    signed.participant_id = UUID(claims[1]["participant_id"])
+    assert client.post(url(signed, "/start"), json={}).status_code == 403
+    signed.session_id = previous
+    signed.participant_id = ids[0]
+    # Simulate losing a successful claim response in a full room: normal join
+    # using the stored attempt key recovers exactly the same seat, not a new one.
+    if len(claims) == count:
+        assert (
+            client.post(
+                "/v1/lobby-join",
+                json={"join_code": state["join_code"], "name": "Stranger"},
+            ).status_code
+            == 409
+        )
+    recovered = client.post(
+        "/v1/lobby-join",
+        json={
+            "join_code": state["join_code"],
+            "name": "Ada",
+            "join_attempt_key": body_for(ids[0])["join_attempt_key"],
+        },
+    )
+    assert recovered.status_code == 201, recovered.text
+    assert recovered.json()["participant_id"] == claim["participant_id"]
+    assert recovered.json()["join_token"] == claim["join_token"]
+    recovered_other = client.post(
+        "/v1/lobby-join",
+        json={
+            "join_code": state["join_code"],
+            "name": claims[1]["display_name"],
+            "join_attempt_key": body_for(present[0])["join_attempt_key"],
+        },
+    )
+    assert recovered_other.status_code == 201, recovered_other.text
+    assert recovered_other.json()["participant_id"] == claims[1]["participant_id"]
     new_lobby = client.get(f"/v1/sessions/{successor}/lobby").json()
     expected_names = [
         p["display_name"]
@@ -672,23 +766,28 @@ def test_retry_finished_sealed_room(
 
     asyncio.run(assert_empty_game())
     signed.session_id = successor
-    signed.participant_id = UUID(claim.json()["participant_id"])
+    signed.participant_id = UUID(claim["participant_id"])
     asyncio.run(finish(successor, True, signed.participant_id))
-    next_room = client.post(url(signed, "/host/retry"))
+    second_body = {"join_token": claim["join_token"], "join_attempt_key": "f" * 64}
+    next_room = client.post(url(signed, "/host/retry"), json=second_body)
     assert next_room.status_code == 200, next_room.text
     assert next_room.json()["join_code"] not in (
         old.join_code,
         response.json()["join_code"],
     )
-    next_claim = client.post(
-        url(signed, "/me/claim-seat"), json={"join_token": claim.json()["join_token"]}
-    )
-    assert next_claim.status_code == 200, next_claim.text
+    next_claim = next_room.json()["claim"]
+    assert next_claim is not None
     signed.session_id = UUID(next_room.json()["session_id"])
-    signed.participant_id = UUID(next_claim.json()["participant_id"])
+    signed.participant_id = UUID(next_claim["participant_id"])
     asyncio.run(finish(signed.session_id, False, signed.participant_id))
     assert client.get(url(signed, "/me/retry")).json()["available"] is False
-    assert client.post(url(signed, "/host/retry")).status_code == 409
+    assert (
+        client.post(
+            url(signed, "/host/retry"),
+            json={"join_token": next_claim["join_token"], "join_attempt_key": "a" * 64},
+        ).status_code
+        == 409
+    )
 
 
 @pytest.mark.asyncio

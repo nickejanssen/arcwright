@@ -142,13 +142,38 @@ export async function readRetry(
   return res.json();
 }
 
+export interface RetryStarted extends RetryState {
+  claim: LobbyJoinResult | null;
+}
+
+export function getOrCreateAttemptKey(storageKey: string): string {
+  let key = window.sessionStorage.getItem(storageKey);
+  if (!key) {
+    key = Array.from(
+      window.crypto.getRandomValues(new Uint8Array(32)),
+      (byte) => byte.toString(16).padStart(2, "0"),
+    ).join("");
+    window.sessionStorage.setItem(storageKey, key);
+  }
+  return key;
+}
+
 export async function startRetry(
   sessionId: string,
   token: string,
-): Promise<RetryState> {
+  oldJoinToken: string,
+  joinAttemptKey: string,
+): Promise<RetryStarted> {
   const res = await fetch(`${BASE}/sessions/${sessionId}/host/retry`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      join_token: oldJoinToken,
+      join_attempt_key: joinAttemptKey,
+    }),
   });
   if (!res.ok) throw new ApiError("Retry failed", res.status);
   return res.json();
@@ -157,11 +182,15 @@ export async function startRetry(
 export async function claimRetry(
   sessionId: string,
   joinToken: string,
+  joinAttemptKey: string,
 ): Promise<LobbyJoinResult> {
   const res = await fetch(`${BASE}/sessions/${sessionId}/me/claim-seat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ join_token: joinToken }),
+    body: JSON.stringify({
+      join_token: joinToken,
+      join_attempt_key: joinAttemptKey,
+    }),
   });
   if (!res.ok) throw new ApiError("Claim failed", res.status);
   return res.json();

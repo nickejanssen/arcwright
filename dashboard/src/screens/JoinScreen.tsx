@@ -6,7 +6,13 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { exchangePlayerToken } from "../api/auth";
 import type { FirebaseAuthSession } from "../api/auth";
-import { ApiError, JoinError, fetchLobbyState, joinLobby } from "../api/lobby";
+import {
+  ApiError,
+  JoinError,
+  fetchLobbyState,
+  getOrCreateAttemptKey,
+  joinLobby,
+} from "../api/lobby";
 import type { LobbyJoinResult, LobbyState } from "../api/lobby";
 import { seatStore } from "../api/seatStore";
 import type { SeatStore, StoredSeat } from "../api/seatStore";
@@ -142,14 +148,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
     const pendingKey = `arcwright:pending-join:${joinCode}`;
     try {
       if (unsavedSeat.current?.joinCode !== joinCode) {
-        let attemptKey = window.sessionStorage.getItem(pendingKey);
-        if (!attemptKey) {
-          const bytes = window.crypto.getRandomValues(new Uint8Array(32));
-          attemptKey = Array.from(bytes, (byte) =>
-            byte.toString(16).padStart(2, "0"),
-          ).join("");
-          window.sessionStorage.setItem(pendingKey, attemptKey);
-        }
+        const attemptKey = getOrCreateAttemptKey(pendingKey);
         const result = await d.join(typed.trim(), joinCode, attemptKey);
         const auth = await d.exchange(result.player_token);
         unsavedSeat.current = {

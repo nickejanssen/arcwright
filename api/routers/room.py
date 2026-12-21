@@ -38,6 +38,7 @@ from api.schemas.room import (
     PlanPlaceResponse,
     PlanResponse,
     PlanSquirmResponse,
+    RetryStartedResponse,
     RetryStateResponse,
     RoomPlayerResponse,
     RoomResponse,
@@ -294,16 +295,24 @@ async def retry_state(
     )
 
 
-@router.post("/{session_id}/host/retry", response_model=RetryStateResponse)
+@router.post("/{session_id}/host/retry", response_model=RetryStartedResponse)
 async def start_retry(
     session_id: UUID,
+    body: ClaimSeatRequest,
     who: ParticipantContext = Depends(require_valid_participant),
     db: AsyncSession = Depends(get_async_session),
-) -> RetryStateResponse:
+) -> RetryStartedResponse:
     async with phases.delivery_lock(session_id):
         try:
-            successor = await _session_service.create_successor(
-                db, session_id, who.claims.player_id
+            (
+                successor,
+                participant,
+            ) = await _session_service.create_successor_and_claim_host(
+                db,
+                session_id,
+                who.claims.player_id,
+                body.join_token,
+                body.join_attempt_key,
             )
         except SessionNotFoundError as exc:
             raise HTTPException(status_code=403, detail="Host seat required") from exc
@@ -311,9 +320,14 @@ async def start_retry(
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except SessionStateError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        await db.commit()
-    return RetryStateResponse(
-        available=True, session_id=successor.session_id, join_code=successor.join_code
+        claim = await signed_lobby_seat(db, participant) if participant else None
+        if participant is None:
+            await db.commit()
+    return RetryStartedResponse(
+        available=True,
+        session_id=successor.session_id,
+        join_code=successor.join_code,
+        claim=claim,
     )
 
 
@@ -326,7 +340,10 @@ async def claim_seat(
     async with phases.delivery_lock(session_id):
         try:
             participant = await _session_service.claim_carried_seat(
-                db, session_id, body.join_token
+                db,
+                session_id,
+                body.join_token,
+                join_attempt_key=body.join_attempt_key,
             )
         except SessionNotFoundError as exc:
             raise HTTPException(status_code=403, detail="Invalid sign-in") from exc

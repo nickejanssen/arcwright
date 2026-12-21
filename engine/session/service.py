@@ -620,8 +620,43 @@ class SessionService:
             await db.flush()
             return _orm_session_to_pydantic(new)
 
+    async def create_successor_and_claim_host(
+        self,
+        db: AsyncSession,
+        old_session_id: UUID,
+        host: UUID | None,
+        old_join_token: str,
+        join_attempt_key: str,
+    ) -> tuple[Session, SessionParticipant | None]:
+        from engine.session.phases import session_lock
+
+        # The host's tap is also their phone's explicit claim. Publish the
+        # successor only after the host seat has been saved in the same transaction.
+        async with session_lock(db, old_session_id):
+            old_seat = await self.validate_join_token(
+                db, old_session_id, old_join_token
+            )
+            if old_seat is None or old_seat.participant_id != host:
+                raise SessionNotFoundError(old_session_id)
+            existing = await self.retry_successor(db, old_session_id)
+            successor = await self.create_successor(db, old_session_id, host)
+            if existing is not None:
+                return successor, None
+            participant = await self.claim_carried_seat(
+                db,
+                old_session_id,
+                old_join_token,
+                join_attempt_key=join_attempt_key,
+            )
+            return successor, participant
+
     async def claim_carried_seat(
-        self, db: AsyncSession, old_session_id: UUID, old_join_token: str
+        self,
+        db: AsyncSession,
+        old_session_id: UUID,
+        old_join_token: str,
+        *,
+        join_attempt_key: str | None = None,
     ) -> SessionParticipant:
         from engine.session import host_seat
         from engine.session.closing import RESULT_DECISION, WINNER_DECISION, _saved
@@ -660,10 +695,21 @@ class SessionService:
                     or new.join_code is None
                 ):
                     raise SessionStateError("The new room is closed")
+                if join_attempt_key is not None:
+                    attempt_digest = sha256(join_attempt_key.encode()).hexdigest()
+                    existing_seat = await db.scalar(
+                        select(OrmParticipant.participant_id).where(
+                            OrmParticipant.session_id == successor.session_id,
+                            OrmParticipant.lobby_join_attempt_digest == attempt_digest,
+                        )
+                    )
+                    if existing_seat is not None:
+                        raise SessionStateError("Join attempt already used")
                 seat = await self.lobby_join(
                     db,
                     join_code=new.join_code,
                     display_name=participant.display_name or "Player",
+                    join_attempt_key=join_attempt_key,
                 )
                 result = await _saved(
                     db, old_session_id, WINNER_DECISION
