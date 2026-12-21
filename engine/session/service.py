@@ -21,7 +21,6 @@ documented AC3 exception.
 
 from __future__ import annotations
 
-import random
 import re
 import secrets
 import string
@@ -32,6 +31,7 @@ from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.registry import load_arc_definition
@@ -127,7 +127,9 @@ def _api_key_host_uid(account_id: UUID) -> str:
 
 
 def _generate_join_code() -> str:
-    return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    return "".join(
+        secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6)
+    )
 
 
 class SessionService:
@@ -159,19 +161,39 @@ class SessionService:
         initial_beat_id = arc_def.beats[0].beat_id
         await self._ensure_account_row(db, host_account_id)
         host_join_token = secrets.token_urlsafe(32)
-        orm_session = OrmSession(
-            session_id=uuid4(),
-            arc_id=arc_id,
-            status=SessionStatus.created.value,
-            host_account_id=host_account_id,
-            created_at=datetime.now(tz=timezone.utc),
-            current_beat_id=initial_beat_id,
-            quality_tier=quality_tier.value,
-            player_count=0,
-            join_code=_generate_join_code(),
-        )
-        db.add(orm_session)
-        await db.flush()
+        for attempt in range(5):
+            try:
+                async with db.begin_nested():
+                    orm_session = OrmSession(
+                        session_id=uuid4(),
+                        arc_id=arc_id,
+                        status=SessionStatus.created.value,
+                        host_account_id=host_account_id,
+                        created_at=datetime.now(tz=timezone.utc),
+                        current_beat_id=initial_beat_id,
+                        quality_tier=quality_tier.value,
+                        player_count=0,
+                        join_code=_generate_join_code(),
+                    )
+                    db.add(orm_session)
+                    await db.flush()
+                break
+            except IntegrityError as error:
+                # Only a join-code collision is recoverable; preserve other failures.
+                constraint = getattr(
+                    getattr(error.orig, "diag", None), "constraint_name", None
+                )
+                if (
+                    constraint != "sessions_join_code_key"
+                    and getattr(error.orig.__cause__, "constraint_name", None)
+                    != "sessions_join_code_key"
+                    and "sessions.join_code" not in str(error.orig)
+                ):
+                    raise
+                if attempt == 4:
+                    raise SessionStateError(
+                        "Unable to allocate a unique room code after 5 attempts"
+                    ) from error
         host_character = Character(behavior_profile={})
         db.add(host_character)
         await db.flush()
