@@ -452,8 +452,10 @@ async def test_health_and_other_room_respond_during_two_starts(
 
 @pytest.mark.parametrize("count", [2, 3, 4])
 def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, count):
+    from concurrent.futures import ThreadPoolExecutor
+
     from api.routers import lobby
-    from engine.db.orm import Decision
+    from engine.db.orm import Decision, Fact, KnowledgeState
     from engine.session.closing import RESULT_DECISION, WINNER_DECISION
 
     monkeypatch.setattr(lobby, "_ensure_firebase_app", lambda: None)
@@ -467,11 +469,26 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
     svc = SessionService()
     assert client.post(url(signed, "/host/retry")).status_code == 409
 
-    async def finish(session_id, sealed):
+    async def finish(session_id, sealed, winner):
         async with db_factory() as db:
             old = await svc.get_session(db, session_id)
             participants = await svc.list_participants(db, session_id)
             await svc.end_session(db, session_id)
+            player = next(p for p in participants if p.participant_id == winner)
+            fact = Fact(
+                session_id=session_id,
+                fact_type="invented",
+                fact_content={"text": "PRIVATE_OLD_FACT"},
+            )
+            db.add(fact)
+            await db.flush()
+            db.add(
+                KnowledgeState(
+                    session_id=session_id,
+                    character_id=player.character_id,
+                    fact_id=fact.fact_id,
+                )
+            )
             db.add(
                 Decision(
                     session_id=session_id,
@@ -482,7 +499,7 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
                             "solution_sealed": sealed,
                             "answer": "DO_NOT_SEND",
                             "count": 3,
-                            "winners": [{"participant_id": str(ids[0])}],
+                            "winners": [{"participant_id": str(winner)}],
                         }
                     },
                 )
@@ -492,18 +509,23 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
                     session_id=session_id,
                     decision_type=WINNER_DECISION,
                     context={},
-                    outcome={"public": {"winners": [{"participant_id": str(ids[0])}]}},
+                    outcome={"public": {"winners": [{"participant_id": str(winner)}]}},
                 )
             )
             await db.commit()
             return old, {p.participant_id: p.join_token for p in participants}
 
-    old, tokens = asyncio.run(finish(previous, True))
+    old, tokens = asyncio.run(finish(previous, True, ids[0]))
     signed.participant_id = ids[1]
     assert client.post(url(signed, "/host/retry")).status_code == 403
     signed.participant_id = ids[0]
-    response = client.post(url(signed, "/host/retry"))
-    assert response.status_code == 200, response.text
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = list(
+            pool.map(lambda _: client.post(url(signed, "/host/retry")), range(2))
+        )
+    response = first
+    assert response.status_code == second.status_code == 200, response.text
+    assert response.json() == second.json()
     assert set(response.json()) == {"available", "session_id", "join_code"}
     assert response.json()["join_code"] != old.join_code
     assert client.post(url(signed, "/host/retry")).json() == response.json()
@@ -520,16 +542,40 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
     assert session.status.value == "created" and session.arc_id == old.arc_id
     assert people == []
     assert (
+        client.get(
+            f"/v1/sessions/{successor}/join", params={"token": tokens[ids[0]]}
+        ).status_code
+        == 403
+    )
+    old_lobby = client.get(f"/v1/sessions/{previous}/lobby").json()
+    assert old_lobby["retry_session_id"] == str(successor)
+    assert old_lobby["successor_join_code"] == response.json()["join_code"]
+    assert [p["display_name"] for p in old_lobby["players"]] == [
+        "Ada",
+        "Bo",
+        "Cy",
+        "Dee",
+    ][:count]
+    assert "DO_NOT_SEND" not in str(old_lobby)
+
+    assert (
         client.post(
             f"/v1/sessions/{successor}/me/claim-seat",
             json={"join_token": tokens[ids[0]]},
         ).status_code
         == 403
     )
-    claim = client.post(
-        url(signed, "/me/claim-seat"), json={"join_token": tokens[ids[0]]}
-    )
-    assert claim.status_code == 200, claim.text
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(
+            pool.map(
+                lambda _: client.post(
+                    url(signed, "/me/claim-seat"), json={"join_token": tokens[ids[0]]}
+                ),
+                range(2),
+            )
+        )
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    claim = next(reply for reply in replies if reply.status_code == 200)
     assert set(claim.json()) == {
         "session_id",
         "participant_id",
@@ -555,8 +601,117 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
     session, people = asyncio.run(read_new())
     assert len(people) == session.player_count == 1
     assert people[0].join_token == claim.json()["join_token"]
+    # Claim the other present phones in reverse order to check ordered seating.
+    claims = [claim.json()]
+    for participant_id in reversed(ids[1 : count - 1] if count > 2 else ids[1:]):
+        reply = client.post(
+            url(signed, "/me/claim-seat"), json={"join_token": tokens[participant_id]}
+        )
+        assert reply.status_code == 200, reply.text
+        claims.append(reply.json())
+    new_lobby = client.get(f"/v1/sessions/{successor}/lobby").json()
+    expected_names = [
+        p["display_name"]
+        for p in old_lobby["players"]
+        if p["display_name"] in {c["display_name"] for c in claims}
+    ]
+    assert [p["display_name"] for p in new_lobby["players"]] == expected_names
+    assert (
+        next(p for p in new_lobby["players"] if p["display_name"] == "Ada")["title"]
+        == "closest"
+    )
+    assert "DO_NOT_SEND" not in str(new_lobby)
+    assert new_lobby["player_count"] == len(claims)
+    assert all(c["join_token"] not in tokens.values() for c in claims)
+
+    # The only new-session rows before Start are the room, characters, seats
+    # and carried-seat/host events. There is no game state from the old room.
+    async def assert_empty_game():
+        from sqlalchemy import func, select
+
+        from engine.db.orm import (
+            Accusation,
+            ArcBeatState,
+            Claim,
+            Decision,
+            Fact,
+            KnowledgeState,
+            MiniGameRun,
+        )
+
+        async with db_factory() as db:
+            for table in (
+                Fact,
+                KnowledgeState,
+                MiniGameRun,
+                Decision,
+                Accusation,
+                Claim,
+                ArcBeatState,
+            ):
+                assert (
+                    await db.scalar(
+                        select(func.count())
+                        .select_from(table)
+                        .where(table.session_id == successor)
+                    )
+                    == 0
+                )
+
+    asyncio.run(assert_empty_game())
     signed.session_id = successor
     signed.participant_id = UUID(claim.json()["participant_id"])
-    asyncio.run(finish(successor, False))
+    asyncio.run(finish(successor, True, signed.participant_id))
+    next_room = client.post(url(signed, "/host/retry"))
+    assert next_room.status_code == 200, next_room.text
+    assert next_room.json()["join_code"] not in (
+        old.join_code,
+        response.json()["join_code"],
+    )
+    next_claim = client.post(
+        url(signed, "/me/claim-seat"), json={"join_token": claim.json()["join_token"]}
+    )
+    assert next_claim.status_code == 200, next_claim.text
+    signed.session_id = UUID(next_room.json()["session_id"])
+    signed.participant_id = UUID(next_claim.json()["participant_id"])
+    asyncio.run(finish(signed.session_id, False, signed.participant_id))
     assert client.get(url(signed, "/me/retry")).json()["available"] is False
     assert client.post(url(signed, "/host/retry")).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_retry_readds_ai_count_without_human_ghost_seats(
+    db_factory, signed, monkeypatch
+):
+    from engine.db.orm import Decision
+    from engine.session.closing import RESULT_DECISION
+
+    arc = closing_arc()
+    monkeypatch.setattr("engine.session.service.load_arc_definition", lambda _: arc)
+    service = SessionService()
+    async with db_factory() as db:
+        old, _ = await service.create_session(
+            db, arc_id=arc.arc_id, host_account_id=uuid4()
+        )
+        host = await service.lobby_join(db, join_code=old.join_code, display_name="Ada")
+        await service.lobby_join(db, join_code=old.join_code, display_name="Absent")
+        await service.add_ai_character(db, old.session_id, max_seats=arc.max_players)
+        await service.end_session(db, old.session_id)
+        db.add(
+            Decision(
+                session_id=old.session_id,
+                decision_type=RESULT_DECISION,
+                context={},
+                outcome={"public": {"solution_sealed": True}},
+            )
+        )
+        await db.flush()
+        new = await service.create_successor(db, old.session_id, host.participant_id)
+        before = await service.list_participants(db, new.session_id)
+        assert len(before) == 1 and before[0].is_ai_controlled
+        assert new.player_count == 0
+        claimed = await service.claim_carried_seat(db, old.session_id, host.join_token)
+        assert claimed.join_token != host.join_token
+        after = await service.list_participants(db, new.session_id)
+        assert len(after) == 2 and sum(p.is_ai_controlled for p in after) == 1
+        assert len(after) <= arc.max_players

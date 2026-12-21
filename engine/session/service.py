@@ -78,6 +78,10 @@ class SessionStateError(Exception):
     pass
 
 
+class RoomCodeAllocationError(SessionStateError):
+    """No unique room code was found within the allocation limit."""
+
+
 class SeatClosedError(SessionStateError):
     """No new seat can be taken. ``code`` is stable so a screen can read it:
     ``game_started``, ``game_over`` or ``room_full``."""
@@ -216,7 +220,7 @@ class SessionService:
                 ):
                     raise
                 if attempt == 4:
-                    raise SessionStateError(
+                    raise RoomCodeAllocationError(
                         "Unable to allocate a unique room code after 5 attempts"
                     ) from error
         return orm_session
@@ -520,12 +524,22 @@ class SessionService:
                 )
             )
         )
-        order = {row["participant_id"]: row["seat_order"] for row in rows}
+        carried_order = {row["participant_id"]: row["seat_order"] for row in rows}
         titles = {row["participant_id"]: row["title"] for row in rows}
-        return sorted(
-            participants,
-            key=lambda p: order.get(str(p.participant_id), len(order) + 100),
-        ), titles
+        joins = await db.scalars(
+            select(Event.payload).where(
+                Event.session_id == session_id, Event.event_type == "lobby_seat_joined"
+            )
+        )
+        join_order = {row["participant_id"]: row["seat_order"] for row in joins}
+
+        def order(participant: OrmParticipant) -> tuple[int, int, str]:
+            who = str(participant.participant_id)
+            if who in carried_order:
+                return (0, carried_order[who], who)
+            return (1, join_order.get(who, -1), who)
+
+        return sorted(participants, key=order), titles
 
     async def retry_successor(
         self, db: AsyncSession, session_id: UUID
@@ -1109,6 +1123,16 @@ class SessionService:
             db.add(participant)
             orm.player_count += 1
             await db.flush()
+            db.add(
+                Event(
+                    session_id=orm.session_id,
+                    event_type="lobby_seat_joined",
+                    payload={
+                        "participant_id": str(participant.participant_id),
+                        "seat_order": orm.player_count - 1,
+                    },
+                )
+            )
             await host_seat.assign_first(db, orm.session_id, participant.participant_id)
             return _orm_participant_to_pydantic(participant)
 

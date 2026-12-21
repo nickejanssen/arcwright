@@ -52,6 +52,7 @@ from engine.session import host_seat, phases, survey
 from engine.session.phases import RoundError
 from engine.session.room_view import room_view
 from engine.session.service import (
+    RoomCodeAllocationError,
     SessionNotFoundError,
     SessionStateError,
     _session_service,
@@ -306,6 +307,8 @@ async def start_retry(
             )
         except SessionNotFoundError as exc:
             raise HTTPException(status_code=403, detail="Host seat required") from exc
+        except RoomCodeAllocationError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         except SessionStateError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         await db.commit()

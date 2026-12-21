@@ -134,6 +134,23 @@ class TestCreateSession:
         assert "host_join_token" in body
         assert "join_url" in body
 
+    def test_room_code_exhaustion_returns_clear_error(
+        self, client: TestClient, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(
+            "engine.session.service._generate_join_code", lambda: "ABC123"
+        )
+        assert (
+            client.post("/v1/sessions", json={"arc_id": "nightcap-v1"}).status_code
+            == 201
+        )
+        reply = client.post("/v1/sessions", json={"arc_id": "nightcap-v1"})
+        assert reply.status_code == 503
+        assert (
+            reply.json()["detail"]
+            == "Unable to allocate a unique room code after 5 attempts"
+        )
+
     def test_missing_arc_id_returns_422(self, client: TestClient) -> None:
         resp = client.post("/v1/sessions", json={})
         assert resp.status_code == 422
