@@ -3,21 +3,28 @@
 // table names inside the frame with the Menu button. It carries no ID in its
 // address.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getValidPlayerToken } from "../api/auth";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { exchangePlayerToken, getValidPlayerToken } from "../api/auth";
 import { createControls } from "../api/controls";
 import type { Controls } from "../api/controls";
 import { fetchMyRole, handOverAvailable } from "../api/seam";
 import type { SeatRole } from "../api/seam";
 import { seatStore } from "../api/seatStore";
 import type { StoredSeat } from "../api/seatStore";
-import { ApiError } from "../api/lobby";
+import {
+  ApiError,
+  claimRetry,
+  getOrCreateAttemptKey,
+  readRetry,
+  startRetry,
+} from "../api/lobby";
+import type { LobbyJoinResult } from "../api/lobby";
 import type { FeedState } from "../shell/feed";
 import { copy } from "../shell/copy";
 import PhoneFrame from "../shell/PhoneFrame";
 import { OpeningChoice } from "../shell/StartMenu";
 import { HostAction, WaitingLine } from "../shell/PhoneWaiting";
-import { resolveScreen } from "../shell/phaseScreens";
+import { hasEndedRecap, resolveScreen } from "../shell/phaseScreens";
 import type { SlotTable } from "../shell/phaseScreens";
 import RewardCard from "./round/RewardCard";
 import { applySettings, loadSettings, saveSettings } from "../shell/settings";
@@ -80,6 +87,131 @@ function Seated({ seat }: { seat: StoredSeat }) {
     [seat.gameId],
   );
 
+  const claiming = useRef(false);
+  const [canRetry, setCanRetry] = useState(false);
+  const [retryBusy, setRetryBusy] = useState(false);
+  const [retryError, setRetryError] = useState(false);
+  const successorId = feed.lobby?.retry_session_id;
+  const successorCode = feed.lobby?.successor_join_code;
+  const retryWindow =
+    feed.lobby?.status === "completed" || hasEndedRecap(feed.lobby, feed.round);
+  useEffect(() => {
+    if (!retryWindow) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function check() {
+      try {
+        const state = await readRetry(seat.gameId, await getToken());
+        if (!cancelled) setCanRetry(state.available);
+      } catch {
+        if (!cancelled) timer = setTimeout(check, 2000);
+      }
+    }
+    void check();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [retryWindow, getToken, seat.gameId]);
+
+  const pendingRetryKey = `arcwright:pending-retry:${seat.gameId}`;
+  const retainAttempt = useCallback(
+    (code: string) => {
+      const attempt = getOrCreateAttemptKey(pendingRetryKey);
+      window.sessionStorage.setItem(`arcwright:pending-join:${code}`, attempt);
+      return attempt;
+    },
+    [pendingRetryKey],
+  );
+
+  const enterNewRoom = useCallback(
+    async (result: LobbyJoinResult, code: string) => {
+      const auth = await exchangePlayerToken(result.player_token);
+      if (
+        !seatStore.save({
+          gameId: result.session_id,
+          joinCode: code,
+          participantId: result.participant_id,
+          characterId: result.character_id,
+          displayName: result.display_name,
+          joinToken: result.join_token,
+          auth,
+        })
+      )
+        throw new Error("Could not save seat");
+      seatStore.clear(seat.gameId);
+      try {
+        window.sessionStorage.removeItem(pendingRetryKey);
+        window.sessionStorage.removeItem(`arcwright:pending-join:${code}`);
+      } catch {
+        // The successor seat is already saved.
+      }
+      window.history.replaceState({ gameId: result.session_id }, "", "/play");
+      window.location.reload();
+    },
+    [pendingRetryKey, seat.gameId],
+  );
+
+  const fallback = useCallback(() => {
+    seatStore.clear(seat.gameId);
+    window.location.replace("/join?retry=1");
+  }, [seat.gameId]);
+
+  useEffect(() => {
+    if (!successorId || !successorCode || claiming.current || retryBusy) return;
+    claiming.current = true;
+    void (async () => {
+      try {
+        const attempt = retainAttempt(successorCode);
+        if (!seat.joinToken) throw new Error("Missing old sign-in");
+        const result = await claimRetry(seat.gameId, seat.joinToken, attempt);
+        await enterNewRoom(result, successorCode);
+      } catch {
+        fallback();
+      }
+    })();
+  }, [
+    seat,
+    successorId,
+    successorCode,
+    retryBusy,
+    retainAttempt,
+    enterNewRoom,
+    fallback,
+  ]);
+
+  async function retry() {
+    if (claiming.current || retryBusy) return;
+    claiming.current = true;
+    setRetryBusy(true);
+    setRetryError(false);
+    let readyCode: string | null = null;
+    try {
+      if (!seat.joinToken) throw new Error("Missing old sign-in");
+      const attempt = getOrCreateAttemptKey(pendingRetryKey);
+      const result = await startRetry(
+        seat.gameId,
+        await getToken(),
+        seat.joinToken,
+        attempt,
+      );
+      readyCode = result.join_code;
+      if (readyCode) retainAttempt(readyCode);
+      if (result.claim && readyCode) {
+        await enterNewRoom(result.claim, readyCode);
+        return;
+      }
+    } catch {
+      if (readyCode) {
+        fallback();
+        return;
+      }
+      setRetryError(true);
+    }
+    claiming.current = false;
+    setRetryBusy(false);
+  }
+
   const controls = useMemo(
     () => createControls(seat.gameId, () => getValidPlayerToken(seat.gameId)),
     [seat.gameId],
@@ -106,6 +238,9 @@ function Seated({ seat }: { seat: StoredSeat }) {
       controls={controls}
       settings={settings}
       onSettingsChange={changeSettings}
+      retry={canRetry ? retry : undefined}
+      retryBusy={retryBusy}
+      retryError={retryError}
     />
   );
 }
@@ -126,6 +261,9 @@ interface PhoneViewProps {
   settings: Settings;
   onSettingsChange: (next: Settings) => void;
   slots?: SlotTable;
+  retry?: () => void;
+  retryBusy?: boolean;
+  retryError?: boolean;
 }
 
 export function PhoneView(props: PhoneViewProps) {
@@ -280,6 +418,22 @@ export function PhoneView(props: PhoneViewProps) {
           {/* Next is the step's one action, so it leads. Start now only skips
               a wait, so it follows the rules the host is reading too. */}
           {playing?.round.hostPaced && <HostAction {...playing} />}
+          {isHost &&
+            props.retry &&
+            (lobby?.status === "completed" || hasEndedRecap(lobby, round)) && (
+              <section className="survey">
+                <p className="sh-title">{copy.retry.heading}</p>
+                <button
+                  className="sh-button"
+                  type="button"
+                  disabled={props.retryBusy}
+                  onClick={props.retry}
+                >
+                  {copy.retry.action}
+                </button>
+                {props.retryError && <p role="alert">{copy.round.failed}</p>}
+              </section>
+            )}
           {body}
           {playing && !playing.round.hostPaced && <HostAction {...playing} />}
           {playing && <WaitingLine {...playing} />}

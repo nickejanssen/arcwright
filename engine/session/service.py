@@ -21,7 +21,6 @@ documented AC3 exception.
 
 from __future__ import annotations
 
-import random
 import re
 import secrets
 import string
@@ -32,6 +31,7 @@ from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.registry import load_arc_definition
@@ -76,6 +76,10 @@ class SessionNotFoundError(Exception):
 
 class SessionStateError(Exception):
     pass
+
+
+class RoomCodeAllocationError(SessionStateError):
+    """No unique room code was found within the allocation limit."""
 
 
 class SeatClosedError(SessionStateError):
@@ -127,7 +131,9 @@ def _api_key_host_uid(account_id: UUID) -> str:
 
 
 def _generate_join_code() -> str:
-    return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    return "".join(
+        secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6)
+    )
 
 
 class SessionService:
@@ -153,25 +159,8 @@ class SessionService:
         Returns ``(session, host_join_token)``. The host token is the same
         out-of-band token format used for player joins (§9.2 GET /join).
         """
-        arc_def = load_arc_definition(arc_id)
-        if arc_def is None:
-            raise SessionStateError(f"Unknown arc: {arc_id!r}")
-        initial_beat_id = arc_def.beats[0].beat_id
-        await self._ensure_account_row(db, host_account_id)
+        orm_session = await self._create_room(db, arc_id, host_account_id, quality_tier)
         host_join_token = secrets.token_urlsafe(32)
-        orm_session = OrmSession(
-            session_id=uuid4(),
-            arc_id=arc_id,
-            status=SessionStatus.created.value,
-            host_account_id=host_account_id,
-            created_at=datetime.now(tz=timezone.utc),
-            current_beat_id=initial_beat_id,
-            quality_tier=quality_tier.value,
-            player_count=0,
-            join_code=_generate_join_code(),
-        )
-        db.add(orm_session)
-        await db.flush()
         host_character = Character(behavior_profile={})
         db.add(host_character)
         await db.flush()
@@ -187,6 +176,56 @@ class SessionService:
         db.add(host_participant)
         await db.flush()
         return _orm_session_to_pydantic(orm_session), host_join_token
+
+    async def _create_room(
+        self,
+        db: AsyncSession,
+        arc_id: str,
+        host_account_id: UUID,
+        quality_tier: QualityTier,
+    ) -> OrmSession:
+        arc_def = load_arc_definition(arc_id)
+        if arc_def is None:
+            raise SessionStateError(f"Unknown arc: {arc_id!r}")
+        initial_beat_id = arc_def.beats[0].beat_id
+        await self._ensure_account_row(db, host_account_id)
+        for attempt in range(5):
+            try:
+                async with db.begin_nested():
+                    orm_session = OrmSession(
+                        session_id=uuid4(),
+                        arc_id=arc_id,
+                        status=SessionStatus.created.value,
+                        host_account_id=host_account_id,
+                        created_at=datetime.now(tz=timezone.utc),
+                        current_beat_id=initial_beat_id,
+                        quality_tier=quality_tier.value,
+                        player_count=0,
+                        join_code=_generate_join_code(),
+                    )
+                    db.add(orm_session)
+                    await db.flush()
+                break
+            except IntegrityError as error:
+                # Only a join-code collision is recoverable; preserve other failures.
+                constraint = getattr(
+                    getattr(error.orig, "diag", None), "constraint_name", None
+                )
+                if (
+                    constraint
+                    not in ("sessions_join_code_key", "uq_sessions_join_code")
+                    and getattr(
+                        getattr(error.orig, "__cause__", None), "constraint_name", None
+                    )
+                    not in ("sessions_join_code_key", "uq_sessions_join_code")
+                    and "sessions.join_code" not in str(error.orig)
+                ):
+                    raise
+                if attempt == 4:
+                    raise RoomCodeAllocationError(
+                        "Unable to allocate a unique room code after 5 attempts"
+                    ) from error
+        return orm_session
 
     async def get_session(self, db: AsyncSession, session_id: UUID) -> Session | None:
         orm = await db.get(OrmSession, session_id)
@@ -476,6 +515,283 @@ class SessionService:
                 )
             )
             await db.flush()
+
+    async def carried_lobby_order(
+        self, db: AsyncSession, session_id: UUID, participants: list[OrmParticipant]
+    ) -> tuple[list[OrmParticipant], dict[str, str | None]]:
+        rows: list[dict[str, Any]] = list(
+            await db.scalars(
+                select(Event.payload).where(
+                    Event.session_id == session_id, Event.event_type == "carried_seat"
+                )
+            )
+        )
+        carried_order = {row["participant_id"]: row["seat_order"] for row in rows}
+        titles = {row["participant_id"]: row["title"] for row in rows}
+        joins: list[dict[str, Any]] = list(
+            await db.scalars(
+                select(Event.payload).where(
+                    Event.session_id == session_id,
+                    Event.event_type == "lobby_seat_joined",
+                )
+            )
+        )
+        join_order = {row["participant_id"]: row["seat_order"] for row in joins}
+
+        def order(participant: OrmParticipant) -> tuple[int, int, str]:
+            who = str(participant.participant_id)
+            if who in carried_order:
+                return (0, carried_order[who], who)
+            return (1, join_order.get(who, -1), who)
+
+        return sorted(participants, key=order), titles
+
+    async def retry_successor(
+        self, db: AsyncSession, session_id: UUID
+    ) -> Session | None:
+        payload = await db.scalar(
+            select(Event.payload).where(
+                Event.session_id == session_id, Event.event_type == "session_superseded"
+            )
+        )
+        if not payload or not payload.get("retry"):
+            return None
+        return await self.get_session(db, UUID(payload["successor_session_id"]))
+
+    async def retry_allowed(self, db: AsyncSession, session_id: UUID) -> bool:
+        from engine.session.closing import RESULT_DECISION, _saved
+
+        session = await self.get_session(db, session_id)
+        if session is None:
+            return False
+        if session.status != SessionStatus.completed:
+            from engine.session.phases import current_phase
+
+            if session.status != SessionStatus.active:
+                return False
+            phase = await current_phase(db, session_id)
+            if (
+                phase is None
+                or phase.phase != "recap"
+                or phase.status != "ended"
+                or phase.beat_id != session.current_beat_id
+                or not self.is_terminal_beat(session.arc_id, phase.beat_id)
+            ):
+                return False
+        result = await _saved(db, session_id, RESULT_DECISION)
+        return bool(result and result.outcome["public"].get("solution_sealed"))
+
+    async def create_successor(
+        self, db: AsyncSession, old_session_id: UUID, host: UUID | None
+    ) -> Session:
+        from engine.session import host_seat
+        from engine.session.phases import session_lock
+
+        async with session_lock(db, old_session_id) as old:
+            if old is None or not await host_seat.is_host_seat(
+                db, old_session_id, host
+            ):
+                raise SessionNotFoundError(old_session_id)
+            if not await self.retry_allowed(db, old_session_id):
+                raise SessionStateError("Retry is unavailable")
+            existing = await self.retry_successor(db, old_session_id)
+            if existing is not None:
+                return existing
+            # A naturally ended recap is eligible while the session is still
+            # active. Close it before exposing any successor or seat claim.
+            if old.status == SessionStatus.active.value:
+                await self.end_session(db, old_session_id)
+            new = await self._create_room(
+                db, old.arc_id, old.host_account_id, QualityTier(old.quality_tier)
+            )
+            arc = load_arc_definition(old.arc_id)
+            assert arc is not None
+            roster = list(
+                await db.scalars(
+                    select(OrmParticipant).where(
+                        OrmParticipant.session_id == old_session_id
+                    )
+                )
+            )
+            roster, _ = await self.carried_lobby_order(db, old_session_id, roster)
+            for _ in range(
+                min(sum(p.is_ai_controlled for p in roster), arc.max_players)
+            ):
+                await self.add_ai_character(
+                    db, new.session_id, max_seats=arc.max_players
+                )
+            db.add(
+                Event(
+                    session_id=old_session_id,
+                    event_type="session_superseded",
+                    payload={
+                        "successor_session_id": str(new.session_id),
+                        "retry": True,
+                        "seat_order": [
+                            str(p.participant_id)
+                            for p in roster
+                            if p.surface_type == "player"
+                        ],
+                    },
+                )
+            )
+            await db.flush()
+            return _orm_session_to_pydantic(new)
+
+    async def create_successor_and_claim_host(
+        self,
+        db: AsyncSession,
+        old_session_id: UUID,
+        host: UUID | None,
+        old_join_token: str,
+        join_attempt_key: str,
+    ) -> tuple[Session, SessionParticipant | None]:
+        from engine.session.phases import session_lock
+
+        # The host's tap is also their phone's explicit claim. Publish the
+        # successor only after the host seat has been saved in the same transaction.
+        async with session_lock(db, old_session_id):
+            old_seat = await self.validate_join_token(
+                db, old_session_id, old_join_token
+            )
+            if old_seat is None or old_seat.participant_id != host:
+                raise SessionNotFoundError(old_session_id)
+            existing = await self.retry_successor(db, old_session_id)
+            successor = await self.create_successor(db, old_session_id, host)
+            if existing is not None:
+                return successor, None
+            participant = await self.claim_carried_seat(
+                db,
+                old_session_id,
+                old_join_token,
+                join_attempt_key=join_attempt_key,
+            )
+            return successor, participant
+
+    async def claim_carried_seat(
+        self,
+        db: AsyncSession,
+        old_session_id: UUID,
+        old_join_token: str,
+        *,
+        join_attempt_key: str | None = None,
+    ) -> SessionParticipant:
+        from engine.session import host_seat
+        from engine.session.closing import RESULT_DECISION, WINNER_DECISION, _saved
+        from engine.session.phases import session_lock
+
+        async with session_lock(db, old_session_id) as old:
+            participant = await self.validate_join_token(
+                db, old_session_id, old_join_token
+            )
+            successor = await self.retry_successor(db, old_session_id)
+            if (
+                old is None
+                or participant is None
+                or participant.is_ai_controlled
+                or participant.surface_type != "player"
+            ):
+                raise SessionNotFoundError(old_session_id)
+            if old.status != SessionStatus.completed.value or successor is None:
+                raise SessionStateError("Retry is unavailable")
+            claims: list[dict[str, Any]] = list(
+                await db.scalars(
+                    select(Event.payload).where(
+                        Event.session_id == old_session_id,
+                        Event.event_type == "carried_seat_claimed",
+                    )
+                )
+            )
+            if any(
+                p["participant_id"] == str(participant.participant_id) for p in claims
+            ):
+                raise SessionStateError("Seat already claimed")
+            async with session_lock(db, successor.session_id) as new:
+                if (
+                    new is None
+                    or new.status != SessionStatus.created.value
+                    or new.join_code is None
+                ):
+                    raise SessionStateError("The new room is closed")
+                if join_attempt_key is not None:
+                    attempt_digest = sha256(join_attempt_key.encode()).hexdigest()
+                    existing_seat = await db.scalar(
+                        select(OrmParticipant.participant_id).where(
+                            OrmParticipant.session_id == successor.session_id,
+                            OrmParticipant.lobby_join_attempt_digest == attempt_digest,
+                        )
+                    )
+                    if existing_seat is not None:
+                        raise SessionStateError("Join attempt already used")
+                seat = await self.lobby_join(
+                    db,
+                    join_code=new.join_code,
+                    display_name=participant.display_name or "Player",
+                    join_attempt_key=join_attempt_key,
+                )
+                result = await _saved(
+                    db, old_session_id, WINNER_DECISION
+                ) or await _saved(db, old_session_id, RESULT_DECISION)
+                public = result.outcome.get("public", result.outcome) if result else {}
+                old_title = await db.scalar(
+                    select(Event.payload).where(
+                        Event.session_id == old_session_id,
+                        Event.event_type == "carried_seat",
+                        Event.payload["participant_id"].as_string()
+                        == str(participant.participant_id),
+                    )
+                )
+                winner = any(
+                    w["participant_id"] == str(participant.participant_id)
+                    for w in public.get("winners", [])
+                )
+                db.add(
+                    Event(
+                        session_id=old_session_id,
+                        event_type="carried_seat_claimed",
+                        payload={
+                            "participant_id": str(participant.participant_id),
+                            "new_participant_id": str(seat.participant_id),
+                        },
+                    )
+                )
+                link = await db.scalar(
+                    select(Event.payload).where(
+                        Event.session_id == old_session_id,
+                        Event.event_type == "session_superseded",
+                    )
+                )
+                if link is None:
+                    raise SessionStateError("Retry is unavailable")
+                db.add(
+                    Event(
+                        session_id=new.session_id,
+                        event_type="carried_seat",
+                        payload={
+                            "participant_id": str(seat.participant_id),
+                            "source_participant_id": str(participant.participant_id),
+                            "seat_order": link["seat_order"].index(
+                                str(participant.participant_id)
+                            ),
+                            "title": "closest"
+                            if winner
+                            else (old_title or {}).get("title"),
+                        },
+                    )
+                )
+                if await host_seat.is_host_seat(
+                    db, old_session_id, participant.participant_id
+                ) and not await host_seat.is_host_seat(
+                    db, new.session_id, seat.participant_id
+                ):
+                    await host_seat.hand_over(
+                        db,
+                        new.session_id,
+                        seat.participant_id,
+                        datetime.now(tz=timezone.utc),
+                    )
+                await db.flush()
+                return seat
 
     async def successor_join_code(
         self, db: AsyncSession, session_id: UUID
@@ -884,6 +1200,16 @@ class SessionService:
             db.add(participant)
             orm.player_count += 1
             await db.flush()
+            db.add(
+                Event(
+                    session_id=orm.session_id,
+                    event_type="lobby_seat_joined",
+                    payload={
+                        "participant_id": str(participant.participant_id),
+                        "seat_order": orm.player_count - 1,
+                    },
+                )
+            )
             await host_seat.assign_first(db, orm.session_id, participant.participant_id)
             return _orm_participant_to_pydantic(participant)
 

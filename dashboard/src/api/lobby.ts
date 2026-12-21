@@ -4,6 +4,7 @@ export interface LobbyPlayer {
   participant_id: string;
   character_id: string;
   display_name: string | null;
+  title?: string | null;
 }
 
 export interface LobbyState {
@@ -19,6 +20,7 @@ export interface LobbyState {
   tonight?: Array<{ game: string; prize: number }>;
   // In a room that a new one replaced, the new room's code.
   successor_join_code?: string | null;
+  retry_session_id?: string | null;
 }
 
 export interface LobbyJoinResult {
@@ -27,6 +29,7 @@ export interface LobbyJoinResult {
   display_name: string;
   character_id: string;
   player_token: string;
+  join_token?: string;
 }
 
 // An answer from the engine with a status the screens can act on.
@@ -120,4 +123,75 @@ export async function joinLobby(
   }
   if (!res.ok) throw new JoinError("failed", res.status);
   return res.json() as Promise<LobbyJoinResult>;
+}
+
+export interface RetryState {
+  available: boolean;
+  session_id: string | null;
+  join_code: string | null;
+}
+
+export async function readRetry(
+  sessionId: string,
+  token: string,
+): Promise<RetryState> {
+  const res = await fetch(`${BASE}/sessions/${sessionId}/me/retry`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new ApiError("Retry unavailable", res.status);
+  return res.json();
+}
+
+export interface RetryStarted extends RetryState {
+  claim: LobbyJoinResult | null;
+}
+
+export function getOrCreateAttemptKey(storageKey: string): string {
+  let key = window.sessionStorage.getItem(storageKey);
+  if (!key) {
+    key = Array.from(
+      window.crypto.getRandomValues(new Uint8Array(32)),
+      (byte) => byte.toString(16).padStart(2, "0"),
+    ).join("");
+    window.sessionStorage.setItem(storageKey, key);
+  }
+  return key;
+}
+
+export async function startRetry(
+  sessionId: string,
+  token: string,
+  oldJoinToken: string,
+  joinAttemptKey: string,
+): Promise<RetryStarted> {
+  const res = await fetch(`${BASE}/sessions/${sessionId}/host/retry`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      join_token: oldJoinToken,
+      join_attempt_key: joinAttemptKey,
+    }),
+  });
+  if (!res.ok) throw new ApiError("Retry failed", res.status);
+  return res.json();
+}
+
+export async function claimRetry(
+  sessionId: string,
+  joinToken: string,
+  joinAttemptKey: string,
+): Promise<LobbyJoinResult> {
+  const res = await fetch(`${BASE}/sessions/${sessionId}/me/claim-seat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      join_token: joinToken,
+      join_attempt_key: joinAttemptKey,
+    }),
+  });
+  if (!res.ok) throw new ApiError("Claim failed", res.status);
+  return res.json();
 }

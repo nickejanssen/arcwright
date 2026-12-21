@@ -6,7 +6,13 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { exchangePlayerToken } from "../api/auth";
 import type { FirebaseAuthSession } from "../api/auth";
-import { ApiError, JoinError, fetchLobbyState, joinLobby } from "../api/lobby";
+import {
+  ApiError,
+  JoinError,
+  fetchLobbyState,
+  getOrCreateAttemptKey,
+  joinLobby,
+} from "../api/lobby";
 import type { LobbyJoinResult, LobbyState } from "../api/lobby";
 import { seatStore } from "../api/seatStore";
 import type { SeatStore, StoredSeat } from "../api/seatStore";
@@ -58,7 +64,11 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
   const d: JoinDeps = { ...DEFAULT_DEPS, ...deps };
   const [name, setName] = useState("");
   const [code, setCode] = useState(codeFromLink.toUpperCase());
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).has("retry")
+      ? copy.retry.enterCode
+      : null,
+  );
   // A free name the engine offered in place of one that is taken.
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -138,14 +148,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
     const pendingKey = `arcwright:pending-join:${joinCode}`;
     try {
       if (unsavedSeat.current?.joinCode !== joinCode) {
-        let attemptKey = window.sessionStorage.getItem(pendingKey);
-        if (!attemptKey) {
-          const bytes = window.crypto.getRandomValues(new Uint8Array(32));
-          attemptKey = Array.from(bytes, (byte) =>
-            byte.toString(16).padStart(2, "0"),
-          ).join("");
-          window.sessionStorage.setItem(pendingKey, attemptKey);
-        }
+        const attemptKey = getOrCreateAttemptKey(pendingKey);
         const result = await d.join(typed.trim(), joinCode, attemptKey);
         const auth = await d.exchange(result.player_token);
         unsavedSeat.current = {
@@ -154,6 +157,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
           participantId: result.participant_id,
           characterId: result.character_id,
           displayName: result.display_name,
+          joinToken: result.join_token,
           auth,
         };
       }

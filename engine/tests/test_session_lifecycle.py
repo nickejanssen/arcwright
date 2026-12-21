@@ -88,6 +88,37 @@ class TestCreateSession:
         )
         assert s1.session_id != s2.session_id
 
+    @pytest.mark.asyncio
+    async def test_room_code_collision_retries(self, svc, db, monkeypatch):
+        codes = iter(["ABC123", "ABC123", "DEF456"])
+        monkeypatch.setattr(
+            "engine.session.service._generate_join_code", lambda: next(codes)
+        )
+        first, _ = await svc.create_session(
+            db, arc_id="nightcap-v1", host_account_id=uuid4()
+        )
+        second, _ = await svc.create_session(
+            db, arc_id="nightcap-v1", host_account_id=uuid4()
+        )
+        assert first.join_code == "ABC123"
+        assert second.join_code == "DEF456"
+
+    @pytest.mark.asyncio
+    async def test_room_code_collision_exhausted(self, svc, db, monkeypatch):
+        calls = []
+
+        def code():
+            calls.append(1)
+            return "ABC123"
+
+        monkeypatch.setattr("engine.session.service._generate_join_code", code)
+        await svc.create_session(db, arc_id="nightcap-v1", host_account_id=uuid4())
+        with pytest.raises(
+            SessionStateError, match="unique room code after 5 attempts"
+        ):
+            await svc.create_session(db, arc_id="nightcap-v1", host_account_id=uuid4())
+        assert len(calls) == 6
+
 
 class TestGetSession:
     @pytest.mark.asyncio

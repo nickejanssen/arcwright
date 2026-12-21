@@ -343,6 +343,7 @@ class LobbyPlayerEntry(BaseModel):
     participant_id: UUID
     character_id: UUID
     display_name: Optional[str] = None
+    title: str | None = None
 
 
 class LobbyStateResponse(BaseModel):
@@ -357,6 +358,7 @@ class LobbyStateResponse(BaseModel):
     players: list[LobbyPlayerEntry]
     tonight: list[dict[str, str | int]] = Field(default_factory=list)
     successor_join_code: Optional[str] = None
+    retry_session_id: UUID | None = None
 
 
 class SupersedeSessionRequest(BaseModel):
@@ -373,6 +375,7 @@ class LobbyJoinRequest(BaseModel):
 
 
 class LobbyJoinResponse(BaseModel):
+    join_token: str
     participant_id: UUID
     session_id: UUID
     display_name: str

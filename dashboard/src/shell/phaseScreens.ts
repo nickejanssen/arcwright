@@ -49,6 +49,17 @@ export type Resolved =
 
 export const DEFAULT_SLOTS: SlotTable = { ...roundScreens, ...endgameScreens };
 
+export function hasEndedRecap(
+  lobby: LobbyState | null,
+  round: RoundState | null,
+): boolean {
+  return (
+    lobby?.status === "active" &&
+    round?.phase === "recap" &&
+    round.status === "ended"
+  );
+}
+
 export function resolveScreen(
   surface: SurfaceKind,
   lobby: LobbyState,
@@ -61,9 +72,7 @@ export function resolveScreen(
   // session was completed with the recap reached. The survey follows. An
   // abandoned session, or one ended before the recap, is simply over.
   if (round?.phase === "recap") {
-    const done =
-      lobby.status === "completed" ||
-      (lobby.status === "active" && round.status === "ended");
+    const done = lobby.status === "completed" || hasEndedRecap(lobby, round);
     const Slot = slots[AFTER_RECAP]?.[surface];
     if (done && Slot) return { kind: "phase", phase: AFTER_RECAP, Slot };
     if (lobby.status === "paused") return { kind: "paused" };

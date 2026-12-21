@@ -27,6 +27,7 @@ from engine.db.orm import Session as OrmSession
 from engine.db.orm import SessionParticipant as OrmParticipant
 from engine.safety.player_text import PlayerTextRefused
 from engine.session.case_brief import evening_lineup
+from engine.session.models import SessionParticipant
 from engine.session.service import (
     NameTakenError,
     SeatClosedError,
@@ -54,7 +55,11 @@ async def get_lobby_state(
             OrmParticipant.surface_type == "player",
         )
     )
-    participants = result.scalars().all()
+    participants = list(result.scalars().all())
+    successor = await _session_service.retry_successor(db, session_id)
+    participants, titles = await _session_service.carried_lobby_order(
+        db, session_id, participants
+    )
     arc_definition = load_arc_definition(orm.arc_id)
 
     return LobbyStateResponse(
@@ -80,12 +85,14 @@ async def get_lobby_state(
                 participant_id=p.participant_id,
                 character_id=p.character_id,
                 display_name=p.display_name,
+                title=titles.get(str(p.participant_id)),
             )
             for p in participants
         ],
+        retry_session_id=successor.session_id if successor else None,
         successor_join_code=(
             await _session_service.successor_join_code(db, session_id)
-            if orm.status == "abandoned"
+            if orm.status == "abandoned" or successor is not None
             else None
         ),
     )
@@ -126,6 +133,12 @@ async def lobby_join(
     except SessionStateError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
 
+    return await signed_lobby_seat(db, participant)
+
+
+async def signed_lobby_seat(
+    db: AsyncSession, participant: SessionParticipant
+) -> LobbyJoinResponse:
     _ensure_firebase_app()
     player_uid = f"session:{participant.session_id}:player:{participant.participant_id}"
     player_claims = {
@@ -140,6 +153,7 @@ async def lobby_join(
     # phone reads its seat straight away (AW-401).
     await db.commit()
     return LobbyJoinResponse(
+        join_token=participant.join_token,
         participant_id=participant.participant_id,
         session_id=participant.session_id,
         display_name=participant.display_name or "",

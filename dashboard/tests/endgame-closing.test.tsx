@@ -663,6 +663,34 @@ test("survey: a slow saved copy does not overwrite what the player just chose", 
   });
 });
 
+test("the host can retry after the active session's final recap ends", async () => {
+  await serving(surveyEngine(new Map()).fetcher, async () => {
+    let taps = 0;
+    const view = (state: RoundState) =>
+      createElement(PhoneView, {
+        ...phone(state).props,
+        role: "host",
+        retry: () => {
+          taps += 1;
+        },
+      });
+    const page = await mount(view(round({ phase: "recap", status: "ended" })));
+    const retryButton = () =>
+      page
+        .buttons()
+        .find((button) => button.textContent?.trim() === "Try again");
+    try {
+      assert.ok(retryButton());
+      await act(async () => {
+        retryButton()?.click();
+      });
+      assert.equal(taps, 1);
+    } finally {
+      await page.unmount();
+    }
+  });
+});
+
 test("survey: unsent answers survive the screen dropping out for one read", async () => {
   await serving(surveyEngine(new Map()).fetcher, async () => {
     const view = (state: RoundState | null) =>

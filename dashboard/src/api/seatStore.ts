@@ -14,6 +14,7 @@ export interface StoredSeat {
   characterId: string;
   displayName: string;
   auth: FirebaseAuthSession;
+  joinToken?: string;
   savedAt: number;
 }
 

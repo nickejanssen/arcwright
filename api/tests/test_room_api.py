@@ -18,6 +18,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from firebase_admin import auth as firebase_auth
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.testclient import TestClient
 
@@ -27,6 +28,7 @@ from engine.case.authored import AuthoredCase
 from engine.db import get_async_session
 from engine.db.testing import make_sqlite_session_factory
 from engine.session import case_seating
+from engine.session.models import Session, SessionParticipant
 from engine.session.phases import tick
 from engine.session.service import SessionService
 from engine.tests.rounds_support import closing_arc, timer_race_registry
@@ -448,3 +450,380 @@ async def test_health_and_other_room_respond_during_two_starts(
     first, second = await asyncio.gather(start, retry)
     assert first.status_code == 200 and second.status_code == 409
     assert calls == 1
+
+
+@pytest.mark.parametrize("count", [2, 3, 4])
+def test_retry_finished_sealed_room(
+    client: TestClient,
+    db_factory: async_sessionmaker[AsyncSession],
+    signed: Signed,
+    monkeypatch: pytest.MonkeyPatch,
+    count: int,
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from api.routers import lobby
+    from engine.db.orm import Decision, Fact, KnowledgeState
+    from engine.session.closing import RESULT_DECISION, WINNER_DECISION
+
+    monkeypatch.setattr(lobby, "_ensure_firebase_app", lambda: None)
+    monkeypatch.setattr(
+        firebase_auth, "create_custom_token", lambda *args: b"fresh-player-token"
+    )
+    arc = closing_arc().model_copy(update={"max_players": count})
+    monkeypatch.setattr("engine.session.service.load_arc_definition", lambda _: arc)
+
+    ids = asyncio.run(
+        seed(db_factory, signed, names=("Ada", "Bo", "Cy", "Dee")[:count], start=False)
+    )
+    previous = signed.session_id
+    svc = SessionService()
+
+    async def read_tokens() -> dict[UUID, str]:
+        async with db_factory() as db:
+            return {
+                p.participant_id: p.join_token
+                for p in await svc.list_participants(db, previous)
+            }
+
+    tokens = asyncio.run(read_tokens())
+
+    def body_for(participant_id: UUID) -> dict[str, str]:
+        return {
+            "join_token": tokens[participant_id],
+            "join_attempt_key": f"{ids.index(participant_id) + 1:064x}",
+        }
+
+    assert (
+        client.post(url(signed, "/host/retry"), json=body_for(ids[0])).status_code
+        == 409
+    )
+
+    async def finish(
+        session_id: UUID, sealed: bool, winner: UUID
+    ) -> tuple[Session, dict[UUID, str]]:
+        async with db_factory() as db:
+            old = await svc.get_session(db, session_id)
+            assert old is not None
+            participants = await svc.list_participants(db, session_id)
+            await svc.end_session(db, session_id)
+            player = next(p for p in participants if p.participant_id == winner)
+            fact = Fact(
+                session_id=session_id,
+                fact_type="invented",
+                fact_content={"text": "PRIVATE_OLD_FACT"},
+            )
+            db.add(fact)
+            await db.flush()
+            db.add(
+                KnowledgeState(
+                    session_id=session_id,
+                    character_id=player.character_id,
+                    fact_id=fact.fact_id,
+                )
+            )
+            db.add(
+                Decision(
+                    session_id=session_id,
+                    decision_type=RESULT_DECISION,
+                    context={},
+                    outcome={
+                        "public": {
+                            "solution_sealed": sealed,
+                            "answer": "DO_NOT_SEND",
+                            "count": 3,
+                            "winners": [{"participant_id": str(winner)}],
+                        }
+                    },
+                )
+            )
+            db.add(
+                Decision(
+                    session_id=session_id,
+                    decision_type=WINNER_DECISION,
+                    context={},
+                    outcome={"public": {"winners": [{"participant_id": str(winner)}]}},
+                )
+            )
+            await db.commit()
+            return old, {p.participant_id: p.join_token for p in participants}
+
+    old, tokens = asyncio.run(finish(previous, True, ids[0]))
+    signed.participant_id = ids[1]
+    assert (
+        client.post(url(signed, "/host/retry"), json=body_for(ids[1])).status_code
+        == 403
+    )
+    signed.participant_id = ids[0]
+    assert (
+        client.post(url(signed, "/host/retry"), json=body_for(ids[1])).status_code
+        == 403
+    )
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = list(
+            pool.map(
+                lambda _: client.post(
+                    url(signed, "/host/retry"), json=body_for(ids[0])
+                ),
+                range(2),
+            )
+        )
+    assert first.status_code == second.status_code == 200, first.text
+    assert first.json()["session_id"] == second.json()["session_id"]
+    assert first.json()["join_code"] == second.json()["join_code"] != old.join_code
+    response = first if first.json()["claim"] else second
+    claim = response.json()["claim"]
+    assert claim is not None
+    assert sum(reply.json()["claim"] is not None for reply in (first, second)) == 1
+    assert set(response.json()) == {"available", "session_id", "join_code", "claim"}
+    state = {
+        key: response.json()[key] for key in ("available", "session_id", "join_code")
+    }
+    assert client.get(url(signed, "/me/retry")).json() == state
+    assert client.post(url(signed, "/host/retry"), json=body_for(ids[0])).json() == {
+        **state,
+        "claim": None,
+    }
+    successor = UUID(response.json()["session_id"])
+
+    async def read_new() -> tuple[Session, list[SessionParticipant]]:
+        async with db_factory() as db:
+            session = await svc.get_session(db, successor)
+            assert session is not None
+            people = await svc.list_participants(db, successor)
+            return session, people
+
+    session, people = asyncio.run(read_new())
+    assert session.status.value == "created" and session.arc_id == old.arc_id
+    assert len(people) == session.player_count == 1
+    assert people[0].participant_id == UUID(claim["participant_id"])
+    from engine.session import host_seat
+
+    async def assert_host() -> None:
+        async with db_factory() as db:
+            assert await host_seat.current_host(db, successor) == UUID(
+                claim["participant_id"]
+            )
+
+    asyncio.run(assert_host())
+    assert (
+        client.get(
+            f"/v1/sessions/{successor}/join", params={"token": tokens[ids[0]]}
+        ).status_code
+        == 403
+    )
+    old_lobby = client.get(f"/v1/sessions/{previous}/lobby").json()
+    assert old_lobby["retry_session_id"] == str(successor)
+    assert old_lobby["successor_join_code"] == response.json()["join_code"]
+    assert [p["display_name"] for p in old_lobby["players"]] == [
+        "Ada",
+        "Bo",
+        "Cy",
+        "Dee",
+    ][:count]
+    assert "DO_NOT_SEND" not in str(old_lobby)
+
+    assert (
+        client.post(
+            f"/v1/sessions/{successor}/me/claim-seat", json=body_for(ids[0])
+        ).status_code
+        == 403
+    )
+    assert set(claim) == {
+        "session_id",
+        "participant_id",
+        "character_id",
+        "display_name",
+        "join_token",
+        "player_token",
+    }
+    assert claim["join_token"] != tokens[ids[0]] and claim["display_name"] == "Ada"
+    assert (
+        client.post(url(signed, "/me/claim-seat"), json=body_for(ids[0])).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            "/v1/lobby-join", json={"join_code": old.join_code, "name": "Late"}
+        ).status_code
+        == 409
+    )
+    claims = [claim]
+    present = list(reversed(ids[1:2] if count == 3 else ids[1:]))
+    # Reusing the host's attempt key must never map two old seats to one new seat.
+    reused = {
+        **body_for(present[0]),
+        "join_attempt_key": body_for(ids[0])["join_attempt_key"],
+    }
+    assert client.post(url(signed, "/me/claim-seat"), json=reused).status_code == 409
+    session, people = asyncio.run(read_new())
+    assert len(people) == session.player_count == 1
+    # Duplicate phone requests are refused even in flight.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replies = list(
+            pool.map(
+                lambda _: client.post(
+                    url(signed, "/me/claim-seat"), json=body_for(present[0])
+                ),
+                range(2),
+            )
+        )
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    claims.append(next(reply.json() for reply in replies if reply.status_code == 200))
+    for participant_id in present[1:]:
+        reply = client.post(
+            url(signed, "/me/claim-seat"), json=body_for(participant_id)
+        )
+        assert reply.status_code == 200, reply.text
+        claims.append(reply.json())
+    asyncio.run(assert_host())
+    # The host is already seated before the successor is exposed, and a non-host
+    # cannot start even if other phones claim earlier than its response arrives.
+    signed.session_id = successor
+    signed.participant_id = UUID(claims[1]["participant_id"])
+    assert client.post(url(signed, "/start"), json={}).status_code == 403
+    signed.session_id = previous
+    signed.participant_id = ids[0]
+    # Simulate losing a successful claim response in a full room: normal join
+    # using the stored attempt key recovers exactly the same seat, not a new one.
+    if len(claims) == count:
+        assert (
+            client.post(
+                "/v1/lobby-join",
+                json={"join_code": state["join_code"], "name": "Stranger"},
+            ).status_code
+            == 409
+        )
+    recovered = client.post(
+        "/v1/lobby-join",
+        json={
+            "join_code": state["join_code"],
+            "name": "Ada",
+            "join_attempt_key": body_for(ids[0])["join_attempt_key"],
+        },
+    )
+    assert recovered.status_code == 201, recovered.text
+    assert recovered.json()["participant_id"] == claim["participant_id"]
+    assert recovered.json()["join_token"] == claim["join_token"]
+    recovered_other = client.post(
+        "/v1/lobby-join",
+        json={
+            "join_code": state["join_code"],
+            "name": claims[1]["display_name"],
+            "join_attempt_key": body_for(present[0])["join_attempt_key"],
+        },
+    )
+    assert recovered_other.status_code == 201, recovered_other.text
+    assert recovered_other.json()["participant_id"] == claims[1]["participant_id"]
+    new_lobby = client.get(f"/v1/sessions/{successor}/lobby").json()
+    expected_names = [
+        p["display_name"]
+        for p in old_lobby["players"]
+        if p["display_name"] in {c["display_name"] for c in claims}
+    ]
+    assert [p["display_name"] for p in new_lobby["players"]] == expected_names
+    assert (
+        next(p for p in new_lobby["players"] if p["display_name"] == "Ada")["title"]
+        == "closest"
+    )
+    assert "DO_NOT_SEND" not in str(new_lobby)
+    assert new_lobby["player_count"] == len(claims)
+    assert all(c["join_token"] not in tokens.values() for c in claims)
+
+    # The only new-session rows before Start are the room, characters, seats
+    # and carried-seat/host events. There is no game state from the old room.
+    async def assert_empty_game() -> None:
+        from sqlalchemy import func, select
+
+        from engine.db.orm import (
+            Accusation,
+            ArcBeatState,
+            Claim,
+            Decision,
+            Fact,
+            KnowledgeState,
+            MiniGameRun,
+        )
+
+        async with db_factory() as db:
+            for table in (
+                Fact,
+                KnowledgeState,
+                MiniGameRun,
+                Decision,
+                Accusation,
+                Claim,
+                ArcBeatState,
+            ):
+                assert (
+                    await db.scalar(
+                        select(func.count())
+                        .select_from(table)
+                        .where(table.session_id == successor)
+                    )
+                    == 0
+                )
+
+    asyncio.run(assert_empty_game())
+    signed.session_id = successor
+    signed.participant_id = UUID(claim["participant_id"])
+    asyncio.run(finish(successor, True, signed.participant_id))
+    second_body = {"join_token": claim["join_token"], "join_attempt_key": "f" * 64}
+    next_room = client.post(url(signed, "/host/retry"), json=second_body)
+    assert next_room.status_code == 200, next_room.text
+    assert next_room.json()["join_code"] not in (
+        old.join_code,
+        response.json()["join_code"],
+    )
+    next_claim = next_room.json()["claim"]
+    assert next_claim is not None
+    signed.session_id = UUID(next_room.json()["session_id"])
+    signed.participant_id = UUID(next_claim["participant_id"])
+    asyncio.run(finish(signed.session_id, False, signed.participant_id))
+    assert client.get(url(signed, "/me/retry")).json()["available"] is False
+    assert (
+        client.post(
+            url(signed, "/host/retry"),
+            json={"join_token": next_claim["join_token"], "join_attempt_key": "a" * 64},
+        ).status_code
+        == 409
+    )
+
+
+@pytest.mark.asyncio
+async def test_retry_readds_ai_count_without_human_ghost_seats(
+    db_factory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from engine.db.orm import Decision
+    from engine.session.closing import RESULT_DECISION
+
+    arc = closing_arc()
+    monkeypatch.setattr("engine.session.service.load_arc_definition", lambda _: arc)
+    service = SessionService()
+    async with db_factory() as db:
+        old, _ = await service.create_session(
+            db, arc_id=arc.arc_id, host_account_id=uuid4()
+        )
+        assert old.join_code is not None
+        host = await service.lobby_join(db, join_code=old.join_code, display_name="Ada")
+        await service.lobby_join(db, join_code=old.join_code, display_name="Absent")
+        await service.add_ai_character(db, old.session_id, max_seats=arc.max_players)
+        await service.end_session(db, old.session_id)
+        db.add(
+            Decision(
+                session_id=old.session_id,
+                decision_type=RESULT_DECISION,
+                context={},
+                outcome={"public": {"solution_sealed": True}},
+            )
+        )
+        await db.flush()
+        new = await service.create_successor(db, old.session_id, host.participant_id)
+        before = await service.list_participants(db, new.session_id)
+        assert len(before) == 1 and before[0].is_ai_controlled
+        assert new.player_count == 0
+        claimed = await service.claim_carried_seat(db, old.session_id, host.join_token)
+        assert claimed.join_token != host.join_token
+        after = await service.list_participants(db, new.session_id)
+        assert len(after) == 2 and sum(p.is_ai_controlled for p in after) == 1
+        assert len(after) <= arc.max_players

@@ -52,6 +52,7 @@ from api.schemas import (
 from engine.db import get_async_session
 from engine.narrator.bridge import generate_narrator_bridge
 from engine.session.service import (
+    RoomCodeAllocationError,
     SessionCapacityError,
     SessionNotFoundError,
     SessionStateError,
@@ -100,12 +101,15 @@ async def create_host_session(
 async def _create_session_response(
     db: AsyncSession, body: CreateSessionRequest, host_account_id: UUID
 ) -> CreateSessionResponse:
-    session, host_join_token = await _session_service.create_session(
-        db,
-        arc_id=body.arc_id,
-        host_account_id=host_account_id,
-        quality_tier=body.quality_tier,
-    )
+    try:
+        session, host_join_token = await _session_service.create_session(
+            db,
+            arc_id=body.arc_id,
+            host_account_id=host_account_id,
+            quality_tier=body.quality_tier,
+        )
+    except RoomCodeAllocationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     _ensure_firebase_app()
     host_uid = f"session:{session.session_id}:host"

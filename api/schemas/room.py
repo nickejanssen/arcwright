@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from api.schemas import ClosingResponse
+from api.schemas import ClosingResponse, LobbyJoinResponse
 
 
 class RoomPlayerResponse(BaseModel):
@@ -140,3 +140,18 @@ class HandOverRequest(BaseModel):
 
 class HandOverResponse(BaseModel):
     host_participant_id: UUID
+
+
+class RetryStateResponse(BaseModel):
+    available: bool
+    session_id: UUID | None = None
+    join_code: str | None = None
+
+
+class ClaimSeatRequest(BaseModel):
+    join_token: str = Field(min_length=1, max_length=256, repr=False)
+    join_attempt_key: str = Field(pattern=r"^[0-9a-f]{64}$", repr=False)
+
+
+class RetryStartedResponse(RetryStateResponse):
+    claim: LobbyJoinResponse | None = None
