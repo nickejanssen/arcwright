@@ -140,3 +140,13 @@ class HandOverRequest(BaseModel):
 
 class HandOverResponse(BaseModel):
     host_participant_id: UUID
+
+
+class RetryStateResponse(BaseModel):
+    available: bool
+    session_id: UUID | None = None
+    join_code: str | None = None
+
+
+class ClaimSeatRequest(BaseModel):
+    join_token: str = Field(min_length=1, max_length=256)

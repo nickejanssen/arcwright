@@ -34,6 +34,8 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
+- **2026-12-21 L4c part 2 (AW-409, #632 and #684).** Founder approved D-220: retry an unsolved case with the same agents and new room code; a solved case ends with the awards and survey. Work is on `codex/aw-409-l4c-part2-play-again`. Review and live evidence are pending.
+
 - **2026-12-16 Next: build the whole-evening design and fix every item on the master list #700, then retest.**
   - The blind AI rehearsal (#692) found 20 mechanical problems.
   - The founder's own playtest (#693) found the taste problems it missed, and he said the fixes were "bolted on".

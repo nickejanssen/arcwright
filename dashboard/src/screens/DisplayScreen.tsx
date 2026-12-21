@@ -58,6 +58,11 @@ export default function DisplayScreen({ sessionId }: Props) {
   }, []);
 
   const feed = useFeed(sessionId);
+  const successor = feed.lobby?.retry_session_id;
+  useEffect(() => {
+    if (successor)
+      window.location.replace(`/display/${encodeURIComponent(successor)}`);
+  }, [successor]);
   return (
     <TvView
       sessionId={sessionId}
@@ -247,6 +252,9 @@ function Lobby({
                 {lobby.players.map((p) => (
                   <li key={p.participant_id}>
                     {p.display_name ?? copy.unnamedPlayer}
+                    {p.title === "closest" && (
+                      <span> � {copy.retry.title}</span>
+                    )}
                   </li>
                 ))}
               </ul>

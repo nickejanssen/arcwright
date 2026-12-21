@@ -448,6 +448,14 @@ export const copy = {
   },
 
   // The thanks screen and the survey (spec 0095 screens 21 and 22).
+  retry: {
+    heading: "Play again: same agents",
+    action: "Try again",
+    enterCode: "Type the new code.",
+    title: "Nearly Had Them",
+    thanks: "Thank you for playing.",
+  },
+
   survey: {
     thanks: "Answer three quick questions on your phone.",
     answered: "Answered",

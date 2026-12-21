@@ -58,7 +58,11 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
   const d: JoinDeps = { ...DEFAULT_DEPS, ...deps };
   const [name, setName] = useState("");
   const [code, setCode] = useState(codeFromLink.toUpperCase());
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).has("retry")
+      ? copy.retry.enterCode
+      : null,
+  );
   // A free name the engine offered in place of one that is taken.
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -154,6 +158,7 @@ export default function JoinScreen({ code: codeFromLink = "", deps }: Props) {
           participantId: result.participant_id,
           characterId: result.character_id,
           displayName: result.display_name,
+          joinToken: result.join_token,
           auth,
         };
       }

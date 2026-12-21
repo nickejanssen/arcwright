@@ -6,10 +6,16 @@ import type { SlotProps } from "../../shell/phaseScreens";
 import TvLayout from "../../tv/TvLayout";
 
 export default function ThanksTv({ round }: SlotProps) {
+  const answered = round.players.every((player) => player.answeredSurvey);
   return (
-    <TvLayout vesper={copy.vesper.survey} tune="lobby">
+    <TvLayout
+      vesper={answered ? copy.retry.thanks : copy.vesper.survey}
+      tune="lobby"
+    >
       <div className="tv-center tv-panel">
-        <p className="tv-prompt">{copy.survey.thanks}</p>
+        <p className="tv-prompt">
+          {answered ? copy.retry.thanks : copy.survey.thanks}
+        </p>
         <ul className="tv-ready-list">
           {round.players.map((player) => (
             <li key={player.participantId} className="tv-ready-item">

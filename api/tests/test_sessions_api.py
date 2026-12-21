@@ -949,6 +949,7 @@ class TestTypedNames:
             display_name=None,
             character_id=uuid4(),
             surface_type="mobile",
+            join_token="invented-join-token",
         )
         with (
             patch(

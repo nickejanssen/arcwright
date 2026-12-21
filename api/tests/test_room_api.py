@@ -448,3 +448,115 @@ async def test_health_and_other_room_respond_during_two_starts(
     first, second = await asyncio.gather(start, retry)
     assert first.status_code == 200 and second.status_code == 409
     assert calls == 1
+
+
+@pytest.mark.parametrize("count", [2, 3, 4])
+def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, count):
+    from api.routers import lobby
+    from engine.db.orm import Decision
+    from engine.session.closing import RESULT_DECISION, WINNER_DECISION
+
+    monkeypatch.setattr(lobby, "_ensure_firebase_app", lambda: None)
+    monkeypatch.setattr(
+        lobby.firebase_auth, "create_custom_token", lambda *args: b"fresh-player-token"
+    )
+    ids = asyncio.run(
+        seed(db_factory, signed, names=("Ada", "Bo", "Cy", "Dee")[:count], start=False)
+    )
+    previous = signed.session_id
+    svc = SessionService()
+    assert client.post(url(signed, "/host/retry")).status_code == 409
+
+    async def finish(session_id, sealed):
+        async with db_factory() as db:
+            old = await svc.get_session(db, session_id)
+            participants = await svc.list_participants(db, session_id)
+            await svc.end_session(db, session_id)
+            db.add(
+                Decision(
+                    session_id=session_id,
+                    decision_type=RESULT_DECISION,
+                    context={},
+                    outcome={
+                        "public": {
+                            "solution_sealed": sealed,
+                            "answer": "DO_NOT_SEND",
+                            "count": 3,
+                            "winners": [{"participant_id": str(ids[0])}],
+                        }
+                    },
+                )
+            )
+            db.add(
+                Decision(
+                    session_id=session_id,
+                    decision_type=WINNER_DECISION,
+                    context={},
+                    outcome={"public": {"winners": [{"participant_id": str(ids[0])}]}},
+                )
+            )
+            await db.commit()
+            return old, {p.participant_id: p.join_token for p in participants}
+
+    old, tokens = asyncio.run(finish(previous, True))
+    signed.participant_id = ids[1]
+    assert client.post(url(signed, "/host/retry")).status_code == 403
+    signed.participant_id = ids[0]
+    response = client.post(url(signed, "/host/retry"))
+    assert response.status_code == 200, response.text
+    assert set(response.json()) == {"available", "session_id", "join_code"}
+    assert response.json()["join_code"] != old.join_code
+    assert client.post(url(signed, "/host/retry")).json() == response.json()
+    assert client.get(url(signed, "/me/retry")).json() == response.json()
+    successor = UUID(response.json()["session_id"])
+
+    async def read_new():
+        async with db_factory() as db:
+            session = await svc.get_session(db, successor)
+            people = await svc.list_participants(db, successor)
+            return session, people
+
+    session, people = asyncio.run(read_new())
+    assert session.status.value == "created" and session.arc_id == old.arc_id
+    assert people == []
+    assert (
+        client.post(
+            f"/v1/sessions/{successor}/me/claim-seat",
+            json={"join_token": tokens[ids[0]]},
+        ).status_code
+        == 403
+    )
+    claim = client.post(
+        url(signed, "/me/claim-seat"), json={"join_token": tokens[ids[0]]}
+    )
+    assert claim.status_code == 200, claim.text
+    assert set(claim.json()) == {
+        "session_id",
+        "participant_id",
+        "character_id",
+        "display_name",
+        "join_token",
+        "player_token",
+    }
+    assert claim.json()["join_token"] != tokens[ids[0]]
+    assert claim.json()["display_name"] == "Ada"
+    assert (
+        client.post(
+            url(signed, "/me/claim-seat"), json={"join_token": tokens[ids[0]]}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            "/v1/lobby-join", json={"join_code": old.join_code, "name": "Late"}
+        ).status_code
+        == 409
+    )
+    session, people = asyncio.run(read_new())
+    assert len(people) == session.player_count == 1
+    assert people[0].join_token == claim.json()["join_token"]
+    signed.session_id = successor
+    signed.participant_id = UUID(claim.json()["participant_id"])
+    asyncio.run(finish(successor, False))
+    assert client.get(url(signed, "/me/retry")).json()["available"] is False
+    assert client.post(url(signed, "/host/retry")).status_code == 409

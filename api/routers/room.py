@@ -24,10 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.auth import JwtClaims
 from api.auth.seat import require_host_control
 from api.routers.events import _get_or_create_session_state
+from api.routers.lobby import signed_lobby_seat
 from api.routers.mini_games import ParticipantContext, require_valid_participant
-from api.schemas import ClosingResponse
+from api.schemas import ClosingResponse, LobbyJoinResponse
 from api.schemas.room import (
     BriefingResponse,
+    ClaimSeatRequest,
     HandOverRequest,
     HandOverResponse,
     NextGameResponse,
@@ -36,6 +38,7 @@ from api.schemas.room import (
     PlanPlaceResponse,
     PlanResponse,
     PlanSquirmResponse,
+    RetryStateResponse,
     RoomPlayerResponse,
     RoomResponse,
     SeatResponse,
@@ -48,6 +51,11 @@ from engine.events.models import ContentEvent
 from engine.session import host_seat, phases, survey
 from engine.session.phases import RoundError
 from engine.session.room_view import room_view
+from engine.session.service import (
+    SessionNotFoundError,
+    SessionStateError,
+    _session_service,
+)
 
 router = APIRouter(prefix="/sessions", tags=["room"])
 
@@ -269,3 +277,56 @@ async def hand_over(
         await db.commit()
         await outbox.flush(_publisher(session_id))
     return HandOverResponse(host_participant_id=new_host)
+
+
+@router.get("/{session_id}/me/retry", response_model=RetryStateResponse)
+async def retry_state(
+    session_id: UUID,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> RetryStateResponse:
+    successor = await _session_service.retry_successor(db, session_id)
+    return RetryStateResponse(
+        available=await _session_service.retry_allowed(db, session_id),
+        session_id=successor.session_id if successor else None,
+        join_code=successor.join_code if successor else None,
+    )
+
+
+@router.post("/{session_id}/host/retry", response_model=RetryStateResponse)
+async def start_retry(
+    session_id: UUID,
+    who: ParticipantContext = Depends(require_valid_participant),
+    db: AsyncSession = Depends(get_async_session),
+) -> RetryStateResponse:
+    async with phases.delivery_lock(session_id):
+        try:
+            successor = await _session_service.create_successor(
+                db, session_id, who.claims.player_id
+            )
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=403, detail="Host seat required") from exc
+        except SessionStateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        await db.commit()
+    return RetryStateResponse(
+        available=True, session_id=successor.session_id, join_code=successor.join_code
+    )
+
+
+@router.post("/{session_id}/me/claim-seat", response_model=LobbyJoinResponse)
+async def claim_seat(
+    session_id: UUID,
+    body: ClaimSeatRequest,
+    db: AsyncSession = Depends(get_async_session),
+) -> LobbyJoinResponse:
+    async with phases.delivery_lock(session_id):
+        try:
+            participant = await _session_service.claim_carried_seat(
+                db, session_id, body.join_token
+            )
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=403, detail="Invalid sign-in") from exc
+        except SessionStateError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return await signed_lobby_seat(db, participant)
