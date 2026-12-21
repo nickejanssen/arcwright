@@ -18,6 +18,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from firebase_admin import auth as firebase_auth
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.testclient import TestClient
 
@@ -27,6 +28,7 @@ from engine.case.authored import AuthoredCase
 from engine.db import get_async_session
 from engine.db.testing import make_sqlite_session_factory
 from engine.session import case_seating
+from engine.session.models import Session, SessionParticipant
 from engine.session.phases import tick
 from engine.session.service import SessionService
 from engine.tests.rounds_support import closing_arc, timer_race_registry
@@ -451,7 +453,13 @@ async def test_health_and_other_room_respond_during_two_starts(
 
 
 @pytest.mark.parametrize("count", [2, 3, 4])
-def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, count):
+def test_retry_finished_sealed_room(
+    client: TestClient,
+    db_factory: async_sessionmaker[AsyncSession],
+    signed: Signed,
+    monkeypatch: pytest.MonkeyPatch,
+    count: int,
+) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
     from api.routers import lobby
@@ -460,7 +468,7 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
 
     monkeypatch.setattr(lobby, "_ensure_firebase_app", lambda: None)
     monkeypatch.setattr(
-        lobby.firebase_auth, "create_custom_token", lambda *args: b"fresh-player-token"
+        firebase_auth, "create_custom_token", lambda *args: b"fresh-player-token"
     )
     ids = asyncio.run(
         seed(db_factory, signed, names=("Ada", "Bo", "Cy", "Dee")[:count], start=False)
@@ -469,9 +477,12 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
     svc = SessionService()
     assert client.post(url(signed, "/host/retry")).status_code == 409
 
-    async def finish(session_id, sealed, winner):
+    async def finish(
+        session_id: UUID, sealed: bool, winner: UUID
+    ) -> tuple[Session, dict[UUID, str]]:
         async with db_factory() as db:
             old = await svc.get_session(db, session_id)
+            assert old is not None
             participants = await svc.list_participants(db, session_id)
             await svc.end_session(db, session_id)
             player = next(p for p in participants if p.participant_id == winner)
@@ -532,9 +543,10 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
     assert client.get(url(signed, "/me/retry")).json() == response.json()
     successor = UUID(response.json()["session_id"])
 
-    async def read_new():
+    async def read_new() -> tuple[Session, list[SessionParticipant]]:
         async with db_factory() as db:
             session = await svc.get_session(db, successor)
+            assert session is not None
             people = await svc.list_participants(db, successor)
             return session, people
 
@@ -603,7 +615,7 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
     assert people[0].join_token == claim.json()["join_token"]
     # Claim the other present phones in reverse order to check ordered seating.
     claims = [claim.json()]
-    for participant_id in reversed(ids[1 : count - 1] if count > 2 else ids[1:]):
+    for participant_id in reversed(ids[1:2] if count == 3 else ids[1:]):
         reply = client.post(
             url(signed, "/me/claim-seat"), json={"join_token": tokens[participant_id]}
         )
@@ -626,7 +638,7 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
 
     # The only new-session rows before Start are the room, characters, seats
     # and carried-seat/host events. There is no game state from the old room.
-    async def assert_empty_game():
+    async def assert_empty_game() -> None:
         from sqlalchemy import func, select
 
         from engine.db.orm import (
@@ -681,8 +693,8 @@ def test_retry_finished_sealed_room(client, db_factory, signed, monkeypatch, cou
 
 @pytest.mark.asyncio
 async def test_retry_readds_ai_count_without_human_ghost_seats(
-    db_factory, signed, monkeypatch
-):
+    db_factory: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
     from engine.db.orm import Decision
     from engine.session.closing import RESULT_DECISION
 
@@ -693,6 +705,7 @@ async def test_retry_readds_ai_count_without_human_ghost_seats(
         old, _ = await service.create_session(
             db, arc_id=arc.arc_id, host_account_id=uuid4()
         )
+        assert old.join_code is not None
         host = await service.lobby_join(db, join_code=old.join_code, display_name="Ada")
         await service.lobby_join(db, join_code=old.join_code, display_name="Absent")
         await service.add_ai_character(db, old.session_id, max_seats=arc.max_players)

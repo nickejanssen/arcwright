@@ -135,7 +135,7 @@ class TestCreateSession:
         assert "join_url" in body
 
     def test_room_code_exhaustion_returns_clear_error(
-        self, client: TestClient, monkeypatch
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(
             "engine.session.service._generate_join_code", lambda: "ABC123"

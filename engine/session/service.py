@@ -213,9 +213,11 @@ class SessionService:
                 )
                 if (
                     constraint
-                    not in {"sessions_join_code_key", "uq_sessions_join_code"}
-                    and getattr(error.orig.__cause__, "constraint_name", None)
-                    not in {"sessions_join_code_key", "uq_sessions_join_code"}
+                    not in ("sessions_join_code_key", "uq_sessions_join_code")
+                    and getattr(
+                        getattr(error.orig, "__cause__", None), "constraint_name", None
+                    )
+                    not in ("sessions_join_code_key", "uq_sessions_join_code")
                     and "sessions.join_code" not in str(error.orig)
                 ):
                     raise
@@ -517,7 +519,7 @@ class SessionService:
     async def carried_lobby_order(
         self, db: AsyncSession, session_id: UUID, participants: list[OrmParticipant]
     ) -> tuple[list[OrmParticipant], dict[str, str | None]]:
-        rows = list(
+        rows: list[dict[str, Any]] = list(
             await db.scalars(
                 select(Event.payload).where(
                     Event.session_id == session_id, Event.event_type == "carried_seat"
@@ -526,9 +528,12 @@ class SessionService:
         )
         carried_order = {row["participant_id"]: row["seat_order"] for row in rows}
         titles = {row["participant_id"]: row["title"] for row in rows}
-        joins = await db.scalars(
-            select(Event.payload).where(
-                Event.session_id == session_id, Event.event_type == "lobby_seat_joined"
+        joins: list[dict[str, Any]] = list(
+            await db.scalars(
+                select(Event.payload).where(
+                    Event.session_id == session_id,
+                    Event.event_type == "lobby_seat_joined",
+                )
             )
         )
         join_order = {row["participant_id"]: row["seat_order"] for row in joins}
@@ -636,10 +641,12 @@ class SessionService:
                 raise SessionNotFoundError(old_session_id)
             if old.status != SessionStatus.completed.value or successor is None:
                 raise SessionStateError("Retry is unavailable")
-            claims = await db.scalars(
-                select(Event.payload).where(
-                    Event.session_id == old_session_id,
-                    Event.event_type == "carried_seat_claimed",
+            claims: list[dict[str, Any]] = list(
+                await db.scalars(
+                    select(Event.payload).where(
+                        Event.session_id == old_session_id,
+                        Event.event_type == "carried_seat_claimed",
+                    )
                 )
             )
             if any(
@@ -647,7 +654,11 @@ class SessionService:
             ):
                 raise SessionStateError("Seat already claimed")
             async with session_lock(db, successor.session_id) as new:
-                if new is None or new.status != SessionStatus.created.value:
+                if (
+                    new is None
+                    or new.status != SessionStatus.created.value
+                    or new.join_code is None
+                ):
                     raise SessionStateError("The new room is closed")
                 seat = await self.lobby_join(
                     db,
@@ -686,6 +697,8 @@ class SessionService:
                         Event.event_type == "session_superseded",
                     )
                 )
+                if link is None:
+                    raise SessionStateError("Retry is unavailable")
                 db.add(
                     Event(
                         session_id=new.session_id,
