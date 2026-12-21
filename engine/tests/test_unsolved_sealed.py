@@ -299,3 +299,38 @@ def test_unsolved_lines_belong_only_to_the_written_truth() -> None:
         PhaseDefinition.model_validate(
             {"kind": "scene", "seconds": 5, "unsolved_lines": [{"text": "No."}]}
         )
+
+
+@pytest.mark.asyncio
+async def test_retry_from_naturally_ended_recap(
+    db: AsyncSession,
+    registered: Callable[[ArcDefinition], None],
+    tmp_path: Path,
+    no_model_calls: None,
+) -> None:
+    from engine.session import host_seat
+    from engine.session.models import SessionStatus
+    from engine.session.service import SessionService
+
+    seated, rec, _ = await to_result(db, registered, tmp_path, [ALL_WRONG, ALL_WRONG])
+    service = SessionService()
+    host = seated.participants[0]
+    await host_seat.assign_first(db, seated.session_id, host)
+    assert not await service.retry_allowed(db, seated.session_id)
+    await reach_phase(db, seated, "verdict", "recap", at(50), rec)
+    assert not await service.retry_allowed(db, seated.session_id)
+    await phases.host_move_on(db, seated.session_id, at(51), rec)
+    phase = await phases.current_phase(db, seated.session_id)
+    assert phase is not None and phase.phase == "recap" and phase.status == "ended"
+    old = await service.get_session(db, seated.session_id)
+    assert old is not None and old.status == SessionStatus.active
+    assert await service.retry_allowed(db, seated.session_id)
+    participants = await service.list_participants(db, seated.session_id)
+    token = next(p.join_token for p in participants if p.participant_id == host)
+    successor, claim = await service.create_successor_and_claim_host(
+        db, seated.session_id, host, token, "a" * 64
+    )
+    assert claim is not None and claim.session_id == successor.session_id
+    assert successor.status == SessionStatus.created
+    old = await service.get_session(db, seated.session_id)
+    assert old is not None and old.status == SessionStatus.completed

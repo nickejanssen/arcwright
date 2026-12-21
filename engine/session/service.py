@@ -562,8 +562,22 @@ class SessionService:
         from engine.session.closing import RESULT_DECISION, _saved
 
         session = await self.get_session(db, session_id)
-        if session is None or session.status != SessionStatus.completed:
+        if session is None:
             return False
+        if session.status != SessionStatus.completed:
+            from engine.session.phases import current_phase
+
+            if session.status != SessionStatus.active:
+                return False
+            phase = await current_phase(db, session_id)
+            if (
+                phase is None
+                or phase.phase != "recap"
+                or phase.status != "ended"
+                or phase.beat_id != session.current_beat_id
+                or not self.is_terminal_beat(session.arc_id, phase.beat_id)
+            ):
+                return False
         result = await _saved(db, session_id, RESULT_DECISION)
         return bool(result and result.outcome["public"].get("solution_sealed"))
 
@@ -583,6 +597,10 @@ class SessionService:
             existing = await self.retry_successor(db, old_session_id)
             if existing is not None:
                 return existing
+            # A naturally ended recap is eligible while the session is still
+            # active. Close it before exposing any successor or seat claim.
+            if old.status == SessionStatus.active.value:
+                await self.end_session(db, old_session_id)
             new = await self._create_room(
                 db, old.arc_id, old.host_account_id, QualityTier(old.quality_tier)
             )

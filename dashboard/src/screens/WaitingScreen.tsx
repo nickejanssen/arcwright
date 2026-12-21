@@ -24,7 +24,7 @@ import { copy } from "../shell/copy";
 import PhoneFrame from "../shell/PhoneFrame";
 import { OpeningChoice } from "../shell/StartMenu";
 import { HostAction, WaitingLine } from "../shell/PhoneWaiting";
-import { resolveScreen } from "../shell/phaseScreens";
+import { hasEndedRecap, resolveScreen } from "../shell/phaseScreens";
 import type { SlotTable } from "../shell/phaseScreens";
 import RewardCard from "./round/RewardCard";
 import { applySettings, loadSettings, saveSettings } from "../shell/settings";
@@ -93,8 +93,10 @@ function Seated({ seat }: { seat: StoredSeat }) {
   const [retryError, setRetryError] = useState(false);
   const successorId = feed.lobby?.retry_session_id;
   const successorCode = feed.lobby?.successor_join_code;
+  const retryWindow =
+    feed.lobby?.status === "completed" || hasEndedRecap(feed.lobby, feed.round);
   useEffect(() => {
-    if (feed.lobby?.status !== "completed") return;
+    if (!retryWindow) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function check() {
@@ -110,7 +112,7 @@ function Seated({ seat }: { seat: StoredSeat }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [feed.lobby?.status, getToken, seat.gameId]);
+  }, [retryWindow, getToken, seat.gameId]);
 
   const pendingRetryKey = `arcwright:pending-retry:${seat.gameId}`;
   const retainAttempt = useCallback(
@@ -416,20 +418,22 @@ export function PhoneView(props: PhoneViewProps) {
           {/* Next is the step's one action, so it leads. Start now only skips
               a wait, so it follows the rules the host is reading too. */}
           {playing?.round.hostPaced && <HostAction {...playing} />}
-          {isHost && props.retry && lobby?.status === "completed" && (
-            <section className="survey">
-              <p className="sh-title">{copy.retry.heading}</p>
-              <button
-                className="sh-button"
-                type="button"
-                disabled={props.retryBusy}
-                onClick={props.retry}
-              >
-                {copy.retry.action}
-              </button>
-              {props.retryError && <p role="alert">{copy.round.failed}</p>}
-            </section>
-          )}
+          {isHost &&
+            props.retry &&
+            (lobby?.status === "completed" || hasEndedRecap(lobby, round)) && (
+              <section className="survey">
+                <p className="sh-title">{copy.retry.heading}</p>
+                <button
+                  className="sh-button"
+                  type="button"
+                  disabled={props.retryBusy}
+                  onClick={props.retry}
+                >
+                  {copy.retry.action}
+                </button>
+                {props.retryError && <p role="alert">{copy.round.failed}</p>}
+              </section>
+            )}
           {body}
           {playing && !playing.round.hostPaced && <HostAction {...playing} />}
           {playing && <WaitingLine {...playing} />}
