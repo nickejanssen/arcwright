@@ -11,6 +11,7 @@ import SleuthToken from "../../shell/SleuthToken";
 import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
 import TvLayout from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
+import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
@@ -24,6 +25,14 @@ type Props = SlotProps & {
 };
 
 export default function MiniGameTv(props: Props) {
+  // Rules and active play have different phase entries, but the same music.
+  const briefed = useRef<{ sessionId: string; gameId: string } | null>(null);
+  if (props.round.briefing?.gameId) {
+    briefed.current = {
+      sessionId: props.sessionId,
+      gameId: props.round.briefing.gameId,
+    };
+  }
   const announcing = useIntro(props.round);
   if (announcing) {
     return <MiniGameIntroTv round={props.round} load={props.loadBriefing} />;
@@ -36,11 +45,16 @@ export default function MiniGameTv(props: Props) {
     <RunningGame
       key={`${props.sessionId}:${props.round.phaseEntry ?? "mini-game"}`}
       {...props}
+      initialGameId={
+        briefed.current?.sessionId === props.sessionId
+          ? briefed.current.gameId
+          : null
+      }
     />
   );
 }
 
-function RunningGame(props: Props) {
+function RunningGame(props: Props & { initialGameId: string | null }) {
   const [loading, setLoading] = useState(true);
   const [idle, setIdle] = useState(false);
   const [failing, setFailing] = useState(false);
@@ -48,6 +62,7 @@ function RunningGame(props: Props) {
   const stuck = useLasted(failing, TROUBLE_AFTER_MS);
   const [failed, setFailed] = useState(false);
   const [gameTitle, setGameTitle] = useState<string | null>(null);
+  const [gameId, setGameId] = useState(props.initialGameId);
   const stage = useRef<HTMLDivElement | null>(null);
   // A line a game gives the host to say about what just happened.
   const [said, setSaid] = useState("");
@@ -100,8 +115,11 @@ function RunningGame(props: Props) {
         state !== "unavailable" &&
         !state.startsWith("active:"),
     );
-    if (state.startsWith("active:"))
-      setGameTitle(nextGameTitle(state.slice("active:".length)));
+    if (state.startsWith("active:")) {
+      const id = state.slice("active:".length);
+      setGameId(id);
+      setGameTitle(nextGameTitle(id));
+    }
   }, []);
   // No game is running while its result is held, so the room is named as
   // awaited only then.
@@ -134,7 +152,7 @@ function RunningGame(props: Props) {
           ? copy.vesper.miniGameUnreachable
           : rewardLine || said || (over ? copy.vesper.miniGameOver : null)
       }
-      tune="quiz"
+      tune={miniGameMusic(gameId)}
       players={
         hasLedger ? <RoundLedger players={props.round.players} /> : undefined
       }

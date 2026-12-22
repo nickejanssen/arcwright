@@ -26,7 +26,7 @@ function Writing({ round }: Pick<SlotProps, "round">) {
         />
       }
       vesper={nudge ? copy.vesper.lastCallNudge : copy.vesper.lastCall}
-      tune="tension"
+      tune="M-11"
     >
       <div className="tv-thinking tv-panel">
         <p className="tv-prompt">{copy.endgame.lastCallPrompt}</p>

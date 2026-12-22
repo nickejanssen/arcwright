@@ -48,7 +48,7 @@ export default function PostmortemTv({ round }: SlotProps) {
             ? copy.vesper.postmortem
             : copy.vesper.timedPostmortem
       }
-      tune="lobby"
+      tune="M-15"
     >
       <div className="tv-thinking tv-panel">
         {awards.length > 0 && (

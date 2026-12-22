@@ -183,6 +183,8 @@ Work the list top to bottom. Building starts only at step 7. Whether a step is d
 
 ## Log
 
+- **2026-12-22** L2b music (AW-437, #697 / AW-400, #613), branch `codex/aw-437-music`, for review. All 15 founder WAVs converted to FLAC with decoded PCM byte-for-byte identical (98,265,750 to 45,397,400 bytes; 53.80% smaller). TV-only playback uses existing voice ducking; original WAVs remain local. M-02 and M-05 have no distinct TV moment yet. Dashboard typecheck and 103 focused tests passed (102, then the added handoff regression in a 13-test focused rerun). One locally accelerated private-case TV run logged repeats of M-01, M-03, M-06, M-07, M-08, M-09, M-11 and M-15, M-04 starts/stops, and the entire 35 seconds of M-14 once. The mini-game rules-to-play music restart was fixed during the run and verified on subsequent games. Chromium offline rendering matched every loop boundary sample exactly; M-10, M-12 and M-13 were not reached on the unsolved route. No physical TV listening check or model calls. The remaining voice and sound effects scope stays on #697 and #613.
+
 - **2026-12-20** PR #735 (L3b mini-games as headline events, #699) merged as `58006e68`. A Claude review fixed an early-reward finding in the TV shell: the reward now waits for the game's winner cue. Physical TV and phone readability, pacing and the Guess-labelled timings are still unvalidated.
 - **2026-12-20** PR #738 (decision gate for every AI) merged as `ef743bba`. Every PR body now needs labelled choices, a quality bar and a usage section.
 - **2026-12-20** PR #733 (L4b round screen flow) merged as `d11523a7`. L4c follows in AW-409 (#632); L3b (#699) is being built separately.

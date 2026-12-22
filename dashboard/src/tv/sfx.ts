@@ -4,7 +4,7 @@
 // browser plays nothing until someone has clicked, so the TV has a "Sound on"
 // button.
 
-import { SOUND_FILES } from "./slots";
+import { MUSIC_FILES, musicFile, SOUND_FILES, type MusicSlot } from "./slots";
 
 export type Cue =
   | "chime"
@@ -30,7 +30,8 @@ export type Cue =
   | "boss"
   | "found";
 // "tutorial" is a file bed, with the lobby tune standing in.
-export type Tune = "lobby" | "band" | "quiz" | "tension" | "truth" | "tutorial";
+type SynthTune = "lobby" | "band" | "quiz" | "tension" | "truth";
+export type Tune = SynthTune | "tutorial" | MusicSlot;
 
 const VOLUME = 0.45;
 // Under the narration.
@@ -50,6 +51,7 @@ let effects: GainNode | null = null;
 const ready = new Map<string, AudioBuffer>();
 let on = false;
 let tune: Tune | null = null;
+let playedOnce = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 let beat = 0;
 let bed: Playing | null = null;
@@ -264,10 +266,7 @@ const CUES: Partial<Record<Cue, () => void>> = {
   },
 };
 
-const TUNES: Record<
-  Exclude<Tune, "tutorial">,
-  { bpm: number; bar: (n: number) => void }
-> = {
+const TUNES: Record<SynthTune, { bpm: number; bar: (n: number) => void }> = {
   lobby: {
     bpm: 96,
     bar(n) {
@@ -351,9 +350,35 @@ function startSynth(playing: (typeof TUNES)["lobby"]): void {
   timer = setInterval(() => playing.bar(beat++), (4 * 60_000) / playing.bpm);
 }
 
+function isMusicSlot(value: Tune): value is MusicSlot {
+  return Object.prototype.hasOwnProperty.call(MUSIC_FILES, value);
+}
+
 function startTune(): void {
   stopTune();
   if (!context || !on || !tune) return;
+  if (isMusicSlot(tune)) {
+    const slot = tune;
+    const { loop } = MUSIC_FILES[slot];
+    if (!loop && playedOnce) return;
+    const asked = playingNow;
+    void loadSound(musicFile(slot)).then((buffer) => {
+      if (asked !== playingNow || !buffer) return;
+      const playing = playBuffer(
+        buffer,
+        voice ? DUCKED_VOLUME : BED_VOLUME,
+        loop,
+      );
+      if (!playing) return;
+      bed = playing;
+      playedOnce = !loop;
+      playing.source.onended = () => {
+        if (bed === playing) bed = null;
+      };
+      levelBed();
+    });
+    return;
+  }
   if (tune !== "tutorial") {
     startSynth(TUNES[tune]);
     return;
@@ -418,6 +443,7 @@ export function playCue(cue: Cue): void {
 export function playTune(next: Tune | null): void {
   if (next === tune) return;
   tune = next;
+  playedOnce = false;
   startTune();
 }
 

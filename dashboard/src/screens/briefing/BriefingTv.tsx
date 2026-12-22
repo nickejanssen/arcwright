@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { RoundState } from "../../api/round";
 import { copy } from "../../shell/copy";
 import { playCue } from "../../tv/sfx";
+import { miniGameMusic } from "../../tv/music";
 import TvLayout from "../../tv/TvLayout";
 import { prefersReducedMotion } from "../round/staging";
 import { TvTitle } from "../round/TvParts";
@@ -52,7 +53,7 @@ export default function BriefingTv({
         </p>
       }
       vesper={hostLine}
-      tune="band"
+      tune={miniGameMusic(round.briefing?.gameId)}
     >
       <div className="tv-briefing">
         <section className="tv-panel tv-rules">

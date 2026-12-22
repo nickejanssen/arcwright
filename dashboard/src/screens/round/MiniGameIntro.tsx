@@ -9,6 +9,7 @@ import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import TvLayout from "../../tv/TvLayout";
 import { playCue } from "../../tv/sfx";
+import { miniGameMusic } from "../../tv/music";
 import { useBriefingCard, type LoadBriefing } from "../briefing/cards";
 import PhoneRoundFrame from "./PhoneRoundFrame";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
@@ -78,7 +79,7 @@ export function MiniGameIntroTv({
       round={round}
       title={<TvTitle title={round.beatName} />}
       vesper={copy.miniGameIntro.vesper}
-      tune="band"
+      tune={miniGameMusic(round.briefing?.gameId)}
       players={<RoundLedger players={round.players} />}
     >
       <Card round={round} load={load} className="tv-panel tv-mg-intro" />
