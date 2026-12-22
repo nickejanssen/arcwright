@@ -10,7 +10,7 @@ export default function ThanksTv({ round }: SlotProps) {
   return (
     <TvLayout
       vesper={answered ? copy.retry.thanks : copy.vesper.survey}
-      tune="lobby"
+      tune="M-15"
     >
       <div className="tv-center tv-panel">
         <p className="tv-prompt">

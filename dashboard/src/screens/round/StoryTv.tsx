@@ -176,6 +176,11 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
   }, [story, round.phaseEntry]);
   const truthScene =
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
+  const escape = round.lines.some(
+    (line) =>
+      (line.hints as { animation_hint?: string } | undefined)
+        ?.animation_hint === "got_away",
+  );
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
   const cardNumber = roundCardNumber(round);
@@ -213,7 +218,17 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
               ? copy.vesper.timedTruth
               : copy.vesper.story)
       }
-      tune={hostPaced || truthScene ? "truth" : story ? "tutorial" : "lobby"}
+      tune={
+        escape
+          ? "M-14"
+          : truthScene
+            ? "M-12"
+            : story === "tutorial"
+              ? "M-03"
+              : story === "briefing"
+                ? "tutorial"
+                : undefined
+      }
     >
       <div className="tv-story tv-panel">
         {hostPaced ? (

@@ -34,6 +34,31 @@ export const SOUND_FILES = {
   "time-up": `${AUDIO_FOLDER}/time-up.mp3`,
 } as const;
 
+// Founder-delivered tracks, encoded losslessly. Keep the checklist IDs.
+export const MUSIC_FILES = {
+  "M-01": { loop: true },
+  "M-02": { loop: false },
+  "M-03": { loop: true },
+  "M-04": { loop: true },
+  "M-05": { loop: true },
+  "M-06": { loop: true },
+  "M-07": { loop: true },
+  "M-08": { loop: true },
+  "M-09": { loop: true },
+  "M-10": { loop: true },
+  "M-11": { loop: true },
+  "M-12": { loop: true },
+  "M-13": { loop: false },
+  "M-14": { loop: false },
+  "M-15": { loop: true },
+} as const;
+
+export type MusicSlot = keyof typeof MUSIC_FILES;
+
+export function musicFile(slot: MusicSlot): string {
+  return `${AUDIO_FOLDER}/${slot}.flac`;
+}
+
 // By the tutorial's shot number, with the scene that shot draws, so a re-cut
 // script drops a picture rather than showing it over the wrong words. A shot
 // not listed keeps its drawing. C-01 to C-06 are character sheets the pictures

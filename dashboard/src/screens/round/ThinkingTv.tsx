@@ -333,7 +333,7 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
             : copy.vesper.choices)
       }
       showHost
-      tune="band"
+      tune="M-04"
       players={hasLedger ? <RoundLedger players={round.players} /> : undefined}
     >
       {plan && plan.places.length > 0 ? (

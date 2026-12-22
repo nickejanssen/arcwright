@@ -43,7 +43,7 @@ function Counts({
       round={round}
       title={<TvTitle title={copy.endgame.verdict} />}
       vesper={line}
-      tune="truth"
+      tune={result.solution_sealed ? "M-14" : "M-12"}
     >
       <section className="tv-panel tv-verdict tv-m4-verdict">
         <p className="tv-m4-status">{caseStatus(result)}</p>
@@ -88,7 +88,7 @@ function LegacyVerdict({ round }: Pick<SlotProps, "round">) {
       round={round}
       title={<TvTitle title={copy.endgame.verdict} />}
       vesper={copy.vesper.verdict}
-      tune="truth"
+      tune={result ? (result.solution_sealed ? "M-14" : "M-12") : undefined}
     >
       <div className="tv-verdict tv-panel" aria-live="polite">
         {steps.slice(0, shown)}

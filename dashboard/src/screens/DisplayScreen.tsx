@@ -17,7 +17,7 @@ import QrCode from "../shell/QrCode";
 import SleuthToken from "../shell/SleuthToken";
 import { nextGameTitle } from "./round/TvParts";
 import { useFeed } from "../shell/useFeed";
-import { playCue } from "../tv/sfx";
+import { playCue, playTune } from "../tv/sfx";
 import TvLayout, { TvNotices, TvTrouble } from "../tv/TvLayout";
 import { TROUBLE_AFTER_MS, useLasted } from "../shell/useLasted";
 
@@ -45,6 +45,7 @@ function publicJoinBaseUrl(): string {
 }
 
 export default function DisplayScreen({ sessionId }: Props) {
+  useEffect(() => () => playTune(null), [sessionId]);
   // An old rehearsal link may still carry a host sign-in. The TV never holds
   // one, so it is removed from the address bar and ignored.
   useEffect(() => {
@@ -204,7 +205,7 @@ function Lobby({
       title={<span className="tv-brand">{copy.brand}</span>}
       aside={<span className="tv-agency">{copy.agency}</span>}
       vesper={enough ? copy.vesper.lobbyReady : copy.vesper.lobby}
-      tune="lobby"
+      tune="M-01"
       lobby
     >
       <div className="tv-lobby">

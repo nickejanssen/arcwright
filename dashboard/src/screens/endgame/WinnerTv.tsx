@@ -39,7 +39,11 @@ export default function WinnerTv({ round }: SlotProps) {
       round={round}
       title={<TvTitle title={title} />}
       vesper={line}
-      tune="truth"
+      tune={
+        ready && !result?.solution_sealed && winners.length > 0
+          ? "M-13"
+          : undefined
+      }
     >
       <section className="tv-panel tv-verdict tv-m4-winner" aria-live="polite">
         {ready && result && (

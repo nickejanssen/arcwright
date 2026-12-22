@@ -13,16 +13,22 @@ import { act, createElement } from "react";
 import { TvShot } from "../src/screens/round/ShotStage.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
+import MiniGameTv from "../src/screens/round/MiniGameTv.js";
 import { playCue, playTune, setSound } from "../src/tv/sfx.js";
+import { miniGameMusic } from "../src/tv/music.js";
 import {
   BRIEFING_ART,
   LOCAL_CARDS,
+  MUSIC_FILES,
   SOUND_FILES,
   TUTORIAL_ART,
+  musicFile,
+  type MusicSlot,
   shotArt,
   storyOf,
 } from "../src/tv/slots.js";
 import { ME, lobby, round } from "./helpers/round-fixtures.js";
+import { fixtureServices } from "./helpers/mini-game-fixture.js";
 
 const dashboard = process.env.DASHBOARD_DIR ?? process.cwd();
 const root = join(dashboard, "..");
@@ -166,16 +172,23 @@ const param = () => ({
 // oscillators do not.
 // The name of every file started, in order.
 const played: string[] = [];
+const musicStarts: Array<{ file: string; loop: boolean }> = [];
+const musicStops: string[] = [];
 const node = () => ({
   buffer: null as { name: string } | null,
+  loop: false,
   gain: param(),
   frequency: param(),
   connect() {},
   start() {
     if (this.buffer?.name) played.push(this.buffer.name);
+    if (this.buffer?.name?.endsWith(".flac"))
+      musicStarts.push({ file: this.buffer.name, loop: this.loop });
     started[this.buffer?.name ? "files" : "synth"] += 1;
   },
-  stop() {},
+  stop() {
+    if (this.buffer?.name?.endsWith(".flac")) musicStops.push(this.buffer.name);
+  },
 });
 // The first gain made is the one everything goes out through.
 const gains: Array<ReturnType<typeof node>> = [];
@@ -265,6 +278,86 @@ async function withSound(run: () => Promise<void>): Promise<void> {
     globalThis.fetch = real;
   }
 }
+
+test("founder music uses its full buffer, loops only the beds, and stops on a change", async () => {
+  await withSound(async () => {
+    musicStarts.length = 0;
+    musicStops.length = 0;
+    for (const slot of Object.keys(MUSIC_FILES) as MusicSlot[]) {
+      playTune(slot);
+      await settle();
+      const expected = { file: musicFile(slot), loop: MUSIC_FILES[slot].loop };
+      assert.deepEqual(musicStarts.at(-1), expected);
+      const count = musicStarts.length;
+      playTune(slot);
+      await settle();
+      assert.equal(musicStarts.length, count);
+    }
+    playTune(null);
+    assert.deepEqual(
+      musicStops,
+      musicStarts.map((item) => item.file),
+    );
+    playTune("M-13");
+    await settle();
+    const count = musicStarts.length;
+    setSound(false);
+    setSound(true);
+    await settle();
+    assert.equal(
+      musicStarts.length,
+      count,
+      "a one-shot does not replay on unmute",
+    );
+  });
+});
+
+test("mini-game music is selected by the active package ID", () => {
+  assert.equal(miniGameMusic("battle-of-wits"), "M-06");
+  assert.equal(miniGameMusic("search-and-find"), "M-07");
+  assert.equal(miniGameMusic("alibi-hour"), "M-08");
+  assert.equal(miniGameMusic("lock-race"), "M-09");
+  assert.equal(miniGameMusic("pin-precision"), "M-10");
+  assert.equal(miniGameMusic("unknown"), undefined);
+});
+
+test("the mini-game bed continues from rules into a new active phase entry", async () => {
+  await withSound(async () => {
+    musicStarts.length = 0;
+    musicStops.length = 0;
+    const services = fixtureServices();
+    services.fetcher = async () => new Response("not found", { status: 404 });
+    const props = {
+      sessionId: "music-room",
+      lobby: lobby(),
+      stageServices: services,
+    };
+    const room = await mount(
+      createElement(MiniGameTv, {
+        ...props,
+        round: round({
+          phase: "mini_game",
+          phaseEntry: 7,
+          briefing: { gameId: "search-and-find", definitionVersion: "0.2.0" },
+        }),
+      }),
+    );
+    try {
+      assert.deepEqual(musicStarts, [{ file: musicFile("M-07"), loop: true }]);
+      await room.rerender(
+        createElement(MiniGameTv, {
+          ...props,
+          round: round({ phase: "mini_game", phaseEntry: 8, briefing: null }),
+        }),
+      );
+      await settle();
+      assert.equal(musicStarts.length, 1);
+      assert.deepEqual(musicStops, []);
+    } finally {
+      await room.unmount();
+    }
+  });
+});
 
 const wait = (ms: number) =>
   act(async () => {

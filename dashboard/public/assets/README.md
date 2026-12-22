@@ -102,6 +102,36 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 | `go`       | `audio/go.mp3`       | A timed mini-game opens after its 3, 2, 1                   | synthesised      |
 | `time-up`  | `audio/time-up.mp3`  | A timed mini-game's clock runs out                          | synthesised      |
 
+## Music (AW-437, L2b)
+
+The founder's M-01 to M-15 tracks are committed as lossless 48 kHz, 16-bit
+stereo FLAC files in `audio/`, named by their checklist IDs. All 15 decoded
+sample streams match the delivered WAVs exactly. The WAVs stay outside git.
+The TV's existing Sound on control and voice ducking apply to the music.
+Beds use a single looping Web Audio buffer at its full length. The three
+one-shots play once per visit. A missing music file is silent.
+
+| File | TV moment | Playback |
+| ---- | --------- | -------- |
+| `M-01.flac` | Agency lobby | Loop |
+| `M-02.flac` | Cold open (no dedicated moment in main yet) | Once |
+| `M-03.flac` | Practice case | Loop |
+| `M-04.flac` | Sleuthing / shared choices map | Loop |
+| `M-05.flac` | Interrogation (phone-private, no distinct TV moment) | Loop |
+| `M-06.flac` | Battle of Wits | Loop |
+| `M-07.flac` | Search and Find | Loop |
+| `M-08.flac` | Alibi Hour | Loop |
+| `M-09.flac` | Lock Race | Loop |
+| `M-10.flac` | Sudden Death | Loop |
+| `M-11.flac` | Last Call | Loop |
+| `M-12.flac` | The Truth and solved verdict | Loop |
+| `M-13.flac` | Solved evening's winner | Once |
+| `M-14.flac` | Existing got-away narration and sealed verdict | Once |
+| `M-15.flac` | Awards, recap and Play again / survey | Loop |
+
+The separate briefing, round introductions, and accusation reveal have no
+new dedicated music file. They retain their existing stand-ins where present.
+
 ## Voices
 
 One `.mp3` for each narrated line, named by beat and line number. They play only
