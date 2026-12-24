@@ -280,6 +280,35 @@ def simulate(package: Path, players: int) -> dict[str, Any]:
         ) from exc
 
 
+def print_bar(bar: dict[str, Any]) -> None:
+    time = bar["total_time"]
+    idle = bar["idle_players"]
+    print(f"Mini-game bar, over {bar['rounds']} pretend rounds:")
+    verdict = (
+        f"over the {time['limit_seconds']}s bar"
+        if time["over_limit"]
+        else f"{time['limit_seconds']}s bar not proven, the briefing is not timed"
+    )
+    print(
+        f"  Total time (M8): longest round {time['longest_seconds']}s from Start to "
+        f"result; {verdict}. {time['note']}".rstrip()
+    )
+    waits = ", ".join(f"{n} {s}s" for n, s in idle["longest_wait_seconds"].items())
+    print(f"  Longest wait with nothing to press (M6): {waits}.")
+    if idle["waited_too_long"]:
+        print(
+            f"    Over {idle['limit_seconds']}s: {', '.join(idle['waited_too_long'])}."
+        )
+    if idle["never_acted"]:
+        print(f"    Never acted: {', '.join(idle['never_acted'])}.")
+    spread = ", ".join(f"{n} {count}" for n, count in bar["winners"].items())
+    print(f"  Rounds won (M7): {spread}.")
+    tie = bar["tie_run"]
+    if tie:
+        result = "shared first place" if tie["tie_for_first"] else "DID NOT TIE"
+        print(f"  Tie round: {result}.")
+
+
 def minigame_command(options: argparse.Namespace) -> dict[str, Any]:
     root = checkout_root(options.root)
     if options.serve or options.verb in PUBLISH_VERBS:
@@ -1161,6 +1190,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Final standings:")
         for place, group in enumerate(data["standings"], 1):
             print(f"  {place}. {', '.join(group)}")
+        print_bar(data["bar"])
     return error.status if error else 0
 
 
