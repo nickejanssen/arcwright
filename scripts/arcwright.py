@@ -284,10 +284,14 @@ def print_bar(bar: dict[str, Any]) -> None:
     time = bar["total_time"]
     idle = bar["idle_players"]
     print(f"Mini-game bar, over {bar['rounds']} pretend rounds:")
-    verdict = "over" if time["over_limit"] else "within"
+    verdict = (
+        f"over the {time['limit_seconds']}s bar"
+        if time["over_limit"]
+        else f"{time['limit_seconds']}s bar not proven, the briefing is not timed"
+    )
     print(
-        f"  Total time (M8): longest round {time['longest_seconds']}s, {verdict} "
-        f"the {time['limit_seconds']}s bar. {time['note']}".rstrip()
+        f"  Total time (M8): longest round {time['longest_seconds']}s from Start to "
+        f"result; {verdict}. {time['note']}".rstrip()
     )
     waits = ", ".join(f"{n} {s}s" for n, s in idle["longest_wait_seconds"].items())
     print(f"  Longest wait with nothing to press (M6): {waits}.")
@@ -301,7 +305,7 @@ def print_bar(bar: dict[str, Any]) -> None:
     print(f"  Rounds won (M7): {spread}.")
     tie = bar["tie_run"]
     if tie:
-        result = "nobody wins" if tie["tie_for_first"] else "DID NOT TIE"
+        result = "shared first place" if tie["tie_for_first"] else "DID NOT TIE"
         print(f"  Tie round: {result}.")
 
 

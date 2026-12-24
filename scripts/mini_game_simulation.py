@@ -1,6 +1,7 @@
 """Drive an authored mini-game through the standalone room without a server.
 
-Each package brings its own pretend player in ``pretend_player.py``. This file
+Each package brings its own pretend player in ``pretend_player.py``. Packages
+without one use ``pretend_players/<mechanic_type>.py`` if there is one. This file
 only runs the room on a fake clock and measures what happened. See
 ``docs/toolkit/play-a-mini-game.md``.
 """
@@ -8,6 +9,7 @@ only runs the room on a fake clock and measures what happened. See
 from __future__ import annotations
 
 import random
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -21,6 +23,9 @@ from engine.db.orm import MiniGameRun
 from scripts import mini_game_room as room
 
 PRETEND_PLAYER = "pretend_player.py"
+# Drivers kept here by mechanic, for packages that carry none of their own:
+# copies and saved versions made before packages had them.
+BUILT_IN = Path(__file__).with_name("pretend_players")
 # M7 needs more than one round. 12 splits evenly between 2, 3 and 4 seats.
 ROUNDS = 12
 M8_LIMIT_SECONDS = 150  # mini-game bar, M8: intro to result under 2.5 minutes
@@ -48,17 +53,28 @@ class Turn:
     state: dict[str, Any]
 
 
-# (when, payload). ``None`` as the payload means "nothing to press until then",
-# and the clock may pass the step's deadline to get there.
-Move = tuple[int, dict[str, Any] | None]
+# (when, payload) or (when, payload, ready). ``None`` as the payload means
+# "nothing to press until then", and the clock may pass the step's deadline to get
+# there. ``ready`` is when the game will first take this seat's input, if that is
+# later than now: a count-in or a freeze.
+Move = tuple[int, dict[str, Any] | None] | tuple[int, dict[str, Any] | None, int]
 
 
-def load_pretend_player(package: Path) -> dict[str, Any]:
-    """Run the package's ``pretend_player.py`` without leaving a cache behind."""
+def load_pretend_player(package: Path, mechanic: str) -> dict[str, Any]:
+    """Run a package's pretend player without leaving a cache behind."""
     path = package / PRETEND_PLAYER
+    if path.is_file():
+        print(
+            f"Running Python from {path}. It can do anything you can: "
+            "only simulate packages you trust.",
+            file=sys.stderr,
+        )
+    else:
+        path = BUILT_IN / f"{mechanic}.py"
     if not path.is_file():
         raise room.NotPlayable(
-            f"this package has no {PRETEND_PLAYER}, so it has no pretend players."
+            f"this package has no {PRETEND_PLAYER}, so it has no pretend players. "
+            "Copy one from a package with the same rules."
         )
     module: dict[str, Any] = {"__file__": str(path), "__name__": "pretend_player"}
     exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), module)
@@ -70,6 +86,19 @@ def checked(response: httpx.Response) -> dict:
         detail = response.json().get("detail", "the room refused the request")
         raise room.NotPlayable(f"simulation stopped: {detail}")
     return response.json()
+
+
+def wait_through(
+    waited: int, longest: int, ready: int | None, now: int, then: int
+) -> tuple[int, int]:
+    """One seat's current and longest wait after the clock runs ``now`` to ``then``.
+
+    ``ready`` is when the seat can next press something, ``None`` if it cannot.
+    """
+    if ready is None or ready >= then:
+        waited += then - now
+        return waited, max(longest, waited)
+    return 0, max(longest, waited + max(0, ready - now))
 
 
 async def play_round(
@@ -126,6 +155,7 @@ async def play_round(
                             ],
                             "accepted": accepted,
                             "seconds": int((now - start_time).total_seconds()),
+                            "ms": elapsed(now),
                             "longest_waits": longest,
                             "moved": moved,
                         }
@@ -142,7 +172,7 @@ async def play_round(
                         for seat in seats
                     ]
                 moves: list[tuple[int, int, dict[str, Any] | None]] = []
-                idle = [True] * len(seats)
+                ready: list[int | None] = [None] * len(seats)
                 for index, seat in enumerate(seats):
                     move = player(
                         Turn(
@@ -155,8 +185,9 @@ async def play_round(
                         )
                     )
                     if move is not None:
-                        at, payload = move
-                        idle[index] = payload is None
+                        at, payload, *opens = move
+                        if payload is not None:
+                            ready[index] = opens[0] if opens else elapsed(now)
                         moves.append((max(at, elapsed(now)), index, payload))
                 next_move = min(moves, key=lambda move: move[:2], default=None)
                 timed_out = next_move is None or (
@@ -167,10 +198,14 @@ async def play_round(
                     if timed_out
                     else start_time + timedelta(milliseconds=next_move[0])
                 )
-                passed = elapsed(target) - elapsed(now)
                 for index in range(len(seats)):
-                    waits[index] = waits[index] + passed if idle[index] else 0
-                    longest[index] = max(longest[index], waits[index])
+                    waits[index], longest[index] = wait_through(
+                        waits[index],
+                        longest[index],
+                        ready[index],
+                        elapsed(now),
+                        elapsed(max(now, target)),
+                    )
                 now = max(now, target)
                 if timed_out or next_move[2] is None:
                     # The room moves the game on when somebody looks at it.
@@ -198,9 +233,9 @@ async def play_round(
     )
 
 
-def tied_for_first(standings: list[list[str]]) -> bool:
-    """No places, or a shared top place: nobody wins (D-213)."""
-    return not standings or len(standings[0]) > 1
+def shared_first(standings: list[list[str]]) -> bool:
+    """Two or more players share the top place."""
+    return bool(standings) and len(standings[0]) > 1
 
 
 async def simulate(package: Path, players: int) -> dict[str, Any]:
@@ -210,7 +245,7 @@ async def simulate(package: Path, players: int) -> dict[str, Any]:
         raise InvalidPlayerCount(
             f"this package needs {definition.min_players} to {definition.max_players} players."
         )
-    pretend = load_pretend_player(opened.package_path)
+    pretend = load_pretend_player(opened.package_path, definition.mechanic_type)
     names = [f"Pretend player {index}" for index in range(1, players + 1)]
 
     async def play(number: int, *, tie: bool = False) -> dict[str, Any]:
@@ -226,12 +261,15 @@ async def simulate(package: Path, players: int) -> dict[str, Any]:
     winners = dict.fromkeys([*names, "nobody"], 0)
     for played in rounds:
         standings = played["standings"]
-        winners["nobody" if tied_for_first(standings) else standings[0][0]] += 1
+        nobody = not standings or shared_first(standings)
+        winners["nobody" if nobody else standings[0][0]] += 1
     longest_waits = {
         name: round(max(played["longest_waits"][seat] for played in rounds) / 1000, 1)
         for seat, name in enumerate(names)
     }
     longest_round = max(played["seconds"] for played in rounds)
+    # Judged before rounding down, so 150.5 s is over.
+    over = max(played["ms"] for played in rounds) > M8_LIMIT_SECONDS * 1000
 
     tie_run = None
     if players > 1:
@@ -239,7 +277,7 @@ async def simulate(package: Path, players: int) -> dict[str, Any]:
         tie_run = {
             "status": tied["status"],
             "standings": tied["standings"],
-            "tie_for_first": tied_for_first(tied["standings"]),
+            "tie_for_first": shared_first(tied["standings"]),
             "simulated_seconds": tied["seconds"],
         }
 
@@ -257,7 +295,9 @@ async def simulate(package: Path, players: int) -> dict[str, Any]:
             "total_time": {
                 "longest_seconds": longest_round,
                 "limit_seconds": M8_LIMIT_SECONDS,
-                "over_limit": longest_round > M8_LIMIT_SECONDS,
+                "over_limit": over,
+                # The briefing is not played here, so a short run proves nothing.
+                "verdict": "over" if over else "unverified",
                 "note": pretend.get("TIME_NOTE", ""),
             },
             "idle_players": {

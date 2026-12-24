@@ -4,6 +4,8 @@ They write a numbered made-up answer and vote for a card at random. In the tie
 run everyone finds the true card every time, which leaves the scores level.
 """
 
+TIME_NOTE = "D-215: the founder allows longer Alibi Hour games under M8."
+
 
 def pretend_player(*, rules, rng, round_number, tie):
     plans = {}  # (seat, turn, phase) -> (when, payload)

@@ -38,6 +38,7 @@ def test_every_lineup_game_plays_and_can_tie(game, players):
     assert bar["idle_players"]["never_acted"] == []
     assert sum(bar["winners"].values()) == 1
     assert bar["tie_run"]["tie_for_first"] is True
+    assert len(bar["tie_run"]["standings"][0]) >= 2
     assert bar["tie_run"]["status"] in ("completed", "timed_out")
 
 
@@ -67,6 +68,49 @@ def test_the_battle_of_wits_report_is_what_it_was(players):
         "accepted_submissions": accepted,
         "simulated_seconds": seconds,
     }
+
+
+def test_time_spent_unable_to_press_counts_as_waiting():
+    # Frozen for the whole step, then free part way through, then free already.
+    assert simulation.wait_through(0, 0, 5000, 1000, 3000) == (2000, 2000)
+    assert simulation.wait_through(2000, 2000, 4000, 3000, 9000) == (0, 3000)
+    assert simulation.wait_through(0, 3000, 100, 200, 900) == (0, 3000)
+    assert simulation.wait_through(400, 400, None, 0, 1000) == (1400, 1400)
+
+
+@pytest.mark.parametrize("game", ["search-and-find", "lock-race"])
+def test_the_count_in_is_a_wait(game):
+    waits = simulate(game, 2)["bar"]["idle_players"]["longest_wait_seconds"]
+    assert min(waits.values()) >= 3.0
+
+
+def test_an_empty_result_is_not_a_tie_for_first():
+    assert simulation.shared_first([]) is False
+    assert simulation.shared_first([["a"], ["b"]]) is False
+    assert simulation.shared_first([["a", "b"]]) is True
+
+
+def test_a_short_run_does_not_prove_the_time_bar():
+    total = simulate("lock-race", 2)["bar"]["total_time"]
+    assert (total["over_limit"], total["verdict"]) == (False, "unverified")
+
+
+def test_alibi_hour_says_it_may_run_long():
+    assert "D-215" in simulate("alibi-hour", 2)["bar"]["total_time"]["note"]
+
+
+def test_running_a_packages_own_python_is_said_first(capsys):
+    simulate("lock-race", 2)
+    assert "only simulate packages you trust" in capsys.readouterr().err
+
+
+def test_an_older_quiz_package_still_simulates(tmp_path, capsys):
+    package = tmp_path / "battle-of-wits"
+    shutil.copytree(GAMES / "battle-of-wits", package)
+    assert not (package / "pretend_player.py").exists()
+    report = asyncio.run(simulation.simulate(package, 2))
+    assert report["status"] == "completed"
+    assert "trust" not in capsys.readouterr().err
 
 
 def test_a_package_without_a_pretend_player_is_refused(tmp_path):

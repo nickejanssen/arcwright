@@ -64,10 +64,10 @@ def pretend_player(*, rules, rng, round_number, tie):
             return (end + 1, None) if waiting else None
         opens = end - stage["answer_seconds"] * 1000
         if legacy:
-            return opens, payload
+            return opens, payload, opens
         seat = 0 if tie else turn.seat  # a tie needs everyone at the same moment
         if (seat, index) not in plans:
             plans[seat, index] = opens + rng.randint(*THINK_MS)
-        return plans[seat, index], payload
+        return plans[seat, index], payload, opens
 
     return move

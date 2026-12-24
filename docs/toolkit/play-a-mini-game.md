@@ -13,7 +13,8 @@ supersedes: []
 
 # Change A Mini-Game And Play It On Phones
 
-Today one mini-game can be played this way: Battle of Wits.
+This guide uses Battle of Wits as its example. The pretend-player test below also
+works for Search and Find, Alibi Hour and Lock Race.
 
 ## Ask your AI (main way)
 
@@ -116,10 +117,10 @@ measured over 12 more rounds:
 
 | Line | What it means |
 |---|---|
-| Total time (M8) | The longest round, from Start to the result, against 150 seconds. The how-to-play briefing is not included |
-| Longest wait (M6) | The longest stretch each pretend player had nothing to press. Over 15 seconds is flagged. A person may still be enjoying the TV |
+| Total time (M8) | The longest round, from Start to the result, against 150 seconds. The how-to-play briefing is not timed, so a shorter run does not prove the bar is met |
+| Longest wait (M6) | The longest stretch each pretend player had nothing to press, count-ins and freezes included. Over 15 seconds is flagged. A person may still be enjoying the TV |
 | Rounds won (M7) | Who won how often. `nobody` is a tie for first, which pays nobody |
-| Tie round | One extra round where everyone plays alike, to prove a tie pays nobody |
+| Tie round | One extra round where everyone plays alike, so that players share first place. It does not check the payout |
 
 The pretend players answer through the same room as phones, so the real rules
 decide every score. Their speed and skill are made up and equal. The numbers show
@@ -129,8 +130,12 @@ fun.
 For Battle of Wits, the first round's time (the `Simulated time` line) assumes
 every answer timer runs out in full. The 12 measured rounds do not.
 
-A package supplies its own pretend player in `pretend_player.py`. A package
-without that file cannot be simulated.
+A package supplies its own pretend player in `pretend_player.py`. **That file is
+Python that runs on your PC with your access**, so only simulate packages you
+trust; the command names the file before it runs it. Battle of Wits packages,
+copies and saved versions included, use the one built into
+`scripts/pretend_players/`. Any other package without the file cannot be
+simulated.
 
 ## Keep seats while editing
 

@@ -36,6 +36,7 @@ def pretend_player(*, rules, rng, round_number, tie):
                 wanted = max(ready, wanted + wobble)
             plans[key] = wanted
         at = plans[key]
-        return None if at is None else (at, {"tap": True, "at_ms": at})
+        opens = max(ready, rules["lead_ms"])
+        return None if at is None else (at, {"tap": True, "at_ms": at}, opens)
 
     return move

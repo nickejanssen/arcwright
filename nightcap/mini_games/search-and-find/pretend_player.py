@@ -5,6 +5,8 @@ so it reads where the wanted things are from the saved run, then takes a made-up
 2 to 7 seconds to "spot" one. Now and then it taps empty floor and freezes.
 """
 
+from datetime import datetime, timedelta
+
 FIND_MS = (2000, 7000)
 MISS_CHANCE = 0.1
 
@@ -49,6 +51,14 @@ def pretend_player(*, rules, rng, round_number, tie):
             x, y = empty_spot(state["spots"], state["decoys"])
         else:
             x, y, _ = state["spots"][item][0]
-        return at, {"action": "tap", "x": x, "y": y}
+        # The count-in, or a freeze that ends after it: taps before are refused.
+        ready = rules.get("lead_ms", 0)
+        until = state["frozen_until"].get(me)
+        if until:
+            since = datetime.fromisoformat(until) - datetime.fromisoformat(
+                state["opens_at"]
+            )
+            ready = max(ready, ready + since // timedelta(milliseconds=1))
+        return at, {"action": "tap", "x": x, "y": y}, ready
 
     return move
