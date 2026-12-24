@@ -4,7 +4,7 @@
 
 import { Backdrop, usePicture } from "../tv/Media";
 import { take, pictures, lobbyTest } from "../tv/takes";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Art from "../art/Art";
 import { OFFICE_SVG } from "../art/office";
@@ -20,10 +20,10 @@ import SleuthToken from "../shell/SleuthToken";
 import { nextGameTitle } from "./round/TvParts";
 import { useFeed } from "../shell/useFeed";
 import {
+  effectsPlayed,
   endEffects,
   forgetMoments,
   playCue,
-  playedJustNow,
   playTune,
   playVoice,
   stopVoice,
@@ -216,6 +216,11 @@ function useTvCues(round: RoundState | null) {
     round?.players.filter((p) => p.locked || (!reporting && p.ready)).length ??
     0;
   const before = useRef({ entry, settled });
+  // Counted as a new screen arrives, before it plays anything of its own.
+  const played = useRef(0);
+  useLayoutEffect(() => {
+    played.current = effectsPlayed();
+  });
   useEffect(() => {
     // A read that failed says nothing: what was last known still stands.
     if (entry === null) return;
@@ -224,7 +229,7 @@ function useTvCues(round: RoundState | null) {
     if (last.entry === null) return;
     if (entry !== last.entry) {
       endEffects();
-      if (!playedJustNow()) playCue("screen");
+      if (effectsPlayed() === played.current) playCue("screen");
     } else if (settled > last.settled) playCue(reporting ? "report" : "lock");
   }, [entry, settled, reporting]);
 

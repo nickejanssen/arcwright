@@ -61,7 +61,7 @@ let bed: Playing | null = null;
 let sounding: Array<Playing & { cue: Cue; at: number }> = [];
 // When each effect was last played, in milliseconds.
 const lastPlayed = new Map<Cue, number>();
-let lastEffectAt = -Infinity;
+let effectsAsked = 0;
 // Moments already sounded, so a screen drawn again does not repeat them.
 const given = new Set<string>();
 // The music makes way for a big moment until then.
@@ -457,18 +457,22 @@ function fade(playing: (typeof sounding)[number], seconds: number): void {
   playing.source.stop(now + seconds);
 }
 
+// Sounds asked for up to here are over, even those whose file is still loading.
+let endedUpTo = -Infinity;
+
 // Ends what the last screen left sounding. What began within `sparedMs` is the
 // new screen's own.
 export function endEffects(sparedMs = JUST_NOW_MS): void {
   const now = Date.now();
+  endedUpTo = Math.max(endedUpTo, now - sparedMs);
   for (const playing of sounding) {
     if (now - playing.at >= sparedMs) fade(playing, LEFT_BEHIND_SECONDS);
   }
 }
 
-// Whether the screen that has just arrived opened with a sound of its own.
-export function playedJustNow(): boolean {
-  return Date.now() - lastEffectAt < JUST_NOW_MS;
+// How many effects have been played so far, to tell whether one was just now.
+export function effectsPlayed(): number {
+  return effectsAsked;
 }
 
 // A different game: nothing has sounded yet.
@@ -511,7 +515,7 @@ export function playCue(cue: Cue, moment?: string): number {
   const made = (EFFECTS as Partial<Record<Cue, Effect>>)[cue];
   if (now - (lastPlayed.get(cue) ?? -Infinity) < (made?.gapMs ?? 0)) return 0;
   lastPlayed.set(cue, now);
-  lastEffectAt = now;
+  effectsAsked += 1;
   if (ENDS_TENSION.has(cue)) {
     for (const playing of sounding)
       if (playing.cue === "tension") fade(playing, REPLACED_SECONDS);
@@ -527,7 +531,7 @@ export function playCue(cue: Cue, moment?: string): number {
   if (synth) synth();
   else if (made) {
     void loadSound(made.file).then((buffer) => {
-      if (buffer && Date.now() - now < TOO_LATE_MS)
+      if (buffer && now > endedUpTo && Date.now() - now < TOO_LATE_MS)
         startEffect(cue, made, buffer);
     });
   }
