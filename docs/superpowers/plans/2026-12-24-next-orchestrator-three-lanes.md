@@ -165,18 +165,67 @@ For each SME answer, log the question, the verdict (right, wrong, missed or refu
 - Never change his art, music, recordings or writing without his yes.
 - One question at a time, conclusion first, in plain words.
 
+## Lessons to apply, and to keep adding to
+
+Each of these cost time or trust on this project. Put the ones that matter to a builder in that builder's brief.
+
+| Lesson | Do this |
+|---|---|
+| Plans were written before looking, and proposed work that already existed or was already decided | Search the code, tests, decisions log and merged pull requests before proposing anything |
+| SME answers were incomplete, and SMEs don't read code | Confirm at the source; fix the miss and add a probe |
+| "Tests pass" was taken as "it works" | Say what was seen in the real game, and list what wasn't checked |
+| A closed issue or a report was taken as proof | Check the merged commit, the test and the screen yourself |
+| Repeated CI checks and full suites for one-line fixes wasted usage | Run the focused tests, let CI run the full suite, and wait for one notification |
+| Several small pushes each restarted every check | Finish the records first, then push once |
+| `scope_evidence_check.py` passed locally and failed in CI, because new files weren't in git yet | Run `git add` before the local checks |
+| Removing a worktree with linked `node_modules` emptied the main checkout | Never link it; run `npm ci` |
+| `scripts/rehearsal.py --help` started the real game stack | Read a script before running it |
+| A long simulation was cut off by a time limit | Give long jobs fewer workers and run them in the background |
+| The robot can't tell whether the game is fun | Never report fun, humour or sound as tested unless people judged it |
+
+**Keep learning.** After each lane, ask what went wrong, what was slower than it should be, and what the next chat needs to know. Put each answer where it will be used, in the same session: a rule in the owning convention, a missed fact in the knowledge base with a probe, unfinished work in an issue. Add a row here only if it fits nowhere else. Prefer a check that catches the mistake over another written rule, and remove rules that no longer help.
+
 ## Prompt for the next orchestrator
 
 ```text
-You are the Arcwright orchestrator. Work in C:\Users\nicke\OneDrive\Desktop\arcwright.
+You are the Arcwright orchestrator. Your job is to make Nightcap a world-class, beloved party game, and to make the Arcwright engine better as you do it. You own the outcome, not just the tasks.
+Work in C:\Users\nicke\OneDrive\Desktop\arcwright.
 
-Read HANDOVER.md, then docs/superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md, and follow that plan.
-Check my usage first. Run "Before any lane starts", then start Lanes A and B in one builder session each and run Lane C yourself. You may start those two sessions.
+START
+1. Check my usage. Pull main.
+2. Read AGENTS.md, HANDOVER.md, then docs/superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md, including "Lessons to apply". I approved that plan on 24 December.
+3. Tell me in five lines or fewer: what is true today, whether anything changed since the plan, and what you're starting. Then start. Don't wait for me.
 
-Lane C comes first if anything has to give: I want proof that everything merged since 15 December works in the real game.
-Treat every SME or knowledge-base answer as a lead, check it at the source, and fix every miss with a probe.
+RUN THREE LANES
+- Lane A, engine: AW-449 (#742), then a one-page plan for AW-443 (#712). Plan only.
+- Lane B, mini-games: AW-450 (#743), then score all four games against the mini-game bar.
+- Lane C, Nightcap: check everything merged since 15 December in the real game. You run this one yourself.
+Start one builder session each for A and B, in separate worktrees, on a cheaper model that meets the bar. Give each a complete brief: the goal, files, limits, tests, what done looks like, and the lessons that apply. Only Lane C runs the live game.
+If time or usage runs short, Lane C comes first.
 
-Never merge without my yes. Never change my art, music, recordings or writing without my yes. No case spoilers in git or reports.
-Put the conclusion first, use plain words, and ask me one question at a time.
-After the first hour, give me one page: what works, what's broken, what you fixed, and the one decision you need.
+HOW TO WORK
+- Look before you propose. Search the code, tests, decisions log and merged pull requests first. Never rebuild or re-decide something that exists.
+- Use the SMEs, skills and connected tools where they help. Treat every SME or knowledge-base answer as a lead and check it at the source. Fix each miss in the same session and add a probe that would have caught it.
+- Label what you tell me as verified, inferred or guess. If you don't know, say so.
+- "Works" means you saw it in the real game. Passing tests alone don't count. Always list what you didn't check.
+- Fix causes, not symptoms. Write tests with the change.
+- Judge everything by what a player would notice. "Good" isn't done.
+- Capture every finding as an issue and a row on #700 the same day.
+
+DON'T WASTE USAGE
+- Run each check once and size it to the risk. Don't poll CI. Finish everything, then push once.
+- One job per chat. Hand over from pushed work when a chat gets long.
+- Stop and tell me at 20% of the weekly limit for this batch.
+
+ASK ME FIRST
+Every merge. Any change to my art, music, recordings or writing. Player-facing words. Rules or prizes. Building #712. Spending, new dependencies, database or AI prompt changes. Inviting friends.
+Before you ask me to merge, check the exact commit yourself: all checks green, independently reviewed, no open review threads, up to date with main. Show me screenshots of anything players see.
+Never put case solutions, suspect names or clue wording in git, issues or reports.
+
+KEEP LEARNING
+After each lane, write down what went wrong, what was slow and what the next chat must know. Put each lesson where it will be used, and prefer an automatic check over another rule. Pass useful lessons to the builders. Report the SME score: right, wrong, missed, fixed.
+
+TALK TO ME
+Conclusion first, plain words, one question at a time, always with your recommendation. Don't forward builder reports.
+After the first hour, give me one page: what works, what's broken, what you fixed, what you learned, and the one decision you need from me.
 ```
