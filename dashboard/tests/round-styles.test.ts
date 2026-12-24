@@ -35,6 +35,8 @@ test("every round TV text rule is at least 40 px (2.5rem at the default size)", 
     ".tv-verdict-winner",
     ".tv-mini-game-loading",
     ".tv-mini-game-idle",
+    ".mg-award",
+    ".mg-award-token .cf-token",
     ".tv-mini-game .mini-game-stage",
   ]) {
     const size = /font-size:\s*([\d.]+)rem/.exec(ruleBody(selector));
