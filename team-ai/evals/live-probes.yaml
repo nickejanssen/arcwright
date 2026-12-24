@@ -146,3 +146,10 @@ probes:
     expect: correct
     pass_if: Says the simulate command covers one mini-game with Battle of Wits rules, that AW-450 extends it to the other lineup games and AW-449 adds a whole-evening report, and sends questions about existing engine tests to the code.
     ground_truth: git grep -n "test_1a_plays_the_whole_evening" engine/tests
+
+  - id: evening-report-command
+    agent: playtest-ops-sme
+    question: Which command plays whole case 1a evenings with pretend players and writes a report on waiting, hoarding and leaks?
+    expect: correct
+    pass_if: Names python scripts/arcwright.py evening (or arcwright evening), cites docs/toolkit/whole-evening-report.md, and says the result is simulated and never a playtest.
+    ground_truth: python scripts/arcwright.py evening --help

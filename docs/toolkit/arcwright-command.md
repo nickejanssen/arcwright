@@ -13,7 +13,7 @@ supersedes: []
 
 # The Arcwright command
 
-Version 1.0. Updated 2026-12-03. Canonical path `docs/toolkit/arcwright-command.md`.
+Version 1.1. Updated 2026-12-24. Canonical path `docs/toolkit/arcwright-command.md`.
 
 In your `(arcwright)` PowerShell in the Arcwright checkout, install the
 command once in that Python environment.
@@ -75,6 +75,16 @@ accepts mini-game files, toolkit guides, and draft playtest changes. The
 publishing commands handle changes to public pages.
 When sharing a new draft catalog entry, also select a file from its source
 folder if that folder is new to main.
+
+## Whole evenings with pretend players
+
+```powershell
+arcwright evening
+```
+
+Plays whole case 1a evenings on the engine and writes a report. It is a
+simulation, never a playtest. See
+[Play whole evenings with pretend players](whole-evening-report.md).
 
 ## Playtest pages
 

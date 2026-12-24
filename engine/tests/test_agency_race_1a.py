@@ -39,13 +39,15 @@ from engine.session.phases import (
 )
 from engine.session.room_view import room_view
 from engine.session.service import SessionService
-from engine.tests.rounds_support import VALID_CASE, Recorder, at, seat_session, where
+from engine.tests.rounds_support import Recorder, at, seat_session, where
 from engine.tests.test_battle_of_wits import aware, choice
 from engine.tests.test_lock_race import find_hit
 from engine.tests.test_spine_headless import entered_once, phase_order
 
-ARC_ID = "nightcap-agency-race-1a"
-ROUNDS = [f"round_{number}" for number in range(1, 5)]
+# The robot evening report plays the same evening; the two share these.
+from scripts.evening_driver import ARC_ID, ROUNDS, Clock
+from scripts.evening_driver import invented_case as synthetic_case
+
 MINI_GAMES = Path(__file__).resolve().parents[2] / "nightcap" / "mini_games"
 OPENING = ["how_to_play", "briefing_room"]
 # Player actions keep the long backstops from AW-399.
@@ -203,19 +205,6 @@ def test_reading_time_is_never_under_the_floor_and_grows_with_words():
     assert reading_ms("word " * 31) == 11200
 
 
-def synthetic_case(tmp_path: Path) -> Path:
-    fixture = json.loads(VALID_CASE.read_text(encoding="utf-8"))
-    mapped = dict(zip(("beat_one", "beat_two", "beat_three"), ROUNDS[:3], strict=True))
-    for opportunity in fixture["opportunities"]:
-        beats = [mapped[beat] for beat in opportunity["beats"]]
-        if "round_3" in beats:
-            beats.append("round_4")
-        opportunity["beats"] = beats
-    path = tmp_path / "case.json"
-    path.write_text(json.dumps(fixture), encoding="utf-8")
-    return path
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize("players", [2, 4])
 async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
@@ -255,14 +244,12 @@ async def test_1a_plays_the_whole_evening_and_uses_solver_sudden_death(
         assert (state.beat_id, state.phase, state.briefing) == (beat, kind, briefing)
         return state
 
+    clock = Clock(db, seated.session_id, rec)
+
     async def run_out(state) -> None:
         nonlocal now
-        assert state.deadline_at is not None
-        deadline = aware(state.deadline_at)
-        early = deadline - timedelta(seconds=1)
-        assert await tick(db, seated.session_id, early, rec) == []
-        now = deadline
-        await tick(db, seated.session_id, now, rec)
+        await clock.run_out(state, check_early=True)
+        now = clock.now
 
     for beat in OPENING:
         state = await expect(beat, "scene")
