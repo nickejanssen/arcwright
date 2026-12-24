@@ -7,7 +7,7 @@ status: draft
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
-x-scope-evidence: "D-159, D-164; founder direction 2026-12-24, pending his approval of the plan"
+x-scope-evidence: "D-159; founder direction 2026-12-24, pending his approval of the plan"
 tags: [toolkit, simulation, m7]
 supersedes: []
 ---
