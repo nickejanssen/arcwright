@@ -7,7 +7,7 @@ status: draft
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
-x-scope-evidence: "D-159; founder direction 2026-12-24, pending his approval of the plan"
+x-scope-evidence: "D-159; founder direction 2026-12-24"
 tags: [toolkit, simulation, m7]
 supersedes: []
 ---
@@ -40,7 +40,7 @@ One command plays whole evenings with pretend players and writes a report a pers
 
 **Interaction profile:** Independent execution after the founder approves `docs/superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md`.
 
-**Approval evidence:** none yet. Quote his words on the issue before starting.
+**Approval evidence:** Nico, 24 December 2026, on the three-lane plan (#744): "Approve and merge".
 
 ## Acceptance Criteria
 

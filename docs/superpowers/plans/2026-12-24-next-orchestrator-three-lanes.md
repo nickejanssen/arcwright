@@ -3,7 +3,7 @@ id: productroadmap.superpowers.plans.2026-12-24-next-orchestrator-three-lanes
 namespace: product-roadmap
 title: Next Orchestrator Plan, Three Lanes
 owner: Nico Janssen
-status: draft
+status: active
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
@@ -13,7 +13,7 @@ supersedes: []
 
 # Next orchestrator plan: engine, mini-games and Nightcap
 
-**Status:** Draft, 24 December 2026. It needs Nico's yes. Nothing here has started.
+**Status:** Approved by Nico on 24 December 2026: "Approve and merge" (#744). Nothing here has started.
 **Checked against:** `main` at `47ec3d6b`.
 **Master list:** [#700](https://github.com/nickejanssen/arcwright/issues/700).
 

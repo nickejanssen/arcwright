@@ -34,6 +34,7 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
+- **2026-12-24 Start here: the three-lane plan (#744).** Nico approved it: "Approve and merge". It covers the engine, the mini-games and Nightcap, and starts by checking in the real game everything merged since the 15 December rehearsal. The plan and the prompt to paste are in `docs/superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md`. New tasks: AW-449 (#742) and AW-450 (#743). His yes covers the three lanes, two builder chats and the local run. Merges, player text, spending, the #712 build and inviting friends each need their own yes.
 - **2026-12-21 L4c part 2 (AW-409, #632 and #684).** Founder approved D-220: retry an unsolved case with the same agents and new room code; a solved case ends with the awards and survey. Draft PR #740 is on `codex/aw-409-l4c-part2-play-again`. Local private-case rehearsal passed with two 375 px browser phones and 1920x1080 TV, accelerated engine phases, six ending-stage reloads, survey completion and both seat claims; Firebase exchange was emulated locally. The independent Claude review is pending authentication.
 
 - **2026-12-16 Next: build the whole-evening design and fix every item on the master list #700, then retest.**
