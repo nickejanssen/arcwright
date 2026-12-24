@@ -16,7 +16,7 @@ supersedes: []
 
 The prompt the founder gives a fresh orchestrator session. One orchestrator session runs a batch of work, then hands over with this file updated, so no session runs long enough to lose detail. Update "Where things stand", "In flight", "Next build order" and "Waiting on the founder" at every handoff; git keeps the earlier versions.
 
-Last updated: 2026-12-16. Read "Claude orchestrator handoff (16 December 2026)" first. Older sections below are history; `HANDOVER.md` and live checks take precedence.
+Last updated: 2026-12-24. **Start with the [three-lane plan](../../superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md)**, which holds the current work and the prompt to paste. The merge, usage and spoiler rules in "Claude orchestrator handoff (16 December 2026)" still apply. Older sections below are history; `HANDOVER.md` and live checks take precedence.
 
 ## Claude orchestrator handoff (16 December 2026)
 

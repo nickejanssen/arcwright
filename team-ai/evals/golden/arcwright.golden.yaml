@@ -509,3 +509,14 @@
   source_path: design/audio/sound-and-music-checklist.md
   generated_on: "2026-12-20"
   answer_evidence: "**Length: a 30-second loop**"
+
+- id: eval.playtest.test-plan-coverage
+  question: What must the next Nightcap rehearsal cover that the last one could not test?
+  expect_namespace: playtest-ops
+  expect_paths: [roadmap/operations/nightcap-test-plan-and-report-card.md]
+  expect_route: playtest-ops-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: roadmap/operations/nightcap-test-plan-and-report-card.md
+  generated_on: "2026-12-24"
+  answer_evidence: Required coverage for the next run

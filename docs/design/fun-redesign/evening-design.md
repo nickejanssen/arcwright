@@ -21,6 +21,16 @@ supersedes: []
 > Companions: [traceability table](evening-design-traceability.md) (every #700 item, row by row), [build plan](evening-design-build-plan.md) (layers, files, order), [comedy rule sheet](comedy-rule-sheet.md) (draft).
 > No case solution, suspect name or clue wording appears here or in the mock-ups (D-153). The practice case "Who Pooped the Toilet?" is invented, and its script is already committed.
 
+## Superseded since this was written
+
+Checked against the decisions log on 24 December 2026. Where the text below differs, these win:
+
+- **Direction approved** (D-208), Vesper's look settled (D-209) and the comedy rule sheet approved (D-210).
+- **Battle of Wits pays 1 sleuth, not 2** (D-214). The other sleuth numbers are settled too, not starting values.
+- **Two or more solvers play a sudden death** (D-212), which replaces the D-125 tie-break.
+- **Play again is a retry of an unsolved case only**, in a fresh session with a new room code (D-220). A solved case ends with the awards and the survey.
+- **An unsolved ending hides scores and card results** (D-219).
+
 ## Start here
 
 | You are | Read |
