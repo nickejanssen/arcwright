@@ -139,6 +139,35 @@ const pause = (ms: number) =>
     await new Promise((done) => setTimeout(done, ms));
   });
 
+// First, while no file has been loaded yet.
+test("a sound still loading when its screen ends is never heard", async () => {
+  const real = globalThis.fetch;
+  let arrive!: () => void;
+  const files = new Promise<void>((done) => (arrive = done));
+  globalThis.fetch = (async (url: unknown) => {
+    await files;
+    return new Response(String(url), {
+      headers: { "content-type": "audio/flac" },
+    });
+  }) as typeof fetch;
+  started = [];
+  try {
+    setSound(true);
+    playCue("join");
+    await pause(150);
+    // The new screen's own sound is spared, as one already playing is.
+    playCue("start");
+    endEffects();
+    arrive();
+    await settle();
+    await pause(20);
+    assert.deepEqual(heard(), ["start"]);
+  } finally {
+    setSound(false);
+    globalThis.fetch = real;
+  }
+});
+
 test("every effect has its file, and every file has its place in the map", () => {
   const files = readdirSync(audio).filter((name) => /^S-\d\d/.test(name));
   const wired = all.map(([, effect]) => effect.file.split("/").at(-1)!);

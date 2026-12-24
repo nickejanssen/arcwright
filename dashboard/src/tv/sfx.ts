@@ -452,10 +452,14 @@ function fade(playing: (typeof sounding)[number], seconds: number): void {
   playing.source.stop(now + seconds);
 }
 
+// Sounds asked for up to here are over, even those whose file is still loading.
+let endedUpTo = -Infinity;
+
 // Ends what the last screen left sounding. What began within `sparedMs` is the
 // new screen's own.
 export function endEffects(sparedMs = JUST_NOW_MS): void {
   const now = Date.now();
+  endedUpTo = Math.max(endedUpTo, now - sparedMs);
   for (const playing of sounding) {
     if (now - playing.at >= sparedMs) fade(playing, LEFT_BEHIND_SECONDS);
   }
@@ -522,7 +526,7 @@ export function playCue(cue: Cue, moment?: string): number {
   if (synth) synth();
   else if (made) {
     void loadSound(made.file).then((buffer) => {
-      if (buffer && Date.now() - now < TOO_LATE_MS)
+      if (buffer && now > endedUpTo && Date.now() - now < TOO_LATE_MS)
         startEffect(cue, made, buffer);
     });
   }
