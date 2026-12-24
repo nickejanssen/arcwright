@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/battle-of-wits/client/renderer.ts";
+import { tvScores } from "../src/mini-game-kit/index";
 import type { MiniGameContext } from "../src/mini-game-kit/index";
 import { mountPreview } from "../src/standalone-preview";
 import { mountRoom } from "../src/standalone-room";
@@ -19,7 +20,7 @@ test("preview switches phone and TV pretend states without joining a room", asyn
   const contexts: MiniGameContext[] = [];
   const surfaces = {
     phone: { runtimeState: { player: { pretend: { lives: 1 } } } },
-    shared_display: { runtimeState: {} },
+    shared_display: { runtimeState: {}, playerNames: { a: "Ada" } },
   };
   await mountPreview(
     root as unknown as HTMLElement,
@@ -28,6 +29,8 @@ test("preview switches phone and TV pretend states without joining a room", asyn
       mount(stage, context) {
         contexts.push(context);
         stage.append(stage.ownerDocument.createElement("h2"));
+        if (context.surface === "shared_display")
+          tvScores(stage, undefined, [{ id: "a", score: 5 }]);
         return { update() {}, handleEvent() {}, unmount() {} };
       },
     },
@@ -57,6 +60,14 @@ test("preview switches phone and TV pretend states without joining a room", asyn
   frame.value = "1";
   frame.dispatchEvent(new window.Event("change"));
   assert.equal(contexts[2].state.deadlineAt, null);
+  // The real TV draws the scores; here one plain line does.
+  assert.deepEqual(
+    Array.from(
+      root.querySelectorAll(".mgk-plain-scores"),
+      (x) => x.textContent,
+    ),
+    ["Ada: 5"],
+  );
   assert.equal((await contexts[2].submit({})).isAccepted, false);
 });
 

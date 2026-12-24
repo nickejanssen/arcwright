@@ -245,6 +245,22 @@ One set of colours, three typefaces, eight components and fixed screen zones, us
 └───────────────────────────────────────────────────────────────┘
 ```
 
+**While a mini-game is being played** (founder, 24 December 2026, [#658](https://github.com/nickejanssen/arcwright/issues/658)): players look at their phones first and glance up at the TV, and spectators watch it. So the TV changes to three bands, in every mini-game:
+
+```
+┌─ BAND: game name · small Vesper face and one line · timer ────┐
+│                                                               │
+│                 THE GAME (about 760 of 1080 px)               │
+│                                                               │
+├─ PLAYER STRIP: name · live score · state · sleuths ───────────┤
+└───────────────────────────────────────────────────────────────┘
+```
+
+- Vesper's line clears after 6 seconds. His full bar is back for the introduction, the result and the award.
+- The leader's card fills with their colour and gets a star. Wins are off until the result.
+- A player has one colour everywhere: strip, TV game and every phone. Seats follow the strip's order.
+- The game says the score, the timer and the state; the shell draws them. Code: `dashboard/src/tv/zones.ts` (`TV_ZONES_PLAY`) and `dashboard/src/screens/round/PlayStrip.tsx`.
+
 **Phone:** one thing to do per screen. Three tabs at the bottom (Map, Brief, Notebook). The main action is always at the bottom, in reach of a thumb. Text is at least 16 px.
 
 ### The one map (#696, #633)

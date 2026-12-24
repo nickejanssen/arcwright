@@ -14,6 +14,8 @@ import type {
   MiniGameDefinition,
 } from "../src/mini-game-kit/index.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
+import { holdSeats } from "../src/mini-game-kit/index.js";
+import { gameReports } from "./helpers/game-reports.js";
 
 // The picture has every object painted in; phones get names only. The first three are wanted.
 const items = [
@@ -126,12 +128,8 @@ for (const racers of [
     tv.root.addEventListener("mini-game-cue", (event) =>
       cues.push((event as unknown as CustomEvent).detail),
     );
-    const chips = () =>
-      [...tv.root.querySelectorAll(".snf-race li")].map((chip) => [
-        chip.querySelector(".snf-racer")?.textContent,
-        chip.querySelector(".snf-score")?.textContent,
-      ]);
-    assert.equal(chips().length, racers.length);
+    const told = gameReports(tv.root);
+    assert.equal(tv.root.querySelector(".snf-race"), null, "one list only");
     assert.equal(tv.root.querySelectorAll("button").length, 0);
     tv.view.update({
       ...tv.state,
@@ -141,11 +139,11 @@ for (const racers of [
         points: { b: 1 },
       },
     });
-    // The strip keeps its order, so nobody hunts for their chip mid-race.
     assert.deepEqual(
-      chips(),
-      racers.map((id) => [`Name ${id}`, id === "b" ? "1" : "0"]),
+      told.scores.map(({ id, score, lead }) => [id, score, lead]),
+      racers.map((id) => [id, id === "b" ? 1 : 0, id === "b"]),
     );
+    assert.match(told.clock, /^1:(29|30)$/);
     assert.deepEqual(cues, ["right"]);
     tv.view.unmount();
   });
@@ -441,17 +439,17 @@ test("the TV cheers a find and groans at junk", () => {
 });
 
 test("racer names that land after the floor reach the score chips", () => {
-  const tv = mount("shared_display", ["a", "b"]);
+  const tv = mount("phone", ["a", "b"]);
   const chips = () =>
     [...tv.root.querySelectorAll(".snf-race .snf-racer")].map(
       (chip) => chip.textContent,
     );
   tv.view.update({ ...tv.state, playerNames: {} });
   // The lookup has not answered yet: no names, so the fallback.
-  assert.deepEqual(chips(), ["Detective", "Detective"]);
+  assert.deepEqual(chips(), ["You", "Detective"]);
   const before = tv.root.querySelectorAll(".snf-race li");
   tv.view.update({ ...tv.state, playerNames: { a: "Ada", b: "Ben" } });
-  assert.deepEqual(chips(), ["Ada", "Ben"]);
+  assert.deepEqual(chips(), ["You", "Ben"]);
   const after = tv.root.querySelectorAll(".snf-race li");
   assert.equal(after[0], before[0], "the chips stay where they are");
   tv.view.unmount();
@@ -685,7 +683,7 @@ test("a phone is told when the engine gave it the find, and thanks the double", 
 });
 
 test("a wrong tap freezes the phone until the engine's end, and a pause holds it", (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
   const phone = mount("phone", ["a", "b"]);
   const buzzes: unknown[] = [];
   Object.defineProperty(phone.window.navigator, "vibrate", {
@@ -807,6 +805,7 @@ test("the last fifteen seconds are lit as double, and the TV says so once", (t) 
 
 test("a dead heat is called out, and both finders are ringed", () => {
   const tv = mount("shared_display", ["a", "b"]);
+  const told = gameReports(tv.root);
   tv.view.update({
     ...tv.state,
     runtimeState: {
@@ -828,13 +827,13 @@ test("a dead heat is called out, and both finders are ringed", () => {
     /Dead heat! Name b too/,
   );
   assert.match(tv.says[tv.says.length - 1] ?? "", /Dead heat/);
-  assert.match(
-    tv.root.querySelector(".snf-race")?.textContent ?? "",
-    /Name a\s*1/,
-  );
-  assert.match(
-    tv.root.querySelector(".snf-race")?.textContent ?? "",
-    /Name b\s*1/,
+  // Level at the top: both lead.
+  assert.deepEqual(
+    told.scores.map(({ score, lead }) => [score, lead]),
+    [
+      [1, true],
+      [1, true],
+    ],
   );
   tv.view.unmount();
 });
@@ -867,4 +866,37 @@ test("every authored object has its own art", () => {
   ).authored_content.items;
   assert.equal(authored.length, 22);
   for (const { id } of authored) assert.ok(OBJECT_ART[id], `no art for ${id}`);
+});
+
+test("the TV shows who a wrong tap froze, for as long as the freeze lasts", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const tv = mount("shared_display", ["a", "b"]);
+  const told = gameReports(tv.root);
+  const notes = () => told.scores.map((entry) => entry.note);
+  const after = {
+    ...tv.state,
+    runtimeState: { ...tv.state.runtimeState, misses: { b: 1 } },
+  };
+  tv.view.update(after);
+  assert.deepEqual(notes(), [undefined, "Frozen"]);
+  t.mock.timers.tick(1_600);
+  tv.view.update(after);
+  assert.deepEqual(notes(), [undefined, undefined]);
+  tv.view.unmount();
+});
+
+test("a phone's chips take the TV's seat colours once the seats are known", () => {
+  const phone = mount("phone", ["a", "b"]);
+  holdSeats(phone.root as unknown as Element, ["pb", "pa"]);
+  const colours = () =>
+    [...phone.root.querySelectorAll(".snf-chip")].map(
+      (chip) => /snf-p\d/.exec(chip.className)?.[0],
+    );
+  assert.deepEqual(colours(), ["snf-p0", "snf-p1"]);
+  phone.view.update({
+    ...phone.state,
+    participantIds: { a: "pa", b: "pb" },
+  });
+  assert.deepEqual(colours(), ["snf-p1", "snf-p0"]);
+  phone.view.unmount();
 });

@@ -57,6 +57,10 @@
    pair: --paper-ink on --bone
    pair: --stamp-ink on --paper
    pair: --stamp-ink on --manila
+   pair: --on-accent on --player-1
+   pair: --on-accent on --player-2
+   pair: --on-accent on --player-3
+   pair: --on-accent on --player-4
    pair: --player-1 on --surface-2
    pair: --player-2 on --surface-2
    pair: --player-3 on --surface-2

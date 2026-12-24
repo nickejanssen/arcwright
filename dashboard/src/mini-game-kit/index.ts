@@ -13,9 +13,15 @@ export {
 export {
   tvCue,
   hostSays,
+  holdSeats,
+  plainScores,
+  seatOf,
+  tvClock,
+  tvScores,
   phoneFx,
   type MiniGameCue,
   type PhoneFx,
+  type TvScore,
 } from "./fx.js";
 export {
   showStandings,

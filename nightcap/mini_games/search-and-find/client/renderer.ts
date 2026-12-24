@@ -2,6 +2,9 @@ import {
   defineRenderer,
   formatRemaining,
   hostSays,
+  seatOf,
+  tvClock,
+  tvScores,
   phoneFx,
   showStandings,
   tvCue,
@@ -195,9 +198,28 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const lightsOut = () =>
     floor.double_at != null && serverNow() >= Date.parse(floor.double_at);
 
-  // Which racer a claim belongs to, as a colour that stays the same all game.
+  // Which racer a claim belongs to, in the colour the score strip gives them.
   function colour(owner: string): string {
-    return `snf-p${Math.max(0, (floor.racers ?? []).indexOf(owner)) % 4}`;
+    return `snf-p${seatOf(root, state.participantIds, owner, floor.racers ?? [])}`;
+  }
+
+  // The TV's score strip. A wrong tap freezes a player, and every screen can
+  // see the wrong tap, so the TV works out the freeze for itself.
+  const icedUntil = new Map<string, number>();
+  function report(): void {
+    if (phone || state.resultHold) return;
+    const racers = floor.racers ?? [];
+    const best = Math.max(0, ...racers.map(points));
+    tvScores(
+      root,
+      state.participantIds,
+      racers.map((id) => ({
+        id,
+        score: points(id),
+        note: serverNow() < (icedUntil.get(id) ?? 0) ? "Frozen" : undefined,
+        lead: best > 0 && points(id) === best,
+      })),
+    );
   }
 
   // A stamp's words: "You" on your own phone, otherwise the claimer's name.
@@ -382,14 +404,15 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   // somebody else finds something would pull an object from under a finger.
   function buildBoard(panel: HTMLElement): () => void {
     const head = append(panel, "header", "snf-head");
-    // The TV's head line: what to do, or for a moment what just happened.
-    // It sits in the head, so a flash never covers the board. The phone's
+    // The TV's line: what to do, or for a moment what just happened. It sits
+    // beside the board, so a flash never covers it. The phone's
     // own frame already names the game.
     const shout = phone ? undefined : append(head, "div", "snf-flash");
     shout?.setAttribute("aria-live", "polite");
     const left = append(head, "p", "snf-left");
     append(head, "p", "snf-double-badge", "Double");
-    const timer = clock(head);
+    // The TV's clock is in its top band.
+    const timer = phone ? clock(head) : undefined;
 
     const cardList = append(
       phone ? panel : append(panel, "div", "snf-list"),
@@ -456,15 +479,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       }
     }
 
-    // Every racer's score, on the phone too: a frozen player, or one with
-    // nothing left to find, still watches the race.
-    const race = append(
-      phone ? panel : (cardList.parentElement as HTMLElement),
-      "ul",
-      "snf-race",
-    );
-    const chips = (floor.racers ?? []).map((id) => {
-      const chip = append(race, "li", `snf-chip ${colour(id)}`);
+    // Every racer's score on the phone: a frozen player, or one with nothing
+    // left to find, still watches the race. The TV has its own strip.
+    const race = phone ? append(panel, "ul", "snf-race") : undefined;
+    const chips = (race ? (floor.racers ?? []) : []).map((id) => {
+      const chip = append(race!, "li", `snf-chip ${colour(id)}`);
       const racer = append(chip, "span", "snf-racer");
       const score = append(chip, "span", "snf-score");
       return { id, chip, racer, score };
@@ -636,7 +655,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       for (const entry of chips) {
         // Names can land after the board, so each paint writes them again.
         entry.racer.textContent =
-          phone && entry.id === ctx.characterId ? "You" : name(entry.id);
+          entry.id === ctx.characterId ? "You" : name(entry.id);
+        // So can the seats its colour comes from.
+        entry.chip.classList.remove("snf-p0", "snf-p1", "snf-p2", "snf-p3");
+        entry.chip.classList.add(colour(entry.id));
         const mark = points(entry.id);
         entry.score.textContent = String(mark);
         entry.chip.classList.toggle("snf-lead", mark > 0 && mark === leader);
@@ -663,14 +685,18 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
               remaining,
               Date.parse(state.deadlineAt ?? "") - opensAt(),
             );
-            timer.textContent = formatRemaining(
+            const time = formatRemaining(
               Number.isFinite(play) ? Math.max(0, play) : remaining,
             );
+            if (timer) timer.textContent = time;
+            else tvClock(root, time, remaining <= HURRY_MS);
+            report();
             panel.classList.toggle("snf-hurry", remaining <= HURRY_MS);
             if (!phone) countDown(remaining);
           },
         });
       }
+      report();
       if (phone) drawView();
       showFlash();
     };
@@ -919,6 +945,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         (id) => (incoming.misses?.[id] ?? 0) > (missesBefore[id] ?? 0),
       );
       if (!phone && known && fumbler) {
+        for (const id of floor.racers ?? []) {
+          if ((incoming.misses?.[id] ?? 0) > (missesBefore[id] ?? 0))
+            icedUntil.set(id, serverNow() + freezeMs());
+        }
         cue("wrong");
         // A find already up there keeps the board; Vesper still says it.
         if (!flash) announce("snf-junk", `${name(fumbler)} grabbed junk!`);

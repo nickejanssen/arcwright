@@ -83,6 +83,8 @@ export interface MiniGameState {
   presentation?: Record<string, unknown>;
   phaseState?: Record<string, unknown>;
   playerNames?: Record<string, string>;
+  // Each player's participant id, by their character id.
+  participantIds?: Record<string, string>;
   resultHold?: {
     phaseEntry: number;
     standing: string[][];

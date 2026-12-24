@@ -16,7 +16,7 @@ import type {
   Surface,
   SurfaceLifecycle,
 } from "../mini-game-kit/index.js";
-import { withAudienceGuard } from "../mini-game-kit/index.js";
+import { plainScores, withAudienceGuard } from "../mini-game-kit/index.js";
 import {
   createPerfReporter,
   type PerfTransport,
@@ -132,6 +132,7 @@ export async function bootMiniGameStage(
   };
   const eventListeners: Array<(event: ContentEvent) => void> = [];
   let active: ActiveMount | null = null;
+  let clearScores: (() => void) | undefined;
   // Monotonic sequence used to invalidate stale in-flight refresh() calls.
   // Each refresh() captures its sequence at the start; after every await it
   // checks that no newer refresh has begun. This prevents double-mount on
@@ -293,6 +294,8 @@ export async function bootMiniGameStage(
     }
     active.unsubscribeEvents();
     active = null;
+    clearScores?.();
+    clearScores = undefined;
   };
 
   // mountRenderer is sequence-aware: if a newer refresh begins while we are
@@ -341,10 +344,15 @@ export async function bootMiniGameStage(
     // during a frame boundary between mount and the post-mount attribute
     // write.
     setStageState(stage, buildActiveStageState(state.gameId));
+    // This page has no player strip, and does not know the players' names.
+    if (opts.surface === "shared_display")
+      clearScores = plainScores(stage, (_id, index) => `Player ${index + 1}`);
     try {
       mountedLifecycle = renderer.mount(stage, ctx);
     } catch {
       unsubscribe();
+      clearScores?.();
+      clearScores = undefined;
       // Wipe any partial DOM the renderer left behind before signaling
       // error so the error label is not interleaved with broken markup.
       stage.replaceChildren();
