@@ -686,7 +686,7 @@ test("a phone is told when the engine gave it the find, and thanks the double", 
 });
 
 test("a wrong tap freezes the phone until the engine's end, and a pause holds it", (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
   const phone = mount("phone", ["a", "b"]);
   const buzzes: unknown[] = [];
   Object.defineProperty(phone.window.navigator, "vibrate", {

@@ -8,6 +8,9 @@ import { act, createElement } from "react";
 import { holdSeats, seatOf } from "../src/mini-game-kit/index.js";
 import MiniGameTv from "../src/screens/round/MiniGameTv.js";
 import { QUIP_MS } from "../src/screens/round/PlayStrip.js";
+import { copy } from "../src/shell/copy.js";
+import { TROUBLE_AFTER_MS } from "../src/shell/useLasted.js";
+import { TvNotices, TvTrouble } from "../src/tv/TvLayout.js";
 import { mount, settle } from "./helpers/dom.js";
 import type { Mounted } from "./helpers/dom.js";
 import { fixtureServices } from "./helpers/mini-game-fixture.js";
@@ -22,7 +25,11 @@ const PLAYERS = ["p1", "p2", "p3"].map((participantId, i) => ({
   wins: 1,
 }));
 
-const screen = (waitingFor: string[] = []) =>
+const screen = (
+  waitingFor: string[] = [],
+  gameId = "lock-race",
+  services = fixtureServices([], gameId),
+) =>
   createElement(MiniGameTv, {
     sessionId: "game-uuid-1111",
     lobby: lobby(),
@@ -34,11 +41,11 @@ const screen = (waitingFor: string[] = []) =>
       players: PLAYERS,
       waitingFor,
     }),
-    stageServices: fixtureServices(),
+    stageServices: services,
   } as never);
 
-async function show() {
-  const page = await mount(screen());
+async function show(first = screen()) {
+  const page = await mount(first);
   await settle();
   const panel = page.container.querySelector(".tv-mini-game")!;
   const tell = (type: string, detail: unknown) =>
@@ -143,10 +150,86 @@ test("a finished game keeps its screen until its result lands", async () => {
     // The engine has closed the game and awaits everyone's "ready".
     await page.rerender(screen(["p1", "p2", "p3"]));
     assert.ok(page.container.querySelector(".tv-play-strip"));
+    // The small corner has no room for it until the usual screen is back.
+    assert.doesNotMatch(page.text(), /Waiting for/);
     await tell("mini-game-result", { phaseEntry: 12, standing: [["p1"]] });
     assert.equal(page.container.querySelector(".tv-play-strip"), null);
     assert.match(page.text(), /Waiting for/);
   } finally {
+    await page.unmount();
+  }
+});
+
+const usualScreen = (page: Mounted) => {
+  assert.ok(!page.container.querySelector(".tv-play-strip"), ".tv-play-strip");
+  assert.ok(!page.container.querySelector(".tv-playing"), ".tv-playing");
+  assert.equal(page.container.querySelectorAll(".cf-ledger-player").length, 3);
+};
+
+test("a game that sends no scores, such as sudden death, keeps the usual screen", async () => {
+  const page = await mount(screen([], "pin-precision"));
+  try {
+    await settle();
+    usualScreen(page);
+  } finally {
+    await page.unmount();
+  }
+});
+
+test("trouble or a notice takes the quip's place and stays; the game keeps its size", async () => {
+  for (const [told, words] of [
+    [
+      createElement(TvTrouble.Provider, { value: "Bear with me." }, screen()),
+      "Bear with me.",
+    ],
+    [
+      createElement(TvNotices.Provider, { value: ["Stalled."] }, screen()),
+      "Stalled.",
+    ],
+  ] as const) {
+    const page = await mount(told);
+    try {
+      await settle();
+      assert.equal(
+        page.container.querySelector(".tv-quip")?.textContent,
+        words,
+      );
+      assert.ok(page.container.querySelector("[data-urgent]"));
+      assert.ok(page.container.querySelector(".tv-play-strip"));
+      assert.ok(!page.container.querySelector(".tv-notice"), ".tv-notice");
+    } finally {
+      await page.unmount();
+    }
+  }
+});
+
+test("a game out of reach is said in the band; once it is over, the usual screen says so", async (t) => {
+  const services = fixtureServices([], "lock-race");
+  const { page } = await show(screen([], "lock-race", services));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    await act(async () => {
+      page.container
+        .querySelector("[data-mini-game-state]")!
+        .setAttribute("data-mini-game-read-failed", "");
+    });
+    // The test browser reports the change on a timer of its own.
+    await act(async () => t.mock.timers.tick(1));
+    await settle();
+    assert.ok(!page.container.querySelector("[data-urgent]"), "[data-urgent]");
+    await act(async () => t.mock.timers.tick(TROUBLE_AFTER_MS));
+    assert.equal(
+      page.container.querySelector(".tv-quip")?.textContent,
+      copy.vesper.miniGameUnreachable,
+    );
+    assert.ok(page.container.querySelector(".tv-play-strip"));
+    t.mock.timers.reset();
+    await page.rerender(screen(["p1", "p2", "p3"], "lock-race", services));
+    usualScreen(page);
+    assert.ok(page.text().includes(copy.vesper.miniGameOver));
+    assert.match(page.text(), /Waiting for/);
+  } finally {
+    t.mock.timers.reset();
     await page.unmount();
   }
 });

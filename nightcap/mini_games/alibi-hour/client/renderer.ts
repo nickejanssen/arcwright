@@ -2,6 +2,7 @@ import {
   defineRenderer,
   hostSays,
   phoneFx,
+  seatOf,
   tvClock,
   tvCue,
   tvScores,
@@ -479,6 +480,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         "div",
         "ah-seat" + (s.ready.includes(p) ? " ah-done" : ""),
       );
+      // Seats here are in the engine's order; the colour is the strip's.
+      cell.dataset.seat = String(seatOf(root, s.seats, p, s.players) + 1);
       add(cell, "span", "", (s.ready.includes(p) ? "✓ " : "") + name(p));
       add(cell, "b", "", String(s.scores[p]));
     });

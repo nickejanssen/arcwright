@@ -498,6 +498,13 @@ test("the race shows who is ahead and hurries the last seconds", async () => {
     assert.equal(told.clock, "0:05");
     assert.equal(told.hurry, true);
     assert.ok(tv.root.querySelector(".bow.bow-urgent .bow-fuse"));
+    // Time is up, so nobody is hurried while the answer is held back.
+    tv.lifecycle.update({
+      ...tv.state,
+      runtimeState: { stage: { ...stage, phase: "reveal" } },
+      deadlineAt: inMs(4_500),
+    });
+    assert.equal(told.scores[0]?.note, "♥♥ Thinking");
   } finally {
     await tv.close();
   }

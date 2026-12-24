@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/alibi-hour/client/renderer";
+import { holdSeats } from "../src/mini-game-kit";
 import type { MiniGameContext } from "../src/mini-game-kit";
 import { gameReports } from "./helpers/game-reports.js";
 
@@ -168,6 +169,52 @@ test("each number of the count-in ticks once, whatever the clocks do", () => {
     update(1_900, ["a"]); // and a redraw draws the number again
     update(900);
     assert.deepEqual(cues, ["tick", "tick", "tick"]);
+  } finally {
+    game.unmount();
+    window.close();
+  }
+});
+
+test("a phone paints each player in the strip's colour, not the engine's order", () => {
+  const window = new Window();
+  const panel = window.document.createElement("div");
+  const root = window.document.createElement("div");
+  panel.append(root);
+  // The strip has Ann first; the engine lists Ben's seat first.
+  holdSeats(panel as unknown as HTMLElement, ["ann", "ben"]);
+  const game = renderer.mount(
+    root as unknown as HTMLElement,
+    {
+      surface: "phone",
+      characterId: "ann",
+      state: {
+        status: "active",
+        playerNames: { ann: "Ann", ben: "Ben" },
+        runtimeState: {
+          players: ["a", "b"],
+          seats: { a: "ben", b: "ann" },
+          question: "Where?",
+          subject: "a",
+          scores: { a: 0, b: 0 },
+          turn: 0,
+          ready: [],
+          revealed: [],
+          phase: "write",
+        },
+      },
+    } as unknown as MiniGameContext,
+  );
+  try {
+    assert.deepEqual(
+      Array.from(root.querySelectorAll(".ah-seat"), (cell) => [
+        cell.textContent.replace(/[^A-Za-z]/g, ""),
+        cell.getAttribute("data-seat"),
+      ]),
+      [
+        ["Ben", "2"],
+        ["Ann", "1"],
+      ],
+    );
   } finally {
     game.unmount();
     window.close();

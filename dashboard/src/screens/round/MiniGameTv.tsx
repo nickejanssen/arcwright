@@ -36,6 +36,15 @@ const LANDS_AT = 0.85;
 let lastDrawn = "";
 const CATCHING_UP_MS = 500;
 
+// The games that send their scores and clock to the player strip. Any other
+// game, such as the sudden-death lock, draws its own and keeps the usual screen.
+const STRIP_GAMES: ReadonlySet<string> = new Set([
+  "search-and-find",
+  "alibi-hour",
+  "lock-race",
+  "battle-of-wits",
+]);
+
 export default function MiniGameTv(props: Props) {
   // Rules and active play have different phase entries, but the same music.
   const briefed = useRef<{ sessionId: string; gameId: string } | null>(null);
@@ -160,15 +169,22 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
           ? copy.miniGameIntro.tie
           : null
       : null;
-  // The result, and anything gone wrong, get the usual screen with Vesper's bar.
+  // The result, and a game that cannot be drawn, get the usual screen.
   // A finished game stays as it was until its result lands, so the TV changes
   // once and not twice.
   const playing =
-    hasLedger && !result && !stuck && !failed && !(over && (idle || loading));
+    gameId !== null &&
+    STRIP_GAMES.has(gameId) &&
+    hasLedger &&
+    !result &&
+    !failed &&
+    // Finished, and its result cannot be read: the bar says so.
+    !(over && (idle || loading || stuck));
+  const unreachable = stuck && !over ? copy.vesper.miniGameUnreachable : null;
   return (
     <TvLayout
       round={props.round}
-      play={playing ? { quip } : undefined}
+      play={playing ? { quip, trouble: unreachable } : undefined}
       title={<TvTitle title={gameTitle ?? props.round.beatName} />}
       aside={
         awardVisible && result?.rewards && hasLedger ? (
@@ -178,9 +194,8 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
         )
       }
       vesper={
-        stuck && !over
-          ? copy.vesper.miniGameUnreachable
-          : rewardLine || said || (over ? copy.vesper.miniGameOver : null)
+        unreachable ??
+        (rewardLine || said || (over ? copy.vesper.miniGameOver : null))
       }
       tune={miniGameMusic(gameId)}
       players={
