@@ -237,3 +237,45 @@ def test_the_hoarding_margin_scales_with_the_seats(seats, hidden, shared, expect
         {"seats": seats, "solved": hidden}, {"seats": seats, "solved": shared}
     )
     assert verdict.startswith(expected)
+
+
+def test_a_wrong_theory_sent_to_a_phone_by_event_fails_the_run(
+    one_evening, capsys, monkeypatch: pytest.MonkeyPatch
+):
+    """Only public IDs, so no private string gives it away."""
+    real = commit_phase._tell_owner
+
+    async def altered(publish, session_id, player, now, event_type, payload):
+        if event_type == commit_phase.DRAFT_SAVED_EVENT:
+            first = next(iter(payload["answers"]))
+            payload = {
+                **payload,
+                "answers": {**payload["answers"], first: "somebody-elses"},
+            }
+        await real(publish, session_id, player, now, event_type, payload)
+
+    monkeypatch.setattr(commit_phase, "_tell_owner", altered)
+    assert simulation.main(one_evening()) == 1
+    assert any(
+        "not theirs in event theory_draft_saved" in what
+        for what in report(capsys)["leaks"]
+    )
+
+
+def test_a_score_only_in_one_phones_closing_view_fails_the_run(
+    one_evening, capsys, monkeypatch: pytest.MonkeyPatch
+):
+    """The shared closing view stays clean; only the player's own one leaks."""
+    real = closing.closing_view
+
+    async def leaky(db, session_id, participant_id=None):
+        view = await real(db, session_id, participant_id)
+        if participant_id is None or view.private is None:
+            return view
+        return replace(view, private={**view.private, "right": True})
+
+    monkeypatch.setattr(closing, "closing_view", leaky)
+    assert simulation.main(one_evening("unsolved")) == 1
+    assert any(
+        "sealed score in own closing view" in what for what in report(capsys)["leaks"]
+    )

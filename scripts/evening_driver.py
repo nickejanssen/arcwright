@@ -169,6 +169,18 @@ def _strings(value: Any) -> Iterator[str]:
         yield value
 
 
+def _dicts(value: Any) -> Iterator[dict[str, Any]]:
+    """Every mapping anywhere inside ``value``."""
+    if is_dataclass(value) and not isinstance(value, type):
+        value = asdict(value)
+    if isinstance(value, dict):
+        yield value
+        value = list(value.values())
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _dicts(item)
+
+
 def _keys_with_values(value: Any) -> Iterator[str]:
     if is_dataclass(value) and not isinstance(value, type):
         value = asdict(value)
@@ -377,8 +389,9 @@ class Evening:
         if self._solution_sealed():
             if {"correct_count", "right"}.intersection(_keys_with_values(payload)):
                 self.leaks[f"{who} saw a sealed score in {source}"] += 1
-        if viewer is None:
-            payload = self._without_reveals(payload)
+        else:
+            self._check_ownership(viewer, payload, source)
+        payload = self._without_reveals(payload)
         seen = list(_strings(payload))
         exact = set(seen)
         whole = "\n".join(seen)
@@ -391,6 +404,24 @@ class Evening:
             )
             for key in sorted(drafts):
                 self.leaks[f"{who} saw a '{key}' field in {source}"] += 1
+
+    def _check_ownership(self, viewer: Seat, payload: Any, source: str) -> None:
+        """A theory or a result on a phone must be that player's own. Their
+        public IDs alone would not give a wrong one away."""
+        for item in _dicts(payload):
+            if {"answers", "proof"} <= item.keys() and (
+                item["answers"],
+                item["proof"],
+            ) not in (({}, None), (viewer.filed, viewer.proof)):
+                self.leaks[
+                    f"seat {viewer.number} saw a theory that is not theirs in {source}"
+                ] += 1
+            if {"participant_id", "sealed"} <= item.keys() and item[
+                "participant_id"
+            ] != str(viewer.participant):
+                self.leaks[
+                    f"seat {viewer.number} saw another player's result in {source}"
+                ] += 1
 
     async def observe(self, *, phones: bool = True) -> None:
         """Read the views a screen (and, with ``phones``, each phone) can build,
@@ -426,6 +457,9 @@ class Evening:
                 "timed responses": await _quietly(
                     timed_responses.read(db, session_id, seat.participant, now)
                 ),
+                "own closing view": await _quietly(
+                    closing.closing_view(db, session_id, seat.participant)
+                ),
             }
             for source, payload in private.items():
                 self.check(seat, payload, source)
@@ -434,12 +468,6 @@ class Evening:
                 self.leaks[
                     f"seat {seat.number} saw a finding it never found in holdings"
                 ] += len(unfound)
-            form = private["theory form"]
-            if form is not None and form.theory.state != "none":
-                if form.theory.answers != seat.filed:
-                    self.leaks[
-                        f"seat {seat.number} saw a theory that is not theirs"
-                    ] += 1
         self.check_events()
 
     def check_events(self) -> None:
