@@ -149,7 +149,6 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   const playing =
     gameId !== null &&
     STRIP_GAMES.has(gameId) &&
-    hasLedger &&
     !result &&
     !failed &&
     // Finished, and its result cannot be read: the bar says so.

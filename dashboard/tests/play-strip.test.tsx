@@ -29,6 +29,7 @@ const screen = (
   waitingFor: string[] = [],
   gameId = "lock-race",
   services = fixtureServices([], gameId),
+  players: object[] = PLAYERS,
 ) =>
   createElement(MiniGameTv, {
     sessionId: "game-uuid-1111",
@@ -38,7 +39,7 @@ const screen = (
     round: round({
       phase: "mini_game",
       phaseEntry: 12,
-      players: PLAYERS,
+      players,
       waitingFor,
     }),
     stageServices: services,
@@ -230,6 +231,20 @@ test("a game out of reach is said in the band; once it is over, the usual screen
     assert.match(page.text(), /Waiting for/);
   } finally {
     t.mock.timers.reset();
+    await page.unmount();
+  }
+});
+
+test("a game that keeps budgets private still shows its live scores", async () => {
+  const hidden = PLAYERS.map((p) => ({ ...p, budget: null, wins: null }));
+  const { page, tell } = await show(screen([], "lock-race", undefined, hidden));
+  try {
+    await tell("mini-game-scores", [{ id: "p2", score: 4, lead: true }]);
+    assert.match(cards(page)[1].text ?? "", /Ben4$/);
+    assert.doesNotMatch(page.text(), /sleuth/);
+    await tell("mini-game-result", { phaseEntry: 12, standing: [["p2"]] });
+    assert.ok(!page.container.querySelector(".tv-play-strip"));
+  } finally {
     await page.unmount();
   }
 });
