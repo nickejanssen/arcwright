@@ -9,6 +9,9 @@ import { copy } from "../../shell/copy";
 import { loadVoices, playCue } from "../../tv/sfx";
 import { overlayAt, shotArt, shotVoice, storyOf } from "../../tv/slots";
 import TvLayout from "../../tv/TvLayout";
+import { Backdrop } from "../../tv/Media";
+import { pictures, take } from "../../tv/takes";
+import { currentPage, hostPages } from "./pageSplit";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
 import { isPracticeMapShot, readShots, useShot } from "./shots";
@@ -37,7 +40,12 @@ function RoundCard({
   line: string | null;
   sessionId: string;
 }) {
-  const [fallback, setFallback] = useState(false);
+  const [at, setAt] = useState(0);
+  const images = [
+    ...(number === 4 ? pictures("R-01", true) : []),
+    `${LOCAL_FOLDER}/B-0${number + 1}.jpg`,
+    `${IMAGE_FOLDER}/B-01.jpg`,
+  ];
   const [shared, setShared] = useState<{
     findings: string[];
     count: number;
@@ -79,15 +87,9 @@ function RoundCard({
       players={hasLedger ? <RoundLedger players={round.players} /> : undefined}
     >
       <section className="tv-round-card">
-        <img
-          src={
-            fallback
-              ? `${IMAGE_FOLDER}/B-01.jpg`
-              : `${LOCAL_FOLDER}/B-0${number + 1}.jpg`
-          }
-          alt=""
-          onError={() => setFallback(true)}
-        />
+        {images[at] && (
+          <img src={images[at]} alt="" onError={() => setAt(at + 1)} />
+        )}
         <div className="tv-round-card-content">
           <h2>{title}</h2>
           {round.nextGame ? (
@@ -172,7 +174,15 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
   useEffect(() => {
     if (!story) return;
     preloadArt(shots.map((_, i) => shotArt(shots, i)));
-    loadVoices(shots.flatMap((_, i) => shotVoice(shots, i) ?? []));
+    loadVoices(
+      shots.flatMap((_, i) => {
+        const local =
+          story === "tutorial"
+            ? take("HTP-" + String(i + 1).padStart(2, "0"))
+            : null;
+        return local?.url ?? shotVoice(shots, i) ?? [];
+      }),
+    );
   }, [story, round.phaseEntry]);
   const truthScene =
     round.phase === "scene" && round.closing?.reveal && !round.closing.result;
@@ -185,6 +195,18 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
   useEffect(() => {
     if (truthScene && !escape) playCue("truth", `${round.phaseEntry}`);
   }, [truthScene, escape, round.phaseEntry]);
+  const pages = hostPaced ? hostPages(round) : [];
+  function truthArt(page: number, count: number) {
+    const code =
+      page === 0 || page === count - 1
+        ? "V-03"
+        : "B-0" + (2 + ((page - 1) % 3));
+    return <Backdrop key={page} code={code} limit />;
+  }
+  const recording =
+    story === "tutorial" && showing
+      ? take("HTP-" + String(showing.index + 1).padStart(2, "0"))
+      : null;
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
   const cardNumber = roundCardNumber(round);
@@ -225,12 +247,18 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
       tune={escape ? "M-14" : truthScene ? "M-12" : story ? "M-03" : undefined}
     >
       <div className="tv-story tv-panel">
+        {escape ? (
+          <Backdrop code="E-01" video="VID-01" limit />
+        ) : truthScene && hostPaced ? (
+          truthArt(currentPage(round, pages), pages.length)
+        ) : null}
         {hostPaced ? (
           <TurnedLines round={round} />
         ) : showing ? (
           <TvShot
             showing={showing}
             art={shotArt(shots, showing.index)}
+            recording={round.status === "running" ? recording : null}
             over={overlayAt(shots, showing.index)}
             captionInHost={practiceMapCaption !== null}
             // A paused room is quiet; a resume starts the lines over.
@@ -241,7 +269,12 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
             }
           />
         ) : (
-          <PagedLines rows={rows} shown={arrived} contentKey={phaseKey} />
+          <PagedLines
+            background={truthScene && !escape ? truthArt : undefined}
+            rows={rows}
+            shown={arrived}
+            contentKey={phaseKey}
+          />
         )}
         {!hostPaced && !showing && waitingForReady && (
           <ReadyList players={round.players} />

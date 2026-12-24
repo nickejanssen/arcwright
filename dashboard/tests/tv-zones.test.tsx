@@ -188,12 +188,22 @@ test("the stylesheet places nothing on the TV outside the zones", () => {
     const selector = rule[1].trim();
     if (!selector.includes(".tv-")) continue;
     if (!/position:\s*(absolute|fixed|sticky)/.test(rule[2])) continue;
-    // A shot's picture fills its own shot, not the screen (checked below).
+    // Both picture layers fill their own positioned containers (checked below).
     assert.ok(
-      [".tv-frame", ".tv-zone", ".tv-shot-image"].includes(selector),
+      [".tv-frame", ".tv-zone", ".tv-shot-image", ".tv-backdrop"].includes(
+        selector,
+      ),
       `${selector} is positioned over the zones`,
     );
   }
+  assert.match(
+    css,
+    /\.tv-painted,\s*\.tv-story,\s*\.tv-mg-intro\s*\{[^}]*position:\s*relative[^}]*isolation:\s*isolate/,
+  );
+  assert.match(
+    css,
+    /\.tv-backdrop\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0;[^}]*z-index:\s*-1;[^}]*overflow:\s*hidden/,
+  );
   assert.match(css, /\.tv-shot-art\s*\{[^}]*position:\s*relative/);
   assert.match(css, /\.tv-zone\s*\{[^}]*overflow:\s*hidden/);
 });

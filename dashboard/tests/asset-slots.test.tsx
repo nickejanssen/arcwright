@@ -47,7 +47,7 @@ const cards = (letter: string, count: number) =>
   Array.from({ length: count }, (_, i) => `${letter}-0${i + 1}`);
 
 test("the manifest names only allowed slots", () => {
-  const drawn = [...cards("T", 8), ...cards("B", 5)];
+  const drawn = [...cards("T", 9), "T-11", ...cards("B", 5)];
   const used = [
     ...Object.values(TUTORIAL_ART).map(([, card]) => card),
     ...Object.values(BRIEFING_ART),
@@ -61,7 +61,11 @@ test("each tutorial picture sits on the shot the arc draws there", () => {
   for (const [shot, [sceneId, card]] of Object.entries(TUTORIAL_ART)) {
     const index = Number(shot) - 1;
     assert.equal(tutorial[index]?.sceneId, sceneId, `shot ${shot}`);
-    assert.equal(shotArt(tutorial, index)[0], `/assets/images/${card}.png`);
+    const paths = shotArt(tutorial, index);
+    assert.equal(
+      paths[index === 1 ? paths.length - 3 : 0],
+      `/assets/images/${card}.png`,
+    );
   }
 });
 

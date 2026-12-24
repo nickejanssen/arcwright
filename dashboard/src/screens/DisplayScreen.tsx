@@ -2,7 +2,9 @@
 // public routes and shows what the engine says. It has no controls; the host
 // acts from a phone.
 
-import { useEffect, useRef } from "react";
+import { Backdrop, usePicture } from "../tv/Media";
+import { take, pictures, lobbyTest } from "../tv/takes";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Art from "../art/Art";
 import { OFFICE_SVG } from "../art/office";
@@ -23,6 +25,9 @@ import {
   playCue,
   playedJustNow,
   playTune,
+  playVoice,
+  stopVoice,
+  soundIsOn,
 } from "../tv/sfx";
 import TvLayout, { TvNotices, TvTrouble } from "../tv/TvLayout";
 import { TROUBLE_AFTER_MS, useLasted } from "../shell/useLasted";
@@ -255,6 +260,32 @@ function Lobby({
   const joinUrl = lobby.join_code
     ? `${joinBaseUrl}/join?code=${encodeURIComponent(lobby.join_code)}`
     : null;
+  const office = usePicture(pictures("L-01"));
+  const [testing, test] = useState(false);
+  const line = take("LOB-06");
+  useEffect(() => {
+    if (!line || !lobbyTest(window.location.search)) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function listen(event: KeyboardEvent) {
+      if (
+        event.key.toLowerCase() !== "l" ||
+        event.repeat ||
+        !soundIsOn() ||
+        !line
+      )
+        return;
+      test(true);
+      playVoice(line.url);
+      clearTimeout(timer);
+      timer = setTimeout(() => test(false), line.ms);
+    }
+    window.addEventListener("keydown", listen);
+    return () => {
+      window.removeEventListener("keydown", listen);
+      clearTimeout(timer);
+      stopVoice();
+    };
+  }, [line?.url]);
   const enough = lobby.player_count >= lobby.min_players;
   // Whoever is new since the last read. A reloaded TV greets nobody twice.
   const seated = lobby.players.map((p) => p.participant_id);
@@ -268,12 +299,22 @@ function Lobby({
     <TvLayout
       title={<span className="tv-brand">{copy.brand}</span>}
       aside={<span className="tv-agency">{copy.agency}</span>}
-      vesper={enough ? copy.vesper.lobbyReady : copy.vesper.lobby}
+      vesper={
+        testing
+          ? "That's everyone, so press Start when you're ready. Take your time. I am professionally trained to stand near a wall."
+          : enough
+            ? copy.vesper.lobbyReady
+            : copy.vesper.lobby
+      }
       tune="M-01"
       lobby
     >
-      <div className="tv-lobby">
-        <Art svg={OFFICE_SVG} className="tv-office" />
+      <div className={office ? "tv-lobby tv-painted" : "tv-lobby"}>
+        {office ? (
+          <Backdrop code="L-01" still={office} video="VID-02" />
+        ) : (
+          <Art svg={OFFICE_SVG} className="tv-office" />
+        )}
         <div className="tv-join tv-panel">
           <p className="tv-label">{copy.tv.joinOnPhone}</p>
           {joinUrl && <QrCode text={joinUrl} label={copy.tv.qrAlt} />}

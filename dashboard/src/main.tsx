@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { readTakes } from "./tv/takes";
 import App from "./App";
 import { applySettings, loadSettings } from "./shell/settings";
 
@@ -9,8 +10,10 @@ applySettings(document.documentElement, loadSettings());
 
 const root = document.getElementById("root");
 if (!root) throw new Error("No #root element found");
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+void readTakes().then(() =>
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );
