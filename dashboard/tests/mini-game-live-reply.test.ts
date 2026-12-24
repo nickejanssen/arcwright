@@ -64,6 +64,7 @@ function serverReturning(reply: {
           players: [
             {
               character_id: "a0000000-0000-4000-8000-0000000000c2",
+              participant_id: "person-1",
               display_name: "Alex",
             },
           ],
@@ -96,13 +97,22 @@ async function bootWith(
     "section",
   ) as unknown as HTMLElement;
   const seen: MiniGameContext[] = [];
+  const states: MiniGameContext["state"][] = [];
   let lifecycle: SurfaceLifecycle | undefined;
   const registry = new RendererRegistry();
   const spy: MiniGameRenderer = {
     gameId: GAME_ID,
     mount(root, ctx) {
       seen.push(ctx);
-      lifecycle = tmstRenderer.mount(root, ctx);
+      const game = tmstRenderer.mount(root, ctx);
+      lifecycle = {
+        update(state) {
+          states.push(state);
+          game.update(state);
+        },
+        handleEvent: (event) => game.handleEvent(event),
+        unmount: () => game.unmount(),
+      };
       return lifecycle;
     },
   };
@@ -128,8 +138,31 @@ async function bootWith(
     controller,
     window,
     lifecycle: lifecycle!,
+    states,
   };
 }
+
+test("a game is told which person plays each character, so its scores reach their card", async () => {
+  const { controller, window, states } = await bootWith(
+    "input",
+    "shared_display",
+  );
+  try {
+    for (
+      let i = 0;
+      i < 50 && !Object.keys(states.at(-1)?.participantIds ?? {}).length;
+      i += 1
+    )
+      await new Promise((done) => setTimeout(done, 10));
+    assert.equal(
+      states.at(-1)?.participantIds?.["a0000000-0000-4000-8000-0000000000c2"],
+      "person-1",
+    );
+  } finally {
+    controller.unmount();
+    await close(window);
+  }
+});
 
 for (const phase of PHASES) {
   test(`the shared screen is given the ${phase} step and the generated title`, async () => {

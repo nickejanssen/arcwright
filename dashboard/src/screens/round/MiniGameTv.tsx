@@ -1,7 +1,7 @@
 // Screen 10: a public shared view. The package owns its game UI and clock;
 // the shell supplies only the round title and loading state.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
@@ -9,7 +9,7 @@ import type { MiniGameState } from "../../mini-game-kit/wire-types";
 import { prefersReducedMotion } from "../../mini-game-kit/dom";
 import SleuthToken from "../../shell/SleuthToken";
 import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
-import TvLayout from "../../tv/TvLayout";
+import TvLayout, { TvNotices, TvTrouble } from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
 import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
@@ -24,6 +24,15 @@ type Props = SlotProps & {
   stageServices?: StageServices;
   loadBriefing?: LoadBriefing;
 };
+
+// The games that send their scores and clock to the player strip. Any other
+// game, such as the sudden-death lock, draws its own and keeps the usual screen.
+const STRIP_GAMES: ReadonlySet<string> = new Set([
+  "search-and-find",
+  "alibi-hour",
+  "lock-race",
+  "battle-of-wits",
+]);
 
 export default function MiniGameTv(props: Props) {
   // Rules and active play have different phase entries, but the same music.
@@ -62,6 +71,8 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   // A blip is not news. The room hears of it once it has lasted.
   const stuck = useLasted(failing, TROUBLE_AFTER_MS);
   const [failed, setFailed] = useState(false);
+  const trouble = useContext(TvTrouble);
+  const notices = useContext(TvNotices);
   const [gameTitle, setGameTitle] = useState<string | null>(null);
   const [gameId, setGameId] = useState(props.initialGameId);
   const stage = useRef<HTMLDivElement | null>(null);
@@ -138,7 +149,15 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   // A finished game stays as it was until its result lands, so the TV changes
   // once and not twice.
   const playing =
-    hasLedger && !result && !stuck && !failed && !(over && (idle || loading));
+    gameId !== null &&
+    STRIP_GAMES.has(gameId) &&
+    hasLedger &&
+    !result &&
+    !stuck &&
+    !failed &&
+    trouble === null &&
+    notices.length === 0 &&
+    !(over && (idle || loading));
   return (
     <TvLayout
       round={props.round}

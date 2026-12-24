@@ -8,6 +8,7 @@ import { act, createElement } from "react";
 import { holdSeats, seatOf } from "../src/mini-game-kit/index.js";
 import MiniGameTv from "../src/screens/round/MiniGameTv.js";
 import { QUIP_MS } from "../src/screens/round/PlayStrip.js";
+import { TvNotices, TvTrouble } from "../src/tv/TvLayout.js";
 import { mount, settle } from "./helpers/dom.js";
 import type { Mounted } from "./helpers/dom.js";
 import { fixtureServices } from "./helpers/mini-game-fixture.js";
@@ -22,7 +23,7 @@ const PLAYERS = ["p1", "p2", "p3"].map((participantId, i) => ({
   wins: 1,
 }));
 
-const screen = (waitingFor: string[] = []) =>
+const screen = (waitingFor: string[] = [], gameId = "lock-race") =>
   createElement(MiniGameTv, {
     sessionId: "game-uuid-1111",
     lobby: lobby(),
@@ -34,7 +35,7 @@ const screen = (waitingFor: string[] = []) =>
       players: PLAYERS,
       waitingFor,
     }),
-    stageServices: fixtureServices(),
+    stageServices: fixtureServices([], gameId),
   } as never);
 
 async function show() {
@@ -143,10 +144,43 @@ test("a finished game keeps its screen until its result lands", async () => {
     // The engine has closed the game and awaits everyone's "ready".
     await page.rerender(screen(["p1", "p2", "p3"]));
     assert.ok(page.container.querySelector(".tv-play-strip"));
+    // The small corner has no room for it until the usual screen is back.
+    assert.doesNotMatch(page.text(), /Waiting for/);
     await tell("mini-game-result", { phaseEntry: 12, standing: [["p1"]] });
     assert.equal(page.container.querySelector(".tv-play-strip"), null);
     assert.match(page.text(), /Waiting for/);
   } finally {
     await page.unmount();
+  }
+});
+
+const usualScreen = (page: Mounted) => {
+  assert.equal(page.container.querySelector(".tv-play-strip"), null);
+  assert.equal(page.container.querySelector(".tv-playing"), null);
+  assert.equal(page.container.querySelectorAll(".cf-ledger-player").length, 3);
+};
+
+test("a game that sends no scores, such as sudden death, keeps the usual screen", async () => {
+  const page = await mount(screen([], "pin-precision"));
+  try {
+    await settle();
+    usualScreen(page);
+  } finally {
+    await page.unmount();
+  }
+});
+
+test("trouble or a notice during play brings the whole usual screen back", async () => {
+  for (const told of [
+    createElement(TvTrouble.Provider, { value: "Bear with me." }, screen()),
+    createElement(TvNotices.Provider, { value: ["No sound"] }, screen()),
+  ]) {
+    const page = await mount(told);
+    try {
+      await settle();
+      usualScreen(page);
+    } finally {
+      await page.unmount();
+    }
   }
 });

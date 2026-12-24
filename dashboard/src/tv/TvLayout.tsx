@@ -44,8 +44,8 @@ interface Props {
   // The Agency Ledger. Without it the stage takes the strip's space.
   players?: ReactNode;
   // Given while a mini-game is played: Vesper's quip, or null when he has none.
-  // The game and the players' strip then take his bar's space. Anything the
-  // room must be told (trouble, a notice, who is awaited) brings the bar back.
+  // The game and the players' strip then take his bar's space, so a screen with
+  // something else to tell the room (trouble, a notice) leaves this out.
   play?: { quip: string | null };
   children: ReactNode;
 }
@@ -72,11 +72,7 @@ export default function TvLayout(props: Props) {
     }
   }
 
-  const playing =
-    props.play !== undefined &&
-    withPlayers &&
-    trouble === null &&
-    notices.length === 0;
+  const playing = props.play !== undefined && withPlayers;
   const set: ZoneSet = playing ? "play" : withPlayers ? "players" : "plain";
   const quip = playing ? props.play?.quip : null;
 
@@ -153,7 +149,7 @@ export default function TvLayout(props: Props) {
             {notice}
           </p>
         ))}
-        {waiting && notices.length === 0 && (
+        {waiting && !playing && notices.length === 0 && (
           <p role="status" className="tv-waiting">
             {waiting}
           </p>

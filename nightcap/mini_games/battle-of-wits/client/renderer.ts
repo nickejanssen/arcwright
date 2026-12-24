@@ -525,7 +525,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         const word = open
           ? locked.has(id)
             ? "✓ Locked in"
-            : hurried === current.index
+            : current.phase === "question" && hurried === current.index
               ? "Hurry!"
               : "Thinking"
           : current.correct?.includes(id)

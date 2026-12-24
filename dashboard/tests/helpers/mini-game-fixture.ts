@@ -3,13 +3,15 @@ import { defineRenderer } from "../../src/mini-game-kit/index.js";
 import { RendererRegistry } from "../../src/mini-games/registry.js";
 import type { StageServices } from "../../src/screens/round/RoundMiniGameStage.js";
 
-const definition = { game_id: "fixture-game" } as unknown as MiniGameDefinition;
-
-export function fixtureServices(seen: string[] = []): StageServices {
+export function fixtureServices(
+  seen: string[] = [],
+  gameId = "fixture-game",
+): StageServices {
+  const definition = { game_id: gameId } as unknown as MiniGameDefinition;
   const registry = new RendererRegistry();
   registry.register(
     defineRenderer({
-      gameId: "fixture-game",
+      gameId,
       sharedDisplay: {
         mount(root: HTMLElement) {
           root.textContent = "Fixture shared view";
@@ -32,7 +34,7 @@ export function fixtureServices(seen: string[] = []): StageServices {
       return new Response(
         JSON.stringify({
           run_id: "run_internal_1",
-          game_id: "fixture-game",
+          game_id: gameId,
           definition_version: "0.1.0",
           status: "active",
           deadline_at: null,
