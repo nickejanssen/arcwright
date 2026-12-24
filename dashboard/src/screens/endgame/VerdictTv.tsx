@@ -67,6 +67,9 @@ function Counts({
             <p className="tv-m4-status">{copy.endgame.duelNext}</p>
           </>
         )}
+        {result.decided_by === "solver_tie" && (
+          <p className="tv-m4-status">{copy.endgame.duelNext}</p>
+        )}
       </section>
     </TvLayout>
   );
