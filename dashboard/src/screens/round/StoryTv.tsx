@@ -222,17 +222,7 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
               ? copy.vesper.timedTruth
               : copy.vesper.story)
       }
-      tune={
-        escape
-          ? "M-14"
-          : truthScene
-            ? "M-12"
-            : story === "tutorial"
-              ? "M-03"
-              : story === "briefing"
-                ? "tutorial"
-                : undefined
-      }
+      tune={escape ? "M-14" : truthScene ? "M-12" : story ? "M-03" : undefined}
     >
       <div className="tv-story tv-panel">
         {hostPaced ? (

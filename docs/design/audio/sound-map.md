@@ -84,7 +84,7 @@ Levels come in four sizes, by how loud 0.4 seconds of the sound is before the TV
 | S-44 The last five seconds | Once a second in all timed games. Was ten in Search and Find, three in Alibi Hour, none in the lock race. | cue `urgent` | 250 ms | synthesised |
 | S-45 The answer is revealed | Battle of Wits, before the verdict. Alibi Hour: a card nobody picked. Sudden death: the table. | cue `reveal` | 250 ms | synthesised |
 | S-46 Rising tension | Sudden death: each pin's sweep. It is cut when the next thing happens. The lock race has no single timed tap for it to climb under. | cue `tension` | once a pin | synthesised |
-| S-47 The flush | The five flushes of the practice case. | `ShotStage.tsx` | 400 ms | `flush.mp3` |
+| S-47 The flush | The five flushes of the practice case. | `ShotStage.tsx` | 400 ms | silent |
 
 ### Taken out
 

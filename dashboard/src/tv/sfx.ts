@@ -8,7 +8,6 @@ import {
   EFFECTS,
   MUSIC_FILES,
   musicFile,
-  TUTORIAL_BED,
   type Effect,
   type MusicSlot,
 } from "./slots";
@@ -16,9 +15,8 @@ import {
 type SynthCue = "chime" | "drum" | "stamp" | "sting";
 // The two that no file has replaced: a mini-game's title, and an old verdict.
 export type Cue = keyof typeof EFFECTS | "sting" | "stamp";
-// "tutorial" is a file bed, with the lobby tune standing in.
 type SynthTune = "lobby" | "band" | "quiz" | "tension" | "truth";
-export type Tune = SynthTune | "tutorial" | MusicSlot;
+export type Tune = SynthTune | MusicSlot;
 
 const VOLUME = 0.45;
 // Under the narration.
@@ -407,20 +405,7 @@ function startTune(): void {
     });
     return;
   }
-  if (tune !== "tutorial") {
-    startSynth(TUNES[tune]);
-    return;
-  }
-  const asked = playingNow;
-  void loadSound(TUTORIAL_BED).then((buffer) => {
-    if (asked !== playingNow) return;
-    if (!buffer) {
-      startSynth(TUNES.lobby);
-      return;
-    }
-    bed = playBuffer(buffer, BED_VOLUME, true);
-    levelBed();
-  });
+  startSynth(TUNES[tune]);
 }
 
 export function soundIsOn(): boolean {
@@ -446,12 +431,7 @@ export function setSound(wanted: boolean): boolean {
   if (on) {
     void context?.resume();
     // Fetched ahead, so no effect is late.
-    void loadSound(TUTORIAL_BED);
-    for (const { file, instead } of Object.values<Effect>(EFFECTS)) {
-      void loadSound(file).then((buffer) => {
-        if (!buffer && instead) void loadSound(instead);
-      });
-    }
+    for (const { file } of Object.values<Effect>(EFFECTS)) void loadSound(file);
   } else {
     endEffects(0);
     lastPlayed.clear();
@@ -532,8 +512,7 @@ export function playCue(cue: Cue, moment?: string): number {
       if (playing.cue === "tension") fade(playing, REPLACED_SECONDS);
   }
   if (made) {
-    const loaded =
-      ready.get(made.file) ?? (made.instead && ready.get(made.instead));
+    const loaded = ready.get(made.file);
     if (loaded) {
       startEffect(cue, made, loaded);
       return made.hitMs ?? 0;
@@ -542,14 +521,10 @@ export function playCue(cue: Cue, moment?: string): number {
   const synth = CUES[cue] ?? CUES[STAND_IN[cue] ?? cue];
   if (synth) synth();
   else if (made) {
-    void loadSound(made.file)
-      .then(
-        (buffer) => buffer ?? (made.instead ? loadSound(made.instead) : null),
-      )
-      .then((buffer) => {
-        if (buffer && Date.now() - now < TOO_LATE_MS)
-          startEffect(cue, made, buffer);
-      });
+    void loadSound(made.file).then((buffer) => {
+      if (buffer && Date.now() - now < TOO_LATE_MS)
+        startEffect(cue, made, buffer);
+    });
   }
   return 0;
 }

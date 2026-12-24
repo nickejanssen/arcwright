@@ -213,17 +213,16 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
     await settle();
     assert.deepEqual(started, { files: 0, synth: 0 });
 
-    playTune("tutorial");
+    playTune("M-03");
     await settle();
-    assert.equal(started.files, 0);
-    assert.ok(started.synth > 0, "the lobby tune stands in");
+    assert.deepEqual(started, { files: 0, synth: 0 });
     playTune(null);
 
     reply = (url) =>
       new Response(url, { headers: { "content-type": "audio/mpeg" } });
     started.synth = 0;
     playCue("boss");
-    playTune("tutorial");
+    playTune("M-03");
     await settle();
     assert.equal(started.files, 2);
     assert.equal(started.synth, 0);
@@ -399,6 +398,24 @@ test("the boss stings once for the tutorial and once for the briefing", async ()
       await tv.rerender(story(4, ["briefing", "briefing"]));
       await tv.rerender(story(4, ["briefing", "briefing"]));
       assert.equal(heard("boss"), 2);
+    } finally {
+      await tv.unmount();
+    }
+  });
+});
+
+test("the case briefing plays the founder's M-03", async () => {
+  await withSound(async () => {
+    const tv = await mount(
+      createElement(StoryTv, {
+        sessionId: "g",
+        lobby: lobby(),
+        round: round({ lines: staged(["briefing", "briefing"]) }),
+      }),
+    );
+    try {
+      await settle();
+      assert.ok(played.some((name) => name.endsWith("M-03.flac")));
     } finally {
       await tv.unmount();
     }

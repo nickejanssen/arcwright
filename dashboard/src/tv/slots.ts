@@ -28,8 +28,6 @@ export interface Effect {
   dipMs?: number;
   // True where a new one plays over the last instead of taking its place.
   overlap?: boolean;
-  // Played at full level when the file is not there.
-  instead?: string;
 }
 
 const effect = (
@@ -53,10 +51,7 @@ export const EFFECTS = {
   start: effect("S-02", 3.67, 400),
   screen: effect("S-05", 1.6, 400),
   waiting: effect("S-11", 1.4, 400),
-  flush: effect("S-47", 0.65, 400, {
-    overlap: true,
-    instead: `${AUDIO_FOLDER}/flush.mp3`,
-  }),
+  flush: effect("S-47", 0.65, 400, { overlap: true }),
   // Sleuthing.
   spend: effect("S-06", 1.32, 250),
   squirm: effect("S-09", 1.05, 1000),
@@ -94,9 +89,6 @@ export const EFFECTS = {
   unsolved: effect("S-33", 1.14, 1000, { hitMs: 4930 }),
   award: effect("S-40", 1.01, 250, { overlap: true }),
 } satisfies Record<string, Effect>;
-
-// The quiet bed under the briefing.
-export const TUTORIAL_BED = `${AUDIO_FOLDER}/tutorial.mp3`;
 
 // Founder-delivered tracks, encoded losslessly. Keep the checklist IDs.
 export const MUSIC_FILES = {

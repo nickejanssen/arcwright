@@ -61,8 +61,7 @@ allowlist in `dashboard/tests/map-plate.test.tsx`.
 Made with ElevenLabs on the founder's paid Creator plan (commercial use
 allowed), picked on 12 December 2026 and open to change:
 
-- `audio/flush.mp3` (2 s), `audio/boss.mp3` (2 s, Vesper's sting),
-  `audio/found.mp3` (1.5 s), `audio/tutorial.mp3` (30 s instrumental, loops)
+- `audio/boss.mp3` (2 s, Vesper's sting), `audio/found.mp3` (1.5 s)
 
 Made by the founder in Gemini:
 
@@ -81,7 +80,7 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 ## Sounds
 
-Nico's finished effects are `audio/S-NN.flac`: lossless copies of the delivered WAVs. Three moments keep an older file: `boss.mp3` (S-03, not delivered), `found.mp3` (S-08, not delivered) and `tutorial.mp3` (the quiet bed under the tutorial and briefing). `flush.mp3` is the fallback for S-47.
+Nico's finished effects are `audio/S-NN.flac`: lossless copies of the delivered WAVs. Two moments keep an older file: `boss.mp3` (S-03) and `found.mp3` (S-08), neither delivered.
 
 - **What each one does, on which screen, and how loud:** [the sound map](../../../docs/design/audio/sound-map.md).
 - **Where the code names the file and sets its level:** `EFFECTS` in `dashboard/src/tv/slots.ts`.
@@ -103,7 +102,7 @@ one-shots play once per visit. A missing music file is silent.
 | ---- | --------- | -------- |
 | `M-01.flac` | Agency lobby | Loop |
 | `M-02.flac` | Cold open (no dedicated moment in main yet) | Once |
-| `M-03.flac` | Practice case | Loop |
+| `M-03.flac` | Practice case and case briefing | Loop |
 | `M-04.flac` | Sleuthing / shared choices map | Loop |
 | `M-05.flac` | Interrogation (phone-private, no distinct TV moment) | Loop |
 | `M-06.flac` | Battle of Wits | Loop |
@@ -117,7 +116,7 @@ one-shots play once per visit. A missing music file is silent.
 | `M-14.flac` | Existing got-away narration and sealed verdict | Once |
 | `M-15.flac` | Awards, recap and Play again / survey | Loop |
 
-The separate briefing, round introductions, and accusation reveal have no
+The round introductions and accusation reveal have no
 new dedicated music file. They retain their existing stand-ins where present.
 
 ## Voices

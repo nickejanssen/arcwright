@@ -15,6 +15,7 @@ import AccusedTv from "../src/screens/endgame/AccusedTv.js";
 import PostmortemTv from "../src/screens/endgame/PostmortemTv.js";
 import WinnerTv from "../src/screens/endgame/WinnerTv.js";
 import { TvView, WAITING_MS } from "../src/screens/DisplayScreen.js";
+import MiniGameTv from "../src/screens/round/MiniGameTv.js";
 import StoryTv from "../src/screens/round/StoryTv.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import {
@@ -26,6 +27,7 @@ import {
   type Cue,
 } from "../src/tv/sfx.js";
 import { EFFECTS, type Effect } from "../src/tv/slots.js";
+import { fixtureServices } from "./helpers/mini-game-fixture.js";
 import { ME, lobby, round } from "./helpers/round-fixtures.js";
 
 const dashboard = process.env.DASHBOARD_DIR ?? process.cwd();
@@ -246,6 +248,32 @@ test("a moment sounds once, a new screen ends the old one's, and off is off", as
     await settle();
     playCue("winner", "10");
     assert.equal(started.length, 2);
+  });
+});
+
+test("sudden death is heard on its own TV screen", async () => {
+  await withSound(async () => {
+    const page = await mount(
+      createElement(MiniGameTv, {
+        sessionId: "game-uuid-1111",
+        lobby: lobby(),
+        seat: null,
+        getToken: undefined,
+        round: round({ phase: "mini_game", phaseEntry: 12 }),
+        stageServices: fixtureServices([], "pin-precision"),
+      } as never),
+    );
+    await settle();
+    started = [];
+    await act(async () => {
+      page.container
+        .querySelector(".tv-mini-game")!
+        .dispatchEvent(
+          new window.CustomEvent("mini-game-cue", { detail: "tension" }),
+        );
+    });
+    assert.deepEqual(heard(), ["tension"]);
+    await page.unmount();
   });
 });
 
