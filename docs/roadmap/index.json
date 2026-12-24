@@ -722,7 +722,9 @@
         "AW-442",
         "AW-448",
         "AW-449",
-        "AW-450"
+        "AW-450",
+        "AW-458",
+        "AW-459"
       ],
       "github": {
         "issue_number": 373,
@@ -4737,6 +4739,34 @@
       "github": {
         "issue_number": 743,
         "url": "https://github.com/nickejanssen/arcwright/issues/743"
+      }
+    },
+    {
+      "id": "AW-458",
+      "title": "Two Solvers Crash The Verdict On Every Screen",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-458-two-solvers-crash-the-verdict.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 757,
+        "url": "https://github.com/nickejanssen/arcwright/issues/757"
+      }
+    },
+    {
+      "id": "AW-459",
+      "title": "Finish Nightcap's Sound After The Effects Are Wired",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-459-finish-nightcap-sound.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 758,
+        "url": "https://github.com/nickejanssen/arcwright/issues/758"
       }
     }
   ],

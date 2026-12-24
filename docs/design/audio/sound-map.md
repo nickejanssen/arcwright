@@ -183,3 +183,24 @@ Each needs an engine or design decision, so nothing was built:
 1. **S-31 cannot wait for the culprit's name.** The Truth's lines reach the TV with nothing marking which one names the culprit.
 2. **S-10** needs the engine to publish a brushed-off confrontation. That may tell rivals too much, so it is a design question first.
 3. **S-34, S-35 and S-28** wait for features: the cold open, Tip-offs, and a public first read.
+4. **Two solvers crash the verdict** on every screen ([AW-458](https://github.com/nickejanssen/arcwright/issues/757)). Until that is fixed, S-26, S-46 and S-32 cannot be heard after a solver tie in the real game.
+
+What is left for sound is in [AW-459](https://github.com/nickejanssen/arcwright/issues/758).
+
+## The map against what really played
+
+On 24 December 2026 pretend players played the real API with this branch's TV in headless Chrome. The log is what Web Audio was told to play. Nobody listened.
+
+| Run | What it covered |
+| --- | --- |
+| Unsolved evening | Whole evening, four mini-games, Last Call, the unsolved ending |
+| Solved evening | Whole evening up to the verdict, with the round clock left to run out once. It stopped there on AW-458. |
+| Solved ending | The same evening carried on from its saved state, with AW-458 worked around in the test only: sudden death twice, SOLVED, two awards. The robots did not press in sudden death. |
+| Lock race again | The first three rounds, after the lock race fix, with the TV's connection cut for 5 seconds in Alibi Hour |
+
+- **Every wired TV effect played at its mapped moment in at least one run.** No unwired code played.
+- **The lock race was silent in both whole evenings.** The TV did not listen for taps, so S-23, S-24, S-25 and the last-seconds ticks never came. Fixed here, and all of them played in the last run.
+- **Count-in ticks doubled in the first evening.** Fixed here; three ticks per count-in since.
+- **The cut connection** replayed nothing and doubled nothing.
+- **At most five effects** were live at once, counting one fading out.
+- **By design, some sounds are cut short:** the last player's report (S-29) gives way to the next screen, and a fast repeat fades the one before it.
