@@ -44,9 +44,10 @@ interface Props {
   // The Agency Ledger. Without it the stage takes the strip's space.
   players?: ReactNode;
   // Given while a mini-game is played: Vesper's quip, or null when he has none.
-  // The game and the players' strip then take his bar's space, so a screen with
-  // something else to tell the room (trouble, a notice) leaves this out.
-  play?: { quip: string | null };
+  // The game and the players' strip then take his bar's space. Trouble, the
+  // game's own or the page's, or a notice is said in the quip's place and stays:
+  // the game keeps its size.
+  play?: { quip: string | null; trouble?: string | null };
   children: ReactNode;
 }
 
@@ -74,7 +75,10 @@ export default function TvLayout(props: Props) {
 
   const playing = props.play !== undefined && withPlayers;
   const set: ZoneSet = playing ? "play" : withPlayers ? "players" : "plain";
-  const quip = playing ? props.play?.quip : null;
+  const urgent = playing
+    ? (trouble ?? props.play?.trouble ?? notices[0] ?? null)
+    : null;
+  const quip = urgent ?? (playing ? props.play?.quip : null);
 
   return (
     <div
@@ -83,6 +87,7 @@ export default function TvLayout(props: Props) {
       <div
         className="tv-zone tv-title-band"
         data-zone="title"
+        data-urgent={urgent !== null || undefined}
         style={zoneStyle("title", set)}
       >
         <div className="tv-heading">
@@ -144,11 +149,12 @@ export default function TvLayout(props: Props) {
         data-zone="controls"
         style={zoneStyle("controls", set)}
       >
-        {notices.map((notice) => (
-          <p key={notice} role="status" className="tv-notice">
-            {notice}
-          </p>
-        ))}
+        {!playing &&
+          notices.map((notice) => (
+            <p key={notice} role="status" className="tv-notice">
+              {notice}
+            </p>
+          ))}
         {waiting && !playing && notices.length === 0 && (
           <p role="status" className="tv-waiting">
             {waiting}

@@ -170,15 +170,27 @@ test("a game that sends no scores, such as sudden death, keeps the usual screen"
   }
 });
 
-test("trouble or a notice during play brings the whole usual screen back", async () => {
-  for (const told of [
-    createElement(TvTrouble.Provider, { value: "Bear with me." }, screen()),
-    createElement(TvNotices.Provider, { value: ["No sound"] }, screen()),
-  ]) {
+test("trouble or a notice takes the quip's place and stays; the game keeps its size", async () => {
+  for (const [told, words] of [
+    [
+      createElement(TvTrouble.Provider, { value: "Bear with me." }, screen()),
+      "Bear with me.",
+    ],
+    [
+      createElement(TvNotices.Provider, { value: ["Stalled."] }, screen()),
+      "Stalled.",
+    ],
+  ] as const) {
     const page = await mount(told);
     try {
       await settle();
-      usualScreen(page);
+      assert.equal(
+        page.container.querySelector(".tv-quip")?.textContent,
+        words,
+      );
+      assert.ok(page.container.querySelector("[data-urgent]"));
+      assert.ok(page.container.querySelector(".tv-play-strip"));
+      assert.equal(page.container.querySelector(".tv-notice"), null);
     } finally {
       await page.unmount();
     }

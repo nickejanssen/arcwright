@@ -249,7 +249,16 @@ function PlanStage({
             </p>
           </div>
         ) : (
-          <h2 className="tv-plan-heading">On the table</h2>
+          // The count shares the heading's line: under two long cards there is
+          // no room for it. While a reaction is up it waits.
+          <div className="tv-plan-top">
+            <h2 className="tv-plan-heading">On the table</h2>
+            {everUp > shown.length && (
+              <p className="tv-found-line">
+                {copy.round.tvMoreShown(everUp - shown.length)}
+              </p>
+            )}
+          </div>
         )}
         <ul className="tv-shared">
           {shown.map((card) => (
@@ -284,11 +293,6 @@ function PlanStage({
         {!fresh && shown.length === 0 && (
           <p className="tv-found-line">
             No finds shared yet. Tap Show everyone on a finding.
-          </p>
-        )}
-        {everUp > shown.length && (
-          <p className="tv-found-line">
-            {copy.round.tvMoreShown(everUp - shown.length)}
           </p>
         )}
       </div>

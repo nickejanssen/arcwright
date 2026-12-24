@@ -223,11 +223,14 @@ function Game({
   state,
   definition,
   seats = 4,
+  trouble = false,
 }: {
   game: typeof quiz;
   state: Record<string, unknown>;
   definition?: Record<string, unknown>;
   seats?: number;
+  // The engine is out of reach while the game is up.
+  trouble?: boolean;
 }) {
   const stage = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -264,7 +267,14 @@ function Game({
       <TvLayout
         title={<TvTitle title={nextGameTitle(game.gameId)} />}
         aside={over ? undefined : <PlayClock clock={clock} />}
-        play={over ? undefined : { quip: quip ?? LONG_QUIP }}
+        play={
+          over
+            ? undefined
+            : {
+                quip: quip ?? LONG_QUIP,
+                trouble: trouble ? copy.vesper.engineUnreachable : null,
+              }
+        }
         vesper="Eyes up here. I am watching your hands, all of them."
         players={
           over ? (
@@ -586,6 +596,31 @@ const FEWER: Screen[] = [2, 3].flatMap((seats) => {
   }));
 });
 
+const TROUBLE: Screen[] = (
+  [
+    ["quiz", quiz, { stage: { ...QUESTION, phase: "question" } }],
+    ["search", search, FLOOR],
+    [
+      "alibi reveal",
+      alibi,
+      alibiAt("reveal", { revealed: [ALIBI_CARD] }).runtimeState,
+    ],
+    ["lock race", lockRace, LOCK, lockDefinition],
+  ] as Array<[string, unknown, Record<string, unknown>, unknown?]>
+).map(([name, game, runtimeState, definition]) => ({
+  name: `${name}, engine out of reach`,
+  element: (
+    <Game
+      key={`${name} trouble`}
+      game={game as typeof quiz}
+      definition={definition as Record<string, unknown> | undefined}
+      state={{ runtimeState }}
+      trouble
+    />
+  ),
+  expect: [copy.vesper.engineUnreachable],
+}));
+
 const lockScreen = (
   name: string,
   state: Record<string, unknown>,
@@ -606,6 +641,7 @@ const lockScreen = (
 const SCREENS: Screen[] = [
   ...GAMES,
   ...FEWER,
+  ...TROUBLE,
   lockScreen("lock race lanes", { runtimeState: LOCK }, [
     NAMES[0],
     NAMES[3],

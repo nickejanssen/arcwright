@@ -1,7 +1,7 @@
 // Screen 10: a public shared view. The package owns its game UI and clock;
 // the shell supplies only the round title and loading state.
 
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SlotProps } from "../../shell/phaseScreens";
 import { copy } from "../../shell/copy";
@@ -9,7 +9,7 @@ import type { MiniGameState } from "../../mini-game-kit/wire-types";
 import { prefersReducedMotion } from "../../mini-game-kit/dom";
 import SleuthToken from "../../shell/SleuthToken";
 import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
-import TvLayout, { TvNotices, TvTrouble } from "../../tv/TvLayout";
+import TvLayout from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
 import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
@@ -71,8 +71,6 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   // A blip is not news. The room hears of it once it has lasted.
   const stuck = useLasted(failing, TROUBLE_AFTER_MS);
   const [failed, setFailed] = useState(false);
-  const trouble = useContext(TvTrouble);
-  const notices = useContext(TvNotices);
   const [gameTitle, setGameTitle] = useState<string | null>(null);
   const [gameId, setGameId] = useState(props.initialGameId);
   const stage = useRef<HTMLDivElement | null>(null);
@@ -145,7 +143,7 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
           ? copy.miniGameIntro.tie
           : null
       : null;
-  // The result, and anything gone wrong, get the usual screen with Vesper's bar.
+  // The result, and a game that cannot be drawn, get the usual screen.
   // A finished game stays as it was until its result lands, so the TV changes
   // once and not twice.
   const playing =
@@ -153,15 +151,13 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
     STRIP_GAMES.has(gameId) &&
     hasLedger &&
     !result &&
-    !stuck &&
     !failed &&
-    trouble === null &&
-    notices.length === 0 &&
     !(over && (idle || loading));
+  const unreachable = stuck && !over ? copy.vesper.miniGameUnreachable : null;
   return (
     <TvLayout
       round={props.round}
-      play={playing ? { quip } : undefined}
+      play={playing ? { quip, trouble: unreachable } : undefined}
       title={<TvTitle title={gameTitle ?? props.round.beatName} />}
       aside={
         awardVisible && result?.rewards && hasLedger ? (
@@ -171,9 +167,8 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
         )
       }
       vesper={
-        stuck && !over
-          ? copy.vesper.miniGameUnreachable
-          : rewardLine || said || (over ? copy.vesper.miniGameOver : null)
+        unreachable ??
+        (rewardLine || said || (over ? copy.vesper.miniGameOver : null))
       }
       tune={miniGameMusic(gameId)}
       players={
