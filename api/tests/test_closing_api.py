@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 from uuid import UUID, uuid4
 
 import pytest
@@ -28,6 +28,7 @@ from api.auth import (
 )
 from api.auth.seat import require_host_control, require_seated_or_host
 from api.main import app
+from api.schemas import ResultResponse
 from api.tests.test_rounds_api import Who, _now, url
 from engine.db import get_async_session
 from engine.db.testing import make_sqlite_session_factory
@@ -41,6 +42,7 @@ from engine.session.phases import (
     tick,
 )
 from engine.session.service import SessionService
+from engine.session.winner import DecidedBy
 from engine.tests.rounds_support import (
     closing_arc,
     timer_race_registry,
@@ -368,6 +370,44 @@ class TestBeforeTheResult:
 
 
 class TestTheResultRoutes:
+    @pytest.mark.asyncio
+    async def test_two_solvers_waiting_for_sudden_death_are_readable(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        who: Who,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # Only the rule is under test, so this arc has no sudden-death games.
+        arc = closing_arc().model_copy(update={"solver_tie_break": "sudden_death"})
+        for module in ("phases", "closing"):
+            monkeypatch.setattr(
+                f"engine.session.{module}.load_arc_definition", lambda _id: arc
+            )
+        ids, _ = await seed(db_factory, who)
+        async with db_factory() as db:
+            for participant in ids:
+                await save_theory_draft(
+                    db, who.session_id, participant, RIGHT, "c_how_true", _now()
+                )
+                await lock_theory(db, who.session_id, participant, _now())
+            await db.commit()
+        assert await move_on(db_factory, who) == "scene"
+        assert await move_on(db_factory, who) == "result"
+
+        for route in ("/room", "/closing"):
+            response = client.get(url(who, route))
+            assert response.status_code == 200, route
+            body = response.json()
+            result = (body["closing"] if route == "/room" else body)["result"]
+            assert result["decided_by"] == "solver_tie"
+            assert result["winners"] == []
+            assert set(result["contenders"]) == {str(player) for player in ids}
+
+    def test_the_api_accepts_every_reason_the_engine_can_give(self) -> None:
+        accepted = ResultResponse.model_fields["decided_by"].annotation
+        assert set(get_args(accepted)) == set(get_args(DecidedBy))
+
     @pytest.mark.asyncio
     async def test_the_public_result_and_each_players_own_part(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who

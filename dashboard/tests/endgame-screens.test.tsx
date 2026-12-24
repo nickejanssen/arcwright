@@ -51,6 +51,47 @@ test("M4 reveals one accusation per host page even in reduced motion", async () 
   }
 });
 
+test("two solvers see that sudden death is next, and nobody has won yet", async () => {
+  const page = await mount(
+    createElement(TvView, {
+      sessionId: "game",
+      feed: {
+        lobby: lobby(),
+        round: round({
+          phase: "result",
+          hostPaced: true,
+          players: [
+            { participantId: "a", name: "Alex", ready: false },
+            { participantId: "b", name: "Blair", ready: false },
+          ],
+          closing: {
+            result: {
+              decided_by: "solver_tie",
+              winner_deferred: true,
+              report_size: 4,
+              winners: [],
+              players: [
+                { participant_id: "a", solved: true, correct_count: 4 },
+                { participant_id: "b", solved: true, correct_count: 4 },
+              ],
+            },
+          },
+        }),
+        unreachable: false,
+        gone: false,
+      },
+      joinBaseUrl: "https://app.test",
+    }),
+  );
+  try {
+    assert.match(page.text(), /Sudden death next/);
+    assert.match(page.text(), /Solved by more than one of you/);
+    assert.doesNotMatch(page.text(), /Nobody solved it|wins/i);
+  } finally {
+    await page.unmount();
+  }
+});
+
 test("M4 separates the counts from a shared evening win", async () => {
   const state = round({
     phase: "result",
