@@ -15,7 +15,20 @@ export type MiniGameCue =
   | "hit"
   // A timed game: play opens after its count-in, and the clock runs out.
   | "go"
-  | "time-up";
+  | "time-up"
+  // A quiz: a life lost, a player out, two wrong answers struck off.
+  | "heart"
+  | "van"
+  | "lifeline"
+  // A bluffing game: an answer handed in, a vote, a lie that worked.
+  | "filed"
+  | "vote"
+  | "fooled"
+  // A race: an object taken, a player frozen, a miss, a finish.
+  | "claim"
+  | "freeze"
+  | "slip"
+  | "open";
 
 function send(root: HTMLElement, type: string, detail: unknown): void {
   const view = root.ownerDocument.defaultView;
@@ -131,6 +144,9 @@ export function seatOf(
 }
 
 const MUTED_KEY = "mini-game-muted";
+// The founder's phone tap (S-04), as quiet as the beep that stands in for it.
+const TAP_FILE = "/assets/audio/S-04.flac";
+const TAP_VOLUME = 0.35;
 
 export interface PhoneFx {
   tap(): void;
@@ -142,6 +158,37 @@ export interface PhoneFx {
 
 export function phoneFx(view: (Window & typeof globalThis) | null): PhoneFx {
   let context: AudioContext | undefined;
+  let tapSound: AudioBuffer | undefined;
+  let asked = false;
+  // Ready before the first tap. Decoding needs no tap; playing does.
+  async function loadTap(): Promise<void> {
+    try {
+      if (!view?.OfflineAudioContext) return;
+      const reply = await view.fetch(TAP_FILE);
+      const type = reply.headers.get("content-type") ?? "";
+      if (!reply.ok || type.includes("text/html")) return;
+      const decoder = new view.OfflineAudioContext(1, 1, 48_000);
+      tapSound = await decoder.decodeAudioData(await reply.arrayBuffer());
+    } catch {
+      // The beep stands in.
+    }
+  }
+  function playTap(): boolean {
+    try {
+      if (!tapSound || !view) return false;
+      context ??= new view.AudioContext();
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = tapSound;
+      gain.gain.value = TAP_VOLUME;
+      source.connect(gain);
+      gain.connect(context.destination);
+      source.start();
+      return true;
+    } catch {
+      return false;
+    }
+  }
   function muted(): boolean {
     try {
       return view?.localStorage.getItem(MUTED_KEY) === "1";
@@ -174,7 +221,7 @@ export function phoneFx(view: (Window & typeof globalThis) | null): PhoneFx {
   return {
     tap() {
       if (muted()) return;
-      beep(660, 0, 0.06);
+      if (!playTap()) beep(660, 0, 0.06);
       buzz(15);
     },
     right() {
@@ -189,6 +236,11 @@ export function phoneFx(view: (Window & typeof globalThis) | null): PhoneFx {
       buzz(200);
     },
     muteButton(parent) {
+      // Only a phone draws this button, so only a phone fetches the sound.
+      if (!asked) {
+        asked = true;
+        void loadTap();
+      }
       const button = parent.ownerDocument.createElement("button");
       button.type = "button";
       button.className = "mgk-mute";

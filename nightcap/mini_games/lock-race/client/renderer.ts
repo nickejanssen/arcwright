@@ -52,6 +52,7 @@ const TRACK = 1000;
 const HINT = "Tap when the needle hits gold.";
 const TV_VERB = "Set all four pins first!";
 const HURRY_MS = 10_000;
+const URGENT_SECONDS = 5;
 const FLASH_MS = 2_400;
 
 // Vesper on the TV, in her box. DRAFT lines for the founder's review. Each is
@@ -130,7 +131,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let hurried = false;
   let whistled = false;
-  let lastCount = 0;
+  let lastUrgent = Infinity;
+  // The lowest second sounded: a clock corrected backwards repeats none.
+  let lastCount = Infinity;
   let started = false;
   let readyRequested = false;
   let resultStart: { phaseEntry: number; time: number } | undefined;
@@ -455,7 +458,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const number = Math.ceil(left / 1000);
       if (left > 0 && state.status === "active") {
         goNum.textContent = String(number);
-        if (number !== lastCount) {
+        if (number < lastCount) {
           lastCount = number;
           cue("tick");
         }
@@ -528,6 +531,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (remaining > 0 && remaining <= HURRY_MS && !hurried) {
       hurried = true;
       if (remaining > HURRY_MS - 2_000) say("hurry");
+    }
+    const second = Math.ceil(remaining / 1000);
+    if (second > 0 && second <= URGENT_SECONDS && second < lastUrgent) {
+      lastUrgent = second;
+      cue("urgent");
     }
     if (remaining <= 0 && !whistled) {
       whistled = true;
@@ -739,10 +747,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         const who = name(id);
         if (kind === "open") {
           announce(`${who} opened the lock!`);
-          cue("lock");
+          cue("open");
           say("open", who);
         } else if (kind === "hit") {
-          cue("right");
+          cue("hit");
           const first =
             Object.values(now.hits ?? {}).reduce((a, b) => a + b, 0) === 1;
           if (first) say("first", who);
@@ -751,11 +759,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
             say("last", who);
           }
         } else if (kind === "jam") {
-          cue("wrong");
+          cue("slip");
           announce(`${who} is jammed!`);
           say("jam", who);
         } else {
-          cue("wrong");
+          cue("slip");
           say("drop", who);
         }
       }

@@ -56,6 +56,7 @@ const START_GRACE_MS = 5_000;
 // How long "Go!" stays over the board once the count-in ends.
 const GO_MS = 700;
 const HURRY_MS = 10_000;
+const URGENT_SECONDS = 5;
 // How long the TV holds a claim in big letters.
 const FLASH_MS = 2_400;
 // How long a wrong tap shakes the board.
@@ -140,8 +141,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let redrawFlash: (() => void) | undefined;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let started = false;
-  let lastCount = 0;
-  let lastTick = 0;
+  // The lowest second sounded: a clock corrected backwards repeats none.
+  let lastCount = Infinity;
+  let lastTick = Infinity;
   let whistled = false;
   // The kit's click and buzz on a phone, with the player's own mute switch.
   const fx = phoneFx(view);
@@ -330,7 +332,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     return timer;
   }
 
-  // The TV ticks each of the last seconds and blows the whistle at nought.
+  // The TV ticks each of the last five seconds and blows the whistle at nought.
   function countDown(remaining: number): void {
     const second = Math.ceil(remaining / 1000);
     if (remaining > 0 && remaining <= HURRY_MS) {
@@ -342,7 +344,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
           say(vesper("hurry"));
         }
       }
-      if (second !== lastTick) {
+      if (second <= URGENT_SECONDS && second < lastTick) {
         lastTick = second;
         cue("urgent");
       }
@@ -368,7 +370,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const lead = opensAt() - serverNow();
     if (lead > 0) {
       const number = Math.ceil(lead / 1000);
-      if (number !== lastCount) {
+      if (number < lastCount) {
         lastCount = number;
         cue("tick");
       }
@@ -938,7 +940,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
             ),
           );
         }
-        cue("right");
+        cue("claim");
       }
       // A wrong tap is teased on the TV, unless a find is already up there.
       const fumbler = (floor.racers ?? []).find(
@@ -949,7 +951,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
           if ((incoming.misses?.[id] ?? 0) > (missesBefore[id] ?? 0))
             icedUntil.set(id, serverNow() + freezeMs());
         }
-        cue("wrong");
+        cue("freeze");
         // A find already up there keeps the board; Vesper still says it.
         if (!flash) announce("snf-junk", `${name(fumbler)} grabbed junk!`);
         say(vesper("junk", name(fumbler)));

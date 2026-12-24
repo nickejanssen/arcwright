@@ -458,11 +458,16 @@ test("the TV sounds each moment of a question once, with a line from the host", 
       correct: ["seat-1"],
       locked: ["seat-1"],
       standing: [["seat-1"], ["seat-2"]],
+      lost: ["seat-2"],
     };
     show(reveal, 7_000);
     show(reveal, 7_000);
     await wait(900);
     assert.deepEqual(cues, ["reveal", "right"]);
+    // What the answer cost is heard after the verdict, and once.
+    show(reveal, 6_000);
+    await wait(750);
+    assert.deepEqual(cues, ["reveal", "right", "heart"]);
     // Any of the host's lines for this moment: none is said twice a session.
     assert.match(lines.at(-1) ?? "", /River/);
   } finally {

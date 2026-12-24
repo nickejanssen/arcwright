@@ -146,7 +146,7 @@ const node = () => {
     start(_when?: number, offset = 0) {
       if (made.buffer?.name) sounding.add(made.buffer.name);
       if (made.buffer?.name.includes("/voice/")) startedAt.push(offset);
-      if (made.buffer?.name.endsWith("flush.mp3")) flushesHeard += 1;
+      if (made.buffer?.name.endsWith("S-47.flac")) flushesHeard += 1;
     },
     stop() {
       if (made.buffer?.name) sounding.delete(made.buffer.name);

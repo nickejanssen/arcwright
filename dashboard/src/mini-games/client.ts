@@ -689,8 +689,31 @@ export async function bootMiniGameStage(
     await refresh();
   };
 
+  // Lock race taps come faster than the engine answers, and a newer read
+  // throws the older one away. So one read at a time, and one more after it.
+  let tapRead: "none" | "open" | "again" = "none";
+  const refreshAfterTap = async (): Promise<void> => {
+    if (tapRead !== "none") {
+      tapRead = "again";
+      return;
+    }
+    try {
+      do {
+        tapRead = "open";
+        await refreshFromStream();
+      } while ((tapRead as string) === "again" && !stream.cancelled);
+    } finally {
+      tapRead = "none";
+    }
+  };
+
   const maybeReactToStateTransition = (event: ContentEvent): void => {
     if (event.category !== "state_transition") return;
+    // Phones read their own taps back; only the TV shows everybody's.
+    if (event.event_type === "mini_game_lock_tap") {
+      if (opts.surface === "shared_display") void refreshAfterTap();
+      return;
+    }
     if (STATE_TRANSITION_EVENT_TYPES.has(event.event_type)) {
       void refreshFromStream();
     }

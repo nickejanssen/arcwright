@@ -1,0 +1,128 @@
+// A tap in the lock race reaches the TV while the race is still on: its pins,
+// its sounds and the shorter clock once somebody is through all come from it.
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Window as HappyWindow } from "happy-dom";
+
+import { bootMiniGameStage } from "../src/mini-games/client.js";
+import { RendererRegistry } from "../src/mini-games/registry.js";
+import type { MiniGameDefinition } from "../src/mini-game-kit/index.js";
+
+const tap = `data: ${JSON.stringify({
+  category: "state_transition",
+  event_type: "mini_game_lock_tap",
+  payload: {},
+})}\n\n`;
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+async function race(surface: "shared_display" | "phone") {
+  const window = new HappyWindow();
+  const stage = window.document.createElement(
+    "section",
+  ) as unknown as HTMLElement;
+  let send!: (text: string) => void;
+  let pins = 0;
+  let reads = 0;
+  let open = 0;
+  let mostOpen = 0;
+  const shown: number[] = [];
+  const registry = new RendererRegistry();
+  registry.register({
+    gameId: "lock-race",
+    mount: () => ({
+      update: (state) => {
+        shown.push((state.runtimeState as { pins: number }).pins);
+      },
+      handleEvent: () => {},
+      unmount: () => {},
+    }),
+  });
+  const controller = await bootMiniGameStage(stage, {
+    registry,
+    baseUrl: "https://arcwright.test",
+    sessionId: "session-1",
+    ...(surface === "phone" ? { token: "token-x" } : {}),
+    surface,
+    participantId: "p-1",
+    characterId: "c-1",
+    loadDefinition: async () => ({}) as unknown as MiniGameDefinition,
+    view: window as unknown as Window,
+    perfTransport: "none",
+    fetcher: (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/events?since="))
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(stream) {
+              send = (text) => stream.enqueue(new TextEncoder().encode(text));
+            },
+          }),
+          { status: 200 },
+        );
+      if (!url.includes("/mini-games/active"))
+        return new Response("{}", { status: 404 });
+      reads += 1;
+      open += 1;
+      mostOpen = Math.max(mostOpen, open);
+      const body = {
+        run_id: "run-1",
+        game_id: "lock-race",
+        definition_version: "0.1.0",
+        status: "active",
+        deadline_at: null,
+        runtime_state: { pins },
+        my_submissions: [],
+      };
+      await pause(20);
+      open -= 1;
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof fetch,
+  });
+  await pause(60);
+  reads = 0;
+  mostOpen = 0;
+  return {
+    shown,
+    tap() {
+      pins += 1;
+      send(tap);
+    },
+    reads: () => reads,
+    mostOpen: () => mostOpen,
+    async close() {
+      controller.unmount();
+      await window.happyDOM.close();
+    },
+  };
+}
+
+test("the TV follows a burst of taps, one read at a time, and ends up right", async () => {
+  const tv = await race("shared_display");
+  try {
+    for (let i = 0; i < 12; i += 1) {
+      tv.tap();
+      await pause(8);
+    }
+    // Taps came faster than the reads, and the TV still kept moving.
+    assert.ok(new Set(tv.shown).size > 2, `shown ${tv.shown}`);
+    await pause(80);
+    assert.equal(tv.shown.at(-1), 12);
+    assert.equal(tv.mostOpen(), 1);
+    assert.ok(tv.reads() < 12);
+  } finally {
+    await tv.close();
+  }
+});
+
+test("other people's taps do not make a phone read again", async () => {
+  const phone = await race("phone");
+  try {
+    phone.tap();
+    await pause(60);
+    assert.equal(phone.reads(), 0);
+  } finally {
+    await phone.close();
+  }
+});

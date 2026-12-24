@@ -15,6 +15,8 @@ import PhoneRoundFrame from "./PhoneRoundFrame";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 
 export const INTRO_MS = 4000;
+// The game that settles a tie.
+const SUDDEN_DEATH = "pin-precision";
 
 // True for a short while after a mini-game's rules step begins.
 export function useIntro(round: RoundState): boolean {
@@ -73,7 +75,10 @@ export function MiniGameIntroTv({
   round: RoundState;
   load?: LoadBriefing;
 }) {
-  useEffect(() => playCue("sting"), []);
+  const sudden = round.briefing?.gameId === SUDDEN_DEATH;
+  useEffect(() => {
+    playCue(sudden ? "sudden" : "sting", `${round.phaseEntry}`);
+  }, []);
   return (
     <TvLayout
       round={round}

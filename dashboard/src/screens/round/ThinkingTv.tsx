@@ -186,7 +186,7 @@ function PlanStage({
   useEffect(() => {
     if (latestSeq <= baseline.current) return;
     setFreshSeq(latestSeq);
-    playCue("sting");
+    playCue("squirm");
     const timer = setTimeout(() => setFreshSeq(null), SQUIRM_MS);
     return () => clearTimeout(timer);
   }, [latestSeq]);
@@ -300,8 +300,24 @@ function PlanStage({
   );
 }
 
+// The engine counts each new place somebody spends a sleuth on.
+function useSpendCue(visits: number | undefined) {
+  const before = useRef(visits);
+  useEffect(() => {
+    if (visits !== undefined && before.current !== undefined) {
+      if (visits !== before.current) playCue("spend");
+    }
+    before.current = visits;
+  }, [visits]);
+}
+
 export default function ThinkingTv({ round, sessionId }: SlotProps) {
   const nudge = useNudge(round);
+  const lastMinute = nudge && Boolean(round.nextGame);
+  useEffect(() => {
+    if (lastMinute) playCue("minute", `${round.phaseEntry}`);
+  }, [lastMinute, round.phaseEntry]);
+  useSpendCue(round.plan?.visitRevision);
   const plan = round.plan ?? null;
   const reaction = useHuntReaction(sessionId, round, nudge);
   const hasLedger =

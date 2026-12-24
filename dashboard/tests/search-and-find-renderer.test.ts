@@ -144,7 +144,7 @@ for (const racers of [
       racers.map((id) => [id, id === "b" ? 1 : 0, id === "b"]),
     );
     assert.match(told.clock, /^1:(29|30)$/);
-    assert.deepEqual(cues, ["right"]);
+    assert.deepEqual(cues, ["claim"]);
     tv.view.unmount();
   });
 }
@@ -365,8 +365,11 @@ test("the TV says go at the start, but not when it reloads mid-game", () => {
   reloaded.view.unmount();
 });
 
-test("the TV ticks in the last ten seconds and whistles at nought", () => {
-  const late = mount("shared_display", ["a", "b"], undefined, 9_500);
+test("the TV ticks in the last five seconds and whistles at nought", () => {
+  const early = mount("shared_display", ["a", "b"], undefined, 9_500);
+  assert.deepEqual(early.heard, []);
+  early.view.unmount();
+  const late = mount("shared_display", ["a", "b"], undefined, 4_500);
   assert.deepEqual(late.heard, ["urgent"]);
   late.view.unmount();
   const over = mount("shared_display", ["a", "b"], undefined, -1);
@@ -434,7 +437,7 @@ test("the TV cheers a find and groans at junk", () => {
     ...tv.state,
     runtimeState: { ...tv.state.runtimeState, misses: { b: 1 } },
   });
-  assert.deepEqual(tv.heard.slice(-1), ["wrong"]);
+  assert.deepEqual(tv.heard.slice(-1), ["freeze"]);
   tv.view.unmount();
 });
 

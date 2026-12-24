@@ -14,25 +14,81 @@ export const LOCAL_CARDS: readonly string[] = ["B-02", "B-03", "B-04", "B-05"];
 // Tried in this order.
 export const IMAGE_ENDINGS = ["png", "jpg", "webp"] as const;
 
-export const SOUND_FILES = {
-  flush: `${AUDIO_FOLDER}/flush.mp3`,
-  boss: `${AUDIO_FOLDER}/boss.mp3`,
-  found: `${AUDIO_FOLDER}/found.mp3`,
-  tutorial: `${AUDIO_FOLDER}/tutorial.mp3`,
-  // Mini-game moments: each has a synthesised stand-in until a file is there.
-  tick: `${AUDIO_FOLDER}/tick.mp3`,
-  question: `${AUDIO_FOLDER}/question.mp3`,
-  lock: `${AUDIO_FOLDER}/lock.mp3`,
-  right: `${AUDIO_FOLDER}/right.mp3`,
-  wrong: `${AUDIO_FOLDER}/wrong.mp3`,
-  urgent: `${AUDIO_FOLDER}/urgent.mp3`,
-  reveal: `${AUDIO_FOLDER}/reveal.mp3`,
-  winner: `${AUDIO_FOLDER}/winner.mp3`,
-  tension: `${AUDIO_FOLDER}/tension.mp3`,
-  hit: `${AUDIO_FOLDER}/hit.mp3`,
-  go: `${AUDIO_FOLDER}/go.mp3`,
-  "time-up": `${AUDIO_FOLDER}/time-up.mp3`,
-} as const;
+// One sound effect: its file, how loud it is played, and how it behaves when
+// asked for often. docs/design/audio/sound-map.md says what each is for and
+// where the levels come from.
+export interface Effect {
+  file: string;
+  gain: number;
+  // Asked for again sooner than this, it is not played twice.
+  gapMs: number;
+  // How far into the file its hit is, for a picture that lands with it.
+  hitMs?: number;
+  // How long the music makes way for it.
+  dipMs?: number;
+  // True where a new one plays over the last instead of taking its place.
+  overlap?: boolean;
+}
+
+const effect = (
+  code: string,
+  gain: number,
+  gapMs: number,
+  more: Omit<Effect, "file" | "gain" | "gapMs"> = {},
+): Effect => ({
+  file: `${AUDIO_FOLDER}/${code}.flac`,
+  gain,
+  gapMs,
+  ...more,
+});
+
+export const EFFECTS = {
+  // Not delivered yet (S-03 and S-08): the earlier files stay.
+  boss: { file: `${AUDIO_FOLDER}/boss.mp3`, gain: 1, gapMs: 0 },
+  found: { file: `${AUDIO_FOLDER}/found.mp3`, gain: 1, gapMs: 0 },
+  // The office and the evening's turns.
+  join: effect("S-01", 2.24, 400),
+  start: effect("S-02", 3.67, 400),
+  screen: effect("S-05", 1.6, 400),
+  waiting: effect("S-11", 1.4, 400),
+  flush: effect("S-47", 0.65, 400, { overlap: true }),
+  // Sleuthing.
+  spend: effect("S-06", 1.32, 250),
+  squirm: effect("S-09", 1.05, 1000),
+  minute: effect("S-36", 0.47, 1000),
+  // Mini-games.
+  right: effect("S-12", 1.11, 250),
+  wrong: effect("S-13", 0.78, 250),
+  heart: effect("S-14", 16.4, 250),
+  tick: effect("S-15", 8.41, 250),
+  "time-up": effect("S-16", 1.53, 1000),
+  claim: effect("S-17", 0.35, 90),
+  freeze: effect("S-18", 0.48, 250),
+  filed: effect("S-20", 2.4, 120),
+  vote: effect("S-21", 1.76, 120),
+  fooled: effect("S-22", 1.23, 250, { dipMs: 2500 }),
+  hit: effect("S-23", 5.82, 90),
+  slip: effect("S-24", 2.88, 120),
+  open: effect("S-25", 3.63, 250),
+  sudden: effect("S-26", 1.76, 1000, { dipMs: 2500 }),
+  winner: effect("S-27", 0.79, 1000, { dipMs: 2000 }),
+  prize: effect("S-37", 1.04, 1000, { hitMs: 680 }),
+  lifeline: effect("S-38", 1.5, 1000),
+  van: effect("S-39", 1.14, 1000),
+  question: effect("S-41", 1.68, 400),
+  lock: effect("S-42", 3.27, 120),
+  go: effect("S-43", 0.22, 400),
+  urgent: effect("S-44", 1.48, 250),
+  reveal: effect("S-45", 2.88, 250),
+  tension: effect("S-46", 2.63, 1000),
+  // Last Call and the ending.
+  report: effect("S-29", 2.34, 400),
+  accusation: effect("S-30", 4.17, 250),
+  truth: effect("S-31", 0.6, 1000, { dipMs: 5500 }),
+  solved: effect("S-32", 1.11, 1000),
+  unsolved: effect("S-33", 1.14, 1000, { hitMs: 4930 }),
+  award: effect("S-40", 1.01, 250, { overlap: true }),
+} satisfies Record<string, Effect>;
 
 // Founder-delivered tracks, encoded losslessly. Keep the checklist IDs.
 export const MUSIC_FILES = {

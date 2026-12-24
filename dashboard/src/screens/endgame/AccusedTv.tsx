@@ -30,7 +30,12 @@ export default function AccusedTv({ round }: SlotProps) {
   }, [key, round.hostPaced]);
   const page = round.hostPage ?? 0;
   const focused = round.hostPaced ? Math.min(page, rows.length - 1) : step;
-  useEffect(() => playCue("drum"), [focused]);
+  // Each name once; the page that then shows them all together is quiet.
+  const allTogether = !round.hostPaced && step >= rows.length;
+  useEffect(() => {
+    if (rows.length > 0 && (!allTogether || prefersReducedMotion()))
+      playCue("accusation", `${round.phaseEntry}:${focused}`);
+  }, [focused, rows.length > 0, allTogether]);
   const shown = round.hostPaced
     ? rows.slice(Math.max(0, focused), Math.max(0, focused) + 1)
     : step >= rows.length

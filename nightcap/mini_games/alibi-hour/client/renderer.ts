@@ -7,11 +7,13 @@ import {
   tvCue,
   tvScores,
   type MiniGameContext,
+  type MiniGameCue,
   type SurfaceLifecycle,
 } from "@arcwright/mini-game-kit";
 import "./styles.css";
 
 type State = MiniGameContext["state"];
+const URGENT_SECONDS = 5;
 interface Card {
   id: number;
   text: string;
@@ -45,7 +47,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     draft = "",
     lastTurn = -1,
     scene = "",
-    lastSecond = -1;
+    lastSecond = -1,
+    lowest = Infinity;
   let pending = "",
     accepted = "",
     error = "",
@@ -82,7 +85,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     lastSecond = seconds;
     if (timer) timer.textContent = String(seconds);
     if (!phone) tvClock(root, String(seconds), seconds <= 3);
-    if (!phone && seconds) tvCue(root, seconds <= 3 ? "urgent" : "tick");
+    // A clock corrected backwards, or a redraw, does not sound a second twice.
+    if (phone || !seconds || seconds >= lowest) return;
+    lowest = seconds;
+    if (scene.split("/")[1] === "countdown") tvCue(root, "tick");
+    else if (seconds <= URGENT_SECONDS) tvCue(root, "urgent");
   }
   function draw(next: State) {
     if (disposed) return;
@@ -233,22 +240,29 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       previousReady.clear();
       scene = key;
       lastSecond = -1;
+      lowest = Infinity;
       error = "";
-      if (!phone)
-        tvCue(
-          root,
-          s.phase === "result"
+      // The pause before a card is left quiet, so the reveal has room.
+      const picked = Boolean(lastCard?.voters.length);
+      const cue: MiniGameCue | undefined =
+        s.phase === "result"
+          ? s.winners?.length
             ? "winner"
-            : s.phase === "suspense"
-              ? "tension"
-              : s.phase === "reveal"
-                ? lastCard?.truth
-                  ? "right"
-                  : "reveal"
-                : s.phase === "vote"
-                  ? "question"
-                  : "go",
-        );
+            : "wrong"
+          : s.phase === "write"
+            ? "go"
+            : s.phase === "vote"
+              ? "question"
+              : s.phase !== "reveal"
+                ? undefined
+                : lastCard?.truth
+                  ? picked
+                    ? "right"
+                    : "wrong"
+                  : picked
+                    ? "fooled"
+                    : "reveal";
+      if (!phone && cue) tvCue(root, cue);
     }
     const subject = name(s.subject),
       mine = s.private?.[me],
@@ -324,6 +338,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
               ? "Type the truth."
               : "Type a believable lie about " + subject + "."
             : "Type your answer on your phone.";
+      const newest = s.ready.some((id) => !previousReady.has(id));
+      if (!phone && newest && s.phase === "write") tvCue(root, "filed");
+      if (!phone && newest && s.phase === "vote") tvCue(root, "vote");
       if (!phone && s.phase === "write") {
         const files = add(body, "div", "ah-files");
         files.setAttribute("aria-live", "polite");
@@ -335,9 +352,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
           file.classList.toggle("ah-filed", ready);
           file.classList.toggle("ah-arrival", ready && !previousReady.has(id));
         }
-        if (s.ready.some((id) => !previousReady.has(id))) tvCue(root, "lock");
-        previousReady = new Set(s.ready);
       }
+      previousReady = new Set(s.ready);
       if (phone && locked) {
         add(
           body,
