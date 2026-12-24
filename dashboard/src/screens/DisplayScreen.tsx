@@ -261,6 +261,7 @@ function Lobby({
     ? `${joinBaseUrl}/join?code=${encodeURIComponent(lobby.join_code)}`
     : null;
   const office = usePicture(pictures("L-01"));
+  const painted = office !== null || take("VID-02") !== null;
   const [testing, test] = useState(false);
   const line = take("LOB-06");
   useEffect(() => {
@@ -309,9 +310,14 @@ function Lobby({
       tune="M-01"
       lobby
     >
-      <div className={office ? "tv-lobby tv-painted" : "tv-lobby"}>
-        {office ? (
-          <Backdrop code="L-01" still={office} video="VID-02" />
+      <div className={painted ? "tv-lobby tv-painted" : "tv-lobby"}>
+        {painted ? (
+          <Backdrop
+            code="L-01"
+            still={office}
+            video="VID-02"
+            drawing={<Art svg={OFFICE_SVG} className="tv-office" />}
+          />
         ) : (
           <Art svg={OFFICE_SVG} className="tv-office" />
         )}

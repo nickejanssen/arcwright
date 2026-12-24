@@ -4701,7 +4701,8 @@ html[data-reduce-motion="always"] .lr-plug {
   gap: 0;
 }
 .tv-backdrop img,
-.tv-backdrop video {
+.tv-backdrop video,
+.tv-backdrop .tv-office {
   grid-area: 1/1;
   min-height: 0;
   min-width: 0;

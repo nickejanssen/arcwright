@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { prefersReducedMotion } from "../mini-game-kit/dom";
 import { take, pictures } from "./takes";
 
@@ -64,11 +65,14 @@ export function Backdrop({
   code,
   video,
   still,
+  drawing,
   limit = false,
 }: {
   code: string;
   video?: string;
   still?: string | null;
+  // Shown under the video when there is no still.
+  drawing?: ReactNode;
   limit?: boolean;
 }) {
   const image = usePicture(
@@ -85,7 +89,7 @@ export function Backdrop({
   if ((!src || expired) && !clip) return null;
   return (
     <div className="tv-backdrop" aria-hidden="true">
-      {src && !expired && <img src={src} alt="" />}
+      {src && !expired ? <img src={src} alt="" /> : drawing}
       {clip && (
         <Video key={clip.url} src={clip.url} loop={video === "VID-02"} />
       )}

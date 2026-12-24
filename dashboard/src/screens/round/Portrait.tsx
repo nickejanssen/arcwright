@@ -2,7 +2,6 @@
 // portrait slot (L1b), else a drawing made from their ID, so the same person
 // looks the same on every phone and on the TV. It holds no words.
 
-import { useEffect, useState } from "react";
 import { usePicture } from "../../tv/Media";
 import { take } from "../../tv/takes";
 import Art from "../../art/Art";
@@ -35,14 +34,6 @@ export default function Portrait(props: {
 }) {
   const mood = props.mood ?? "neutral";
   const painted = usePicture(portraitPaths(props.seed, mood));
-  const [expired, expire] = useState<string | null>(null);
-  const key = props.seed + ":" + painted;
-  useEffect(() => {
-    expire(null);
-    const id = setTimeout(() => expire(key), 60000);
-    return () => clearTimeout(id);
-  }, [key]);
-  if (expired === key) return null;
   const className = `rd-portrait${props.className ? ` ${props.className}` : ""}`;
   return painted ? (
     <img

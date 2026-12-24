@@ -2,10 +2,10 @@ import { mount, setUrl } from "./helpers/dom.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act } from "react";
-import { Video } from "../src/tv/Media.js";
+import { Backdrop, Video } from "../src/tv/Media.js";
 import { fits, lobbyTest, readTakes, take } from "../src/tv/takes.js";
 import { shotArt } from "../src/tv/slots.js";
-import { portraitPaths } from "../src/screens/round/Portrait.js";
+import Portrait, { portraitPaths } from "../src/screens/round/Portrait.js";
 
 test("one alternative, two new cards and the original door", async () => {
   const shots = Array.from({ length: 24 }, (_, index) => ({
@@ -74,5 +74,43 @@ test("reduced motion never starts video", async () => {
   } finally {
     await view.unmount();
     document.documentElement.removeAttribute("data-reduce-motion");
+  }
+});
+test("a portrait stays while a player is still reading", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const view = await mount(<Portrait seed="sample" />);
+  try {
+    await act(async () => t.mock.timers.tick(5 * 60_000));
+    assert.ok(view.container.querySelector(".rd-portrait"));
+  } finally {
+    await view.unmount();
+  }
+});
+test("a video plays without its still, over the drawing", async () => {
+  const real = globalThis.fetch;
+  const file = "b".repeat(64) + ".mp4";
+  try {
+    globalThis.fetch = async () =>
+      Response.json({ owner: "AW-460", takes: { "VID-02": { file } } });
+    await readTakes();
+    const view = await mount(
+      <Backdrop
+        code="L-01"
+        still={null}
+        video="VID-02"
+        drawing={<i className="drawn" />}
+      />,
+    );
+    try {
+      assert.ok(view.container.querySelector("video"));
+      assert.ok(view.container.querySelector(".drawn"));
+    } finally {
+      await view.unmount();
+    }
+  } finally {
+    globalThis.fetch = async () =>
+      Response.json({ owner: "AW-460", takes: {} });
+    await readTakes();
+    globalThis.fetch = real;
   }
 });

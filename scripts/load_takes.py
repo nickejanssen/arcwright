@@ -172,7 +172,11 @@ def tutorial_windows():
         voice = hints.get("voice_ms", 0)
         hold = max(
             hints["duration_ms"],
-            ceil(voice / hints.get("voice_rate", 1)) + 600 if voice else 0,
+            hints.get("pause_before_ms", 0)
+            + ceil(voice / hints.get("voice_rate", 1))
+            + 600
+            if voice
+            else 0,
         )
         lead = (hints.get("scene_data", {}).get("flushes", 1) - 1) * 560
         windows[f"HTP-{i:02}"] = hold - lead
