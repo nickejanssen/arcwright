@@ -501,9 +501,17 @@ def test_installed_command_guide_examples(capsys, project, monkeypatch):
     monkeypatch.setattr(toolkit_command, "find_spec", lambda name: object())
     monkeypatch.chdir(root)
 
+    expected = {
+        arcwright.MINIGAME_SCRIPT: [
+            "play",
+            "mini_games/battle-of-wits",
+            "--join-code",
+        ],
+        arcwright.EVENING_SCRIPT: [],
+    }
+
     def launch(_root, script, args, *, as_json):
-        assert script == arcwright.MINIGAME_SCRIPT
-        assert args == ["play", "mini_games/battle-of-wits", "--join-code"]
+        assert args == expected[script]
         return 0
 
     monkeypatch.setattr(arcwright, "launch", launch)

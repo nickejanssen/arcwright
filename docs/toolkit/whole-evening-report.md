@@ -47,7 +47,9 @@ the invented test case. It worked if the last line ends with
   seats and counts only: no names, answers or clue wording. If the file is not
   in this checkout, give its path after the flag.
 - `--full` plays more tables, several times each. It is much slower.
-- `--json` writes the same results as data.
+- `--json` prints the standard `arcwright` pass or fail result; the report goes to
+  the error stream, or to the `--out` file. For the full results as data, run
+  `python scripts/evening_simulation.py --json`.
 - `--workers 2` uses less of your PC, for example while a game is running.
 
 ## Read the report
