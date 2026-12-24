@@ -195,12 +195,14 @@ On 24 December 2026 pretend players played the real API with this branch's TV in
 | --- | --- |
 | Unsolved evening | Whole evening, four mini-games, Last Call, the unsolved ending |
 | Solved evening | Whole evening up to the verdict, with the round clock left to run out once. It stopped there on AW-458. |
-| Solved ending | The same evening carried on from its saved state, with AW-458 worked around in the test only: sudden death twice, SOLVED, two awards. The robots did not press in sudden death. |
+| Solved ending | The same evening carried on from its saved state, with AW-458 worked around in the test only: sudden death twice, SOLVED, two awards. |
+| Sudden death again | The solved ending on the new mini-game TV layout (PR 755), with both solvers tapping: tension, reveal, the winner's fanfare, SOLVED, two awards |
 | Lock race again | The first three rounds, after the lock race fix, with the TV's connection cut for 5 seconds in Alibi Hour |
 
 - **Every wired TV effect played at its mapped moment in at least one run.** No unwired code played.
 - **The lock race was silent in both whole evenings.** The TV did not listen for taps, so S-23, S-24, S-25 and the last-seconds ticks never came. Fixed here, and all of them played in the last run.
 - **Count-in ticks doubled in the first evening.** Fixed here; three ticks per count-in since.
+- **A tap in case 1a's sudden death has no TV sound.** It is the one-tap version, and where a tap landed stays secret until the reveal. The tap sounds (S-23 on the gold, S-42 off it) belong to the three-pin version, which case 1a does not use.
 - **The cut connection** replayed nothing and doubled nothing.
 - **At most five effects** were live at once, counting one fading out.
 - **By design, some sounds are cut short:** the last player's report (S-29) gives way to the next screen, and a fast repeat fades the one before it.
