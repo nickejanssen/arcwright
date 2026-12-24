@@ -300,19 +300,15 @@ function PlanStage({
   );
 }
 
-// A sleuth leaves somebody's count, which everyone can see in the ledger.
-function useSpendCue(players: RoundState["players"]) {
-  const before = useRef(new Map<string, number>());
-  const budgets = players.map((p) => `${p.participantId}:${p.budget}`).join();
+// The engine counts each new place somebody spends a sleuth on.
+function useSpendCue(visits: number | undefined) {
+  const before = useRef(visits);
   useEffect(() => {
-    let spent = false;
-    for (const { participantId, budget } of players) {
-      if (budget == null) continue;
-      spent ||= budget < (before.current.get(participantId) ?? budget);
-      before.current.set(participantId, budget);
+    if (visits !== undefined && before.current !== undefined) {
+      if (visits !== before.current) playCue("spend");
     }
-    if (spent) playCue("spend");
-  }, [budgets]);
+    before.current = visits;
+  }, [visits]);
 }
 
 export default function ThinkingTv({ round, sessionId }: SlotProps) {
@@ -321,7 +317,7 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
   useEffect(() => {
     if (lastMinute) playCue("minute", `${round.phaseEntry}`);
   }, [lastMinute, round.phaseEntry]);
-  useSpendCue(round.players);
+  useSpendCue(round.plan?.visitRevision);
   const plan = round.plan ?? null;
   const reaction = useHuntReaction(sessionId, round, nudge);
   const hasLedger =

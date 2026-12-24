@@ -43,7 +43,7 @@ Levels come in four sizes, by how loud 0.4 seconds of the sound is before the TV
 | S-03 Vesper's signature | **Not delivered.** `boss.mp3` stays: once as the practice case opens and once as the briefing opens. | `StoryTv.tsx` | once each | silent |
 | S-04 Tap on a phone | **Phone only**, inside mini-games, on a tap that sends an answer. It replaces the beep there today. Other screens stay silent, as Nico's guide suggests. | `phoneFx().tap` in `mini-game-kit/fx.ts` | none | today's beep |
 | S-05 The screen changes | The TV moves to a new part of the evening, or from a mini-game's title to its rules. | `useTvCues` in `DisplayScreen.tsx`; `BriefingTv.tsx` | 400 ms | the old chime |
-| S-06 A sleuth is spent | Someone's sleuth count drops while the room is searching. | `ThinkingTv.tsx`: a player's `budget` falls | 250 ms | silent |
+| S-06 A sleuth is spent | Someone spends a sleuth on a place that is new to them. | `ThinkingTv.tsx`: the engine's `visit_revision` rises | 250 ms | silent |
 | S-07 Found something | **Not wired.** The find is private to one phone. On the TV it would give the player away. | none | | |
 | S-08 A finding is shared | **Not delivered.** `found.mp3` stays: a shared card goes up on the TV. | `ThinkingTv.tsx` | none | silent |
 | S-09 A suspect is caught out | The squirm takes over the side of the TV. | `ThinkingTv.tsx`: a new squirm | 1 s | the old sting |
