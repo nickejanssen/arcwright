@@ -698,7 +698,11 @@ class MiniGameRuntime:
         run = await self._load_run(run_id)
         if run.status != "active":
             return None
-        expired = run.deadline is not None and self._clock() > run.deadline
+        deadline = run.deadline
+        if deadline is not None and deadline.tzinfo is None:
+            # SQLite drops the zone, also for games that save no roster.
+            deadline = deadline.replace(tzinfo=timezone.utc)
+        expired = deadline is not None and self._clock() > deadline
         if expired:
             handled = await self._handle_deadline_transition(run, self._clock())
             if not handled and run.status == "active":
