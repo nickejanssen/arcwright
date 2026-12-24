@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 HOST_SCRIPT = Path("scripts/host_game.py")
+EVENING_SCRIPT = Path("scripts/evening_simulation.py")
 MINIGAME_SCRIPT = Path("docs/skills/arcwright-minigame/scripts/minigame_tool.py")
 PUBLISH_VERBS = ("build", "publish", "cancel", "take-down", "set-current", "archive")
 READINESS_VERBS = (
@@ -66,7 +67,7 @@ MINIGAME_VERBS = (
     "preview",
     *READINESS_VERBS,
 )
-COMMAND_AREAS = ("start", "minigame", "playtest", *TOOLKIT_COMMANDS)
+COMMAND_AREAS = ("start", "minigame", "playtest", "evening", *TOOLKIT_COMMANDS)
 
 
 def command_hint(word: str, choices: tuple[str, ...]) -> str:
@@ -964,6 +965,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     words = positionals(argv, parser)
     action = argv[words[0]] if words else None
+    if action == "evening":  # pretend players; it has its own options and help
+        root = checkout_root(None)
+        return launch(root, EVENING_SCRIPT, argv[words[0] + 1 :], as_json=False)
     if action in TOOLKIT_COMMANDS or (
         action == "playtest" and len(words) > 1 and argv[words[1]] in PAGE_COMMANDS
     ):
