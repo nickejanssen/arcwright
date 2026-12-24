@@ -152,7 +152,8 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
     hasLedger &&
     !result &&
     !failed &&
-    !(over && (idle || loading));
+    // Finished, and its result cannot be read: the bar says so.
+    !(over && (idle || loading || stuck));
   const unreachable = stuck && !over ? copy.vesper.miniGameUnreachable : null;
   return (
     <TvLayout
