@@ -13,6 +13,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, TypeAdapter
 
 from engine.session.models import QualityTier, SessionStatus
+from engine.session.winner import DecidedBy
 
 
 class CreateSessionRequest(BaseModel):
@@ -684,18 +685,7 @@ class ResultPlayerResponse(BaseModel):
 class ResultResponse(BaseModel):
     """Who won (nobody, when ``winners`` is empty) and which rule decided it."""
 
-    decided_by: Literal[
-        "no_solver",
-        "only_solver",
-        "mini_game_wins",
-        "mini_game_placings",
-        "shared",
-        "closest",
-        "closest_tie",
-        "duel",
-        "duel_shared",
-        "duel_unavailable",
-    ]
+    decided_by: DecidedBy
     winners: list[WinnerResponse]
     players: list[ResultPlayerResponse]
     contenders: list[str] = Field(default_factory=list)
