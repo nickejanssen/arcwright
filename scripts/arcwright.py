@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 HOST_SCRIPT = Path("scripts/host_game.py")
+EVENING_SCRIPT = Path("scripts/evening_simulation.py")
 MINIGAME_SCRIPT = Path("docs/skills/arcwright-minigame/scripts/minigame_tool.py")
 PUBLISH_VERBS = ("build", "publish", "cancel", "take-down", "set-current", "archive")
 READINESS_VERBS = (
@@ -66,7 +67,7 @@ MINIGAME_VERBS = (
     "preview",
     *READINESS_VERBS,
 )
-COMMAND_AREAS = ("start", "minigame", "playtest", *TOOLKIT_COMMANDS)
+COMMAND_AREAS = ("start", "minigame", "playtest", "evening", *TOOLKIT_COMMANDS)
 
 
 def command_hint(word: str, choices: tuple[str, ...]) -> str:
@@ -988,11 +989,43 @@ def build_parser() -> StartParser:
     return parser
 
 
+def evening(args: list[str]) -> int:
+    """Run the pretend-player report. ``--root`` and ``--json`` mean what they
+    mean for every command; the report's own options pass through."""
+    shared = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    shared.add_argument("--root", type=Path)
+    shared.add_argument("--json", action="store_true")
+    options, rest = shared.parse_known_args(args)
+    error = None
+    try:
+        root = checkout_root(options.root)
+        status = launch(root, EVENING_SCRIPT, rest, as_json=options.json)
+        if status:
+            error = StartError(
+                status,
+                "evening_failed",
+                "The simulated evenings did not pass.",
+                "Read the report and the messages above, then run it again.",
+            )
+    except (OSError, ValueError) as exc:
+        error = StartError(
+            4, "setup", str(exc), "Run from an Arcwright checkout and try again."
+        )
+    if options.json:
+        data = {"kind": "evening", "simulated": True, "counts_as_playtest": False}
+        print_json(None if error else data, error)
+    elif error:
+        print(f"{error}\nNext: {error.error['next_step']}", file=sys.stderr)
+    return error.status if error else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = build_parser()
     words = positionals(argv, parser)
     action = argv[words[0]] if words else None
+    if action == "evening":  # pretend players; it has its own options and help
+        return evening(argv[: words[0]] + argv[words[0] + 1 :])
     if action in TOOLKIT_COMMANDS or (
         action == "playtest" and len(words) > 1 and argv[words[1]] in PAGE_COMMANDS
     ):

@@ -7,6 +7,7 @@ HELP = """Arcwright toolkit
   doctor [--phones]  Check this computer and troubleshoot phone links.
   status / resume    Find local work and the next safe step.
   undo / save        Preview a reversal or prepare a review pull request.
+  evening            Play whole evenings with pretend players and report.
   minigame           Play, edit, check and manage mini-games.
   playtest           List, new, register, check, archive, build, publish, cancel,
                      take-down and set-current.
