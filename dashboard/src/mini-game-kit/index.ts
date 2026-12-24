@@ -14,6 +14,7 @@ export {
   tvCue,
   hostSays,
   holdSeats,
+  plainScores,
   seatOf,
   tvClock,
   tvScores,

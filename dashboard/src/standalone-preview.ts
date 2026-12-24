@@ -3,6 +3,7 @@ import type {
   MiniGameRenderer,
   SurfaceLifecycle,
 } from "./mini-game-kit/index";
+import { plainScores } from "./mini-game-kit/index";
 import type { MiniGameState } from "./mini-game-kit/wire-types";
 
 type PreviewSurface = "phone" | "shared_display";
@@ -66,13 +67,23 @@ export async function mountPreview(
     const stage = root.querySelector<HTMLElement>("#game")!;
     stage.hidden = false;
     let lifecycle: SurfaceLifecycle | undefined;
+    let clearScores: (() => void) | undefined;
     function render(): void {
       lifecycle?.unmount();
+      clearScores?.();
+      clearScores = undefined;
       stage.replaceChildren();
       message.textContent = "";
       const surface = surfacePicker.value as PreviewSurface;
       stage.dataset.previewSurface = surface;
       const frame = preview.frames[Number(framePicker.value)];
+      if (surface === "shared_display") {
+        const names = frame.surfaces[surface].playerNames;
+        clearScores = plainScores(
+          stage,
+          (id, index) => names?.[id] ?? `Player ${index + 1}`,
+        );
+      }
       lifecycle = renderer.mount(stage, {
         surface,
         sessionId: "preview",

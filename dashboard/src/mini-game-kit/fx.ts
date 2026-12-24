@@ -65,6 +65,44 @@ export function tvClock(root: HTMLElement, text: string, hurry = false): void {
   send(root, "mini-game-clock", { text, hurry });
 }
 
+// Scores and the clock as one plain line above the game, for a shared screen
+// without the TV's player strip: the author's preview and nightcap-web.
+// Returns what takes it away again.
+export function plainScores(
+  stage: HTMLElement,
+  nameOf: (id: string, index: number) => string,
+): () => void {
+  const line = stage.ownerDocument.createElement("p");
+  line.className = "mgk-plain-scores";
+  let clock = "";
+  let scores: TvScore[] = [];
+  const draw = () => {
+    const parts = scores.map((entry, index) => {
+      const of = entry.of === undefined ? "" : `/${entry.of}`;
+      const note = entry.note ? ` ${entry.note}` : "";
+      const star = entry.lead ? "★ " : "";
+      return `${star}${nameOf(entry.id, index)}: ${entry.score}${of}${note}`;
+    });
+    line.textContent = [...(clock ? [clock] : []), ...parts].join(" · ");
+  };
+  const onScores = (event: Event) => {
+    scores = (event as CustomEvent<TvScore[]>).detail;
+    draw();
+  };
+  const onClock = (event: Event) => {
+    clock = (event as CustomEvent<{ text: string }>).detail.text;
+    draw();
+  };
+  stage.addEventListener("mini-game-scores", onScores);
+  stage.addEventListener("mini-game-clock", onClock);
+  stage.before(line);
+  return () => {
+    stage.removeEventListener("mini-game-scores", onScores);
+    stage.removeEventListener("mini-game-clock", onClock);
+    line.remove();
+  };
+}
+
 type Seated = Element & { miniGameSeats?: string[] };
 
 // The shell names the players in the order it draws them. A property and not an
