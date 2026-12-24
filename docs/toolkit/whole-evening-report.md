@@ -58,6 +58,8 @@ the invented test case. It worked if the last line ends with
   hiding clues beat sharing them, and how evenings were decided.
 - **Private fields** lists anything one player could see that belonged to
   another.
+  It compares screens with what the saved game says each player was told, so
+  it does not notice a clue nobody has found yet appearing on the shared screen.
 - **Evenings** and **Players** show each evening and each seat.
 - **How the pretend players behave** lists the assumptions. Read it before
   drawing a conclusion: a finding can come from how the robots play.

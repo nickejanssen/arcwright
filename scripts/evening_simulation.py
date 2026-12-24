@@ -60,6 +60,8 @@ FULL_TABLES = (
     ("idle", "gamer", "hides", "shares"),
 )
 FULL_REPEATS = 5
+# A gap in solve rates at or below this is noise: one seat in the default eight.
+CLEAR_GAP = 1 / 8
 
 
 def plan(tables: tuple[tuple[str, ...], ...], repeats: int) -> list[tuple]:
@@ -131,6 +133,18 @@ def _table_name(evening: dict[str, Any]) -> str:
     return ", ".join(evening["lineup"])
 
 
+def _verdict(hidden: dict[str, float], shared: dict[str, float]) -> str:
+    """Whether hiding or sharing solved the case more often. A gap of one seat in
+    eight or less is noise, whatever the number of seats."""
+    if not hidden["seats"] or not shared["seats"]:
+        return "Not measured: no evening had both at the table."
+    gap = hidden["solved"] / hidden["seats"] - shared["solved"] / shared["seats"]
+    if abs(gap) <= CLEAR_GAP:
+        return "No clear difference at solving the case."
+    better, worse = ("Hiding", "sharing") if gap > 0 else ("Sharing", "hiding")
+    return f"{better} beat {worse} at solving the case."
+
+
 def summarize(evenings: list[dict[str, Any]]) -> dict[str, Any]:
     finished = [e for e in evenings if "failed" not in e]
     leaks: dict[str, int] = {}
@@ -168,14 +182,7 @@ def summarize(evenings: list[dict[str, Any]]) -> dict[str, Any]:
                 winners[seat["type"]] = winners.get(seat["type"], 0) + 1
     worst = waits[0] if waits else None
     shared, hidden = contest["shares"], contest["hides"]
-    if not shared["seats"]:
-        verdict = "Not measured: no evening had both at the table."
-    elif abs(hidden["solved"] - shared["solved"]) <= 1:
-        verdict = "No clear difference at solving the case."
-    elif hidden["solved"] > shared["solved"]:
-        verdict = "Hiding beat sharing at solving the case."
-    else:
-        verdict = "Sharing beat hiding at solving the case."
+    verdict = _verdict(hidden, shared)
     return {
         "simulated": True,
         "counts_as_playtest": False,
@@ -257,12 +264,12 @@ def markdown(evenings: list[dict[str, Any]], *, private: bool) -> str:
         for beat in seat["rounds_with_nothing_to_spend"]
     ]
     rounds = {beat: stuck.count(beat) for beat in sorted(set(stuck))}
+    seated = sum(len(evening.get("seats", [])) for evening in evenings)
     lines += [
         "- **Rounds a player had nothing to investigate:** "
         + (
             ", ".join(
-                f"{beat} ({count} time{'' if count == 1 else 's'})"
-                for beat, count in rounds.items()
+                f"{beat} ({count} of {seated} seats)" for beat, count in rounds.items()
             )
             or "none"
         )
@@ -279,10 +286,11 @@ def markdown(evenings: list[dict[str, Any]], *, private: bool) -> str:
         f"sharers {shared['findings']}. Wins: hiders {hid['won']}, sharers "
         f"{shared['won']}; when both solve, sudden death picks the winner and "
         "sharing cannot change it, so a small gap there is luck.",
-        f"- Hiders followed a sharer's lead {hoard['leads_hiders_followed']} times; "
+        f"- Hiders looked where a sharer had shown something "
+        f"{hoard['leads_hiders_followed']} times; "
         f"{hoard['leads_that_paid']} of those gave them something the answer needs. "
-        "The rules pay a sharer nothing for showing a find, so sharing only helps "
-        "rivals.",
+        "A rule read in the code on 2026-12-24, not measured by this run: showing "
+        "a find pays the sharer nothing, so it can only help rivals.",
         "- **Winners by type:** "
         + (
             ", ".join(
@@ -316,7 +324,8 @@ def markdown(evenings: list[dict[str, Any]], *, private: bool) -> str:
         "",
         "All clocks: every phase run to its limit, the longest it lasts if nobody",
         "taps ready (steps the host moves on count nothing). Fixed clocks: only the",
-        "narration, the games and other time nobody can skip.",
+        "narration, the games and other time nobody can skip. Both columns use the",
+        "robots' game and contest speed, not a person's.",
         "",
         "| # | Table | Kind | Ending | Winner (seat) | Why | All clocks | Fixed clocks |",
         "|---|---|---|---|---|---|---|---|",

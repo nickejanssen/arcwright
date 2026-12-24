@@ -8,8 +8,10 @@ from dataclasses import replace
 
 import pytest
 
+from engine.events.bus import SessionEventBus
 from engine.events.models import AudienceTarget
-from engine.session import choices, phases
+from engine.mini_games.runtime import MiniGameRuntime
+from engine.session import choices, closing, commit_phase, phases
 from scripts import evening_driver as driver
 from scripts import evening_simulation as simulation
 
@@ -117,3 +119,121 @@ def test_the_default_matrix_covers_every_count_type_and_kind():
         for table, mode, _ in jobs
         if mode == "solved"
     )
+
+
+def test_a_clue_slipped_into_holdings_fails_the_run(
+    one_evening, capsys, monkeypatch: pytest.MonkeyPatch, tmp_path
+):
+    case = json.loads(driver.invented_case(tmp_path).read_text(encoding="utf-8"))
+    real = choices.read_holdings
+
+    async def everything(db, session_id, participant_id):
+        held = await real(db, session_id, participant_id)
+        have = {item.concept_id for item in held}
+        return held + [
+            replace(held[0], concept_id=c["concept_id"], text=c["text"])
+            for c in case["concepts"]
+            if c["concept_id"] not in have
+        ]
+
+    monkeypatch.setattr(choices, "read_holdings", everything)
+    assert simulation.main(one_evening()) == 1
+    assert any("never found in holdings" in what for what in report(capsys)["leaks"])
+
+
+def _screen_after_filing(monkeypatch: pytest.MonkeyPatch, extra) -> None:
+    """Add ``extra(db, session_id, players, entry)`` to the shared screen once
+    filing is over, which is where the old check stopped looking."""
+    real = driver.room_view
+
+    async def leaky(db, session_id, now):
+        view = await real(db, session_id, now)
+        players = sorted(await phases.human_player_ids(db, session_id), key=str)
+        entry = await commit_phase.latest_entry(db, session_id)
+        state = await phases.current_phase(db, session_id)
+        after = state is not None and state.beat_id in (
+            "resolution",
+            "verdict",
+            "closing",
+        )
+        if entry is None or not after:
+            return view
+        line = await extra(db, session_id, players, entry)
+        return replace(view, lines=(*view.lines, line)) if line else view
+
+    monkeypatch.setattr(driver, "room_view", leaky)
+
+
+def test_a_theory_on_the_screen_after_filing_fails_a_solved_run(
+    one_evening, capsys, monkeypatch: pytest.MonkeyPatch
+):
+    async def theory(db, session_id, players, entry):
+        filed = await commit_phase.theory_of(db, session_id, players[0], entry)
+        if filed.state != "locked":
+            return None
+        held = await choices.read_holdings(db, session_id, players[0])
+        return {"theory": {"answers": filed.answers}, "text": held[0].text}
+
+    _screen_after_filing(monkeypatch, theory)
+    assert simulation.main(one_evening()) == 1
+    leaks = report(capsys)["leaks"]
+    assert any("'theory' field" in what for what in leaks)
+    assert any("private text" in what for what in leaks)
+
+
+@pytest.mark.parametrize("field", ["correct_count", "right"])
+def test_a_sealed_score_sent_only_as_an_event_fails_the_run(
+    one_evening, capsys, monkeypatch: pytest.MonkeyPatch, field
+):
+    real = closing._public_result
+
+    def scored(case, result, sealed):
+        return {**real(case, result, sealed), "marks": [{field: 0}]}
+
+    monkeypatch.setattr(closing, "_public_result", scored)
+    assert simulation.main(one_evening("unsolved")) == 1
+    assert any("sealed score in event" in what for what in report(capsys)["leaks"])
+
+
+def test_a_clue_in_a_mini_game_event_fails_the_run(
+    one_evening, capsys, monkeypatch: pytest.MonkeyPatch
+):
+    """The runtime publishes on its own bus. A clue only that bus carries, to
+    the shared screen, has to be seen."""
+    found: list[str] = []
+    real_choose, real_publish = choices.choose, MiniGameRuntime._publish
+
+    async def choose(*args, **kwargs):
+        result = await real_choose(*args, **kwargs)
+        found.append(result.content)
+        return result
+
+    async def leaky(self, run, **event):
+        # The engine's own tick publishes through a different kind of bus, which
+        # the report already recorded. Plant only on the robot's.
+        ours = isinstance(self._bus, SessionEventBus)
+        public = event["target_audience"] is not AudienceTarget.specific_player
+        if ours and public and found:
+            event["payload"] = {**event["payload"], "hint": found[0]}
+        await real_publish(self, run, **event)
+
+    monkeypatch.setattr(choices, "choose", choose)
+    monkeypatch.setattr(MiniGameRuntime, "_publish", leaky)
+    assert simulation.main(one_evening()) == 1
+    assert any("event mini_game" in what for what in report(capsys)["leaks"])
+
+
+@pytest.mark.parametrize(
+    ("seats", "hidden", "shared", "expected"),
+    [
+        (8, 7, 8, "No clear difference"),
+        (8, 8, 6, "Hiding beat sharing"),
+        (100, 90, 88, "No clear difference"),
+        (100, 70, 90, "Sharing beat hiding"),
+    ],
+)
+def test_the_hoarding_margin_scales_with_the_seats(seats, hidden, shared, expected):
+    verdict = simulation._verdict(
+        {"seats": seats, "solved": hidden}, {"seats": seats, "solved": shared}
+    )
+    assert verdict.startswith(expected)

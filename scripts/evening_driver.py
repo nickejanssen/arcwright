@@ -87,6 +87,18 @@ def utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
+class _RecordingBus(SessionEventBus):
+    """The mini-game runtime publishes to its own bus; record it with the rest
+    so its events are checked too."""
+
+    def __init__(self, record: Recorder) -> None:
+        super().__init__()
+        self._record = record
+
+    async def publish(self, event: Any) -> Any:
+        return await self._record(await super().publish(event))
+
+
 class Clock:
     """The robot's time. ``run_out`` lets a phase reach its deadline."""
 
@@ -189,6 +201,7 @@ class Seat:
     sleuths_left: int = 0
     nothing_to_spend: list[str] = field(default_factory=list)
     filed: dict[str, str] = field(default_factory=dict)
+    proof: str | None = None
     locked: bool = False
 
 
@@ -248,7 +261,7 @@ class Evening:
         self.leaks: Counter = Counter()
         self.rec = Recorder()
         self._events_seen = 0
-        self._revealed = False
+        self._filing_over = False
         self._shared_places: dict[str, int] = {}
         self._public_concepts: set[str] = set()
         self._opening = frozenset(case.opening)
@@ -310,13 +323,65 @@ class Evening:
                 out.append((seat.number, "unshared finding", concept))
         return out
 
+    def _solution_sealed(self) -> bool:
+        """The arc keeps the answer secret when no locked theory has the card it
+        shows first. Worked out from what the robots filed."""
+        if not self._filing_over:
+            return False
+        if not any(
+            phase.unsolved_lines
+            for beat in self.arc.beats
+            for phase in beat.phases or ()
+        ):
+            return False
+        first = next(s for s in self.case.solution if s.shown_first)
+        return not any(
+            seat.locked
+            and seat.filed.get(first.slot_id) in {a.value for a in first.accepted}
+            for seat in self.seats
+        )
+
+    def _without_reveals(self, value: Any) -> Any:
+        """``value`` without the two things the ending tells the room on
+        purpose: each player's filed first card, and a solver's filed proof.
+        Both are dropped only where they match what that player filed."""
+        if is_dataclass(value) and not isinstance(value, type):
+            value = asdict(value)
+        if isinstance(value, (list, tuple)):
+            return [self._without_reveals(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        out = {key: self._without_reveals(item) for key, item in value.items()}
+        who = out.get("participant_id")
+        seat = next((s for s in self.seats if str(s.participant) == who), None)
+        if seat is None or not seat.locked or not self._filing_over:
+            return out
+        answer = out.get("answer")
+        first = next(s for s in self.case.solution if s.shown_first)
+        if isinstance(answer, dict) and answer.get("value") == seat.filed.get(
+            first.slot_id
+        ):
+            del out["answer"]
+        proof = out.get("proof")
+        if (
+            isinstance(proof, dict)
+            and seat.number in self._solvers()
+            and proof.get("concept_id") == seat.proof
+            and proof.get("text") == self._concept_text.get(seat.proof)
+        ):
+            del out["proof"]
+        return out
+
     def check(self, viewer: Seat | None, payload: Any, source: str) -> None:
-        if self._revealed:
-            return
+        who = f"seat {viewer.number}" if viewer else "the shared screen"
+        if self._solution_sealed():
+            if {"correct_count", "right"}.intersection(_keys_with_values(payload)):
+                self.leaks[f"{who} saw a sealed score in {source}"] += 1
+        if viewer is None:
+            payload = self._without_reveals(payload)
         seen = list(_strings(payload))
         exact = set(seen)
         whole = "\n".join(seen)
-        who = f"seat {viewer.number}" if viewer else "the shared screen"
         for owner, what, value in self._secrets(viewer):
             if value in exact or (len(value) >= _SUBSTRING_MIN and value in whole):
                 self.leaks[f"{who} saw seat {owner}'s {what} in {source}"] += 1
@@ -342,16 +407,8 @@ class Evening:
             ),
             "closing_view": await _quietly(closing.closing_view(db, session_id)),
         }
-        state = await current_phase(db, session_id)
-        sealed = (
-            self.mode == "unsolved"
-            and state is not None
-            and state.beat_id in ("resolution", "verdict", "closing")
-        )
         for source, payload in public.items():
             self.check(None, payload, source)
-            if sealed and {"correct_count"}.intersection(_keys_with_values(payload)):
-                self.leaks[f"the shared screen saw a sealed score in {source}"] += 1
         for seat in self.seats if phones else ():
             private = {
                 "holdings": await _quietly(
@@ -372,6 +429,11 @@ class Evening:
             }
             for source, payload in private.items():
                 self.check(seat, payload, source)
+            unfound = {c.concept_id for c in private["holdings"] or ()} - seat.held
+            if unfound:
+                self.leaks[
+                    f"seat {seat.number} saw a finding it never found in holdings"
+                ] += len(unfound)
             form = private["theory form"]
             if form is not None and form.theory.state != "none":
                 if form.theory.answers != seat.filed:
@@ -661,34 +723,40 @@ class Evening:
         return offered
 
     async def _remember(self, seat: Seat) -> None:
-        """What the engine says this seat holds and looked at, free looks
-        included. It comes from the saved record, never from what was sent, so
-        a message sent to the wrong phone still counts as a leak."""
-        held = await choices.read_holdings(
-            self.db, self.clock.session_id, seat.participant
-        )
-        for concept in held:
-            seat.held.add(concept.concept_id)
-            if concept.concept_id not in self._opening:
-                seat.texts.add(concept.text)
+        """What this seat is entitled to: the opening, and what the saved
+        decisions say it looked at or caught out. Never what a view or a message
+        gave it, which is what is being checked."""
         rows = await self.db.scalars(
             select(Decision).where(
                 Decision.session_id == self.clock.session_id,
-                Decision.decision_type == choices.CHOICE_DECISION,
+                Decision.decision_type.in_(
+                    [choices.CHOICE_DECISION, choices.CONFRONT_DECISION]
+                ),
             )
         )
+        seat.held.update(self._opening)
         for row in rows:
-            if row.context.get("participant_id") == str(seat.participant):
+            if row.context.get("participant_id") != str(seat.participant):
+                continue
+            if row.decision_type == choices.CHOICE_DECISION:
                 opportunity = self._contents[row.context["opportunity_id"]]
                 seat.texts.add(opportunity.content)
-                seat.held.update(opportunity.gives)
+                gained = opportunity.gives
+            else:
+                seat.texts.add(str(row.outcome.get("line", "")))
+                gained = row.outcome.get("gave", [])
+            seat.held.update(gained)
+            seat.texts.update(
+                self._concept_text[c] for c in gained if c not in self._opening
+            )
+        seat.texts.discard("")
 
     # --- mini-games ----------------------------------------------------------
 
     async def _mini_game(self, state: Any) -> None:
         runtime = MiniGameRuntime(
             self.db,
-            SessionEventBus(),
+            _RecordingBus(self.rec),
             default_registry(),
             clock=lambda: self.clock.now,
         )
@@ -934,6 +1002,7 @@ class Evening:
             if len(answers) < len(self.case.solution):
                 continue
             seat.filed = answers
+            seat.proof = proof
             await phases.save_theory_draft(
                 db,
                 session_id,
@@ -950,11 +1019,9 @@ class Evening:
             seat.choices["theory"] += 1
         await self.observe()
         state = await current_phase(db, session_id)
+        self._filing_over = True
         if state is not None and state.phase == "commit":
             await self.clock.run_out(state)
-        # From here the authored ending may say the answer on purpose, unless the
-        # case stays sealed because nobody solved it.
-        self._revealed = self.mode != "unsolved" and bool(self._solvers())
 
     def _solvers(self) -> set[int]:
         checks = check_theories(
