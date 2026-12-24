@@ -6,7 +6,9 @@ import {
   phoneFx,
   prefersReducedMotion,
   showStandings,
+  tvClock,
   tvCue,
+  tvScores,
   useCountdown,
   type MiniGameContext,
   type MiniGameCue,
@@ -150,6 +152,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let countdown: ReturnType<typeof useCountdown> | undefined;
   // The question as it stood before its reveal, shown until the answer lands.
   let earlier: Stage | undefined;
+  // The question whose last seconds have been called.
+  let hurried: number | undefined;
 
   function append<K extends keyof HTMLElementTagNameMap>(
     parent: HTMLElement,
@@ -476,26 +480,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     );
   }
 
-  function card(
-    list: HTMLElement,
-    id: string,
-    mood: string,
-    word: string,
-    meta: string,
-    said: string,
-  ): HTMLElement {
-    const item = append(list, "li");
-    item.className = "bow-player";
-    item.dataset.state = mood;
-    item.dataset.id = id;
-    append(item, "strong", names([id])).className = "bow-name";
-    append(item, "span", word).className = "bow-pill";
-    const line = append(item, "span", meta);
-    line.className = "bow-meta";
-    line.setAttribute("aria-label", said);
-    return item;
-  }
-
   // Where the engine's standing puts a player; nobody is placed while all tie.
   function placeOf(current: Stage, id: string): number | undefined {
     const tiers = current.standing ?? [];
@@ -512,89 +496,49 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     return `${place}${["st", "nd", "rd"][place - 1] ?? "th"}`;
   }
 
-  // The floor: who is ahead, what each is doing, and the score.
-  function renderPlayers(parent: HTMLElement, current: Stage): void {
-    const lives = Object.entries(current.lives ?? {});
-    if (!lives.length) return;
-    const strip = append(parent, "div");
-    strip.className = "bow-strip";
-    const list = append(strip, "ul");
-    list.className = "bow-players";
+  // The TV's score strip: who is ahead, what each is doing, and the score.
+  function report(current: Stage): void {
+    const lives = Object.keys(current.lives ?? {});
+    if (phone || !lives.length || state.resultHold) return;
     const locked = new Set(current.locked ?? []);
     const open = current.phase === "question" || holding(current);
     // Until the answer lands, hearts, points and places are the old ones.
     const shown =
       holding(current) && earlier?.index === current.index ? earlier : current;
     const points = shown.scores ?? scores;
-    const vanned = lives
-      .map(([id]) => id)
-      .filter((id) => (shown.lives?.[id] ?? 0) <= 0);
-    const floor = lives
-      .map(([id]) => id)
-      .filter((id) => !vanned.includes(id))
-      .sort((a, b) => (placeOf(shown, a) ?? 0) - (placeOf(shown, b) ?? 0));
-    for (const id of floor) {
-      const hearts = shown.lives?.[id] ?? 0;
-      const place = placeOf(shown, id);
-      const [mood, word] = open
-        ? locked.has(id)
-          ? ["locked", "✓ Locked in"]
-          : ["thinking", "Thinking"]
-        : current.correct?.includes(id)
-          ? ["right", "✓ Right"]
-          : ["wrong", "✗ Missed"];
-      const item = card(
-        list,
-        id,
-        mood,
-        word,
-        `${place ? `${ordinal(place)} ` : ""}${"♥".repeat(hearts)} ${points[id] ?? 0} pts`,
-        `${place ? `${ordinal(place)}, ` : ""}${livesText(hearts)}, ${points[id] ?? 0} points`,
-      );
-      if (place === 1) item.classList.add("bow-leader");
-    }
-    if (!vanned.length) return;
-    // Each side gets width in step with how many are on it.
-    strip.style.gridTemplateColumns = `${lives.length - vanned.length}fr ${vanned.length}fr`;
-    const van = append(strip, "ul");
-    van.className = "bow-van";
-    van.setAttribute("aria-label", "The van");
-    for (const id of vanned) {
-      const right = !open && current.van_correct?.includes(id) === true;
-      const word = right
-        ? "✓ Right"
-        : !open && current.out?.includes(id)
-          ? "To the van"
-          : open && locked.has(id)
-            ? "✓ Sent in"
-            : "In the van";
-      const total = current.van?.[id] ?? 0;
-      const item = card(
-        van,
-        id,
-        "van",
-        word,
-        `🎧 ${total} pts`,
-        `van score ${total}`,
-      );
-      // A right answer crackles through on the radio.
-      if (right) {
-        once(`crackle ${current.index} ${id}`, () => {
-          if (prefersReducedMotion(view)) return;
-          item.animate?.(
-            [0, -6, 6, -4, 4, 0].map((x) => ({
-              transform: `translateX(${x}px)`,
-            })),
-            { duration: 420, iterations: 2 },
-          );
-        });
-      }
-    }
-  }
-
-  function renderRoom(parent: HTMLElement, current: Stage): void {
-    renderTiles(parent, current);
-    renderPlayers(parent, current);
+    tvScores(
+      root,
+      state.participantIds,
+      lives.map((id) => {
+        const hearts = shown.lives?.[id] ?? 0;
+        if (hearts <= 0) {
+          const word =
+            !open && current.van_correct?.includes(id)
+              ? "✓ Right"
+              : !open && current.out?.includes(id)
+                ? "To the van"
+                : open && locked.has(id)
+                  ? "✓ Sent in"
+                  : "In the van";
+          return { id, score: current.van?.[id] ?? 0, note: `🎧 ${word}` };
+        }
+        const word = open
+          ? locked.has(id)
+            ? "✓ Locked in"
+            : hurried === current.index
+              ? "Hurry!"
+              : "Thinking"
+          : current.correct?.includes(id)
+            ? "✓ Right"
+            : "✗ Missed";
+        return {
+          id,
+          score: points[id] ?? 0,
+          note: `${"♥".repeat(hearts)} ${word}`,
+          lead: placeOf(shown, id) === 1,
+        };
+      }),
+    );
   }
 
   function renderLocked(parent: HTMLElement, current: Stage): void {
@@ -623,33 +567,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     ).className = "bow-place";
   }
 
-  // Where each player's card sits now, so a change of place can be seen.
-  function cardPlaces(): Map<string, number> {
-    return new Map(
-      Array.from(
-        root.querySelectorAll<HTMLElement>(".bow-players .bow-player"),
-        (item) => [item.dataset.id ?? "", item.getBoundingClientRect?.().left],
-      ),
-    );
-  }
-
-  function overtake(was: Map<string, number>): void {
-    if (prefersReducedMotion(view)) return;
-    for (const [id, left] of cardPlaces()) {
-      const from = (was.get(id) ?? left) - left;
-      if (!from) continue;
-      root
-        .querySelector<HTMLElement>(`.bow-player[data-id="${id}"]`)
-        ?.animate?.(
-          [{ transform: `translateX(${from}px)` }, { transform: "none" }],
-          { duration: 500, easing: "ease-in-out" },
-        );
-    }
-  }
-
   function renderQuestion(parent: HTMLElement, current: Stage): void {
     if (!phone) {
-      renderRoom(parent, current);
+      renderTiles(parent, current);
       return;
     }
     const mine = current.lives?.[ctx.characterId];
@@ -733,7 +653,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (!phone) {
       // The ringed tile, or the numbered order, is the answer.
       renderTiles(parent, current);
-      renderPlayers(parent, current);
       return;
     }
     const mine = current.lives?.[ctx.characterId];
@@ -919,16 +838,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         );
       }
       for (const id of stage.locked ?? []) {
-        once(`lock ${at} ${id}`, () => {
-          tvCue(root, "lock");
-          if (prefersReducedMotion(view)) return;
-          root
-            .querySelector<HTMLElement>(`.bow-player[data-id="${id}"]`)
-            ?.animate?.([{ transform: "scale(1.15)" }, { transform: "none" }], {
-              duration: 250,
-              easing: "ease-out",
-            });
-        });
+        once(`lock ${at} ${id}`, () => tvCue(root, "lock"));
       }
       return;
     }
@@ -943,10 +853,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   // The last seconds: the screen changes, and anyone still thinking is told.
   function hurry(second: string): void {
     root.querySelector(".bow")?.classList.add("bow-urgent");
-    for (const pill of root.querySelectorAll(
-      '.bow-player[data-state="thinking"] .bow-pill',
-    )) {
-      pill.textContent = "Hurry!";
+    if (stage && hurried !== stage.index) {
+      hurried = stage.index;
+      report(stage);
     }
     once(`pulse ${second}`, () => {
       if (prefersReducedMotion(view)) return;
@@ -1008,7 +917,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     drawn = next;
     revealTimers.splice(0).forEach(clearTimeout);
     countdown?.cancel();
-    const was = phone ? new Map<string, number>() : cardPlaces();
     root.replaceChildren();
     const panel = append(root, "section");
     panel.className = phone ? "bow bow-phone" : "bow bow-tv";
@@ -1016,7 +924,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     else if (stage?.phase === "reveal") panel.classList.add("bow-reveal");
     const head = append(panel, "header");
     head.className = "bow-head";
-    append(head, "h2", "Battle of Wits");
+    if (phone) append(head, "h2", "Battle of Wits");
     if (stage && !state.resultHold) {
       append(head, "p", `Question ${stage.index + 1} of ${stage.total}`);
       const todo = verb(stage);
@@ -1025,13 +933,18 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     let timer: HTMLElement | undefined;
     if (state.status === "paused" || state.resultHold?.paused) {
       append(head, "p", "Paused");
-    } else if (state.deadlineAt) {
+    } else if (state.deadlineAt && phone) {
       timer = append(head, "p");
       timer.className = "bow-timer";
       timer.setAttribute("aria-label", "Time remaining");
       // The clock starts with the answers.
       timer.hidden = counting;
     }
+    const timed =
+      state.status !== "paused" &&
+      !state.resultHold?.paused &&
+      Boolean(state.deadlineAt);
+    if (!phone && !timed) tvClock(root, "");
     if (state.resultHold) {
       renderResult(panel, state.resultHold);
     } else if (stage && counting) {
@@ -1057,16 +970,21 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     }
     if (feedback) append(panel, "p", feedback).setAttribute("role", "status");
     if (phone) fx.muteButton(panel);
-    overtake(was);
+    if (stage) report(stage);
     announce();
-    if (timer) {
-      const clock = timer;
+    if (timed) {
       countdown = useCountdown({
         deadlineAt: state.deadlineAt,
         view,
         now,
         onTick: (remaining) => {
-          clock.textContent = formatRemaining(remaining);
+          const time = formatRemaining(remaining);
+          if (timer) timer.textContent = time;
+          else {
+            const hurry =
+              stage?.phase === "question" && remaining <= URGENT_SECONDS * 1000;
+            tvClock(root, counting ? "" : time, hurry);
+          }
           const fuse = root.querySelector<HTMLElement>(".bow-fuse > span");
           if (fuse && stage?.answer_seconds) {
             const share = remaining / (stage.answer_seconds * 1000);

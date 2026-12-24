@@ -2,7 +2,9 @@ import {
   defineRenderer,
   hostSays,
   phoneFx,
+  tvClock,
   tvCue,
+  tvScores,
   type MiniGameContext,
   type SurfaceLifecycle,
 } from "@arcwright/mini-game-kit";
@@ -62,19 +64,23 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     parent.append(node);
     return node;
   }
+  // Whether this moment has a clock. The phone draws it; the TV's band does.
+  let timed = false;
   let timer: HTMLElement | undefined;
   function tick() {
-    if (!timer || !state.deadlineAt || state.status === "paused") return;
-    const now =
-      Date.now() +
-      (state.clock ? state.clock.serverMs - state.clock.localMs : 0);
+    if (!timed || !state.deadlineAt || state.status === "paused") return;
+    // The engine's clock: its time at the last read, and how long ago that was.
+    const now = state.clock
+      ? state.clock.serverMs + view.performance.now() - state.clock.localMs
+      : Date.now();
     const seconds = Math.max(
       0,
       Math.ceil((Date.parse(state.deadlineAt) - now) / 1000),
     );
     if (seconds === lastSecond) return;
     lastSecond = seconds;
-    timer.textContent = String(seconds);
+    if (timer) timer.textContent = String(seconds);
+    if (!phone) tvClock(root, String(seconds), seconds <= 3);
     if (!phone && seconds) tvCue(root, seconds <= 3 ? "urgent" : "tick");
   }
   function draw(next: State) {
@@ -138,6 +144,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     frame.classList.remove("ah-finale", "ah-arrival");
     frame.replaceChildren();
     timer = undefined;
+    timed = false;
     const head = add(frame, "header", "ah-head");
     // On the TV the host's title band already names the game.
     if (phone) add(head, "span", "", "Alibi Hour");
@@ -247,7 +254,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       isSubject = s.subject === me;
     shownSubject = subject;
     const locked = s.ready.includes(me) || accepted === key;
-    const timed = ["write", "vote", "countdown"].includes(s.phase);
+    timed = ["write", "vote", "countdown"].includes(s.phase);
     add(
       head,
       "span",
@@ -255,10 +262,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "Turn " + (s.turn + 1) + " / " + s.players.length,
     );
     if (timed) {
-      timer = add(head, "strong", "ah-clock", String(lastSecond));
+      if (phone) timer = add(head, "strong", "ah-clock", String(lastSecond));
       lastSecond = -1;
       tick();
-    }
+    } else if (!phone) tvClock(root, "");
     function button(text: string, data: () => Record<string, unknown>) {
       const btn = add(body, "button", "ah-pick", text) as HTMLButtonElement;
       btn.type = "button";
@@ -431,6 +438,24 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     drawRail(s, name);
   }
   function drawRail(s: Board, name: (id: string) => string) {
+    if (!phone) {
+      const best = Math.max(0, ...s.players.map((p) => s.scores[p] ?? 0));
+      tvScores(
+        root,
+        s.seats,
+        s.players.map((id) => ({
+          id,
+          score: s.scores[id] ?? 0,
+          // While they write, the files on the stage say who has filed.
+          note:
+            s.phase === "vote" && s.ready.includes(id)
+              ? "✓ Locked in"
+              : undefined,
+          lead: best > 0 && s.scores[id] === best,
+        })),
+      );
+      return;
+    }
     const rail = add(frame, "div", "ah-rail");
     s.players.forEach((p) => {
       const cell = add(

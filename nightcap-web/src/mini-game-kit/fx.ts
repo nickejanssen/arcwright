@@ -17,7 +17,7 @@ export type MiniGameCue =
   | "go"
   | "time-up";
 
-function send(root: HTMLElement, type: string, detail: string): void {
+function send(root: HTMLElement, type: string, detail: unknown): void {
   const view = root.ownerDocument.defaultView;
   if (!view) return;
   root.dispatchEvent(new view.CustomEvent(type, { bubbles: true, detail }));
@@ -30,6 +30,66 @@ export function tvCue(root: HTMLElement, cue: MiniGameCue): void {
 // A line for the host's box on the TV. An empty one restores the usual line.
 export function hostSays(root: HTMLElement, line: string): void {
   send(root, "mini-game-say", line);
+}
+
+// One player's line on the TV's score strip. The strip belongs to the TV, which
+// puts it in the same place for every game, so a game draws no list of its own.
+export interface TvScore {
+  // A participant or character id.
+  id: string;
+  score: number;
+  // What the score is out of, for a race to a fixed number.
+  of?: number | undefined;
+  // What the player is doing right now, in a word or two.
+  note?: string | undefined;
+  lead?: boolean | undefined;
+}
+
+export function tvScores(
+  root: HTMLElement,
+  participantIds: Record<string, string> | undefined,
+  scores: TvScore[],
+): void {
+  send(
+    root,
+    "mini-game-scores",
+    scores.map((entry) => ({
+      ...entry,
+      id: participantIds?.[entry.id] ?? entry.id,
+    })),
+  );
+}
+
+// The game's clock, for the TV's top band. Empty while nothing is timed.
+export function tvClock(root: HTMLElement, text: string, hurry = false): void {
+  send(root, "mini-game-clock", { text, hurry });
+}
+
+type Seated = Element & { miniGameSeats?: string[] };
+
+// The shell names the players in the order it draws them. A property and not an
+// attribute, so no player's id is written into the page.
+export function holdSeats(
+  element: Element | null,
+  participantIds: string[],
+): void {
+  if (element) (element as Seated).miniGameSeats = participantIds;
+}
+
+// Which seat (0 to 3) a player has on this screen, so a game paints them in the
+// colour the score strip does. Without the shell's seats, a game's own order
+// stands in.
+export function seatOf(
+  root: HTMLElement,
+  participantIds: Record<string, string> | undefined,
+  id: string,
+  own: string[],
+): number {
+  let holder: Seated | null = root;
+  while (holder && !holder.miniGameSeats) holder = holder.parentElement;
+  const seats = holder?.miniGameSeats ?? [];
+  const seat = seats.indexOf(participantIds?.[id] ?? id);
+  return (seat >= 0 ? seat : Math.max(0, own.indexOf(id))) % 4;
 }
 
 const MUTED_KEY = "mini-game-muted";

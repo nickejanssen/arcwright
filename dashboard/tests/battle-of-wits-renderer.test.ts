@@ -14,6 +14,7 @@ import type {
   ContentEvent,
   MiniGameState,
 } from "../src/mini-game-kit/wire-types.js";
+import { gameReports } from "./helpers/game-reports.js";
 
 const question = {
   phase: "question",
@@ -252,6 +253,7 @@ test("a lost reply retries the same answer and ID on an HTTP phone", async () =>
 
 test("TV ignores stale runs and shows correctness and ranking only at the current reveal", async () => {
   const display = mount("shared_display", { stage: question });
+  const told = gameReports(display.root);
   const reveal = {
     ...question,
     phase: "reveal",
@@ -273,7 +275,13 @@ test("TV ignores stale runs and shows correctness and ranking only at the curren
       display.root.querySelector(".bow-right")?.textContent,
       "✓ Four",
     );
-    assert.match(display.root.textContent, /River/);
+    assert.deepEqual(told.scores[0], {
+      id: "char-1",
+      score: 4,
+      note: "♥♥ ✓ Right",
+      // Alone in the standing: nobody to be ahead of.
+      lead: false,
+    });
     display.lifecycle.handleEvent(stageEvent(question, "current-run"));
     assert.ok(display.root.querySelector(".bow-right"), "still the reveal");
   } finally {
@@ -345,13 +353,18 @@ test("the TV shows who is still in, their hearts and who just went out", async (
   const display = mount("shared_display", {
     stage: { ...question, lives },
   });
+  const told = gameReports(display.root);
+  display.lifecycle.update({
+    ...display.state,
+    runtimeState: { stage: { ...question, lives, locked: [] } },
+  });
   try {
-    const card = (name: string) =>
-      [...display.root.querySelectorAll<never>(".bow-player")]
-        .map((item) => (item as unknown as { textContent: string }).textContent)
-        .find((text) => text.startsWith(name));
-    assert.equal(card("River"), "RiverThinking♥♥ 0 pts");
-    assert.equal(card("Kit"), "KitIn the van🎧 0 pts");
+    const card = (id: string) => {
+      const entry = told.scores.find((score) => score.id === id);
+      return [entry?.score, entry?.note, entry?.lead];
+    };
+    assert.deepEqual(card("seat-1"), [0, "♥♥ Thinking", false]);
+    assert.deepEqual(card("seat-2"), [0, "🎧 In the van", undefined]);
     display.lifecycle.handleEvent(
       stageEvent(
         {
@@ -368,8 +381,8 @@ test("the TV shows who is still in, their hearts and who just went out", async (
       ),
     );
     await new Promise((done) => setTimeout(done, 900));
-    assert.equal(card("River"), "River✓ Right1st ♥♥ 4 pts");
-    assert.equal(card("Kit"), "KitTo the van🎧 0 pts");
+    assert.deepEqual(card("seat-1"), [4, "♥♥ ✓ Right", true]);
+    assert.deepEqual(card("seat-2"), [0, "🎧 To the van", undefined]);
   } finally {
     await display.close();
   }
@@ -466,20 +479,19 @@ test("the race shows who is ahead and hurries the last seconds", async () => {
     standing: [["seat-2"], ["seat-1"]],
     locked: ["seat-2"],
   };
-  const cards = () =>
-    [...tv.root.querySelectorAll(".bow-players .bow-player")].map(
-      (card) => card.textContent ?? "",
-    );
+  const told = gameReports(tv.root);
   try {
     tv.lifecycle.update({
       ...tv.state,
       runtimeState: { stage },
       deadlineAt: inMs(4_500),
     });
-    const [first, second] = cards();
-    assert.match(first, /1st/);
-    assert.match(second, /2nd/);
-    assert.match(second, /Hurry!/);
+    assert.deepEqual(told.scores, [
+      { id: "seat-1", score: 0, note: "♥♥ Hurry!", lead: false },
+      { id: "seat-2", score: 4, note: "♥♥ ✓ Locked in", lead: true },
+    ]);
+    assert.equal(told.clock, "0:05");
+    assert.equal(told.hurry, true);
     assert.ok(tv.root.querySelector(".bow.bow-urgent .bow-fuse"));
   } finally {
     await tv.close();

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import renderer from "../../nightcap/mini_games/alibi-hour/client/renderer";
 import type { MiniGameContext } from "../src/mini-game-kit";
+import { gameReports } from "./helpers/game-reports.js";
 
 test("the TV stamps new answers and sounds the truth once, after suspense", () => {
   const window = new Window();
@@ -59,6 +60,45 @@ test("the TV stamps new answers and sounds the truth once, after suspense", () =
     );
     assert.equal(cues.filter((c) => c === "right").length, 1);
     assert.equal(root.querySelector(".ah")?.getAttribute("data-card"), "truth");
+  } finally {
+    game.unmount();
+    window.close();
+  }
+});
+
+test("the clock counts the engine's time, whatever this screen's clock says (#746)", () => {
+  const window = new Window();
+  const root = window.document.createElement("div");
+  const told = gameReports(root);
+  // The engine is an hour ahead of this PC, and answered two seconds ago.
+  const serverMs = Date.now() + 3_600_000;
+  const ctx = {
+    surface: "shared_display",
+    state: {
+      status: "active",
+      deadlineAt: new Date(serverMs + 20_000).toISOString(),
+      clock: { serverMs, localMs: window.performance.now() - 2_000 },
+      runtimeState: {
+        players: ["a", "b"],
+        seats: { a: "1", b: "2" },
+        question: "Where?",
+        subject: "a",
+        scores: { a: 0, b: 2 },
+        turn: 0,
+        ready: ["b"],
+        revealed: [],
+        phase: "vote",
+      },
+    },
+  } as unknown as MiniGameContext;
+  const game = renderer.mount(root as unknown as HTMLElement, ctx);
+  try {
+    assert.ok(["17", "18"].includes(told.clock), told.clock);
+    assert.deepEqual(told.scores, [
+      { id: "1", score: 0, note: undefined, lead: false },
+      { id: "2", score: 2, note: "✓ Locked in", lead: true },
+    ]);
+    assert.equal(root.querySelector(".ah-rail > *"), null);
   } finally {
     game.unmount();
     window.close();

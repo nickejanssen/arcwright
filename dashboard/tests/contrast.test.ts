@@ -209,14 +209,18 @@ const GROUNDS: Record<string, string[]> = {
   ".bow-timer": ["--bg", "--bg-2"],
   ".bow-count p": ["--bg", "--bg-2"],
   ".bow-digit": ["--bg", "--bg-2"],
-  ".bow-meta": ["--surface"],
   ".bow-verb": ["--bg", "--bg-2"],
   ".bow-place": ["--bg", "--bg-2"],
   ".bow-van-best": ["--bg", "--bg-2"],
   ".snf-kicker": ["--bg", "--bg-2"],
   '.snf-feedback[data-kind="hint"]': ["--bg"],
   ".snf-list-head": ["--plum"],
-  ".snf-obj .snf-owner": ["--gold", "--teal", "--red", "--cream"],
+  ".snf-obj .snf-owner": [
+    "--player-1",
+    "--player-2",
+    "--player-3",
+    "--player-4",
+  ],
   ".lr-kicker": ["--bg", "--bg-2"],
   ".lr-go-num": ["--bg"],
   ".lr-kicker-flash": ["--bg", "--bg-2"],
@@ -271,12 +275,24 @@ test("every rule's text reads against the background it really sits on", () => {
   );
 });
 
+test("a player's colour as a ground only ever carries the dark ink made for it", () => {
+  for (const { selector, text, background } of coloured()) {
+    if (background?.startsWith("--player-"))
+      assert.equal(text, "--on-accent", selector);
+  }
+});
+
 test("no light text colour and dark ground in use can fail together", () => {
   const light = (name: string) => luminance(colours.get(name)!) > 0.18;
   const all = coloured();
   const inks = new Set(all.flatMap((r) => (r.text ? [r.text] : [])));
   const grounds = new Set(
-    all.flatMap((r) => (r.background ? [r.background] : [])),
+    // Player colours take one ink only: the test above.
+    all.flatMap((r) =>
+      r.background && !r.background.startsWith("--player-")
+        ? [r.background]
+        : [],
+    ),
   );
   for (const ink of inks) {
     for (const ground of grounds) {

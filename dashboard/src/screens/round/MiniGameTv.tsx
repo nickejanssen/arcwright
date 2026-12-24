@@ -14,6 +14,7 @@ import { playCue, type Cue } from "../../tv/sfx";
 import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
+import { PlayClock, PlayStrip, seatsRef, useGameReports } from "./PlayStrip";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 import { MiniGameIntroTv, useIntro } from "./MiniGameIntro";
 import RoundMiniGameStage from "./RoundMiniGameStage";
@@ -64,8 +65,7 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   const [gameTitle, setGameTitle] = useState<string | null>(null);
   const [gameId, setGameId] = useState(props.initialGameId);
   const stage = useRef<HTMLDivElement | null>(null);
-  // A line a game gives the host to say about what just happened.
-  const [said, setSaid] = useState("");
+  const { said, quip, scores, clock } = useGameReports(stage);
   const [result, setResult] = useState<MiniGameState["resultHold"]>();
   const [awardVisible, setAwardVisible] = useState(false);
   const resultShown = useRef(false);
@@ -90,8 +90,6 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
       if (resultShown.current && cue === "winner") setAwardVisible(true);
       playCue(cue);
     };
-    const say = (event: Event) =>
-      setSaid((event as CustomEvent<string>).detail);
     const finish = (event: Event) => {
       const held = (event as CustomEvent<MiniGameState["resultHold"]>).detail;
       setResult((previous) =>
@@ -99,11 +97,9 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
       );
     };
     panel?.addEventListener("mini-game-cue", sound);
-    panel?.addEventListener("mini-game-say", say);
     panel?.addEventListener("mini-game-result", finish);
     return () => {
       panel?.removeEventListener("mini-game-cue", sound);
-      panel?.removeEventListener("mini-game-say", say);
       panel?.removeEventListener("mini-game-result", finish);
     };
   }, []);
@@ -138,14 +134,22 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
           ? copy.miniGameIntro.tie
           : null
       : null;
+  // The result, and anything gone wrong, get the usual screen with Vesper's bar.
+  // A finished game stays as it was until its result lands, so the TV changes
+  // once and not twice.
+  const playing =
+    hasLedger && !result && !stuck && !failed && !(over && (idle || loading));
   return (
     <TvLayout
       round={props.round}
+      play={playing ? { quip } : undefined}
       title={<TvTitle title={gameTitle ?? props.round.beatName} />}
       aside={
         awardVisible && result?.rewards && hasLedger ? (
           <SleuthAward result={result} round={props.round} />
-        ) : undefined
+        ) : result ? undefined : (
+          <PlayClock clock={clock} />
+        )
       }
       vesper={
         stuck && !over
@@ -154,10 +158,20 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
       }
       tune={miniGameMusic(gameId)}
       players={
-        hasLedger ? <RoundLedger players={props.round.players} /> : undefined
+        playing ? (
+          <PlayStrip players={props.round.players} scores={scores} />
+        ) : hasLedger ? (
+          <RoundLedger players={props.round.players} />
+        ) : undefined
       }
     >
-      <div ref={stage} className="tv-mini-game tv-panel">
+      <div
+        ref={(panel) => {
+          stage.current = panel;
+          seatsRef(props.round.players)(panel);
+        }}
+        className="tv-mini-game tv-panel"
+      >
         {loading && (
           <p className="tv-mini-game-loading" role="status">
             {copy.round.gettingGameReady}

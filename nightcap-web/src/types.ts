@@ -79,6 +79,7 @@ export interface MiniGameState {
     secondsLeft?: number | null;
   };
   playerNames?: Record<string, string>;
+  participantIds?: Record<string, string>;
   runId: string;
   gameId: string;
   definitionVersion?: string;

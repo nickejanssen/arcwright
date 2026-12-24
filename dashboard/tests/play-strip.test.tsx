@@ -1,0 +1,152 @@
+// AW-399: while a mini-game is played, the TV has one strip of players, a small
+// quip from Vesper that clears itself, and the most room for the game.
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { act, createElement } from "react";
+
+import { holdSeats, seatOf } from "../src/mini-game-kit/index.js";
+import MiniGameTv from "../src/screens/round/MiniGameTv.js";
+import { QUIP_MS } from "../src/screens/round/PlayStrip.js";
+import { mount, settle } from "./helpers/dom.js";
+import type { Mounted } from "./helpers/dom.js";
+import { fixtureServices } from "./helpers/mini-game-fixture.js";
+import { lobby, round } from "./helpers/round-fixtures.js";
+
+const PLAYERS = ["p1", "p2", "p3"].map((participantId, i) => ({
+  participantId,
+  name: ["Ada", "Ben", "Cleo"][i],
+  ready: false,
+  locked: false,
+  budget: i + 1,
+  wins: 1,
+}));
+
+const screen = (waitingFor: string[] = []) =>
+  createElement(MiniGameTv, {
+    sessionId: "game-uuid-1111",
+    lobby: lobby(),
+    seat: null,
+    getToken: undefined,
+    round: round({
+      phase: "mini_game",
+      phaseEntry: 12,
+      players: PLAYERS,
+      waitingFor,
+    }),
+    stageServices: fixtureServices(),
+  } as never);
+
+async function show() {
+  const page = await mount(screen());
+  await settle();
+  const panel = page.container.querySelector(".tv-mini-game")!;
+  const tell = (type: string, detail: unknown) =>
+    act(async () => {
+      panel.dispatchEvent(new window.CustomEvent(type, { detail }));
+    });
+  return { page, tell };
+}
+
+const cards = (page: Mounted) =>
+  [...page.container.querySelectorAll(".tv-play-player")].map((card) => ({
+    seat: card.getAttribute("data-seat"),
+    lead: card.hasAttribute("data-lead"),
+    text: card.textContent,
+  }));
+
+test("one strip shows each player's score, sleuths and state, the leader starred", async () => {
+  const { page, tell } = await show();
+  try {
+    await tell("mini-game-scores", [
+      { id: "p3", score: 0, of: 4, note: "Jammed" },
+      { id: "p1", score: 1, of: 4 },
+      { id: "p2", score: 3, of: 4, lead: true },
+    ]);
+    assert.deepEqual(cards(page), [
+      { seat: "1", lead: false, text: "Ada1/41 sleuth" },
+      { seat: "2", lead: true, text: "★ Ben3/42 sleuths" },
+      { seat: "3", lead: false, text: "CleoJammed0/43 sleuths" },
+    ]);
+    assert.equal(page.container.querySelector(".cf-ledger"), null);
+    assert.ok(!page.text().includes("win"), "no wins count during play");
+  } finally {
+    await page.unmount();
+  }
+});
+
+test("the clock is in the top band and turns red when the game says hurry", async () => {
+  const { page, tell } = await show();
+  try {
+    const clock = () => page.container.querySelector(".tv-play-clock");
+    assert.equal(clock(), null, "no clock until the game has one");
+    await tell("mini-game-clock", { text: "0:09", hurry: true });
+    assert.equal(clock()?.textContent, "0:09");
+    assert.ok(clock()?.closest('[data-zone="title"]'));
+    assert.ok(clock()?.hasAttribute("data-hurry"));
+    await tell("mini-game-clock", { text: "", hurry: false });
+    assert.equal(clock(), null);
+  } finally {
+    await page.unmount();
+  }
+});
+
+test("Vesper's bar is gone during play; her quip is small and clears itself", async (t) => {
+  const { page, tell } = await show();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const quip = () => page.container.querySelector(".tv-quip-line");
+    assert.equal(page.container.querySelector('[data-zone="host"]'), null);
+    await tell("mini-game-say", "Nimble.");
+    assert.equal(quip()?.textContent, "Nimble.");
+    await act(async () => t.mock.timers.tick(QUIP_MS + 1));
+    assert.equal(quip(), null);
+  } finally {
+    t.mock.timers.reset();
+    await page.unmount();
+  }
+});
+
+test("the result brings back Vesper's bar with her last line, and the ledger", async () => {
+  const { page, tell } = await show();
+  try {
+    await tell("mini-game-say", "Take your prize and go.");
+    await tell("mini-game-result", { phaseEntry: 12, standing: [["p1"]] });
+    const host = page.container.querySelector('[data-zone="host"]');
+    assert.match(host?.textContent ?? "", /Take your prize and go\./);
+    assert.equal(
+      page.container.querySelectorAll(".cf-ledger-player").length,
+      3,
+    );
+    assert.equal(page.container.querySelector(".tv-play-strip"), null);
+  } finally {
+    await page.unmount();
+  }
+});
+
+test("a game paints a player in the strip's seat colour, whatever its own order", () => {
+  const panel = document.createElement("div");
+  holdSeats(panel, ["p1", "p2", "p3"]);
+  const root = document.createElement("section");
+  panel.append(root);
+  const people = { c1: "p1", c2: "p2", c3: "p3" };
+  assert.equal(seatOf(root, people, "c3", ["c3", "c1", "c2"]), 2);
+  assert.equal(seatOf(root, undefined, "p2", ["p3", "p2"]), 1);
+  // On its own page there are no seats, so the game's own order stands in.
+  const alone = document.createElement("section");
+  assert.equal(seatOf(alone, undefined, "b", ["a", "b"]), 1);
+});
+
+test("a finished game keeps its screen until its result lands", async () => {
+  const { page, tell } = await show();
+  try {
+    // The engine has closed the game and awaits everyone's "ready".
+    await page.rerender(screen(["p1", "p2", "p3"]));
+    assert.ok(page.container.querySelector(".tv-play-strip"));
+    await tell("mini-game-result", { phaseEntry: 12, standing: [["p1"]] });
+    assert.equal(page.container.querySelector(".tv-play-strip"), null);
+    assert.match(page.text(), /Waiting for/);
+  } finally {
+    await page.unmount();
+  }
+});

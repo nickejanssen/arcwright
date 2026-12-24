@@ -13,6 +13,7 @@ import type {
   MiniGameContext,
   MiniGameDefinition,
 } from "../src/mini-game-kit/index.js";
+import { gameReports } from "./helpers/game-reports.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
 
 function mount(
@@ -97,6 +98,22 @@ for (const racers of [
     tv.view.unmount();
   });
 }
+
+test("the TV sends pins, a jam and the clock to the score strip", async () => {
+  const tv = mount("shared_display", ["a", "b"], {
+    pins: { a: 1, b: 0 },
+    jam_until: { a: 0, b: 9_999_999 },
+  });
+  const told = gameReports(tv.root);
+  await new Promise((done) => setTimeout(done, 60));
+  assert.deepEqual(told.scores, [
+    { id: "a", score: 1, of: 4, note: undefined, lead: true },
+    { id: "b", score: 0, of: 4, note: "Jammed", lead: false },
+  ]);
+  assert.match(told.clock, /^0:\d\d$/);
+  assert.equal(tv.root.querySelector(".lr-name, .lr-count, .lr-timer"), null);
+  tv.view.unmount();
+});
 
 test("the phone shows one lane, the others as chips, and says the one verb", () => {
   const phone = mount("phone", ["a", "b", "c"]);
