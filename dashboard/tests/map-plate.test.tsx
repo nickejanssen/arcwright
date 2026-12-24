@@ -587,7 +587,7 @@ test("only allowlisted pictures and practice manifests are committed (D-153)", (
     .filter(Boolean)
     .map((path) => path.replace("dashboard/public/assets/", ""));
   const pictures = tracked.filter(
-    (path) => !/\.(mp3|flac|md|json)$/i.test(path),
+    (path) => !/\.(mp3|flac|wav|md|json)$/i.test(path),
   );
   assert.deepEqual(
     pictures.filter((path) => !COMMITTED_PICTURES.includes(path)),

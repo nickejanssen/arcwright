@@ -61,8 +61,11 @@ allowlist in `dashboard/tests/map-plate.test.tsx`.
 Made with ElevenLabs on the founder's paid Creator plan (commercial use
 allowed), picked on 12 December 2026 and open to change:
 
-- `audio/flush.mp3` (2 s), `audio/boss.mp3` (2 s, Vesper's sting),
-  `audio/found.mp3` (1.5 s), `audio/tutorial.mp3` (30 s instrumental, loops)
+- `audio/boss.mp3` (2 s, Vesper's sting), `audio/found.mp3` (1.5 s)
+
+Made by the founder, used exactly as delivered:
+
+- `audio/flush.wav` (4 s, his S-47), added on 24 December 2026
 
 Made by the founder in Gemini:
 
@@ -85,10 +88,9 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 | Slot       | File                 | When it plays                                               | Without the file |
 | ---------- | -------------------- | ----------------------------------------------------------- | ---------------- |
-| `flush`    | `audio/flush.mp3`    | Each of the five flushes, tutorial shot 2                   | silent           |
+| `flush`    | `audio/flush.wav`    | Each of the five flushes, tutorial shot 2                   | silent           |
 | `boss`     | `audio/boss.mp3`     | Once as the tutorial starts and once as the briefing starts | silent           |
 | `found`    | `audio/found.mp3`    | A finding is newly shown to everyone on the TV              | silent           |
-| `tutorial` | `audio/tutorial.mp3` | Looping quiet bed under the tutorial and briefing           | the lobby tune   |
 | `tick`     | `audio/tick.mp3`     | Each of 3, 2, 1 before a mini-game question                 | synthesised      |
 | `question` | `audio/question.mp3` | A question appears                                          | synthesised      |
 | `lock`     | `audio/lock.mp3`     | A player locks an answer                                    | synthesised      |
@@ -115,7 +117,7 @@ one-shots play once per visit. A missing music file is silent.
 | ---- | --------- | -------- |
 | `M-01.flac` | Agency lobby | Loop |
 | `M-02.flac` | Cold open (no dedicated moment in main yet) | Once |
-| `M-03.flac` | Practice case | Loop |
+| `M-03.flac` | Practice case and case briefing | Loop |
 | `M-04.flac` | Sleuthing / shared choices map | Loop |
 | `M-05.flac` | Interrogation (phone-private, no distinct TV moment) | Loop |
 | `M-06.flac` | Battle of Wits | Loop |
@@ -129,7 +131,7 @@ one-shots play once per visit. A missing music file is silent.
 | `M-14.flac` | Existing got-away narration and sealed verdict | Once |
 | `M-15.flac` | Awards, recap and Play again / survey | Loop |
 
-The separate briefing, round introductions, and accusation reveal have no
+The round introductions and accusation reveal have no
 new dedicated music file. They retain their existing stand-ins where present.
 
 ## Voices

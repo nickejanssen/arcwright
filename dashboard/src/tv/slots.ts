@@ -15,10 +15,9 @@ export const LOCAL_CARDS: readonly string[] = ["B-02", "B-03", "B-04", "B-05"];
 export const IMAGE_ENDINGS = ["png", "jpg", "webp"] as const;
 
 export const SOUND_FILES = {
-  flush: `${AUDIO_FOLDER}/flush.mp3`,
+  flush: `${AUDIO_FOLDER}/flush.wav`,
   boss: `${AUDIO_FOLDER}/boss.mp3`,
   found: `${AUDIO_FOLDER}/found.mp3`,
-  tutorial: `${AUDIO_FOLDER}/tutorial.mp3`,
   // Mini-game moments: each has a synthesised stand-in until a file is there.
   tick: `${AUDIO_FOLDER}/tick.mp3`,
   question: `${AUDIO_FOLDER}/question.mp3`,

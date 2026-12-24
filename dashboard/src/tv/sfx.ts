@@ -29,9 +29,8 @@ export type Cue =
   | "flush"
   | "boss"
   | "found";
-// "tutorial" is a file bed, with the lobby tune standing in.
 type SynthTune = "lobby" | "band" | "quiz" | "tension" | "truth";
-export type Tune = SynthTune | "tutorial" | MusicSlot;
+export type Tune = SynthTune | MusicSlot;
 
 const VOLUME = 0.45;
 // Under the narration.
@@ -379,20 +378,7 @@ function startTune(): void {
     });
     return;
   }
-  if (tune !== "tutorial") {
-    startSynth(TUNES[tune]);
-    return;
-  }
-  const asked = playingNow;
-  void loadSound(SOUND_FILES.tutorial).then((buffer) => {
-    if (asked !== playingNow) return;
-    if (!buffer) {
-      startSynth(TUNES.lobby);
-      return;
-    }
-    bed = playBuffer(buffer, BED_VOLUME, true);
-    levelBed();
-  });
+  startSynth(TUNES[tune]);
 }
 
 export function soundIsOn(): boolean {
