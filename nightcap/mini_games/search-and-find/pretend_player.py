@@ -59,6 +59,6 @@ def pretend_player(*, rules, rng, round_number, tie):
                 state["opens_at"]
             )
             ready = max(ready, ready + since // timedelta(milliseconds=1))
-        return at, {"action": "tap", "x": x, "y": y}, ready
+        return max(at, ready), {"action": "tap", "x": x, "y": y}, ready
 
     return move

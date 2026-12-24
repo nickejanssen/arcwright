@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import shutil
 from pathlib import Path
 
@@ -82,6 +83,26 @@ def test_time_spent_unable_to_press_counts_as_waiting():
 def test_the_count_in_is_a_wait(game):
     waits = simulate(game, 2)["bar"]["idle_players"]["longest_wait_seconds"]
     assert min(waits.values()) >= 3.0
+
+
+def test_a_freeze_longer_than_the_thinking_time_is_waited_out(tmp_path):
+    package = tmp_path / "search-and-find"
+    shutil.copytree(GAMES / "search-and-find", package)
+    rules = package / "definitions" / "0.2.0.json"
+    definition = json.loads(rules.read_text(encoding="utf-8"))
+    definition["rules"]["freeze_ms"] = 10000
+    rules.write_text(json.dumps(definition), encoding="utf-8")
+    # Every tap misses, so every next tap is planned while still frozen.
+    driver = package / "pretend_player.py"
+    source = driver.read_text(encoding="utf-8")
+    assert "MISS_CHANCE = 0.1" in source
+    driver.write_text(
+        source.replace("MISS_CHANCE = 0.1", "MISS_CHANCE = 1.0"), encoding="utf-8"
+    )
+    report = asyncio.run(simulation.simulate(package, 2))
+    assert report["status"] == "timed_out"
+    waits = report["bar"]["idle_players"]["longest_wait_seconds"]
+    assert min(waits.values()) >= 10.0
 
 
 def test_an_empty_result_is_not_a_tie_for_first():
