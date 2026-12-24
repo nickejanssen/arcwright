@@ -18,9 +18,9 @@ import { playCue, playTune, setSound } from "../src/tv/sfx.js";
 import { miniGameMusic } from "../src/tv/music.js";
 import {
   BRIEFING_ART,
+  EFFECTS,
   LOCAL_CARDS,
   MUSIC_FILES,
-  SOUND_FILES,
   TUTORIAL_ART,
   musicFile,
   type MusicSlot,
@@ -54,24 +54,6 @@ test("the manifest names only allowed slots", () => {
   ];
   assert.deepEqual([...new Set(used)].sort(), drawn.sort());
   assert.deepEqual(LOCAL_CARDS, ["B-02", "B-03", "B-04", "B-05"]);
-  assert.deepEqual(Object.keys(SOUND_FILES), [
-    "flush",
-    "boss",
-    "found",
-    "tutorial",
-    "tick",
-    "question",
-    "lock",
-    "right",
-    "wrong",
-    "urgent",
-    "reveal",
-    "winner",
-    "tension",
-    "hit",
-    "go",
-    "time-up",
-  ]);
 });
 
 test("each tutorial picture sits on the shot the arc draws there", () => {
@@ -174,6 +156,7 @@ const param = () => ({
 const played: string[] = [];
 const musicStarts: Array<{ file: string; loop: boolean }> = [];
 const musicStops: string[] = [];
+const isMusic = (name?: string) => /\/M-\d\d\.flac$/.test(name ?? "");
 const node = () => ({
   buffer: null as { name: string } | null,
   loop: false,
@@ -182,12 +165,12 @@ const node = () => ({
   connect() {},
   start() {
     if (this.buffer?.name) played.push(this.buffer.name);
-    if (this.buffer?.name?.endsWith(".flac"))
-      musicStarts.push({ file: this.buffer.name, loop: this.loop });
+    if (isMusic(this.buffer?.name))
+      musicStarts.push({ file: this.buffer!.name, loop: this.loop });
     started[this.buffer?.name ? "files" : "synth"] += 1;
   },
   stop() {
-    if (this.buffer?.name?.endsWith(".flac")) musicStops.push(this.buffer.name);
+    if (isMusic(this.buffer?.name)) musicStops.push(this.buffer!.name);
   },
 });
 // The first gain made is the one everything goes out through.
@@ -239,7 +222,7 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
     reply = (url) =>
       new Response(url, { headers: { "content-type": "audio/mpeg" } });
     started.synth = 0;
-    playCue("flush");
+    playCue("boss");
     playTune("tutorial");
     await settle();
     assert.equal(started.files, 2);
@@ -257,8 +240,8 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
 });
 
 // How often a cue's file has been started since `played` was last emptied.
-const heard = (cue: keyof typeof SOUND_FILES) =>
-  played.filter((name) => name === SOUND_FILES[cue]).length;
+const heard = (cue: keyof typeof EFFECTS) =>
+  played.filter((name) => name === EFFECTS[cue].file).length;
 
 async function withSound(run: () => Promise<void>): Promise<void> {
   (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;

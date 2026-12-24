@@ -198,6 +198,10 @@ test("the phone tells you what your tap did, and the TV cues and teases", () => 
   );
   phone.view.unmount();
   const tv = mount("shared_display", racers);
+  const cues: unknown[] = [];
+  tv.root.addEventListener("mini-game-cue", (event) =>
+    cues.push((event as unknown as CustomEvent).detail),
+  );
   tv.view.update({
     ...tv.state,
     runtimeState: {
@@ -207,6 +211,7 @@ test("the phone tells you what your tap did, and the TV cues and teases", () => 
   });
   assert.ok(tv.says.some((line) => /Name a/.test(line)));
   assert.match(tv.root.textContent ?? "", /Name a is jammed!/);
+  assert.deepEqual(cues, ["slip"]);
   tv.view.unmount();
 });
 

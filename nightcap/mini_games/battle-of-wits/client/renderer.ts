@@ -55,6 +55,10 @@ type PlayerView = {
 const GAME_ID = "battle-of-wits";
 // The reveal drum plays first, then right or wrong.
 const VERDICT_DELAY_MS = 800;
+// A second sound waits for the first to be heard.
+const FOLLOW_MS = 700;
+// The question's sound takes this long to reach its hit, so it starts early.
+const QUESTION_LEAD_MS = 570;
 const URGENT_SECONDS = 5;
 const STREAK = 3;
 
@@ -147,6 +151,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const streaks: Record<string, number> = {};
   // Kept apart from the drawing timers: a redraw must not swallow the verdict.
   let verdictTimer: ReturnType<typeof setTimeout> | undefined;
+  let followTimer: ReturnType<typeof setTimeout> | undefined;
   // What the last reveal left behind: the scores.
   let scores: Record<string, number> = {};
   let countdown: ReturnType<typeof useCountdown> | undefined;
@@ -199,6 +204,15 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   // The TV is the speaker: one cue for each moment.
   function cue(key: string, name: MiniGameCue): void {
     if (!phone) once(key, () => tvCue(root, name));
+  }
+
+  // A sound that comes a beat after the one before it.
+  function follow(key: string, name: MiniGameCue): void {
+    if (phone) return;
+    once(key, () => {
+      clearTimeout(followTimer);
+      followTimer = setTimeout(() => tvCue(root, name), FOLLOW_MS);
+    });
   }
 
   function say(key: string, words: string): void {
@@ -811,6 +825,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     revealed = current.index;
     render();
     tvCue(root, current.correct?.length ? "right" : "wrong");
+    if (current.out?.length) follow(`cost ${current.index}`, "van");
+    else if (current.lost?.length) follow(`cost ${current.index}`, "heart");
     const words = hostLine(current);
     if (words) hostSays(root, words);
   }
@@ -836,6 +852,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
           `lifeline ${at}`,
           `Question ${at + 1}. Lifeline for the lowest-scoring agents still in: ${help}.`,
         );
+        if (stage.kind === "choice") follow(`struck ${at}`, "lifeline");
       }
       for (const id of stage.locked ?? []) {
         once(`lock ${at} ${id}`, () => tvCue(root, "lock"));
@@ -877,6 +894,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const shown = root.querySelector(".bow-digit");
       if (shown) shown.textContent = String(digit);
       cue(`tick ${stage.index} ${digit}`, "tick");
+      if (lead <= QUESTION_LEAD_MS) cue(`question ${stage.index}`, "question");
       return;
     }
     const seconds = Math.ceil(remaining / 1000);
@@ -1059,6 +1077,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       revealTimers.splice(0).forEach(clearTimeout);
       countdown?.cancel();
       clearTimeout(verdictTimer);
+      clearTimeout(followTimer);
       if (!phone) hostSays(root, "");
       drawn = "";
       root.replaceChildren();

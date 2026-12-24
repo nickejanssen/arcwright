@@ -37,7 +37,7 @@ export default function BriefingTv({
       : eligible.length > 2
         ? original.replace("both of you", "all of you")
         : original;
-  useEffect(() => playCue("question"), []);
+  useEffect(() => void playCue("screen", `${round.phaseEntry}:rules`), []);
   return (
     <TvLayout
       round={round}
@@ -82,7 +82,13 @@ export default function BriefingTv({
             </p>
           )}
         </section>
-        {whole && <Demo key={whole.title} demo={whole.demo} />}
+        {whole && (
+          <Demo
+            key={whole.title}
+            demo={whole.demo}
+            moment={`${round.phaseEntry}:rules`}
+          />
+        )}
       </div>
     </TvLayout>
   );
@@ -117,7 +123,13 @@ function HeadlineRules({
 
 // The steps follow one another, then start again; the last one shows the
 // answer locked in. With motion reduced the finished picture stands still.
-function Demo({ demo }: { demo: BriefingCard["demo"] }) {
+function Demo({
+  demo,
+  moment,
+}: {
+  demo: BriefingCard["demo"];
+  moment: string;
+}) {
   const still = prefersReducedMotion();
   const last = demo.steps.length - 1;
   const [step, setStep] = useState(still ? last : 0);
@@ -130,9 +142,10 @@ function Demo({ demo }: { demo: BriefingCard["demo"] }) {
     return () => clearInterval(timer);
   }, [still, last]);
 
+  // Heard the first time round only.
   useEffect(() => {
-    if (!still && step === last) playCue("right");
-  }, [still, step, last]);
+    if (!still && step === last) playCue("right", moment);
+  }, [still, step, last, moment]);
 
   return (
     <section className="tv-panel tv-demo" aria-label={copy.briefing.demo}>

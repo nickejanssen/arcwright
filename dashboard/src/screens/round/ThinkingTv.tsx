@@ -186,7 +186,7 @@ function PlanStage({
   useEffect(() => {
     if (latestSeq <= baseline.current) return;
     setFreshSeq(latestSeq);
-    playCue("sting");
+    playCue("squirm");
     const timer = setTimeout(() => setFreshSeq(null), SQUIRM_MS);
     return () => clearTimeout(timer);
   }, [latestSeq]);
@@ -296,8 +296,28 @@ function PlanStage({
   );
 }
 
+// A sleuth leaves somebody's count, which everyone can see in the ledger.
+function useSpendCue(players: RoundState["players"]) {
+  const before = useRef(new Map<string, number>());
+  const budgets = players.map((p) => `${p.participantId}:${p.budget}`).join();
+  useEffect(() => {
+    let spent = false;
+    for (const { participantId, budget } of players) {
+      if (budget == null) continue;
+      spent ||= budget < (before.current.get(participantId) ?? budget);
+      before.current.set(participantId, budget);
+    }
+    if (spent) playCue("spend");
+  }, [budgets]);
+}
+
 export default function ThinkingTv({ round, sessionId }: SlotProps) {
   const nudge = useNudge(round);
+  const lastMinute = nudge && Boolean(round.nextGame);
+  useEffect(() => {
+    if (lastMinute) playCue("minute", `${round.phaseEntry}`);
+  }, [lastMinute, round.phaseEntry]);
+  useSpendCue(round.players);
   const plan = round.plan ?? null;
   const reaction = useHuntReaction(sessionId, round, nudge);
   const hasLedger =

@@ -2,20 +2,51 @@
 // the order it gave, each held for its written pause (never less than the
 // story's floor).
 
+import { useEffect, useState } from "react";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import { playCue } from "../../tv/sfx";
 import TvLayout from "../../tv/TvLayout";
 import { recapLabel, recapLines } from "../round/pageSplit";
 import PagedLines from "../round/PagedLines";
 import { splitLong } from "../round/pages";
 import { TvTitle } from "../round/TvParts";
-import { useStagedLines } from "../round/staging";
+import { prefersReducedMotion, useStagedLines } from "../round/staging";
 import TurnedLines from "../round/TurnedLines";
 import { awardsOf } from "./awards";
+
+// Between one award and the next, so each has its own clap.
+const AWARD_MS = 1600;
+
+// How many awards have been handed out.
+function useAwards(count: number, entry: number | null): number {
+  const [given, setGiven] = useState(1);
+  useEffect(() => {
+    if (count === 0) return undefined;
+    playCue("award", `${entry}:0`);
+    if (prefersReducedMotion()) {
+      setGiven(count);
+      return undefined;
+    }
+    setGiven(1);
+    const timers = Array.from({ length: count - 1 }, (_, i) =>
+      setTimeout(
+        () => {
+          setGiven(i + 2);
+          playCue("award", `${entry}:${i + 1}`);
+        },
+        (i + 1) * AWARD_MS,
+      ),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [count, entry]);
+  return given;
+}
 
 export default function PostmortemTv({ round }: SlotProps) {
   const lines = recapLines(round);
   const awards = awardsOf(round);
+  const given = useAwards(awards.length, round.phaseEntry);
   const contentKey = `${round.phaseEntry}:${lines.map((line) => line.text).join("|")}`;
   const shown = useStagedLines(lines, contentKey).length;
   // A very long line is set as several, which arrive together.
@@ -53,8 +84,13 @@ export default function PostmortemTv({ round }: SlotProps) {
       <div className="tv-thinking tv-panel">
         {awards.length > 0 && (
           <div aria-label="Awards">
-            {awards.map((award) => (
-              <p className="tv-line" key={award.kind}>
+            {awards.map((award, i) => (
+              <p
+                className="tv-line"
+                key={award.kind}
+                // Keeps its place, so nothing moves as the awards arrive.
+                style={i < given ? undefined : { visibility: "hidden" }}
+              >
                 <strong>{award.title}:</strong> {award.names.join(", ")}
               </p>
             ))}

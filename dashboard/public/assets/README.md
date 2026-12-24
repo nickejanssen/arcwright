@@ -81,26 +81,14 @@ B-02 to B-05 are in the founder's local `local-case/` folder, not in git.
 
 ## Sounds
 
-`.mp3`, all committed, in `audio/`. They play only after "Sound on".
+Nico's finished effects are `audio/S-NN.flac`: lossless copies of the delivered WAVs. Three moments keep an older file: `boss.mp3` (S-03, not delivered), `found.mp3` (S-08, not delivered) and `tutorial.mp3` (the quiet bed under the tutorial and briefing). `flush.mp3` is the fallback for S-47.
 
-| Slot       | File                 | When it plays                                               | Without the file |
-| ---------- | -------------------- | ----------------------------------------------------------- | ---------------- |
-| `flush`    | `audio/flush.mp3`    | Each of the five flushes, tutorial shot 2                   | silent           |
-| `boss`     | `audio/boss.mp3`     | Once as the tutorial starts and once as the briefing starts | silent           |
-| `found`    | `audio/found.mp3`    | A finding is newly shown to everyone on the TV              | silent           |
-| `tutorial` | `audio/tutorial.mp3` | Looping quiet bed under the tutorial and briefing           | the lobby tune   |
-| `tick`     | `audio/tick.mp3`     | Each of 3, 2, 1 before a mini-game question                 | synthesised      |
-| `question` | `audio/question.mp3` | A question appears                                          | synthesised      |
-| `lock`     | `audio/lock.mp3`     | A player locks an answer                                    | synthesised      |
-| `right`    | `audio/right.mp3`    | At the reveal, somebody was right                           | synthesised      |
-| `wrong`    | `audio/wrong.mp3`    | At the reveal, nobody was right; a result nobody wins       | synthesised      |
-| `urgent`   | `audio/urgent.mp3`   | Each of the last five seconds                               | synthesised      |
-| `reveal`   | `audio/reveal.mp3`   | The answer is revealed                                      | synthesised      |
-| `winner`   | `audio/winner.mp3`   | The winner lands                                            | synthesised      |
-| `tension`  | `audio/tension.mp3`  | Under a timed action, rising for about six seconds          | synthesised      |
-| `hit`      | `audio/hit.mp3`      | A dead-on hit, such as a Steady Hands tap in the gold       | synthesised      |
-| `go`       | `audio/go.mp3`       | A timed mini-game opens after its 3, 2, 1                   | synthesised      |
-| `time-up`  | `audio/time-up.mp3`  | A timed mini-game's clock runs out                          | synthesised      |
+- **What each one does, on which screen, and how loud:** [the sound map](../../../docs/design/audio/sound-map.md).
+- **Where the code names the file and sets its level:** `EFFECTS` in `dashboard/src/tv/slots.ts`.
+- **To replace one:** put the new file at the same name. If it is louder or quieter than the old one, change its `gain` in `EFFECTS` and its row in the sound map.
+- **If a file is missing,** the old synthesised sound plays, or nothing.
+
+They play on the TV only, after "Sound on". The one exception is S-04, the tap on a phone inside a mini-game.
 
 ## Music (AW-437, L2b)
 

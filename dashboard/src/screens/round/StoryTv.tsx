@@ -167,7 +167,7 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
     const visit = `${round.phaseEntry}:${story}`;
     if (!story || !opening || stung.current === visit) return;
     stung.current = visit;
-    playCue("boss");
+    playCue("boss", visit);
   }, [story, opening, round.phaseEntry]);
   useEffect(() => {
     if (!story) return;
@@ -181,6 +181,10 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
       (line.hints as { animation_hint?: string } | undefined)
         ?.animation_hint === "got_away",
   );
+  // The TV is not told which line names the culprit, so the hit opens the scene.
+  useEffect(() => {
+    if (truthScene && !escape) playCue("truth", `${round.phaseEntry}`);
+  }, [truthScene, escape, round.phaseEntry]);
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
   const cardNumber = roundCardNumber(round);

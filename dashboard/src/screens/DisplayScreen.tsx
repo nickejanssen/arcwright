@@ -17,7 +17,13 @@ import QrCode from "../shell/QrCode";
 import SleuthToken from "../shell/SleuthToken";
 import { nextGameTitle } from "./round/TvParts";
 import { useFeed } from "../shell/useFeed";
-import { playCue, playTune } from "../tv/sfx";
+import {
+  endEffects,
+  forgetMoments,
+  playCue,
+  playedJustNow,
+  playTune,
+} from "../tv/sfx";
 import TvLayout, { TvNotices, TvTrouble } from "../tv/TvLayout";
 import { TROUBLE_AFTER_MS, useLasted } from "../shell/useLasted";
 
@@ -45,7 +51,14 @@ function publicJoinBaseUrl(): string {
 }
 
 export default function DisplayScreen({ sessionId }: Props) {
-  useEffect(() => () => playTune(null), [sessionId]);
+  useEffect(
+    () => () => {
+      playTune(null);
+      endEffects(0);
+      forgetMoments();
+    },
+    [sessionId],
+  );
   // An old rehearsal link may still carry a host sign-in. The TV never holds
   // one, so it is removed from the address bar and ignored.
   useEffect(() => {
@@ -82,6 +95,7 @@ interface TvViewProps {
 
 export function TvView({ sessionId, feed, joinBaseUrl, slots }: TvViewProps) {
   const { lobby, round } = feed;
+  useStartCue(lobby?.status ?? null);
   useTvCues(round);
   // One failed poll is not news; the room is told once it has lasted.
   const cutOff = useLasted(
@@ -174,18 +188,60 @@ function TvPage({
   );
 }
 
-// A chime when the game moves on, and a click when somebody locks in.
+// The host starts the game.
+function useStartCue(status: string | null) {
+  const before = useRef(status);
+  useEffect(() => {
+    if (status === null) return;
+    if (before.current === "created" && status === "active") playCue("start");
+    before.current = status;
+  }, [status]);
+}
+
+// How long one player holds the room up before the room is told.
+export const WAITING_MS = 20_000;
+
+// A page turns when the game moves on, a click answers a player who locks in,
+// and one player holding everybody up gets a nudge.
 function useTvCues(round: RoundState | null) {
   const entry = round?.phaseEntry ?? null;
-  const settled = round?.players.filter((p) => p.ready || p.locked).length ?? 0;
+  // Last Call counts reports; everywhere else a tap on "ready" counts too.
+  const reporting = round?.phase === "commit" && !round.briefing;
+  const settled =
+    round?.players.filter((p) => p.locked || (!reporting && p.ready)).length ??
+    0;
   const before = useRef({ entry, settled });
   useEffect(() => {
+    // A read that failed says nothing: what was last known still stands.
+    if (entry === null) return;
     const last = before.current;
     before.current = { entry, settled };
-    if (entry === null || last.entry === null) return;
-    if (entry !== last.entry) playCue("chime");
-    else if (settled > last.settled) playCue("lock");
-  }, [entry, settled]);
+    if (last.entry === null) return;
+    if (entry !== last.entry) {
+      endEffects();
+      if (!playedJustNow()) playCue("screen");
+    } else if (settled > last.settled) playCue(reporting ? "report" : "lock");
+  }, [entry, settled, reporting]);
+
+  const stopped = round?.status === "paused" || round?.status === "ended";
+  useEffect(() => {
+    if (stopped) endEffects(0);
+  }, [stopped]);
+
+  const awaited = round?.waitingFor ?? [];
+  const last =
+    round?.status === "running" &&
+    round.phase !== "commit" &&
+    !round.hostPaced &&
+    round.players.length > 1 &&
+    awaited.length === 1
+      ? awaited[0]
+      : null;
+  useEffect(() => {
+    if (last === null) return undefined;
+    const timer = setTimeout(() => playCue("waiting", `${entry}`), WAITING_MS);
+    return () => clearTimeout(timer);
+  }, [entry, last]);
 }
 
 // The lobby is the agency's office (D-181), with the way in beside it.
@@ -200,6 +256,14 @@ function Lobby({
     ? `${joinBaseUrl}/join?code=${encodeURIComponent(lobby.join_code)}`
     : null;
   const enough = lobby.player_count >= lobby.min_players;
+  // Whoever is new since the last read. A reloaded TV greets nobody twice.
+  const seated = lobby.players.map((p) => p.participant_id);
+  const known = useRef(new Set(seated));
+  useEffect(() => {
+    const arrived = seated.filter((id) => !known.current.has(id));
+    arrived.forEach((id) => known.current.add(id));
+    if (arrived.length > 0) playCue("join");
+  }, [seated.join()]);
   return (
     <TvLayout
       title={<span className="tv-brand">{copy.brand}</span>}

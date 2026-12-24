@@ -1,34 +1,21 @@
-// The TV's sound cues, made with Web Audio. Most are synthesised, ported from
-// the case 1a prototype (static/sfx.js). A few play from a file when there is
-// one (AW-414, src/tv/slots.ts), and otherwise sound as they did without it. A
-// browser plays nothing until someone has clicked, so the TV has a "Sound on"
-// button.
+// The TV's sound, made with Web Audio. The founder's effects and music play from
+// files (src/tv/slots.ts); docs/design/audio/sound-map.md says when and why. An
+// effect whose file is missing falls back to a synthesised cue, ported from the
+// case 1a prototype (static/sfx.js). A browser plays nothing until someone has
+// clicked, so the TV has a "Sound on" button.
 
-import { MUSIC_FILES, musicFile, SOUND_FILES, type MusicSlot } from "./slots";
+import {
+  EFFECTS,
+  MUSIC_FILES,
+  musicFile,
+  TUTORIAL_BED,
+  type Effect,
+  type MusicSlot,
+} from "./slots";
 
-export type Cue =
-  | "chime"
-  | "lock"
-  | "drum"
-  | "stamp"
-  | "sting"
-  // Mini-game moments, synthesised until a file replaces them.
-  | "tick"
-  | "question"
-  | "right"
-  | "wrong"
-  | "urgent"
-  | "reveal"
-  | "winner"
-  // A rising bed under a timed action, and a dead-on hit.
-  | "tension"
-  | "hit"
-  | "go"
-  | "time-up"
-  // File only: silent until the file is there.
-  | "flush"
-  | "boss"
-  | "found";
+type SynthCue = "chime" | "drum" | "stamp" | "sting";
+// The two that no file has replaced: a mini-game's title, and an old verdict.
+export type Cue = keyof typeof EFFECTS | "sting" | "stamp";
 // "tutorial" is a file bed, with the lobby tune standing in.
 type SynthTune = "lobby" | "band" | "quiz" | "tension" | "truth";
 export type Tune = SynthTune | "tutorial" | MusicSlot;
@@ -43,6 +30,24 @@ const DUCK_SECONDS = 0.25;
 // Effects and synthesised music sit under Vesper while he speaks.
 const DUCKED_EFFECTS = 0.3;
 
+// The most effects heard at once; one more fades the oldest.
+const MOST_EFFECTS = 4;
+// How an effect ends early: replaced by another, or its screen has gone.
+const REPLACED_SECONDS = 0.06;
+const LEFT_BEHIND_SECONDS = 0.25;
+// A sound this new belongs to the screen that has just arrived.
+const JUST_NOW_MS = 100;
+// A file this late in loading has missed its moment.
+const TOO_LATE_MS = 500;
+// The next thing to happen ends a build-up.
+const ENDS_TENSION: ReadonlySet<Cue> = new Set<Cue>([
+  "tick",
+  "reveal",
+  "winner",
+  "wrong",
+  "time-up",
+]);
+
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
 // Effects go through this, so one level ducks them all; the voice does not.
@@ -55,6 +60,14 @@ let playedOnce = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 let beat = 0;
 let bed: Playing | null = null;
+let sounding: Array<Playing & { cue: Cue; at: number }> = [];
+// When each effect was last played, in milliseconds.
+const lastPlayed = new Map<Cue, number>();
+let lastEffectAt = -Infinity;
+// Moments already sounded, so a screen drawn again does not repeat them.
+const given = new Set<string>();
+// The music makes way for a big moment until then.
+let dippedUntil = 0;
 let voice: { stop: () => void } | null = null;
 // Goes up whenever the voice stops, so a line that loads late is not spoken.
 let speaking = 0;
@@ -119,6 +132,10 @@ function playBuffer(
   return { source, gain };
 }
 
+function bedLevel(): number {
+  return voice || Date.now() < dippedUntil ? DUCKED_VOLUME : BED_VOLUME;
+}
+
 // The music's level follows whether a line is being spoken.
 function levelBed(): void {
   if (effects) effects.gain.value = voice ? DUCKED_EFFECTS : 1;
@@ -126,10 +143,7 @@ function levelBed(): void {
   const now = context.currentTime;
   const gain = bed.gain.gain;
   gain.setValueAtTime(gain.value, now);
-  gain.linearRampToValueAtTime(
-    voice ? DUCKED_VOLUME : BED_VOLUME,
-    now + DUCK_SECONDS,
-  );
+  gain.linearRampToValueAtTime(bedLevel(), now + DUCK_SECONDS);
 }
 
 function tone(
@@ -184,7 +198,7 @@ function noise(
   source.start(start);
 }
 
-const CUES: Partial<Record<Cue, () => void>> = {
+const CUES: Partial<Record<Cue | SynthCue, () => void>> = {
   chime() {
     tone(1046, 0, 0.5, "sine", 0.07);
     tone(1318, 0.12, 0.6, "sine", 0.06);
@@ -264,6 +278,24 @@ const CUES: Partial<Record<Cue, () => void>> = {
     tone(1568, 0.05, 0.6, "sine", 0.07);
     noise(0, 0.05, 0.05, 5000);
   },
+};
+
+// What stands in for an effect that has no synthesised cue of its own.
+const STAND_IN: Partial<Record<Cue, Cue | SynthCue>> = {
+  screen: "chime",
+  truth: "chime",
+  squirm: "sting",
+  sudden: "sting",
+  accusation: "drum",
+  solved: "stamp",
+  unsolved: "stamp",
+  claim: "right",
+  freeze: "wrong",
+  slip: "wrong",
+  open: "lock",
+  filed: "lock",
+  report: "lock",
+  fooled: "reveal",
 };
 
 const TUNES: Record<SynthTune, { bpm: number; bar: (n: number) => void }> = {
@@ -364,11 +396,7 @@ function startTune(): void {
     const asked = playingNow;
     void loadSound(musicFile(slot)).then((buffer) => {
       if (asked !== playingNow || !buffer) return;
-      const playing = playBuffer(
-        buffer,
-        voice ? DUCKED_VOLUME : BED_VOLUME,
-        loop,
-      );
+      const playing = playBuffer(buffer, bedLevel(), loop);
       if (!playing) return;
       bed = playing;
       playedOnce = !loop;
@@ -384,7 +412,7 @@ function startTune(): void {
     return;
   }
   const asked = playingNow;
-  void loadSound(SOUND_FILES.tutorial).then((buffer) => {
+  void loadSound(TUTORIAL_BED).then((buffer) => {
     if (asked !== playingNow) return;
     if (!buffer) {
       startSynth(TUNES.lobby);
@@ -417,27 +445,113 @@ export function setSound(wanted: boolean): boolean {
   if (output) output.gain.value = on ? VOLUME : 0;
   if (on) {
     void context?.resume();
-    // Fetched ahead, so the first flush is not late.
-    for (const url of Object.values(SOUND_FILES)) void loadSound(url);
+    // Fetched ahead, so no effect is late.
+    void loadSound(TUTORIAL_BED);
+    for (const { file, instead } of Object.values<Effect>(EFFECTS)) {
+      void loadSound(file).then((buffer) => {
+        if (!buffer && instead) void loadSound(instead);
+      });
+    }
+  } else {
+    endEffects(0);
+    lastPlayed.clear();
+    dippedUntil = 0;
   }
   startTune();
   speak();
   return on;
 }
 
-export function playCue(cue: Cue): void {
-  if (!on) return;
-  if (cue === "flush" || cue === "boss" || cue === "found") {
-    void loadSound(SOUND_FILES[cue]).then((buffer) => {
-      if (buffer) playBuffer(buffer, 1, false, 0, effects);
-    });
-    return;
+function fade(playing: (typeof sounding)[number], seconds: number): void {
+  sounding = sounding.filter((other) => other !== playing);
+  if (!context) return;
+  const now = context.currentTime;
+  const gain = playing.gain.gain;
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(0, now + seconds);
+  playing.source.stop(now + seconds);
+}
+
+// Ends what the last screen left sounding. What began within `sparedMs` is the
+// new screen's own.
+export function endEffects(sparedMs = JUST_NOW_MS): void {
+  const now = Date.now();
+  for (const playing of sounding) {
+    if (now - playing.at >= sparedMs) fade(playing, LEFT_BEHIND_SECONDS);
   }
-  // A recorded file replaces the synthesised cue once it has loaded.
-  const url = (SOUND_FILES as Record<string, string>)[cue];
-  const recorded = url ? ready.get(url) : undefined;
-  if (recorded) playBuffer(recorded, 1, false, 0, effects);
-  else CUES[cue]?.();
+}
+
+// Whether the screen that has just arrived opened with a sound of its own.
+export function playedJustNow(): boolean {
+  return Date.now() - lastEffectAt < JUST_NOW_MS;
+}
+
+// A different game: nothing has sounded yet.
+export function forgetMoments(): void {
+  given.clear();
+}
+
+function startEffect(cue: Cue, made: Effect, buffer: AudioBuffer): void {
+  if (!made.overlap) {
+    for (const playing of sounding)
+      if (playing.cue === cue) fade(playing, REPLACED_SECONDS);
+  }
+  while (sounding.length >= MOST_EFFECTS) fade(sounding[0], REPLACED_SECONDS);
+  const gain = buffer === ready.get(made.file) ? made.gain : 1;
+  const started = playBuffer(buffer, gain, false, 0, effects);
+  if (!started) return;
+  const playing = { ...started, cue, at: Date.now() };
+  sounding.push(playing);
+  started.source.onended = () => {
+    sounding = sounding.filter((other) => other !== playing);
+  };
+  if (made.dipMs) {
+    dippedUntil = Date.now() + made.dipMs;
+    levelBed();
+    setTimeout(levelBed, made.dipMs + 10);
+  }
+}
+
+// Plays an effect. `moment` names something that happens once, so that a screen
+// drawn again after a lost connection stays quiet about it. Returns how long
+// until the sound's hit, for a picture that lands with it: 0 when nothing plays.
+export function playCue(cue: Cue, moment?: string): number {
+  if (moment !== undefined) {
+    const key = `${cue}:${moment}`;
+    if (given.has(key)) return 0;
+    given.add(key);
+  }
+  if (!on) return 0;
+  const now = Date.now();
+  const made = (EFFECTS as Partial<Record<Cue, Effect>>)[cue];
+  if (now - (lastPlayed.get(cue) ?? -Infinity) < (made?.gapMs ?? 0)) return 0;
+  lastPlayed.set(cue, now);
+  lastEffectAt = now;
+  if (ENDS_TENSION.has(cue)) {
+    for (const playing of sounding)
+      if (playing.cue === "tension") fade(playing, REPLACED_SECONDS);
+  }
+  if (made) {
+    const loaded =
+      ready.get(made.file) ?? (made.instead && ready.get(made.instead));
+    if (loaded) {
+      startEffect(cue, made, loaded);
+      return made.hitMs ?? 0;
+    }
+  }
+  const synth = CUES[cue] ?? CUES[STAND_IN[cue] ?? cue];
+  if (synth) synth();
+  else if (made) {
+    void loadSound(made.file)
+      .then(
+        (buffer) => buffer ?? (made.instead ? loadSound(made.instead) : null),
+      )
+      .then((buffer) => {
+        if (buffer && Date.now() - now < TOO_LATE_MS)
+          startEffect(cue, made, buffer);
+      });
+  }
+  return 0;
 }
 
 export function playTune(next: Tune | null): void {

@@ -19,7 +19,7 @@ import type {
   MiniGameDefinition,
 } from "../src/mini-game-kit/index.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
-import { SOUND_FILES } from "../src/tv/slots.js";
+import { EFFECTS } from "../src/tv/slots.js";
 
 const PLAN = course(
   steadyDefinition.rules,
@@ -401,7 +401,7 @@ test("each Steady Hands sound has a file slot that can replace it", () => {
     "winner",
     "wrong",
   ])
-    assert.ok(cue in SOUND_FILES, cue);
+    assert.ok(cue in EFFECTS, cue);
 });
 
 test("a tap clicks and buzzes the phone, unless its player muted it", async () => {

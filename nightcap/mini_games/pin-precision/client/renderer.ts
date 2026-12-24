@@ -299,6 +299,7 @@ function mount(
   const drawn = new Map<string, string>();
   let revealedFor: number | undefined;
   let shownCount = "";
+  let lowestCount = Infinity;
   // Vesper: what he last said, and which of his lines are used up.
   let saying = "";
   const used = new Set<string>();
@@ -569,9 +570,12 @@ function mount(
     const shown = now.kind === "count" ? seconds(now.left) : "";
     setHidden(count, now.kind !== "count");
     if (shown === shownCount) return;
+    // A clock corrected backwards does not sound a number twice.
+    const lower = !shownCount || Number(shown) < lowestCount;
     shownCount = shown;
+    if (lower) lowestCount = Number(shown);
     setText(count, shown);
-    if (shown && tv) cue("tick");
+    if (shown && tv && lower) cue("tick");
     if (shown)
       motion(
         count,

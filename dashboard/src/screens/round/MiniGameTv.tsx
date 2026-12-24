@@ -11,6 +11,7 @@ import SleuthToken from "../../shell/SleuthToken";
 import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
 import TvLayout from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
+import { EFFECTS } from "../../tv/slots";
 import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
@@ -24,6 +25,16 @@ type Props = SlotProps & {
   stageServices?: StageServices;
   loadBriefing?: LoadBriefing;
 };
+
+// The prize waits for the fanfare, then flies to the winner.
+const FANFARE_MS = 1600;
+const FLIGHT_MS = 1100;
+const LANDS_AT = 0.85;
+
+// The last game drawn. Drawn again (a connection lost and regained), it asks
+// for the sounds of everything already on its board, all at once.
+let lastDrawn = "";
+const CATCHING_UP_MS = 500;
 
 export default function MiniGameTv(props: Props) {
   // Rules and active play have different phase entries, but the same music.
@@ -69,6 +80,20 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   const [result, setResult] = useState<MiniGameState["resultHold"]>();
   const [awardVisible, setAwardVisible] = useState(false);
   const resultShown = useRef(false);
+  const visit = `${props.sessionId}:${props.round.phaseEntry}`;
+  const catchingUp = useRef<boolean | null>(null);
+  useEffect(() => {
+    catchingUp.current ??= lastDrawn === visit;
+    lastDrawn = visit;
+  }, [visit]);
+  useEffect(() => {
+    if (loading) return undefined;
+    const timer = setTimeout(
+      () => (catchingUp.current = false),
+      CATCHING_UP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [loading]);
   useEffect(() => {
     resultShown.current = Boolean(result);
     if (!result) return;
@@ -88,7 +113,8 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
     const sound = (event: Event) => {
       const cue = (event as CustomEvent<Cue>).detail;
       if (resultShown.current && cue === "winner") setAwardVisible(true);
-      playCue(cue);
+      if (catchingUp.current) return;
+      playCue(cue, cue === "winner" ? visit : undefined);
     };
     const finish = (event: Event) => {
       const held = (event as CustomEvent<MiniGameState["resultHold"]>).detail;
@@ -216,11 +242,30 @@ function SleuthAward({
   );
   const winner = round.players[seat]?.name;
   useEffect(() => {
-    if (seat < 0 || !token.current || prefersReducedMotion(window)) return;
+    if (seat < 0) return undefined;
+    // The catch is heard as the token lands.
+    const flies = !prefersReducedMotion(window);
+    const lands = FANFARE_MS + (flies ? FLIGHT_MS * LANDS_AT : 0);
+    const caught = setTimeout(
+      () => playCue("prize", `${result.phaseEntry}`),
+      lands - (EFFECTS.prize.hitMs ?? 0),
+    );
+    let land: (() => void) | undefined;
+    const leaves = setTimeout(() => {
+      if (flies) land = fly();
+    }, FANFARE_MS);
+    return () => {
+      clearTimeout(caught);
+      clearTimeout(leaves);
+      land?.();
+    };
+  }, [seat]);
+  function fly(): (() => void) | undefined {
+    if (!token.current) return undefined;
     const target = token.current
       .closest(".tv-frame")
       ?.querySelector(`[data-seat="${seat + 1}"].cf-ledger-player`);
-    if (!target) return;
+    if (!target) return undefined;
     const from = token.current.getBoundingClientRect();
     const to = target.getBoundingClientRect();
     const flight = token.current.cloneNode(true) as HTMLElement;
@@ -239,16 +284,16 @@ function SleuthAward({
         {
           transform: `translate(${to.x + to.width / 2 - from.x - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.65)`,
           opacity: 1,
-          offset: 0.85,
+          offset: LANDS_AT,
         },
         { opacity: 0 },
       ],
-      { duration: 1100, easing: "ease-in-out", fill: "forwards" },
+      { duration: FLIGHT_MS, easing: "ease-in-out", fill: "forwards" },
     );
     if (!animation) {
       flight.remove();
       token.current.style.visibility = "visible";
-      return;
+      return undefined;
     }
     animation.onfinish = () => {
       flight.remove();
@@ -259,7 +304,7 @@ function SleuthAward({
       flight.remove();
       if (token.current) token.current.style.visibility = "visible";
     };
-  }, [seat]);
+  }
   if (!award)
     return result.standing[0]?.length > 1 ? (
       <p role="status">{copy.miniGameIntro.tie}</p>
