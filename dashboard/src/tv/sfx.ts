@@ -61,7 +61,7 @@ let bed: Playing | null = null;
 let sounding: Array<Playing & { cue: Cue; at: number }> = [];
 // When each effect was last played, in milliseconds.
 const lastPlayed = new Map<Cue, number>();
-let lastEffectAt = -Infinity;
+let effectsAsked = 0;
 // Moments already sounded, so a screen drawn again does not repeat them.
 const given = new Set<string>();
 // The music makes way for a big moment until then.
@@ -465,9 +465,9 @@ export function endEffects(sparedMs = JUST_NOW_MS): void {
   }
 }
 
-// Whether the screen that has just arrived opened with a sound of its own.
-export function playedJustNow(): boolean {
-  return Date.now() - lastEffectAt < JUST_NOW_MS;
+// How many effects have been played so far, to tell whether one was just now.
+export function effectsPlayed(): number {
+  return effectsAsked;
 }
 
 // A different game: nothing has sounded yet.
@@ -510,7 +510,7 @@ export function playCue(cue: Cue, moment?: string): number {
   const made = (EFFECTS as Partial<Record<Cue, Effect>>)[cue];
   if (now - (lastPlayed.get(cue) ?? -Infinity) < (made?.gapMs ?? 0)) return 0;
   lastPlayed.set(cue, now);
-  lastEffectAt = now;
+  effectsAsked += 1;
   if (ENDS_TENSION.has(cue)) {
     for (const playing of sounding)
       if (playing.cue === "tension") fade(playing, REPLACED_SECONDS);

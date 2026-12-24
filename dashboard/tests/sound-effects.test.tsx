@@ -2,7 +2,7 @@
 // every moment on the screens is heard once, at its level, and never in a heap.
 // docs/design/audio/sound-map.md says what each one is for.
 
-import { mount, settle } from "./helpers/dom.js";
+import { mount as mountPage, settle } from "./helpers/dom.js";
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -108,6 +108,18 @@ class FakeAudio {
 }
 (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
 
+// A test that fails half-way still takes its page down: one left up keeps its
+// timers, and the whole run then never ends.
+const up = new Set<() => Promise<void>>();
+async function mount(element: Parameters<typeof mountPage>[0]) {
+  const page = await mountPage(element);
+  const unmount = async () => {
+    if (up.delete(unmount)) await page.unmount();
+  };
+  up.add(unmount);
+  return { ...page, unmount };
+}
+
 async function withSound(run: () => Promise<void>): Promise<void> {
   const real = globalThis.fetch;
   globalThis.fetch = (async (url: unknown) =>
@@ -122,6 +134,7 @@ async function withSound(run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } finally {
+    for (const unmount of [...up]) await unmount();
     playTune(null);
     setSound(false);
     globalThis.fetch = real;
@@ -518,6 +531,35 @@ test("a page turns when the game moves on, not when a read fails", async () => {
     assert.deepEqual(heard(), []);
     await page.rerender(tv(3, "active", { ...choices, phaseEntry: 8 }));
     assert.deepEqual(heard(), ["screen"]);
+    await page.unmount();
+  });
+});
+
+test("a sound just before the page turns does not silence the turn", async () => {
+  await withSound(async () => {
+    const at = (phaseEntry: number) =>
+      tv(3, "active", { phase: "choices", secondsLeft: 200, phaseEntry });
+    const page = await mount(at(7));
+    playCue("lock");
+    await page.rerender(at(8));
+    assert.deepEqual(heard(), ["lock", "screen"]);
+    await page.unmount();
+  });
+});
+
+test("a screen that opens with its own sound has no page turn", async () => {
+  await withSound(async () => {
+    const page = await mount(
+      tv(3, "active", { phase: "choices", secondsLeft: 200, phaseEntry: 7 }),
+    );
+    await page.rerender(
+      tv(3, "active", {
+        phase: "mini_game",
+        phaseEntry: 8,
+        briefing: { gameId: "pin-precision", definitionVersion: "0.1.0" },
+      } as Partial<RoundState>),
+    );
+    assert.deepEqual(heard(), ["sudden"]);
     await page.unmount();
   });
 });
