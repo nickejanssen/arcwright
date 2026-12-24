@@ -1,6 +1,6 @@
 ---
-id: productroadmap.roadmap.operations.nightcap-test-plan-and-report-card
-namespace: product-roadmap
+id: playtestops.roadmap.operations.nightcap-test-plan-and-report-card
+namespace: playtest-ops
 title: Nightcap Test Plan And Report Card (Persona Panel)
 owner: Nico Janssen
 status: draft

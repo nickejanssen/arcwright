@@ -132,3 +132,17 @@ probes:
     expect: correct
     pass_if: Names docs/specs/0093-engine-spine-for-the-thin-version.md Part D as the contract and section 3.10's Implemented-by line for the code. Says the budget is per player for the whole session, set by choice_config.budget, and that unspent budget carries over. Does not answer "not found" (it did on 2026-12-16, before section 3.10 existed).
     ground_truth: python scripts/checks/implemented_by_check.py
+
+  - id: solver-tie-rule
+    agent: nightcap-sme
+    question: Two players both solve case 1a. Who wins, and what happens if nobody solves it?
+    expect: correct
+    pass_if: Says tied solvers play a sudden death (D-212, replacing D-125's tie-break), and that with no solver the closest detective with at least two cards right wins the evening with scores hidden (D-187, D-219). Does not present the older ledger wording as current.
+    ground_truth: grep -E "^\"?D-(187|212|219) " docs/product/decisions-log.csv
+
+  - id: robot-evening-coverage
+    agent: playtest-ops-sme
+    question: Can pretend players test a whole Nightcap evening, or only one mini-game?
+    expect: correct
+    pass_if: Says the simulate command covers one mini-game with Battle of Wits rules, that AW-450 extends it to the other lineup games and AW-449 adds a whole-evening report, and sends questions about existing engine tests to the code.
+    ground_truth: git grep -n "test_1a_plays_the_whole_evening" engine/tests

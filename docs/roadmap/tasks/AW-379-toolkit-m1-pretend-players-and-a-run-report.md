@@ -40,13 +40,13 @@ See milestone M1 in `docs/specs/0097-toolkit-completion.md`, including its decis
 
 **Founder input:** approval of spec 0097; answers to this milestone's outline check and decision gates; try-out notes from his PC.
 
-**Current phase and next gate:** not started. Next gate: the founder approves spec 0097 in his own words on #523.
+**Current phase and next gate:** built for Battle of Wits and merged in #563; spec 0097 is approved (D-164). Next gate: the founder's try-out. The other three case 1a games are AW-450 (#743), and whole evenings are AW-449 (#742).
 
 **Review instructions:** the pull request description holds the plan; the founder tries it with the steps Codex gives (folder, commands, what he should see).
 
-**Approval evidence:** none yet. Plan approval does not cover the try-out; the milestone is done only after the founder has used it and the worst three points of friction are fixed.
+**Approval evidence:** D-164 approves spec 0097. Plan approval does not cover the try-out; the milestone is done only after the founder has used it and the worst three points of friction are fixed.
 
-**Outstanding owner actions:** approve spec 0097; answer the gates; run the try-out.
+**Outstanding owner actions:** run the try-out.
 
 ## Acceptance Criteria
 

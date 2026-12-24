@@ -720,7 +720,9 @@
         "AW-439",
         "AW-441",
         "AW-442",
-        "AW-448"
+        "AW-448",
+        "AW-449",
+        "AW-450"
       ],
       "github": {
         "issue_number": 373,
@@ -4707,6 +4709,34 @@
       "github": {
         "issue_number": 729,
         "url": "https://github.com/nickejanssen/arcwright/issues/729"
+      }
+    },
+    {
+      "id": "AW-449",
+      "title": "Whole-Evening Robot Report",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-449-whole-evening-robot-report.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 742,
+        "url": "https://github.com/nickejanssen/arcwright/issues/742"
+      }
+    },
+    {
+      "id": "AW-450",
+      "title": "Pretend Players For Every Lineup Mini-Game",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-450-pretend-players-for-every-lineup-game.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 743,
+        "url": "https://github.com/nickejanssen/arcwright/issues/743"
       }
     }
   ],

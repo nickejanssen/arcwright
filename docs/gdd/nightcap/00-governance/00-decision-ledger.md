@@ -108,8 +108,8 @@ The assistant may recommend and challenge. It may not silently decide.
 - Nightcap tracks what each player legitimately learned/owns so endgame admissibility is not bookkeeping, but it may not tell the player which facts are important or correct.
 - V1 winner determination does **not** use numerical Case Strength or subjective argument scoring.
 - If exactly one player solves the murder, that player wins.
-- If multiple players solve it, they are tied on the murder; minigame performance is the current tie-break direction. Speed is not a standard endgame tie-breaker.
-- If nobody solves the murder, **no player is crowned the murder winner**; the murderer/case beats the table. Postmortem recognition does not become an alternate victory.
+- If multiple players solve it, they are tied on the murder; minigame performance is the current tie-break direction. **Superseded by D-212 (17 December 2026): the tied solvers play a sudden death for the win.** Speed is not a standard endgame tie-breaker.
+- If nobody solves the murder, **no player is crowned the murder winner**; the murderer/case beats the table. Postmortem recognition does not become an alternate victory. **Superseded in part by D-187 (4 December 2026) and D-219: when nobody solves it, the closest detective with at least two cards right wins the evening, a tie goes to sudden death, and scores stay hidden.**
 - Last Call uses a **hybrid trigger**: authored dramatic timing constrained by a minimum fair-solvability state. That threshold asks whether the case offered a legitimate opportunity to solve it, not whether every player personally built a viable answer or received corrective opportunities.
 - Final theories lock privately and simultaneously. After lock, each player's accused culprit is revealed theatrically before The Truth. Players do not give case presentations.
 - Structured Reconstruction must feel like deduction and payoff, **not essay-writing, evidence paperwork, or giving a lecture**.
