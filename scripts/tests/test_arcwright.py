@@ -262,3 +262,26 @@ def test_launcher_waits_for_clean_shutdown_after_ctrl_c(project, monkeypatch):
         == 0
     )
     assert room.waits == 2
+
+
+@pytest.mark.parametrize("status", [0, 1])
+def test_evening_takes_the_shared_options_and_passes_the_rest(
+    monkeypatch, capsys, tmp_path, status
+):
+    seen = {}
+
+    def launch(root, script, args, *, as_json):
+        seen.update(root=root, script=script, args=args, as_json=as_json)
+        return status
+
+    monkeypatch.setattr(arcwright, "checkout_root", lambda root: root)
+    monkeypatch.setattr(arcwright, "launch", launch)
+    argv = ["--root", str(tmp_path), "evening", "--full", "--out", "r.md", "--json"]
+    assert arcwright.main(argv) == status
+    assert seen == {
+        "root": tmp_path,
+        "script": arcwright.EVENING_SCRIPT,
+        "args": ["--full", "--out", "r.md"],
+        "as_json": True,
+    }
+    assert json.loads(capsys.readouterr().out)["ok"] is (status == 0)
