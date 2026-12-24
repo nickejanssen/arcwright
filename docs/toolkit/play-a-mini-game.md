@@ -105,11 +105,32 @@ To test one mini-game without phones or other people, run this in PowerShell.
 python scripts/arcwright.py minigame play battle-of-wits --simulate 4
 ```
 
-You get the final standings, accepted answers, and simulated time. The pretend
-players submit answers through the same room as phones. There is no browser to
-open. Add `--json` for a report that a script or AI can read. The report is marked
-as simulated and never counts as a real playtest. This option supports packages
-that use the Battle of Wits rules.
+The same command works for `search-and-find`, `alibi-hour` and `lock-race`, with
+2, 3 or 4 players. A run takes well under a minute. There is no browser to open.
+Add `--json` for a report that a script or AI can read. The report is marked as
+simulated and never counts as a real playtest.
+
+You get one round's standings, accepted answers and simulated time, then three
+checks from the [mini-game bar](../design/fun-redesign/mini-game-bar.md),
+measured over 12 more rounds:
+
+| Line | What it means |
+|---|---|
+| Total time (M8) | The longest round, from Start to the result, against 150 seconds. The how-to-play briefing is not included |
+| Longest wait (M6) | The longest stretch each pretend player had nothing to press. Over 15 seconds is flagged. A person may still be enjoying the TV |
+| Rounds won (M7) | Who won how often. `nobody` is a tie for first, which pays nobody |
+| Tie round | One extra round where everyone plays alike, to prove a tie pays nobody |
+
+The pretend players answer through the same room as phones, so the real rules
+decide every score. Their speed and skill are made up and equal. The numbers show
+what the rules allow, not how your friends will play, and never whether a game is
+fun.
+
+For Battle of Wits, the first round's time (the `Simulated time` line) assumes
+every answer timer runs out in full. The 12 measured rounds do not.
+
+A package supplies its own pretend player in `pretend_player.py`. A package
+without that file cannot be simulated.
 
 ## Keep seats while editing
 

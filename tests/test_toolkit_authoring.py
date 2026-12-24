@@ -35,6 +35,8 @@ def checkout(tmp_path):
     )
     package = root / "example/mini_games/battle-of-wits"
     shutil.copytree(fixture, package)
+    live = Path(__file__).resolve().parents[1] / "nightcap/mini_games/battle-of-wits"
+    shutil.copy(live / "pretend_player.py", package)
     return root, package
 
 
