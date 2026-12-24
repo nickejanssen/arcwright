@@ -20,7 +20,17 @@ import TheoryPhone from "../../src/screens/endgame/TheoryPhone.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import TvLayout from "../../src/tv/TvLayout.js";
 import AgencyLedger from "../../src/shell/AgencyLedger.js";
-import { TvTitle } from "../../src/screens/round/TvParts.js";
+import {
+  PlayClock,
+  PlayStrip,
+  seatsRef,
+  useGameReports,
+} from "../../src/screens/round/PlayStrip.js";
+import {
+  RoundLedger,
+  TvTitle,
+  nextGameTitle,
+} from "../../src/screens/round/TvParts.js";
 import steadyHands from "../../../nightcap/mini_games/steady-hands/client/renderer";
 import steadyDefinition from "../../../nightcap/mini_games/steady-hands/definitions/0.1.0.json";
 import type {
@@ -32,6 +42,7 @@ import precisionBriefing from "../../../nightcap/mini_games/pin-precision/client
 import quiz from "../../../nightcap/mini_games/battle-of-wits/client/renderer.js";
 import lockRace from "../../../nightcap/mini_games/lock-race/client/renderer.js";
 import lockDefinition from "../../../nightcap/mini_games/lock-race/definitions/0.1.0.json";
+import alibi from "../../../nightcap/mini_games/alibi-hour/client/renderer.js";
 import search from "../../../nightcap/mini_games/search-and-find/client/renderer.js";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
@@ -58,6 +69,8 @@ const PLAYERS = NAMES.map((name, i) => ({
   ready: false,
   locked: false,
   isHost: i === 0,
+  budget: 10 + i,
+  wins: i,
 }));
 const EVERYONE = PLAYERS.map((p) => p.participantId);
 
@@ -209,12 +222,21 @@ function Game({
   game,
   state,
   definition,
+  seats = 4,
+  trouble = false,
 }: {
   game: typeof quiz;
   state: Record<string, unknown>;
   definition?: Record<string, unknown>;
+  seats?: number;
+  // The engine is out of reach while the game is up.
+  trouble?: boolean;
 }) {
   const stage = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const { quip, scores, clock } = useGameReports(panel);
+  const over = Boolean(state.resultHold);
+  const players = PLAYERS.slice(0, seats);
   useEffect(() => {
     const mounted = game.mount(stage.current!, {
       surface: "shared_display",
@@ -242,8 +264,33 @@ function Game({
   }, [game, state]);
   return (
     <main className="tv-root">
-      <TvLayout vesper="Eyes up here. I am watching your hands, all of them.">
-        <div className="tv-mini-game tv-panel">
+      <TvLayout
+        title={<TvTitle title={nextGameTitle(game.gameId)} />}
+        aside={over ? undefined : <PlayClock clock={clock} />}
+        play={
+          over
+            ? undefined
+            : {
+                quip: quip ?? LONG_QUIP,
+                trouble: trouble ? copy.vesper.engineUnreachable : null,
+              }
+        }
+        vesper="Eyes up here. I am watching your hands, all of them."
+        players={
+          over ? (
+            <RoundLedger players={players} />
+          ) : (
+            <PlayStrip players={players} scores={scores} />
+          )
+        }
+      >
+        <div
+          ref={(element) => {
+            panel.current = element;
+            seatsRef(players)(element);
+          }}
+          className="tv-mini-game tv-panel"
+        >
           <div>
             <section ref={stage} className="mini-game-stage" />
           </div>
@@ -252,6 +299,10 @@ function Game({
     </main>
   );
 }
+
+// As long as Vesper's longest reaction gets with three long names in it.
+const LONG_QUIP =
+  "Maximiliana Quil told the truth. Bartholomew Wynn & Wilhelmina Brown & Montgomery Wells spotted it.";
 
 const QUESTION = {
   index: 0,
@@ -269,6 +320,29 @@ const QUESTION = {
   scores: Object.fromEntries(EVERYONE.map((id) => [id, 12])),
   locked: EVERYONE.slice(0, 2),
 };
+// The longest question in the bank is shorter than this, and a typed answer
+// may be 40 characters.
+const ALIBI = {
+  players: EVERYONE,
+  seats: Object.fromEntries(EVERYONE.map((id) => [id, id])),
+  subject: "p0",
+  question:
+    "What would this person rescue first from a burning lighthouse full of geese?",
+  turn: 0,
+  ready: ["p1", "p2"],
+  scores: { p0: 0, p1: 12, p2: 4, p3: 2 },
+  revealed: [] as unknown[],
+};
+const ALIBI_CARD = {
+  id: 1,
+  text: "A brass trumpet wrapped in wet newspaper",
+  author: "p0",
+  truth: true,
+  voters: ["p1", "p2", "p3"],
+};
+const alibiAt = (phase: string, more: Record<string, unknown> = {}) => ({
+  runtimeState: { ...ALIBI, phase, ...more },
+});
 const RANKED = EVERYONE.map((id) => [id]);
 const hold = (standing: string[][]) => ({
   status: "completed",
@@ -290,7 +364,11 @@ const FLOOR_IDS = [
   "whistle",
 ];
 const FLOOR = {
-  items: FLOOR_IDS.map((id) => ({ id, label: id })),
+  items: FLOOR_IDS.map((id) => ({
+    id,
+    // The longest name in the game, on a wanted card.
+    label: id === "duck" ? "Sunscreen Bottle" : id,
+  })),
   wanted: ["duck", "trumpet", "starfish"],
   claims: { shoe: ["p0"], whistle: ["p1"] },
   found: { shoe: [0.3, 0.6], whistle: [0.6, 0.6] },
@@ -363,6 +441,27 @@ const GAMES: Screen[] = (
       [`${NAMES[0]} found the most! +1 sleuth`],
     ],
     ["search tie", search, hold([EVERYONE]), ["Nobody gets the sleuth"]],
+    [
+      "search, a find and lights out",
+      search,
+      { runtimeState: { ...FLOOR, double_at: new Date(0).toISOString() } },
+      ["Lights out! Double points!"],
+    ],
+    ["alibi writing", alibi, alibiAt("write"), [ALIBI.question, NAMES[3]]],
+    ["alibi voting", alibi, alibiAt("vote"), [ALIBI.question, "Locked in"]],
+    ["alibi suspense", alibi, alibiAt("suspense"), ["Who wrote it?"]],
+    [
+      "alibi reveal",
+      alibi,
+      alibiAt("reveal", { revealed: [ALIBI_CARD] }),
+      [ALIBI_CARD.text, ...NAMES.slice(1)],
+    ],
+    [
+      "alibi winner",
+      alibi,
+      alibiAt("result", { winners: ["p0"] }),
+      [`${NAMES[0]} wins!`],
+    ],
   ] as Array<[string, typeof quiz, Record<string, unknown>, string[]]>
 ).map(([name, game, state, expect]) => ({
   name,
@@ -456,6 +555,72 @@ const LOCK = {
   misses: { ...LOCK_ZERO },
   last: Object.fromEntries(EVERYONE.map((id) => [id, [0, ""]])),
 };
+// The same games with fewer people at the table.
+const FEWER: Screen[] = [2, 3].flatMap((seats) => {
+  const who = EVERYONE.slice(0, seats);
+  const few = <T,>(all: Record<string, T>) =>
+    Object.fromEntries(who.map((id) => [id, all[id]]));
+  const screens: Array<[string, unknown, Record<string, unknown>, unknown?]> = [
+    [
+      "quiz",
+      quiz,
+      {
+        stage: {
+          ...QUESTION,
+          phase: "question",
+          lives: few(QUESTION.lives),
+          scores: few(QUESTION.scores),
+        },
+      },
+    ],
+    ["search", search, { ...FLOOR, racers: who }],
+    [
+      "alibi writing",
+      alibi,
+      { ...ALIBI, phase: "write", players: who, ready: ["p1"] },
+    ],
+    ["lock race", lockRace, { ...LOCK, racers: who }, lockDefinition],
+  ];
+  return screens.map(([name, game, runtimeState, definition]) => ({
+    name: `${name}, ${seats} players`,
+    element: (
+      <Game
+        key={`${name}${seats}`}
+        game={game as typeof quiz}
+        definition={definition as Record<string, unknown> | undefined}
+        state={{ runtimeState }}
+        seats={seats}
+      />
+    ),
+    expect: NAMES.slice(0, seats),
+  }));
+});
+
+const TROUBLE: Screen[] = (
+  [
+    ["quiz", quiz, { stage: { ...QUESTION, phase: "question" } }],
+    ["search", search, FLOOR],
+    [
+      "alibi reveal",
+      alibi,
+      alibiAt("reveal", { revealed: [ALIBI_CARD] }).runtimeState,
+    ],
+    ["lock race", lockRace, LOCK, lockDefinition],
+  ] as Array<[string, unknown, Record<string, unknown>, unknown?]>
+).map(([name, game, runtimeState, definition]) => ({
+  name: `${name}, engine out of reach`,
+  element: (
+    <Game
+      key={`${name} trouble`}
+      game={game as typeof quiz}
+      definition={definition as Record<string, unknown> | undefined}
+      state={{ runtimeState }}
+      trouble
+    />
+  ),
+  expect: [copy.vesper.engineUnreachable],
+}));
+
 const lockScreen = (
   name: string,
   state: Record<string, unknown>,
@@ -475,6 +640,8 @@ const lockScreen = (
 
 const SCREENS: Screen[] = [
   ...GAMES,
+  ...FEWER,
+  ...TROUBLE,
   lockScreen("lock race lanes", { runtimeState: LOCK }, [
     NAMES[0],
     NAMES[3],
@@ -1590,7 +1757,10 @@ async function run() {
     document.body.replaceChildren(out);
     return;
   }
-  const [width, height] = mode.split("x").map(Number);
+  // "1920x1080" checks every screen; "1920x1080@name" draws one and leaves it
+  // up, for a picture.
+  const [size, only] = decodeURIComponent(mode).split("@");
+  const [width, height] = size.split("x").map(Number);
   const sized = document.createElement("style");
   sized.textContent =
     `html:has(.tv-root){font-size:calc(${height}px / 67.5)!important}` +
@@ -1601,6 +1771,7 @@ async function run() {
   const report: Array<{ screen: string; problems: string[]; pages: string }> =
     [];
   for (const screen of SCREENS) {
+    if (only && screen.name !== only) continue;
     if (screen.moving) {
       document.documentElement.removeAttribute("data-reduce-motion");
     } else {
@@ -1613,6 +1784,7 @@ async function run() {
     let turn = 0;
     let since = 0;
     root.render(turns[turn]);
+    if (only) return;
     const problems = new Set<string>();
     const unseen = new Set(screen.expect ?? []);
     let pages = "";

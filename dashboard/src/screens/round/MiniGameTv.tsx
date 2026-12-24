@@ -14,6 +14,7 @@ import { playCue, type Cue } from "../../tv/sfx";
 import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
+import { PlayClock, PlayStrip, seatsRef, useGameReports } from "./PlayStrip";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 import { MiniGameIntroTv, useIntro } from "./MiniGameIntro";
 import RoundMiniGameStage from "./RoundMiniGameStage";
@@ -23,6 +24,15 @@ type Props = SlotProps & {
   stageServices?: StageServices;
   loadBriefing?: LoadBriefing;
 };
+
+// The games that send their scores and clock to the player strip. Any other
+// game, such as the sudden-death lock, draws its own and keeps the usual screen.
+const STRIP_GAMES: ReadonlySet<string> = new Set([
+  "search-and-find",
+  "alibi-hour",
+  "lock-race",
+  "battle-of-wits",
+]);
 
 export default function MiniGameTv(props: Props) {
   // Rules and active play have different phase entries, but the same music.
@@ -64,8 +74,7 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   const [gameTitle, setGameTitle] = useState<string | null>(null);
   const [gameId, setGameId] = useState(props.initialGameId);
   const stage = useRef<HTMLDivElement | null>(null);
-  // A line a game gives the host to say about what just happened.
-  const [said, setSaid] = useState("");
+  const { said, quip, scores, clock } = useGameReports(stage);
   const [result, setResult] = useState<MiniGameState["resultHold"]>();
   const [awardVisible, setAwardVisible] = useState(false);
   const resultShown = useRef(false);
@@ -90,8 +99,6 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
       if (resultShown.current && cue === "winner") setAwardVisible(true);
       playCue(cue);
     };
-    const say = (event: Event) =>
-      setSaid((event as CustomEvent<string>).detail);
     const finish = (event: Event) => {
       const held = (event as CustomEvent<MiniGameState["resultHold"]>).detail;
       setResult((previous) =>
@@ -99,11 +106,9 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
       );
     };
     panel?.addEventListener("mini-game-cue", sound);
-    panel?.addEventListener("mini-game-say", say);
     panel?.addEventListener("mini-game-result", finish);
     return () => {
       panel?.removeEventListener("mini-game-cue", sound);
-      panel?.removeEventListener("mini-game-say", say);
       panel?.removeEventListener("mini-game-result", finish);
     };
   }, []);
@@ -138,26 +143,49 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
           ? copy.miniGameIntro.tie
           : null
       : null;
+  // The result, and a game that cannot be drawn, get the usual screen.
+  // A finished game stays as it was until its result lands, so the TV changes
+  // once and not twice.
+  const playing =
+    gameId !== null &&
+    STRIP_GAMES.has(gameId) &&
+    !result &&
+    !failed &&
+    // Finished, and its result cannot be read: the bar says so.
+    !(over && (idle || loading || stuck));
+  const unreachable = stuck && !over ? copy.vesper.miniGameUnreachable : null;
   return (
     <TvLayout
       round={props.round}
+      play={playing ? { quip, trouble: unreachable } : undefined}
       title={<TvTitle title={gameTitle ?? props.round.beatName} />}
       aside={
         awardVisible && result?.rewards && hasLedger ? (
           <SleuthAward result={result} round={props.round} />
-        ) : undefined
+        ) : result ? undefined : (
+          <PlayClock clock={clock} />
+        )
       }
       vesper={
-        stuck && !over
-          ? copy.vesper.miniGameUnreachable
-          : rewardLine || said || (over ? copy.vesper.miniGameOver : null)
+        unreachable ??
+        (rewardLine || said || (over ? copy.vesper.miniGameOver : null))
       }
       tune={miniGameMusic(gameId)}
       players={
-        hasLedger ? <RoundLedger players={props.round.players} /> : undefined
+        playing ? (
+          <PlayStrip players={props.round.players} scores={scores} />
+        ) : hasLedger ? (
+          <RoundLedger players={props.round.players} />
+        ) : undefined
       }
     >
-      <div ref={stage} className="tv-mini-game tv-panel">
+      <div
+        ref={(panel) => {
+          stage.current = panel;
+          seatsRef(props.round.players)(panel);
+        }}
+        className="tv-mini-game tv-panel"
+      >
         {loading && (
           <p className="tv-mini-game-loading" role="status">
             {copy.round.gettingGameReady}

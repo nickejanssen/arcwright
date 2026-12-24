@@ -2,6 +2,7 @@
 // The button under the finger must be the same element before and after the
 // update, so redrawing a list never swallows a tap.
 
+import { gameReports } from "./helpers/game-reports.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -101,6 +102,7 @@ function quiz(surface: MiniGameContext["surface"]) {
   const root = window.document.createElement("section");
   window.document.body.appendChild(root);
   const sent: unknown[] = [];
+  const told = gameReports(root);
   const state: MiniGameState = {
     runId: "current-run",
     gameId: "battle-of-wits",
@@ -146,7 +148,7 @@ function quiz(surface: MiniGameContext["surface"]) {
     event_type: type,
     payload: { run_id: "current-run", ...payload },
   });
-  return { window, root, sent, state, lifecycle, event };
+  return { window, root, sent, told, state, lifecycle, event };
 }
 
 test("another player's lock does not redraw a phone that is still choosing", async () => {
@@ -189,10 +191,9 @@ test("another player's lock does not redraw a phone that is still choosing", asy
 test("the TV shows who has locked and who is still awaited, never an answer", async () => {
   const tv = quiz("shared_display");
   try {
+    // The hearts come first, then what the player is doing.
     const pills = () =>
-      [...tv.root.querySelectorAll(".bow-pill")].map(
-        (pill) => (pill as unknown as { textContent: string }).textContent,
-      );
+      tv.told.scores.map((entry) => entry.note?.replace(/^♥+ /, ""));
     assert.deepEqual(pills(), ["Thinking", "Thinking", "Thinking"]);
     tv.lifecycle.handleEvent(
       tv.event("battle_of_wits_locked", {
@@ -209,13 +210,13 @@ test("the TV shows who has locked and who is still awaited, never an answer", as
       ...tv.state,
       runtimeState: { stage: { ...question, locked: ["char-2"] } },
     });
-    assert.match(tv.root.textContent, /Pat✓ Locked in/);
+    assert.deepEqual(pills(), ["Thinking", "✓ Locked in", "✓ Locked in"]);
 
     // A lock for another question is ignored.
     tv.lifecycle.handleEvent(
       tv.event("battle_of_wits_locked", { index: 2, locked: ["char-1"] }),
     );
-    assert.doesNotMatch(tv.root.textContent, /River✓/);
+    assert.deepEqual(pills(), ["Thinking", "✓ Locked in", "✓ Locked in"]);
   } finally {
     tv.lifecycle.unmount();
     await tv.window.happyDOM.close();

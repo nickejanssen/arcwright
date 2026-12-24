@@ -8,6 +8,9 @@ import {
   defineRenderer,
   formatRemaining,
   hostSays,
+  seatOf,
+  tvClock,
+  tvScores,
   phoneFx,
   prefersReducedMotion,
   showStandings,
@@ -181,8 +184,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   const clockMs = () => frozenAt ?? serverNow() - startMs();
   const pinsOf = (id: string) => lock.pins?.[id] ?? 0;
   const total = () => lock.total ?? pinRules.length;
-  const colour = (id: string) =>
-    `lr-p${Math.max(0, (lock.racers ?? []).indexOf(id)) % 4}`;
+  // The seat a racer has on the score strip: their colour, and on the TV their
+  // place, so each lock stands over its player's card.
+  const seat = (id: string) =>
+    seatOf(root, state.participantIds, id, lock.racers ?? []);
+  const colour = (id: string) => `lr-p${seat(id)}`;
   const counting = () => state.status === "active" && clockMs() < lead();
 
   // Where a racer's marker and the gold line are now, per mille of the track.
@@ -207,6 +213,28 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       now < (lock.jam_until?.[id] ?? 0) ||
       now < (lock.lock_until?.[id] ?? 0) ||
       lock.finish?.[id] !== undefined
+    );
+  }
+
+  function report(): void {
+    if (phone || state.resultHold) return;
+    const racers = lock.racers ?? [];
+    const best = Math.max(0, ...racers.map(pinsOf));
+    tvScores(
+      root,
+      state.participantIds,
+      racers.map((id) => ({
+        id,
+        score: pinsOf(id),
+        of: total(),
+        note:
+          lock.finish?.[id] !== undefined
+            ? "Lock open!"
+            : jammed(id)
+              ? "Jammed"
+              : undefined,
+        lead: best > 0 && pinsOf(id) === best,
+      })),
     );
   }
 
@@ -328,10 +356,12 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     big: boolean,
   ): { paint: () => void } {
     const lane = append(parent, "div", `lr-lane ${colour(id)}`);
-    const plate = append(lane, "div", "lr-plate");
-    const who = append(plate, "span", "lr-name");
+    // The TV's strip has the name and the count, right under the lane.
+    const who = phone
+      ? append(append(lane, "div", "lr-plate"), "span", "lr-name")
+      : undefined;
     const art = lockArt(lane);
-    const count = append(art.wrap, "span", "lr-count");
+    const count = phone ? append(art.wrap, "span", "lr-count") : undefined;
     const track = append(
       lane,
       "div",
@@ -342,9 +372,13 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     return {
       paint() {
         const mine = phone && id === ctx.characterId;
-        who.textContent = mine ? "You" : name(id);
+        // The seats and names can land after the board is built.
+        lane.classList.remove("lr-p0", "lr-p1", "lr-p2", "lr-p3");
+        lane.classList.add(colour(id));
+        if (!phone) lane.style.order = String(seat(id));
+        if (who) who.textContent = mine ? "You" : name(id);
         const set = pinsOf(id);
-        count.textContent = `${set}/${total()}`;
+        if (count) count.textContent = `${set}/${total()}`;
         const { marker, gold: centre, pin } = sweep(id);
         const rule = pinRules[pin];
         const half = rule ? rule.half_width : 80;
@@ -363,7 +397,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
 
   function buildBoard(panel: HTMLElement): () => void {
     const racers = lock.racers ?? [];
-    const shown = phone ? [ctx.characterId] : racers;
+    const shown = phone
+      ? [ctx.characterId]
+      : [...racers].sort((a, b) => seat(a) - seat(b));
     const head = append(
       phone
         ? panel
@@ -377,8 +413,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       phone ? "lr-kicker" : "cf-folder-tab lr-kicker",
       phone ? HINT : TV_VERB,
     );
-    const timer = append(head, "p", "lr-timer");
-    timer.setAttribute("aria-label", "Time remaining");
+    // The TV's clock is in its top band.
+    const timer = phone ? append(head, "p", "lr-timer") : undefined;
+    timer?.setAttribute("aria-label", "Time remaining");
     const body = phone
       ? panel
       : append(head.parentElement!, "div", "cf-folder-body lr-cells");
@@ -413,6 +450,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     const loop = (): void => {
       if (!live) return;
       built.forEach((entry) => entry.paint());
+      report();
       const left = Math.max(0, lead() - clockMs());
       const number = Math.ceil(left / 1000);
       if (left > 0 && state.status === "active") {
@@ -473,9 +511,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
               Date.parse(state.deadlineAt ?? "") -
                 (lock.opens_at ? Date.parse(lock.opens_at) : 0),
             );
-            timer.textContent = formatRemaining(
+            const time = formatRemaining(
               Number.isFinite(play) ? Math.max(0, play) : remaining,
             );
+            if (timer) timer.textContent = time;
+            else tvClock(root, time, remaining <= HURRY_MS);
             panel.classList.toggle("lr-hurry", remaining <= HURRY_MS);
             if (!phone) countDown(remaining);
           },

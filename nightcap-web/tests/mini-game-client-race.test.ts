@@ -12,6 +12,8 @@ import { bootMiniGameStage } from "../src/mini-games/client.js";
 import {
   defineRenderer,
   type MiniGameDefinition,
+  tvClock,
+  tvScores,
   type SurfaceLifecycle,
 } from "../src/mini-game-kit/index.js";
 
@@ -375,4 +377,61 @@ test("client: handler unsubscribing mid-dispatch does not skip siblings", async 
   );
 
   controller.unmount();
+});
+
+test("client: a shared display without the TV's strip still shows scores and the clock", async () => {
+  const window = new HappyWindow();
+  const doc = window.document as unknown as Document;
+  const stage = doc.createElement("section");
+  doc.body.append(stage);
+  const registry = new RendererRegistry();
+  registry.register(
+    defineRenderer({
+      gameId: "test",
+      sharedDisplay: {
+        mount(root): SurfaceLifecycle {
+          tvClock(root, "0:09");
+          tvScores(root, undefined, [
+            { id: "secret-id", score: 3, of: 4, lead: true },
+            { id: "other-id", score: 1, note: "Jammed" },
+          ]);
+          return { update() {}, handleEvent() {}, unmount() {} };
+        },
+      },
+    }),
+  );
+  const fetcher = (async (input: RequestInfo | URL): Promise<Response> =>
+    String(input).includes("/mini-games/active")
+      ? new Response(
+          JSON.stringify({
+            run_id: "run-1",
+            game_id: "test",
+            definition_version: "0.1.0",
+            status: "active",
+            deadline_at: null,
+            my_submissions: [],
+          }),
+          { status: 200 },
+        )
+      : makeOpenStreamingResponse()) as typeof fetch;
+  const controller = await bootMiniGameStage(stage, {
+    registry,
+    baseUrl: "https://arcwright.test",
+    sessionId: "session-1",
+    token: "token-x",
+    surface: "shared_display",
+    participantId: "p-1",
+    characterId: "",
+    loadDefinition: async () => makeDefinition("test"),
+    view: window as unknown as Window,
+    fetcher,
+    perfTransport: "none",
+  });
+  assert.equal(
+    doc.querySelector(".mgk-plain-scores")?.textContent,
+    "0:09 · ★ Player 1: 3/4 · Player 2: 1 Jammed",
+  );
+  controller.unmount();
+  assert.equal(doc.querySelectorAll(".mgk-plain-scores").length, 0);
+  await window.happyDOM.close();
 });

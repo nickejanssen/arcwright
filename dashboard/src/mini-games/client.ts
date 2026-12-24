@@ -167,6 +167,7 @@ export async function bootMiniGameStage(
   // concurrent state_transition events and on the boot/streamLoop overlap.
   let refreshSequence = 0;
   let playerNames: Record<string, string> = {};
+  let participantIds: Record<string, string> = {};
   let lastState: MiniGameState | null = null;
   let namesLoading = false;
   let namesRetry: ReturnType<typeof setTimeout> | undefined;
@@ -256,7 +257,13 @@ export async function bootMiniGameStage(
         }>;
       };
       const names: Record<string, string> = {};
+      const seats: Record<string, string> = {};
       for (const player of body.players ?? []) {
+        if (
+          typeof player.character_id === "string" &&
+          typeof player.participant_id === "string"
+        )
+          seats[player.character_id] = player.participant_id;
         if (
           typeof player.display_name !== "string" ||
           !player.display_name.trim()
@@ -274,9 +281,10 @@ export async function bootMiniGameStage(
       )
         return;
       playerNames = names;
+      participantIds = seats;
       succeeded = true;
       if (lastState && active && active.runId === lastState.runId) {
-        lastState = { ...lastState, playerNames };
+        lastState = { ...lastState, playerNames, participantIds };
         active.lifecycle.update(lastState);
       }
     } catch {
@@ -596,7 +604,7 @@ export async function bootMiniGameStage(
       unsubscribeEvents: unsubscribe,
     };
     if (lastState?.runId === state.runId) {
-      lastState = { ...lastState, playerNames };
+      lastState = { ...lastState, playerNames, participantIds };
       active.lifecycle.update(lastState);
     }
   };
@@ -638,6 +646,7 @@ export async function bootMiniGameStage(
     }
     if (lastState?.runId !== state?.runId) {
       playerNames = {};
+      participantIds = {};
       namesAbort?.abort();
     }
     lastState = state;
@@ -659,6 +668,7 @@ export async function bootMiniGameStage(
       }, 2000);
     }
     state.playerNames = playerNames;
+    state.participantIds = participantIds;
     void loadNames(state.runId);
     if (
       active &&

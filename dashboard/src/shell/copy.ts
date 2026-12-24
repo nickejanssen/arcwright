@@ -240,6 +240,7 @@ export const copy = {
     page: (n: number, of: number) => `Page ${n} of ${of}`,
     investigateOnPhones: "Sleuth on your phones.",
     eyesUp: "Eyes on the TV.",
+    timeRemaining: "Time remaining",
     imReady: "I'm ready",
     youAreReady: "You're ready.",
     briefPointer: "Open the Notebook to reread your brief.",

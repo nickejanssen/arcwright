@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
+import { seatsRef } from "./PlayStrip";
 import RoundMiniGameStage from "./RoundMiniGameStage";
 import type { StageServices } from "./RoundMiniGameStage";
 import PhoneRoundFrame from "./PhoneRoundFrame";
@@ -125,7 +126,11 @@ function RunningGame(props: Props) {
           }}
         />
       )}
-      <section className="rd-mini-game" aria-busy={loading}>
+      <section
+        className="rd-mini-game"
+        aria-busy={loading}
+        ref={seatsRef(round.players)}
+      >
         {loading && (
           <p className="sh-line" role="status">
             {copy.round.gettingGameReady}
