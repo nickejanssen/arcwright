@@ -33,10 +33,13 @@ export default function PhoneFrame(props: PhoneFrameProps) {
         {props.menu && open === "none" && (
           <button
             type="button"
-            className="sh-button sh-button-small"
+            className="sh-button sh-icon-button"
+            aria-label={copy.menu.button}
             onClick={() => setOpen("menu")}
           >
-            {copy.menu.button}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
           </button>
         )}
       </header>

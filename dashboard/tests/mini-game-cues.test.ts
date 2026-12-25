@@ -75,7 +75,8 @@ test("a phone clicks and buzzes until its player mutes it", async () => {
   const root = window.document.createElement("div") as unknown as HTMLElement;
   const mute = fx.muteButton(root);
   mute.click();
-  assert.equal(mute.textContent, "Sound off");
+  assert.equal(mute.getAttribute("aria-label"), "Sound off");
+  assert.ok(mute.querySelector("svg"), "it is drawn as an icon");
   fx.tap();
   fx.wrong();
   assert.equal(buzzes.length, 3);

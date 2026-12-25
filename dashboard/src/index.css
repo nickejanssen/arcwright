@@ -213,6 +213,33 @@ html[data-reduce-motion="always"] *::after {
 .sh-button-small {
   margin-bottom: 0;
 }
+/* The two icons in a phone's top corner: the menu, and a mini-game's sound. */
+.sh-icon-button,
+.mini-game-stage button.mgk-mute {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: clamp(44px, 2.75rem, 52px);
+  block-size: clamp(44px, 2.75rem, 52px);
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--plum);
+  color: var(--text);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-panel);
+}
+.sh-icon-button svg,
+.mgk-mute svg {
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
 .sh-confirm-text {
   font-size: 1.3rem;
   margin-bottom: 1rem;
@@ -3147,6 +3174,10 @@ html:has(.tv-root) {
   color: var(--text-muted);
   font-weight: 600;
 }
+/* The countdown is already saying it. */
+.snf-counting .snf-feedback[data-kind="hint"] {
+  visibility: hidden;
+}
 .snf-feedback[data-kind="slow"] {
   background: var(--surface-2);
   color: var(--text);
@@ -3582,17 +3613,21 @@ html:has(.tv-root) {
    largest text, the page scrolls rather than squeeze the picture. The round line
    and the tabs come back when the search ends. */
 .sh-phone:has(.snf-phone .snf-board) {
+  position: relative;
   min-block-size: 100dvh;
   gap: 0.4rem;
   padding-block: 0.4rem calc(0.5rem + env(safe-area-inset-bottom));
 }
 .sh-phone:has(.snf-phone .snf-board) .sh-phone-bar {
-  padding-block-end: 0;
-  border-block-end: 0;
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-end: 1rem;
+  z-index: 1;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
 }
-.sh-phone:has(.snf-phone .snf-board) .sh-button-small {
-  min-block-size: 44px;
-}
+.sh-phone:has(.snf-phone .snf-board) .sh-brand,
 .sh-phone:has(.snf-phone .snf-board) .rd-header,
 .sh-phone:has(.snf-phone .snf-board) .rd-tabs {
   display: none;
@@ -3643,11 +3678,15 @@ html:has(.tv-root) {
   white-space: normal;
 }
 .rd-mini-game .snf-phone .snf-feedback {
-  block-size: 1.9em;
+  block-size: calc(2.5 * min(1rem, 4.4vw));
   font-size: min(1.15rem, 4.3vw);
 }
+.rd-mini-game .snf-phone .snf-feedback[data-kind="hint"] {
+  font-size: min(1rem, 4.4vw);
+  text-wrap: balance;
+}
 html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
-  block-size: 3em;
+  block-size: calc(3 * min(1.15rem, 4.3vw));
 }
 .snf-phone .snf-score {
   font-family: var(--font-read);
@@ -3658,11 +3697,11 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
 .mini-game-stage .snf-phone button.mgk-mute {
   order: 2;
   margin-inline-start: auto;
-  padding-inline: min(1rem, 4vw);
-  font-size: min(0.95rem, 4.4vw);
 }
+/* The menu shares the clock's row, at its end. */
 .snf-phone .snf-head {
   gap: min(0.75rem, 2.4vw);
+  padding-inline-end: calc(clamp(44px, 2.75rem, 52px) + min(0.75rem, 2.4vw));
 }
 .snf-phone .snf-timer {
   font-size: min(1.6rem, 8vw);
@@ -3674,7 +3713,7 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
 }
 /* A short phone gives the picture the second row of scores. */
 @media (max-height: 740px) and (min-width: 360px) {
-  .rd-mini-game .snf-phone .snf-race {
+  html:not([data-text-size="xlarge"]) .rd-mini-game .snf-phone .snf-race {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .rd-mini-game .snf-phone .snf-chip {
@@ -4503,10 +4542,6 @@ html[data-reduce-motion="always"] .tv-playing .tv-play-score {
 }
 .mini-game-stage button.mgk-mute {
   align-self: flex-end;
-  padding: 0.25rem 1rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.95rem;
-  white-space: nowrap;
 }
 .tv-mini-game .mini-game-stage .mgk-winner {
   font-size: 6rem !important;
