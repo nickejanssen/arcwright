@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from engine.db.orm import MiniGameRun, MiniGameSubmission
+from engine.db.orm import Session as OrmSession
 from engine.events.bus import SessionEventBus
 from engine.events.models import AudienceTarget, ContentEvent, EventCategory
 from engine.knowledge.graph import assert_knowledge
@@ -480,7 +481,7 @@ class MiniGameRuntime:
         self, run_id: UUID, *, eligible_players: frozenset[UUID] | None = None
     ) -> MiniGameRun:
         """Transition pending → active. Emits a game-start ContentEvent."""
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status != "pending":
             raise RunStateError(
                 f"start_run requires status=pending, got {run.status!r}"
@@ -560,8 +561,9 @@ class MiniGameRuntime:
 
         - Expired prepared runs wait for the tick to publish their transition.
           Other runs retain the existing timeout-on-submit behavior.
-        - Concurrent submissions take turns on the run row; the revision
-          increment still refuses a write from a stale read.
+        - Concurrent submissions take turns on the run row, and wait for a
+          Move on or a tick already under way; the revision increment still
+          refuses a write from a stale read.
         - Duplicate submission_id returns the existing record unchanged.
         """
         times: dict[str, datetime] = {}
@@ -777,7 +779,7 @@ class MiniGameRuntime:
         A due deadline is applied first, so a late check moves the game on
         instead of calling it stuck. A run still on the same step after
         ``STALL_FACTOR`` times that step's seconds is cancelled as stalled."""
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status != "active":
             return None
         deadline = run.deadline
@@ -814,7 +816,7 @@ class MiniGameRuntime:
 
     async def pause_run(self, run_id: UUID) -> MiniGameRun:
         """Capture remaining deadline and freeze the run in paused state (AC3)."""
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status != "active":
             raise RunStateError(f"pause_run requires status=active, got {run.status!r}")
 
@@ -833,7 +835,7 @@ class MiniGameRuntime:
 
     async def resume_run(self, run_id: UUID) -> MiniGameRun:
         """Restore active state; adjust deadline forward by pause duration (AC3)."""
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status != _PAUSED_STATUS:
             raise RunStateError(
                 f"resume_run requires status=paused, got {run.status!r}"
@@ -909,7 +911,7 @@ class MiniGameRuntime:
         """
         if host_account_id is None and host_participant_id is None:
             raise ValueError("say who made the release")
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status == "cancelled":
             raise RunStateError(
                 "override_clue_release is not allowed on a cancelled run"
@@ -1142,7 +1144,7 @@ class MiniGameRuntime:
 
     async def cancel_run(self, run_id: UUID) -> MiniGameRun:
         """Cancel a run from any non-terminal state. Emits a cancellation event."""
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status in _TERMINAL_STATUSES:
             raise RunStateError(
                 f"cancel_run is not allowed on a terminal run (status={run.status!r})"
@@ -1167,7 +1169,7 @@ class MiniGameRuntime:
 
     async def resolve_run(self, run_id: UUID) -> MiniGameRun:
         """Force-complete an active run with full scoring outside the normal threshold."""
-        run = await self._load_run(run_id)
+        run = await self._load_run(run_id, to_change=True)
         if run.status != "active":
             raise RunStateError(
                 f"resolve_run requires status=active, got {run.status!r}"
@@ -1207,9 +1209,28 @@ class MiniGameRuntime:
     async def _load_run(self, run_id: UUID, *, to_change: bool = False) -> MiniGameRun:
         """The saved run. ``to_change`` holds the row until the caller commits and
         reads it again even if this session has already seen it, so that two
-        requests arriving together take turns instead of one being refused."""
+        requests arriving together take turns instead of one being refused.
+
+        Everything that changes a run loads it this way, and holds the game
+        session's row before the run's. Changing a run twice in one transaction
+        makes Postgres check its session again, which waits for anyone holding
+        that row; the host's Move on and the tick hold it before they reach the
+        run. Taking the run first left each waiting for the other (AW-462).
+        The hold is one tap at a time on purpose. A shared one (``KEY SHARE``)
+        lets steady tapping keep joining in front of a waiting Move on or tick,
+        which then waits until the tapping stops."""
         query = select(MiniGameRun).where(MiniGameRun.run_id == run_id)
         if to_change:
+            session_id = (
+                select(MiniGameRun.session_id)
+                .where(MiniGameRun.run_id == run_id)
+                .scalar_subquery()
+            )
+            await self._db.execute(
+                select(OrmSession.session_id)
+                .where(OrmSession.session_id == session_id)
+                .with_for_update(key_share=True)  # FOR NO KEY UPDATE
+            )
             query = query.with_for_update().execution_options(populate_existing=True)
         result = await self._db.execute(query)
         run = result.scalar_one_or_none()
