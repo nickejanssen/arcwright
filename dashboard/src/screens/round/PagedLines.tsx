@@ -1,8 +1,8 @@
 // A timed step's written lines on the TV, never cut off. When they do not all
 // fit their box they are shown a page at a time, in whole lines. A page stays up
 // long enough to be read before the next takes its place, and once the last line
-// has arrived the pages come round again. A step the host paces never uses this:
-// see HostPages.
+// has arrived the pages come round again, unless they tell a story, which ends
+// on its last page. A step the host paces never uses this: see HostPages.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -24,6 +24,8 @@ interface Props {
   // Names this set of lines; new lines start again at the first page.
   contentKey: string;
   background?: (page: number, count: number) => ReactNode;
+  // Told once: the last page stays.
+  once?: boolean;
 }
 
 export default function PagedLines({
@@ -31,6 +33,7 @@ export default function PagedLines({
   shown,
   contentKey,
   background,
+  once = false,
 }: Props) {
   const [sizing, setSizing] = useState(0);
   const key = `${contentKey}#${sizing}`;
@@ -87,7 +90,7 @@ export default function PagedLines({
   const turn =
     !measuring &&
     starts.length > 1 &&
-    (last ? shown >= rows.length : shown > end);
+    (last ? !once && shown >= rows.length : shown > end);
   const reading = rows
     .slice(starts[page], end)
     .reduce((sum, row) => sum + row.length, 0);

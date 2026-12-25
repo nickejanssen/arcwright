@@ -10,6 +10,7 @@ import { Face } from "./Media";
 import VesperBar from "../shell/VesperBar";
 import { hostName, shortNameList, waitingNames } from "../shell/waiting";
 import { playTune } from "./sfx";
+import { useStageFit } from "./stageFit";
 import type { Tune } from "./sfx";
 import TvControls from "./TvControls";
 import { zoneStyle } from "./zones";
@@ -76,6 +77,7 @@ export default function TvLayout(props: Props) {
   }
 
   const playing = props.play !== undefined && withPlayers;
+  const stage = useStageFit(playing);
   const set: ZoneSet = playing ? "play" : withPlayers ? "players" : "plain";
   const urgent = playing
     ? (trouble ?? props.play?.trouble ?? notices[0] ?? null)
@@ -118,6 +120,7 @@ export default function TvLayout(props: Props) {
         {props.aside}
       </div>
       <div
+        ref={stage}
         className="tv-zone tv-stage"
         data-zone="stage"
         style={zoneStyle("stage", set)}

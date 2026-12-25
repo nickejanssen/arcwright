@@ -6,7 +6,7 @@
 // plan it is the quiet screen: the title, a large clock, the order to sleuth
 // and who is ready. In the last minute the host nudges.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RoundState } from "../../api/round";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { useNudge } from "../../shell/clock";
@@ -162,6 +162,24 @@ function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
     : null;
 }
 
+// How many finds each card prints, so the cards never run past their box: the
+// fullest card gives up its last find first, and says how many it left out.
+// Measured before the browser paints.
+function useFit(counts: number[], key: string) {
+  const list = useRef<HTMLUListElement>(null);
+  const [fit, setFit] = useState({ key, printed: counts });
+  const printed = fit.key === key ? fit.printed : counts;
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
+    const most = Math.max(...printed);
+    if (most <= 1) return;
+    const at = printed.indexOf(most);
+    setFit({ key, printed: printed.map((n, i) => (i === at ? n - 1 : n)) });
+  });
+  return { list, printed };
+}
+
 const initial = (name: string | null) =>
   (Array.from((name ?? copy.unnamedPlayer).trim())[0] ?? "?").toUpperCase();
 
@@ -228,6 +246,11 @@ function PlanStage({
     heard.current = newestUp;
   }, [newestUp]);
 
+  const { list, printed } = useFit(
+    shown.map((card) => card.found.length),
+    shown.map((card) => card.seq).join(),
+  );
+
   return (
     <div className="tv-thinking tv-panel tv-plan-stage">
       <div className="tv-plan-wrap">
@@ -260,33 +283,39 @@ function PlanStage({
             )}
           </div>
         )}
-        <ul className="tv-shared">
-          {shown.map((card) => (
+        <ul className="tv-shared" ref={list}>
+          {shown.map((card, i) => (
             <li key={card.seq} className="tv-shared-card">
-              {card.number !== null ? (
-                <span className="tv-shared-num">{card.number}</span>
-              ) : (
-                <span className="tv-shared-who">
-                  {card.subjectName ?? card.subjectLabel}
-                </span>
-              )}
-              <span className="tv-shared-art">
-                {card.found.slice(0, 2).map((f, j) => (
-                  <ObjectDrawing
-                    key={j}
-                    drawing={f.drawing}
-                    className="tv-shared-object"
-                  />
-                ))}
-              </span>
-              <span className="tv-shared-text">
-                {copy.round.tvShows(
-                  nameOf(card.participantId) ?? copy.unnamedPlayer,
+              <p className="tv-shared-top">
+                {card.number !== null ? (
+                  <span className="tv-shared-num">{card.number}</span>
+                ) : (
+                  <span className="tv-shared-who">
+                    {card.subjectName ?? card.subjectLabel}
+                  </span>
                 )}{" "}
-                <strong>
-                  {card.found.map((f) => f.name ?? f.label).join("; ")}
-                </strong>
-              </span>
+                <span>
+                  {copy.round.tvShows(
+                    nameOf(card.participantId) ?? copy.unnamedPlayer,
+                  )}
+                </span>{" "}
+              </p>
+              <ul className="tv-shared-finds">
+                {card.found.slice(0, printed[i]).map((f, j) => (
+                  <li key={j}>
+                    <ObjectDrawing
+                      drawing={f.drawing}
+                      className="tv-shared-object"
+                    />
+                    <strong>{f.name ?? f.label}</strong>
+                  </li>
+                ))}
+              </ul>
+              {printed[i] < card.found.length && (
+                <p className="tv-shared-more">
+                  {copy.round.tvMoreFinds(card.found.length - printed[i])}
+                </p>
+              )}
             </li>
           ))}
         </ul>

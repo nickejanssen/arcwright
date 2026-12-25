@@ -4,6 +4,7 @@
 import type { SlotProps } from "../../shell/phaseScreens";
 import { useNudge } from "../../shell/clock";
 import { copy } from "../../shell/copy";
+import { Backdrop } from "../../tv/Media";
 import TvLayout from "../../tv/TvLayout";
 import BriefingTv from "../briefing/BriefingTv";
 import { TvClock, TvTitle } from "../round/TvParts";
@@ -28,19 +29,21 @@ function Writing({ round }: Pick<SlotProps, "round">) {
       vesper={nudge ? copy.vesper.lastCallNudge : copy.vesper.lastCall}
       tune="M-11"
     >
-      <div className="tv-thinking tv-panel">
+      <div className="tv-thinking tv-panel tv-story">
+        <Backdrop code="R-01" spare="B-05" />
         <p className="tv-prompt">{copy.endgame.lastCallPrompt}</p>
-        <ul className="tv-ready-list">
+        <ul className="tv-reports">
           {round.players.map((player) => (
             <li
               key={player.participantId}
-              className={`tv-ready-item${player.locked ? " tv-ready-in" : ""}`}
+              className="tv-report"
+              data-sealed={player.locked || undefined}
             >
-              <span aria-hidden="true" className="tv-mark">
-                {player.locked ? "✓" : "○"}
+              <span className="tv-report-name">
+                {player.name ?? copy.unnamedPlayer}
               </span>{" "}
-              <span>{player.name ?? copy.unnamedPlayer}</span>{" "}
-              <span className="tv-ready-word">
+              <span className="tv-report-state">
+                <span aria-hidden="true">{player.locked ? "✓" : "○"}</span>{" "}
                 {player.locked ? copy.endgame.locked : copy.endgame.notLocked}
               </span>
             </li>

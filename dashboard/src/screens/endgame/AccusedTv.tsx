@@ -48,13 +48,10 @@ export default function AccusedTv({ round }: SlotProps) {
       vesper={copy.vesper.accused}
       tune="tension"
     >
-      <div className="tv-thinking tv-panel">
+      <div className="tv-thinking tv-panel tv-accused">
         <div className="tv-lines" aria-live="polite">
           {shown.map((row) => (
-            <p
-              className={`tv-line${round.hostPaced ? " tv-accusation" : ""}`}
-              key={row.id}
-            >
+            <p className="tv-line" key={row.id}>
               {copy.endgame.accuses(row.name, row.answer)}
             </p>
           ))}

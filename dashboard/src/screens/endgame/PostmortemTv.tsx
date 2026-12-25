@@ -83,10 +83,10 @@ export default function PostmortemTv({ round }: SlotProps) {
     >
       <div className="tv-thinking tv-panel">
         {awards.length > 0 && (
-          <div aria-label="Awards">
+          <div className="tv-awards" aria-label="Awards">
             {awards.map((award, i) => (
               <p
-                className="tv-line"
+                className="tv-award"
                 key={award.kind}
                 // Keeps its place, so nothing moves as the awards arrive.
                 style={i < given ? undefined : { visibility: "hidden" }}

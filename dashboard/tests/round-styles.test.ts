@@ -39,6 +39,8 @@ test("every round TV text rule is at least 40 px (2.5rem at the default size)", 
     ".mg-award-token .cf-token",
     ".tv-mini-game .mini-game-stage",
   ]) {
+    // The stage's shared sizes have their own floor (stage-fit.test.tsx).
+    if (/font-size:\s*var\(--tv-/.test(ruleBody(selector))) continue;
     const size = /font-size:\s*([\d.]+)rem/.exec(ruleBody(selector));
     assert.ok(size, `${selector} sets a size in rem`);
     assert.ok(Number(size[1]) >= 2.5, `${selector} is ${size[1]}rem`);

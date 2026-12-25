@@ -157,11 +157,23 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
   const showing = useShot(shots, round);
   // The boss is talking: once as the tutorial or the briefing opens.
   const story = hostPaced ? null : storyOf(shots);
-  const practiceMapCaption =
+  // Vesper speaks from his own box, so the stage is left for the picture.
+  const hostCaption =
     showing &&
+    showing.shot.sceneId !== "flush" &&
     (isPracticeMapShot(showing.shot) ||
-      (story === "tutorial" && showing.shot.sceneId !== "flush"))
+      story !== null ||
+      showing.shot.speaker === "Vesper")
       ? (showing.shot.caption ?? showing.shot.text)
+      : null;
+  // Between rounds he has one line. It goes in his box, over the case's place.
+  const bridge =
+    round.phase === "bridge" &&
+    !hostPaced &&
+    !showing &&
+    lines.length === 1 &&
+    lines[0].speaker === "Vesper"
+      ? lines[0].text
       : null;
   const opening = showing?.index === 0;
   const stung = useRef("");
@@ -197,11 +209,9 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
   }, [truthScene, escape, round.phaseEntry]);
   const pages = hostPaced ? hostPages(round) : [];
   function truthArt(page: number, count: number) {
-    const code =
-      page === 0 || page === count - 1
-        ? "V-03"
-        : "B-0" + (2 + ((page - 1) % 3));
-    return <Backdrop key={page} code={code} limit />;
+    const scene = "B-0" + (2 + (page % 3));
+    const code = page === 0 || page === count - 1 ? "V-03" : scene;
+    return <Backdrop key={page} code={code} spare={scene} limit />;
   }
   const recording =
     story === "tutorial" && showing
@@ -233,9 +243,9 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
           />
         )
       }
-      // The practice map uses the stage for the map and the host bar for its caption.
       vesper={
-        practiceMapCaption ??
+        hostCaption ??
+        bridge ??
         (lines.length > 0
           ? null
           : hostPaced
@@ -252,7 +262,12 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
         ) : truthScene && hostPaced ? (
           truthArt(currentPage(round, pages), pages.length)
         ) : null}
-        {hostPaced ? (
+        {!story && showing?.shot.sceneId === "card" && (
+          <Backdrop code="R-01" spare="B-05" limit />
+        )}
+        {bridge !== null ? (
+          <Backdrop code="B-02" limit />
+        ) : hostPaced ? (
           <TurnedLines round={round} />
         ) : showing ? (
           <TvShot
@@ -260,7 +275,7 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
             art={shotArt(shots, showing.index)}
             recording={round.status === "running" ? recording : null}
             over={overlayAt(shots, showing.index)}
-            captionInHost={practiceMapCaption !== null}
+            captionInHost={hostCaption !== null}
             // A paused room is quiet; a resume starts the lines over.
             voice={
               round.status === "running"
@@ -271,6 +286,7 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
         ) : (
           <PagedLines
             background={truthScene && !escape ? truthArt : undefined}
+            once={Boolean(truthScene)}
             rows={rows}
             shown={arrived}
             contentKey={phaseKey}

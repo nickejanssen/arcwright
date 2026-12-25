@@ -10,6 +10,9 @@ interface VesperBarProps {
   mood?: string;
 }
 
+// Longer than this takes five lines on the TV, and his name makes way for it.
+const LONG_LINE = 240;
+
 // The host's portrait and his one caption.
 export default function VesperBar({
   name,
@@ -28,7 +31,10 @@ export default function VesperBar({
             <img src={portraitSrc} alt="" />
           ))}
       </div>
-      <div className="cf-vesper-box">
+      <div
+        className="cf-vesper-box"
+        data-long={(line?.length ?? 0) > LONG_LINE || undefined}
+      >
         <span className="cf-vesper-label">
           {role ? `${name} // ${role}` : name}
         </span>
