@@ -1,4 +1,4 @@
-"""The fairness rules A1 to A9 for a written case (spec 0093, Part A).
+"""The fairness rules A1 to A10 for a written case (spec 0093, Part A).
 
 The check is pure rules and search. No model is called. Every rule returns
 a ``RuleOutcome``; the author's detail lives in ``problems`` and is never
@@ -7,6 +7,7 @@ part of the founder's summary (see ``reports.py``).
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -49,6 +50,7 @@ RULE_NAMES: dict[str, str] = {
     "A7": "plan_crowded_or_untappable",
     "A8": "conversation_unfair",
     "A9": "opening_reveals_truth_or_answer",
+    "A10": "bookkeeping_shown_as_a_find",
 }
 
 
@@ -71,6 +73,9 @@ class CaseCheck:
     outcomes: tuple[RuleOutcome, ...]
     participant_counts: tuple[int, ...]
     min_paid_choices: int | None
+    warnings: tuple[str, ...] = ()
+    """What a player would see and should not, but which breaks no rule. For the
+    author only, like ``problems``. A warning never refuses a case."""
 
     @property
     def passed(self) -> bool:
@@ -102,13 +107,14 @@ def check_case(
     beat_order: Sequence[str],
     budget: int = DEFAULT_CHOICE_BUDGET,
 ) -> CaseCheck:
-    """Run A1 to A9. ``beat_order`` is the arc's beats, first to last."""
+    """Run A1 to A10. ``beat_order`` is the arc's beats, first to last."""
     ids_outcome = _a1_ids(case, beat_order)
     outcomes = [ids_outcome]
     min_paid: int | None = None
     if ids_outcome.status == "fail":
         outcomes.extend(
-            _not_run(rule) for rule in ("A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9")
+            _not_run(rule)
+            for rule in ("A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10")
         )
     else:
         order = tuple(beat_order)
@@ -121,10 +127,12 @@ def check_case(
         outcomes.append(_a7_plan(case, order))
         outcomes.append(_a8_conversations(case, order))
         outcomes.append(_a9_opening(case))
+        outcomes.append(_a10_bookkeeping(case))
     return CaseCheck(
         outcomes=tuple(outcomes),
         participant_counts=tuple(case.supported_participant_counts),
         min_paid_choices=min_paid,
+        warnings=_shown_name_warnings(case),
     )
 
 
@@ -849,3 +857,81 @@ def _a9_opening(case: AuthoredCase) -> RuleOutcome:
         if any(_answer_needs(slot, answer) <= held for answer in slot.accepted)
     )
     return _outcome("A9", len(case.essential_truths) + len(case.solution), problems)
+
+
+# --- A10: bookkeeping is never shown ----------------------------------------------
+
+
+def _a10_bookkeeping(case: AuthoredCase) -> RuleOutcome:
+    """A concept that only opens or closes other opportunities is bookkeeping:
+    no truth, answer, lie, catch, opening or cast member uses what it says. A
+    player would still see it as a finding, so the author must decide. Hide it,
+    or give it a name or a drawing because it is a real find.
+
+    What a concept is comes from how the case uses it, never from its label."""
+    gates = {
+        concept_id
+        for opp in case.opportunities
+        for concept_id in (*opp.requires, *opp.excludes)
+    }
+    given = {concept_id for opp in case.opportunities for concept_id in opp.gives}
+    says_something = set(case.opening)
+    for member in case.cast:
+        says_something.update(member.knows)
+    for truth in case.essential_truths:
+        for route in truth.routes:
+            says_something.update(route.concepts)
+    for slot in case.solution:
+        for answer in slot.accepted:
+            says_something.update(_answer_needs(slot, answer))
+        if slot.kind == "concept":
+            says_something.update(slot.options or ())
+    for deception in case.deceptions:
+        says_something.add(deception.concept_id)
+        says_something.update(deception.exposed_by)
+    for subject in case.subjects:
+        if subject.confrontation is not None:
+            for catch in subject.confrontation.catches:
+                says_something.add(catch.concept_id)
+                given.update(catch.gives)
+    problems = [
+        f"concept {c.concept_id!r} only opens or closes other opportunities, and "
+        "a player would be shown it as a find; mark it hidden, or give it a name"
+        for c in case.concepts
+        if c.concept_id in (gates & given) - says_something
+        and not (c.hidden or c.name or c.drawing)
+    ]
+    return _outcome("A10", len(case.concepts), problems)
+
+
+# --- Warnings: names that look broken ---------------------------------------------
+
+_QUOTE_OPENS = re.compile(r"(?<!\w)'(?=\w)")
+_QUOTE_CLOSES = re.compile(r"(?<=[^\s'])'(?!\w)")
+
+
+def _quote_left_open(text: str) -> bool:
+    """An apostrophe inside or at the end of a word opens nothing."""
+    return (
+        text.count('"') % 2 == 1
+        or text.count("\u201c") > text.count("\u201d")
+        or text.count("\u2018") > text.count("\u2019")
+        or len(_QUOTE_OPENS.findall(text)) > len(_QUOTE_CLOSES.findall(text))
+    )
+
+
+def _shown_name_warnings(case: AuthoredCase) -> tuple[str, ...]:
+    """Each find whose printed name (its name, else its label) looks cut off."""
+    warnings: list[str] = []
+    for concept in case.concepts:
+        if concept.hidden:
+            continue
+        shown = (concept.name or concept.label).strip()
+        if shown.endswith(("...", "\u2026")):
+            warnings.append(f"concept {concept.concept_id!r} has a name cut short")
+        if _quote_left_open(shown):
+            warnings.append(
+                f"concept {concept.concept_id!r} has a name that opens a quote "
+                "and never closes it"
+            )
+    return tuple(warnings)
