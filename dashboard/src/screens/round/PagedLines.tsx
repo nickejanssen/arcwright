@@ -23,9 +23,15 @@ interface Props {
   shown: number;
   // Names this set of lines; new lines start again at the first page.
   contentKey: string;
+  background?: (page: number, count: number) => ReactNode;
 }
 
-export default function PagedLines({ rows, shown, contentKey }: Props) {
+export default function PagedLines({
+  rows,
+  shown,
+  contentKey,
+  background,
+}: Props) {
   const [sizing, setSizing] = useState(0);
   const key = `${contentKey}#${sizing}`;
   const [layout, setLayout] = useState({ key: "", starts: [0] });
@@ -99,6 +105,7 @@ export default function PagedLines({ rows, shown, contentKey }: Props) {
     : rows.slice(starts[page], Math.min(end, shown));
   return (
     <>
+      {!measuring && background?.(page, starts.length)}
       <div className="tv-lines" aria-live="polite" ref={box}>
         {drawn.map((row) => (
           <p key={row.key} className="tv-line">

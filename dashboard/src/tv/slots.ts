@@ -3,6 +3,7 @@
 // never an error: the screen shows and plays what it did before.
 // dashboard/public/assets/README.md lists every slot.
 
+import { pictures } from "./takes";
 // Committed pictures, and the case's own, which stay out of git (D-153).
 export const IMAGE_FOLDER = "/assets/images";
 export const LOCAL_FOLDER = "/assets/local-case";
@@ -125,6 +126,8 @@ export const TUTORIAL_ART: Readonly<Record<number, [string, string]>> = {
   3: ["door", "T-02"],
   4: ["card", "T-03"],
   5: ["card", "T-04"],
+  6: ["card", "T-09"],
+  24: ["card", "T-11"],
   7: ["card", "T-06"],
   8: ["card", "T-05"],
   9: ["card", "T-07"],
@@ -180,8 +183,15 @@ export function shotArt(
     card = BRIEFING_ART[index + 1];
   }
   if (!card) return [];
-  const folder = LOCAL_CARDS.includes(card) ? LOCAL_FOLDER : IMAGE_FOLDER;
-  return IMAGE_ENDINGS.map((ending) => `${folder}/${card}.${ending}`);
+  const paths = pictures(card, LOCAL_CARDS.includes(card));
+  if (
+    story === "tutorial" &&
+    index === 1 &&
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location?.search).get("shot2") !== "T-02"
+  )
+    return [...pictures("T-10"), ...paths];
+  return paths;
 }
 
 // The voice file of a narrated line, named by its beat and number. A line with

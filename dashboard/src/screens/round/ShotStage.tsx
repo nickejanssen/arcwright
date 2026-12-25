@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { copy } from "../../shell/copy";
 import { playCue, playVoice, stopVoice } from "../../tv/sfx";
+import { fits } from "../../tv/takes";
 import type { Overlay } from "../../tv/slots";
 import type { SceneData, Shot, Showing } from "./shots";
 import TimedResponsePanel from "./TimedResponsePanel";
@@ -157,6 +158,7 @@ function useFlushes(shot: Shot, startedAt?: number): { n: number; of: number } {
 // Pictures already loaded once. The next shot that uses one starts with it, so
 // it does not blink or move the words between shots.
 const seen = new Set<string>();
+const failed = new Set<string>();
 
 // Loads the story's pictures ahead, so no shot shows its drawing first and
 // then swaps.
@@ -167,7 +169,10 @@ export function preloadArt(art: string[][]): void {
       if (!url || seen.has(url)) return;
       const image = new window.Image();
       image.onload = () => seen.add(url);
-      image.onerror = () => tryAt(at + 1);
+      image.onerror = () => {
+        failed.add(url);
+        tryAt(at + 1);
+      };
       image.src = url;
     };
     tryAt(0);
@@ -180,6 +185,7 @@ function Framed({
   shot,
   art,
   voice,
+  recording,
   over,
   startedAt,
   captionInHost = false,
@@ -187,31 +193,45 @@ function Framed({
   shot: Shot;
   art: string[];
   voice: string | null;
+  recording?: { url: string; ms?: number } | null;
   over: Overlay;
   startedAt?: number;
   captionInHost?: boolean;
 }) {
+  const [expired, expire] = useState(false);
+  useEffect(() => {
+    if (!art.length) return;
+    const timer = setTimeout(() => expire(true), 60000);
+    return () => clearTimeout(timer);
+  }, []);
   const [at, setAt] = useState(() =>
     Math.max(
       0,
-      art.findIndex((url) => seen.has(url)),
+      art.findIndex((url) => seen.has(url) || !failed.has(url)),
     ),
   );
-  const [loaded, setLoaded] = useState(() => seen.has(art[at]));
+  const [ready, setLoaded] = useState(() => seen.has(art[at]));
+  const loaded = ready && !expired;
   // The door rattles once for each flush, and the line lands on the last.
   const { n, of } = useFlushes(shot, startedAt);
   // The line is spoken when its words show.
   const landed = n >= of;
   useEffect(() => {
-    if (!voice || !landed || shot.data.mute_old_voice) return undefined;
+    if (!landed) return;
     const lead = Math.max(0, of - 1) * FLUSH_MS;
+    const local = fits(recording?.ms, shot.ms - lead)
+      ? recording?.url
+      : undefined;
+    const fallback = shot.data.mute_old_voice ? null : voice;
+    if (!local && !fallback) return;
     playVoice(
-      voice,
+      fallback ?? "",
       startedAt === undefined ? undefined : startedAt + lead,
       shot.voiceRate,
+      local,
     );
     return stopVoice;
-  }, [voice, landed]);
+  }, [voice, landed, recording?.url]);
   if (shot.caseBrief) {
     return (
       <div className="tv-shot tv-brief-page">
@@ -343,7 +363,7 @@ function Framed({
     <div
       className={`tv-shot${loaded ? " tv-shot-art" : shot.data.interactive || shot.sceneId === "slots" ? " tv-shot-filled" : ""}`}
     >
-      {at < art.length && (
+      {!expired && at < art.length && (
         <img
           className={`tv-shot-image${shaken(n)}`}
           alt=""
@@ -386,12 +406,14 @@ export function TvShot({
   showing,
   art = [],
   voice = null,
+  recording,
   over = "right",
   captionInHost = false,
 }: {
   showing: Showing;
   art?: string[];
   voice?: string | null;
+  recording?: { url: string; ms?: number } | null;
   over?: Overlay;
   captionInHost?: boolean;
 }) {
@@ -401,6 +423,7 @@ export function TvShot({
       shot={showing.shot}
       art={art}
       voice={voice}
+      recording={recording}
       over={over}
       startedAt={showing.startedAt}
       captionInHost={captionInHost}

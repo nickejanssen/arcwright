@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { RoundState } from "../../api/round";
+import { Backdrop } from "../../tv/Media";
 import { prefersReducedMotion } from "../../mini-game-kit/dom";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
@@ -57,6 +58,10 @@ function Card({
   }, []);
   return (
     <section ref={box} className={`mg-intro ${className}`} role="status">
+      {className.includes("tv-mg-intro") &&
+        round.briefing?.gameId !== SUDDEN_DEATH && (
+          <Backdrop code="V-02" video="VID-03" limit />
+        )}
       <p className="mg-intro-kicker">{copy.miniGameIntro.kicker}</p>
       <h1 className="mg-intro-title">{headline}</h1>
       {whole?.prize && (

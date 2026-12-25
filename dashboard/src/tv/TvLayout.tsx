@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { RoundState } from "../api/round";
 import { copy } from "../shell/copy";
+import { Face } from "./Media";
 import VesperBar from "../shell/VesperBar";
 import { hostName, shortNameList, waitingNames } from "../shell/waiting";
 import { playTune } from "./sfx";
@@ -35,6 +36,7 @@ interface Props {
   // narrating: there is one Vesper voice at a time.
   vesper: string | null;
   showHost?: boolean;
+  celebrating?: boolean;
   // Given for a screen of a running game, so it can name who is awaited.
   round?: RoundState;
   tune?: Tune;
@@ -97,11 +99,11 @@ export default function TvLayout(props: Props) {
           <div className="tv-quip" aria-live="polite">
             {quip && (
               <>
-                <img
+                <Face
+                  key={quip}
                   className="tv-quip-face"
-                  src={VESPER_FACE}
-                  alt=""
-                  decoding="sync"
+                  mood={urgent ? "weary" : "impressed"}
+                  fallback={VESPER_FACE}
                 />
                 <p
                   className="tv-quip-line"
@@ -141,6 +143,22 @@ export default function TvLayout(props: Props) {
             name={copy.vesper.name}
             line={vesper}
             portraitSrc={VESPER_FACE}
+            mood={
+              trouble
+                ? "weary"
+                : props.lobby
+                  ? "smug"
+                  : props.celebrating ||
+                      round?.closing?.result?.players.some((p) => p.solved)
+                    ? "delighted"
+                    : round?.closing?.reveal
+                      ? "menacing"
+                      : round?.secondsLeft != null && round.secondsLeft <= 60
+                        ? "countingdown"
+                        : round?.phase === "scene"
+                          ? "impressed"
+                          : "smug"
+            }
           />
         </div>
       )}

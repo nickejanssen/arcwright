@@ -71,7 +71,12 @@ let voice: { stop: () => void } | null = null;
 let speaking = 0;
 // The line on screen and when its recording should have begun, kept so that
 // turning sound on part-way speaks the rest of it.
-let wanted: { url: string; zeroAt: number; rate: number } | null = null;
+let wanted: {
+  local?: string;
+  url: string;
+  zeroAt: number;
+  rate: number;
+} | null = null;
 // A start this late is a slow load, not a late arrival: speak it whole. It fits
 // in the quiet a hold leaves after its line.
 const WHOLE_IF_LATE_SECONDS = 0.5;
@@ -559,6 +564,16 @@ function speak(): void {
   if (!on || !wanted) return;
   const { url, zeroAt, rate } = wanted;
   const asked = speaking;
+  if (wanted.local) {
+    const local = wanted.local;
+    void loadSound(local).then((buffer) => {
+      if (asked !== speaking || !wanted) return;
+      wanted = buffer ? { url: local, zeroAt, rate: 1 } : { url, zeroAt, rate };
+      if (wanted.url) speak();
+      else wanted = null;
+    });
+    return;
+  }
   if (rate !== 1 && context && output) {
     const audio = new Audio(url);
     audio.preload = "auto";
@@ -632,8 +647,9 @@ export function playVoice(
   url: string,
   zeroAt: number = Date.now(),
   rate = 1,
+  local?: string,
 ): void {
-  wanted = { url, zeroAt, rate };
+  wanted = { url, zeroAt, rate, local };
   speak();
 }
 

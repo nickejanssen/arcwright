@@ -183,6 +183,7 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   return (
     <TvLayout
       round={props.round}
+      celebrating={Boolean(awardVisible && winner)}
       play={playing ? { quip, trouble: unreachable } : undefined}
       title={<TvTitle title={gameTitle ?? props.round.beatName} />}
       aside={

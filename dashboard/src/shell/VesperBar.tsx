@@ -1,3 +1,4 @@
+import { Face } from "../tv/Media";
 interface VesperBarProps {
   name: string;
   role?: string;
@@ -6,6 +7,7 @@ interface VesperBarProps {
   line: string | null;
   // Without one the slot is drawn empty.
   portraitSrc?: string;
+  mood?: string;
 }
 
 // The host's portrait and his one caption.
@@ -14,11 +16,17 @@ export default function VesperBar({
   role,
   line,
   portraitSrc,
+  mood,
 }: VesperBarProps) {
   return (
     <div className="cf-vesper">
       <div className="cf-vesper-face">
-        {portraitSrc && <img src={portraitSrc} alt="" />}
+        {portraitSrc &&
+          (mood ? (
+            line && <Face key={line} mood={mood} fallback={portraitSrc} />
+          ) : (
+            <img src={portraitSrc} alt="" />
+          ))}
       </div>
       <div className="cf-vesper-box">
         <span className="cf-vesper-label">
