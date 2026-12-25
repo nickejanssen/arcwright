@@ -362,6 +362,58 @@ test("a stream that gave up while the engine was down is opened again once a rea
   }
 });
 
+test("a stream that is open but silent does not strand the stage", async () => {
+  const stream = openStream();
+  let reads = 0;
+  let game: "before" | "on" | "after" = "before";
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/events?since=")) return stream.response();
+    if (!url.includes("/mini-games/active")) return notFound();
+    reads += 1;
+    return game === "on" ? activeGame() : notFound();
+  }) as typeof fetch;
+  const stage = happy.document.createElement(
+    "section",
+  ) as unknown as HTMLElement;
+  const state = () => stage.getAttribute("data-mini-game-state");
+  const controller = await bootMiniGameStage(stage, {
+    registry: fixtureRegistry(),
+    baseUrl: "https://arcwright.test",
+    sessionId: "s",
+    surface: "phone",
+    participantId: "p",
+    characterId: "",
+    loadDefinition: async () => definition,
+    fetcher,
+    perfTransport: "none",
+    retry: { quietStreamMs: 150 },
+  });
+  try {
+    assert.equal(state(), "idle");
+    game = "on";
+    await pause(400);
+    assert.equal(state(), "active:fixture-game", "it found the game");
+
+    // Each event asks for its own read. The quiet timer adds none.
+    const before = reads;
+    for (let i = 0; i < 8; i += 1) {
+      stream.signal();
+      await pause(50);
+    }
+    assert.ok(reads - before <= 9, `${reads - before} reads for 8 events`);
+
+    game = "after";
+    await pause(400);
+    assert.equal(state(), "idle", "it saw the game end");
+    const ended = reads;
+    await pause(400);
+    assert.equal(reads, ended, "a finished game is not read again");
+  } finally {
+    controller.unmount();
+  }
+});
+
 test("an older 200 that lands after a newer 404 does not report unavailable", async () => {
   const stream = openStream();
   let reads = 0;
