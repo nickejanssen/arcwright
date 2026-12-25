@@ -11,8 +11,8 @@ tags: []
 supersedes: []
 ---
 
-> Current version: v3.0
-> Last updated: 2026-12-24
+> Current version: v3.1
+> Last updated: 2026-12-25
 > Status: Current
 > Canonical path: docs/product/nightcap-status.md
 
@@ -26,7 +26,7 @@ Case 1, version 1a, plays start to finish for two to four players on a TV and ph
 
 ## What is built and what is not
 
-| Thing | State on 24 December 2026 | Owning record |
+| Thing | State on 25 December 2026 | Owning record |
 | --- | --- | --- |
 | Case 1, version 1a | Built, start to survey, two to four players | `docs/design/fun-redesign/evening-design-build-plan.md` |
 | Mini-games: Search and Find, Alibi Hour, Lock Race, Battle of Wits | Built. The founder's comparison play is still to come | D-204 |
@@ -34,7 +34,7 @@ Case 1, version 1a, plays start to finish for two to four players on a TV and ph
 | Case 2 | Not started. The founder writes it | D-153 |
 | Voices after the tutorial | Not recorded. Saved for the end by the founder's choice | #697, #698 |
 | Final writing pass | Unfinished | #635 |
-| Story and ending screens on the TV | Working, still bare | #748 |
+| Story and ending screens on the TV | Readable on any TV, with the pictures that exist. The ending still needs staging, art and voice | #748 |
 | Leverage and Case Board | In the GDD, not built. On the "if it fits" list below | This page, session 1 scope |
 | Counterintel | Not built. Not before session 3 | This page, session 1 scope |
 
@@ -83,8 +83,11 @@ The approved scope, carried over from v2.3. Where a later decision changed a det
 | 14 to 15 December 2026 | AI rehearsal | No-go but close ([report card](../design/fun-redesign/report-card-2026-12-15.md)) |
 | 15 December 2026 | Founder | Felt "bolted together" (#693). Led to the whole-evening design |
 | 24 December 2026 | AI, two evenings with a TV browser and four phone-sized browsers, plus simulated players | Evenings finish. Found cut-off mini-games, freezing screens and a crash when two players solve the case. The freezing (#745) and the crash (#757) are fixed; the open ones are in #700 section 7. Sound, real phones and a real TV were not checked. Not evidence of fun |
+| 24 December 2026, late | AI, two evenings in browsers with two seats, one solved and one not | No screen crashed. TV text, briefing and endings fixed (#773, #775). One tap was lost when the host pressed Move on (#772). Not evidence of fun |
 
 ## What happens next
+
+Every remaining job, ranked, with a brief for each: [world-class work list](../superpowers/plans/2026-12-25-world-class-work-list.md).
 
 The approved order, from "After the layers" in the [build plan](../design/fun-redesign/evening-design-build-plan.md):
 

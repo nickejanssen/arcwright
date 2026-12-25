@@ -142,7 +142,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### N4. The ending as theatre
 - **Issues:** #748, #632. **Size:** L. **Needs:** D1; better with D6. **Model:** strongest builder.
-- **Now:** readable since #773, but still lines on a panel. On a loss the picture behind the escape is a dimmed map, and nothing names who came closest until the Verdict.
+- **Now:** readable since #773, but still lines on a panel. On a loss the picture behind the escape is a dimmed map, and nobody hears who came closest until the winner screen.
 - **Goal:** the accusation, the truth, the verdict and the awards are the loudest five minutes of the night.
 - **Start from:** `evening-design.md`, "The ending"; the comedy rule sheet; the tension curve.
 - **Files:** `AccusedTv.tsx`, `VerdictTv.tsx`, `WinnerTv.tsx`, `PostmortemTv.tsx` in `dashboard/src/screens/endgame/`; `StoryTv.tsx`; `dashboard/src/tv/slots.ts`.
@@ -151,14 +151,16 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** Nico watches both endings on his TV and says yes.
 
 ### N5. The first five minutes
-- **Issues:** #679, #747, #772 item 10. **Size:** M. **Model:** mid-tier builder.
+- **Issues:** #679, #747, #750, #772 item 10. **Size:** M. **Model:** mid-tier builder.
 - **Goal:** first tap within 45 s of Start (design target) and no nearly empty screen.
 - **Build:** measure every wait from the launcher to the first choice. Replace "Getting the game ready" with something to read or do, and remove the "Play continues" flash. Check a returning player can skip the practice case in one tap (D-200).
 - **Files:** `dashboard/src/screens/WaitingScreen.tsx`, `briefing/`, `dashboard/src/shell/`.
+- **Also:** after "Play again", the launcher window still controls the finished game, so `move-on` typed there fails ("session is completed"). The host's phone menu works. Fix in `scripts/host_game.py`, and check that `--continue` picks the new game.
+- **Also:** starting again after a finished game is refused with "A game may still be running". A finished game should not block a new one.
 - **Done when:** a table of before and after times, and 45 s met with two and four players.
 
 ### N6. Small faults, one sweep
-- **Issues:** #750, #763, #772 items 7, 9 and 11. **Size:** M. **Model:** cheaper builder.
+- **Issues:** #750, #772 items 7, 9 and 11. **Size:** M. **Model:** cheaper builder.
 - **List:** sound off after Try again; player colours differ between a mini-game and the strip; Brief's Map tab does nothing until Keep; unclear message for Move on while paused; two players with the same first letter look alike; tiny pin initials, award name and lobby text; "I'm ready" below the fold; the 50 px blank band above the phone form; "1/19" rule counter; an older shared card on the TV can step back before its reading time is up (`useFit` in `ThinkingTv.tsx`); a caption that uses a name the voice doesn't; map pins on a 320 px phone with nine rooms.
 - **Test gaps from the #775 review:** nothing checks the tie line in Vesper's box, or the sound button at its longest label.
 - **Done when:** each has a test or picture, or a reason to leave it that Nico accepts. Words go to Nico first.
@@ -201,7 +203,6 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### E2. The clock stops when the engine does
 - **Issues:** #750 (round clock), #747 (restart in a mini-game), #509. **Size:** M. **Model:** strongest builder.
-- **Also:** after "Play again", the launcher window still controls the finished game, so `move-on` typed there fails ("session is completed"). The host's phone menu works. Fix in `scripts/host_game.py`, and check that `--continue` picks the new game.
 - **Now:** restarting the engine mid mini-game cost 26 s of a 60 s race. The TV said so; phones just froze.
 - **Build:** on recovery, give back the time lost, decided by the engine from its last saved moment. Phones say what is happening. This may touch more than one engine module, which needs Nico's yes first.
 - **Done when:** a restart in each of the four games costs no player any time.
