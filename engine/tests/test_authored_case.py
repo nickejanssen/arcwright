@@ -50,6 +50,7 @@ from engine.knowledge.holdings import CONCEPT_FACT_TYPE, concepts_held, grant_co
 from engine.session import case_seating
 from engine.session.case_seating import CAST_SEATED_EVENT
 from engine.session.service import SessionService, SessionStateError
+from engine.tests.case_goals import route_done, slots_done
 from engine.tests.rounds_support import phased_arc
 
 ENGINE_DIR = Path(__file__).resolve().parent.parent
@@ -906,20 +907,6 @@ def test_pruned_search_matches_all_legal_paths(
 
 
 # Frozen pre-AW-369 implementation, kept independent of search optimizations.
-def _route_done(case: AuthoredCase, held: frozenset[str]) -> bool:
-    return all(
-        any(set(route.concepts) <= held for route in truth.routes)
-        for truth in case.essential_truths
-    )
-
-
-def _slots_done(case: AuthoredCase, held: frozenset[str]) -> bool:
-    return all(
-        any(rules._answer_needs(slot, a) <= held for a in slot.accepted)
-        for slot in case.solution
-    )
-
-
 def exhaustive_minimum(
     case: AuthoredCase, beat_order: list[str], budget: int
 ) -> int | None:
@@ -973,7 +960,7 @@ def exhaustive_minimum(
     done = [
         spent
         for held, spent in layer.items()
-        if _route_done(case, held) and _slots_done(case, held)
+        if route_done(case, held) and slots_done(case, held)
     ]
     return min(done) if done else None
 
@@ -1085,3 +1072,15 @@ def test_a9_ignores_free_choices_and_checks_alternative_answers() -> None:
         }
     )
     assert rules._a9_opening(parse_authored_case(raw)).status == "fail"
+
+
+def test_the_cost_for_the_author_is_exact_above_the_budget() -> None:
+    case = parse_authored_case(valid_raw())
+    paid = sum(1 for opp in case.opportunities if opp.cost > 0)
+    cheapest = exhaustive_minimum(case, BEATS, paid)
+    assert cheapest is not None and cheapest > 0
+    for known_too_small in range(-1, cheapest):
+        assert (
+            rules._min_paid_choices(case, BEATS, paid, above=known_too_small)
+            == cheapest
+        )

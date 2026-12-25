@@ -296,7 +296,7 @@ def _a3_solvable(
     problems: list[str] = []
     if best is None:
         paid = sum(1 for o in case.opportunities if o.cost > 0)
-        needed = _min_paid_choices(case, beat_order, paid)
+        needed = _min_paid_choices(case, beat_order, paid, above=budget)
         detail = (
             "cannot be solved at all"
             if needed is None
@@ -313,10 +313,11 @@ def _a3_solvable(
 
 
 def _min_paid_choices(
-    case: AuthoredCase, beat_order: Sequence[str], budget: int
+    case: AuthoredCase, beat_order: Sequence[str], budget: int, *, above: int = -1
 ) -> int | None:
     """Fewest paid choices one player needs to reach a route to every truth and
-    hold an accepted answer for every slot. Exact search, no model."""
+    hold an accepted answer for every slot. Exact search, no model. ``above`` is
+    a budget already known to be too small."""
     opportunities = case.rule_opportunities()
 
     # A held concept can affect this search only if it satisfies a goal, unlocks
@@ -381,36 +382,52 @@ def _min_paid_choices(
         for slot in case.solution
     ]
     opening = mask(case.opening)
-    # The number of holdings to look at grows steeply with the budget, so the
-    # smallest budget that works is found by trying each in turn.
-    for allowed in range(budget + 1):
-        if _solvable_within(allowed, opening, by_beat, goals):
-            return allowed
+    # With nothing hidden and nothing to pay, a player holds the most they ever
+    # could. If that is not enough, no order of choices is.
+    everything = opening
+    for always, branching in by_beat:
+        everything = _close([*always, *branching], everything)
+    if not _meets(goals, everything):
+        return None
+
+    # The number of holdings to look at grows steeply with the budget, so small
+    # budgets are tried first, one at a time and then in doubling steps.
+    allowed = above
+    while allowed < budget:
+        allowed = min(budget, allowed + 1 if allowed < 6 else allowed * 2)
+        cheapest = _cheapest_within(allowed, opening, by_beat, goals)
+        if cheapest is not None:
+            return cheapest
     return None
 
 
-def _solvable_within(
+def _close(steps: Sequence[_Step], held: int) -> int:
+    """What is held once every step in ``steps`` that can be taken is taken."""
+    while True:
+        before = held
+        for step in steps:
+            if step.needs & ~held == 0:
+                held |= step.gives
+        if held == before:
+            return held
+
+
+def _meets(goals: Sequence[Sequence[int]], held: int) -> bool:
+    return all(any(need & ~held == 0 for need in goal) for goal in goals)
+
+
+def _cheapest_within(
     budget: int,
     opening: int,
     by_beat: Sequence[tuple[Sequence[_Step], Sequence[_Step]]],
     goals: Sequence[Sequence[int]],
-) -> bool:
-    """Whether some order of choices meets every goal for ``budget`` or less."""
+) -> int | None:
+    """The least any order of choices pays to meet every goal, up to ``budget``."""
     layer = {opening: 0}
     for always, branching in by_beat:
-
-        def close_free(held: int, always: Sequence[_Step] = always) -> int:
-            while True:
-                before = held
-                for step in always:
-                    if step.needs & ~held == 0:
-                        held |= step.gives
-                if held == before:
-                    return held
-
         best: dict[int, int] = {}
         for held, spent in layer.items():
-            closed = close_free(held)
+            closed = _close(always, held)
             if spent < best.get(closed, budget + 1):
                 best[closed] = spent
         # Costs are 0 or 1, so each price has its own pile, cheapest first.
@@ -431,13 +448,13 @@ def _solvable_within(
                         or not gives & ~held
                     ):
                         continue
-                    grown = close_free(held | gives)
+                    grown = _close(always, held | gives)
                     if total < best.get(grown, budget + 1):
                         best[grown] = total
                         piles[total].append(grown)
         layer = best
-    return any(
-        all(any(need & ~held == 0 for need in goal) for goal in goals) for held in layer
+    return min(
+        (spent for held, spent in layer.items() if _meets(goals, held)), default=None
     )
 
 

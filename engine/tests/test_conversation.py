@@ -42,6 +42,7 @@ from engine.session.choices import choose, read_holdings, read_menu, share_findi
 from engine.session.conversation import read_conversation, show_finding
 from engine.session.phases import RoundError, host_move_on, tick
 from engine.session.site_plan import public_plan
+from engine.tests.case_goals import route_done, slots_done
 from engine.tests.rounds_support import (
     Recorder,
     Seated,
@@ -327,7 +328,7 @@ def brute_force_minimum(
     done = [
         spent
         for (held, _), spent in layer.items()
-        if rules._route_done(case, held) and rules._slots_done(case, held)
+        if route_done(case, held) and slots_done(case, held)
     ]
     return min(done) if done else None
 
