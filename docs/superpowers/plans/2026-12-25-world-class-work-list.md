@@ -82,6 +82,9 @@ After every two waves, play a whole evening and fill in the report card again. T
 | Screens | Pictures with no words over them are no longer darkened; the sound button fits during mini-games | #775 |
 | Case data | Six bookkeeping notes no longer show as finds or count as evidence (private file, on Nico's PC) | #749 |
 | Knowledge base | One page each for where Arcwright and Nightcap stand | #771 |
+| Mini-games | A mini-game no longer holds taps back for up to 16 s as it opens | #779 |
+| Mini-games | In the Lock Race a phone redraws after its own tap. Before, it drew the first pin all race, so aimed taps missed | #781 |
+| Mini-games | A player's first Lock Race tap is no longer stamped late by the phone starting its sound | #783 |
 
 ## Founder decisions (ask one at a time)
 
@@ -91,10 +94,36 @@ After every two waves, play a whole evening and fill in the report card again. T
 | D2 | Two finds say almost the same thing and only one counts as evidence (#749) | Accept both | N7 |
 | D8 | 37 of the 101 finds have no short name and a label that is cut mid-sentence ("..."), opens a quote and never closes it, or both. 20 more labels are broken the same way but already have a good short name, which the notebook and the winner's proof ignore (N1 fixes that). The full sentences are in the case file, but run up to 333 characters | The orchestrator drafts a short name for the 37, like the 32 that have one; Nico edits | N1, N7 |
 | D3 | Build the approved "save before reply" fix (#712) | Yes. The plan is approved (D-223); it needs a go-ahead | E1 |
-| D4 | The repository is public and holds case 1's solution (#602) | Make it private before any friend plays | Friends |
+| D4 | The repository is public and holds case 1's solution (#602) | **Decided 25 December (D-224):** it stays public for testing | Nothing |
 | D5 | Vesper's voice after the tutorial: when to record (#697, #698) | After W1, in one or two sittings, highest-value lines first | S2 |
 | D6 | The art still missing: the truth, the escape, the final sweep, interview portraits | Nico makes these four sets first | S3 |
 | D7 | D-194 says five tasks must be complete before friends play (#628, #632, #633, #634, #635) | Keep the rule; close each on evidence | Friends |
+
+## Sessions approved on 25 December
+
+Nico, 25 December 2026: "I want you to fix the weak spots and the 5 tasks you called out. List them out for me, I will approve, then you fire off chd sessions to do the work. Use great skills, connections, and personas." He approved all seven the same day: "Approve all seven, start the first three sessions". Briefs for the first three: [first three sessions](2026-12-25-first-three-sessions.md). These sessions replace the wave table below for this work. Three chats at most, and one at a time in the dashboard screens.
+
+**The five tasks (D-194), checked on 25 December**
+
+| Task | Built | Left |
+|---|---|---|
+| #628 Notebook full at the start | Yes (#637, #652, #655; one-page brief since L4a) | Played 25 December: three games in a row on the same phones, and the two notebooks opened at the start of the third were empty. Left: check the built one-page brief against #700, and record that decision |
+| #632 A clear ending | Yes (#651, #736, #740, #773, #775) | Staging (session 7), and an evening where somebody gets all four cards right. Played 25 December: an unsolved ending gave nothing away |
+| #633 Phone help, map, sharing | Yes (#650, #733; design approved 19 December) | A check on a small phone and the TV, and Nico reading a shared find from the sofa |
+| #634 Mini-game openings, Battle of Wits questions | Openings yes (#653, #735) | Nico's own questions (D-193). The game still has the 14 older ones |
+| #635 Writing pass | First pass in the game (#711, #722) | 12 lines that state old rules, the lines that read like stage directions (D1), a last pass, Nico's yes |
+
+| # | Session | Fixes | Package | Skills and connections | Personas that judge it | Nico does |
+|---|---|---|---|---|---|---|
+| 1 | Evidence picking | Weak spot: the ending | N1 | `nightcap-sme`, design critique, accessibility review, GameGene | Newcomer, Puzzle lover, Easily confused | Nothing |
+| 2 | Words | #635, D1, D8, #750 | W1 | `/review-lines`, humanizer, comedy rule sheet, then the hostile review (D-211) | Story lover, Party game fan, Easily confused | Edits and approves |
+| 3 | Design board: a living TV and a staged ending. Mock-ups only, no game code | Weak spots: quiet screens, the ending | first steps of N2 and N4 | Design canvas, design critique, GameGene, Nico's art as the style | Easily bored, Party game fan, Story lover | Picks a direction for each |
+| 4 | Living TV | Weak spot: quiet screens | N2 | design critique, accessibility review | Easily bored, Competitive, Host | Nothing |
+| 5 | Battle of Wits | #634, #565 | M2 | `arcwright-minigame`, GameGene | Party game fan, Competitive, Game designers | Writes the questions |
+| 6 | Vesper's voice | Weak spot: Vesper goes silent (#697, #698) | S2 | ElevenLabs Voice Changer, three samples first (D-195, D-196) | Story lover, Party game fan | Reads three lines, then the rest |
+| 7 | The truth on your phone, then the ending as theatre | Weak spots: quiet phones, the ending; #632 | N3, N4 | design critique, `nightcap-sme` | Story lover, Competitive, Storytellers | Watches both endings |
+
+**Order:** 1, 2 and 3 together. Then 4, 5 and 6 (4 needs 1 merged and Nico's pick from 3; 6 needs 2 approved). Then 7. The orchestrator runs the live checks for #628, #632 and #633, plays each change, and gives every pull request an independent review.
 
 ## The order of work
 
@@ -129,7 +158,8 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Now:** through each 5 minute investigation and the 4 minute Last Call, the TV barely moves.
 - **Goal:** the TV gives the room something to talk about roughly every 20 seconds.
 - **Files:** `dashboard/src/screens/round/ThinkingTv.tsx`, `SitePlan.tsx`; `dashboard/src/screens/endgame/LastCallTv.tsx`; `engine/session/room_view.py` for public facts.
-- **Build:** first a one-page mock-up for Nico. Then: agents visibly move on the map as they visit; each public event gets a short beat (someone shared, someone made a suspect squirm, someone has one sleuth left); Last Call shows each report being sealed with a stamp and builds tension in the last 30 s. Use only facts the room may already know.
+- **Direction picked (D-225): the Map.** Build from [living-tv-and-line-up.md](../../design/fun-redesign/living-tv-and-line-up.md).
+- **Build:** agents visibly move on the map as they visit; each public event gets a short beat (someone shared, someone made a suspect squirm, someone has one sleuth left); Last Call shows each report being sealed with a stamp and builds tension in the last 30 s. Use only facts the room may already know.
 - **Tests:** no private fact reaches the TV payload; reduced motion; four long names; every beat readable for at least 3 s.
 - **Done when:** no TV screen is unchanged for over 30 s while people play, measured in a pretend evening.
 
@@ -137,6 +167,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Issues:** new; design sections 3 and 4. **Size:** M. **Model:** mid-tier builder.
 - **Now:** phones do nothing during the solved ending. The first-read pin exists (`engine/session/case_brief.py`), but no code was found that brings it back later (search on 25 December; check again).
 - **Goal:** a private "yes!" or "no!" beat by beat as Vesper tells the truth.
+- **Timing (D-225):** about one second after the TV, never before. See [living-tv-and-line-up.md](../../design/fun-redesign/living-tv-and-line-up.md).
 - **Build:** as each answer is revealed on the TV, that player's own card turns green or grey on their phone only. Add the "called it from the briefing" award.
 - **Limits:** solved endings only. Gate on the engine's `solution_sealed`; an unsolved case must reveal nothing (D-192, D-219). The engine says which line reveals which answer.
 - **Tests:** a test that an unsolved evening sends no correctness anywhere, including API replies.
@@ -148,7 +179,8 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Goal:** the accusation, the truth, the verdict and the awards are the loudest five minutes of the night.
 - **Start from:** `evening-design.md`, "The ending"; the comedy rule sheet; the tension curve.
 - **Files:** `AccusedTv.tsx`, `VerdictTv.tsx`, `WinnerTv.tsx`, `PostmortemTv.tsx` in `dashboard/src/screens/endgame/`; `StoryTv.tsx`; `dashboard/src/tv/slots.ts`.
-- **Build:** storyboard first, for Nico's yes. Accusations turn over one at a time beside the accused's portrait. The truth shows a picture for each part. The verdict builds from last place to first. Each award gets its own moment and sound.
+- **Direction picked (D-225): the Line-up.** Build from [living-tv-and-line-up.md](../../design/fun-redesign/living-tv-and-line-up.md). Players press nothing while accusations show.
+- **Build:** accusations turn over one at a time beside the accused's portrait. The truth shows a picture for each part. The verdict builds from last place to first. Each award gets its own moment and sound.
 - **Tests:** solved, unsolved, tie and shared-win endings; the host's Next button at every step; nothing repeats.
 - **Done when:** Nico watches both endings on his TV and says yes.
 
@@ -178,6 +210,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### M1. Lock Race taps are always judged fairly
 - **State, 25 December:** a tap is now stamped as it reaches the engine, so the engine's own waiting never moves it. Every tap is logged, and `py scripts/tap_times.py` sums up the last race. Four simulated phones: 120 of 120 taps in time, none moved. Left: the same with four real phones.
+- **Live races, 25 December, three simulated phones:** aimed taps hit 28 of 72 before #781 and 11 of 15 after it, with two phones setting all four pins. The misses left were each phone's first tap (fixed in #783, not yet raced) and one more. All taps arrived in time.
 - **Issue:** #754. **Size:** M. **Model:** strongest builder.
 - **Now:** before #767, taps with four phones arrived up to 31 s late. After it, a load check with simulated phones was fast. Real phones are unmeasured.
 - **Build:** log the time of each tap at the phone, the engine's door and the verdict. Run four real phones at one tap a second for a whole race (the orchestrator runs the game). Fix what the numbers show.
@@ -246,7 +279,7 @@ About 30 of #700's rows are still open though much of the work has merged. For e
 Follow `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` and write a report card. It must cover what no run has: real phones by QR code, a real TV with sound, reading from 3 m, three and four players, sudden death, a whole second game, Cancel mini-game, and the Save card. Both endings, a mini-game tie, an engine restart, sending the survey and starting a second game were seen on 24 December in browsers only.
 
 ### P4. Friends
-Only after D4, D7 and P3. Watch without helping. The questions are in the three-lane plan, "What comes next".
+Only after D7 and P3. Watch without helping. The questions are in the three-lane plan, "What comes next".
 
 ## Every persona today
 
@@ -266,7 +299,7 @@ Inferred by the orchestrator from the 24 December run. People's answers replace 
 | Game designers (P8, P9) | Good | Battle of Wits proven fun | M2 |
 | Engineers, QA (P15 to P17) | Good | Saves and restarts that lose nothing | E1, E2 |
 | Artists, UI, UX (P24 to P27) | Partly | Finished pictures; motion | S3, N2 |
-| Business (P21 to P23) | Weak | Proof of fun; a known cost; a private case | P3, P4, E3, D4 |
+| Business (P21 to P23) | Weak | Proof of fun; a known cost | P3, P4, E3 |
 
 **Inspirations, and what each still asks of us:** Jackbox, a joke or a surprise every minute (S2, M3). Mario Party, wanting the next mini-game (M2). Knives Out, a reveal you want to retell (N4). Hazelight, nobody a passenger (N2, N3).
 

@@ -7,7 +7,10 @@ import { Window as HappyWindow } from "happy-dom";
 
 import { bootMiniGameStage } from "../src/mini-games/client.js";
 import { RendererRegistry } from "../src/mini-games/registry.js";
-import type { MiniGameDefinition } from "../src/mini-game-kit/index.js";
+import type {
+  MiniGameContext,
+  MiniGameDefinition,
+} from "../src/mini-game-kit/index.js";
 
 const tap = `data: ${JSON.stringify({
   category: "state_transition",
@@ -45,17 +48,24 @@ async function race(
   let open = 0;
   let mostOpen = 0;
   let hang = false;
+  let refuse = false;
+  let saveMs = 0;
+  const saved: string[] = [];
+  let context!: MiniGameContext;
   const shown: number[] = [];
   const registry = new RendererRegistry();
   registry.register({
     gameId: "lock-race",
-    mount: () => ({
-      update: (state) => {
-        shown.push((state.runtimeState as { pins: number }).pins);
-      },
-      handleEvent: () => {},
-      unmount: () => {},
-    }),
+    mount: (_root, ctx) => {
+      context = ctx;
+      return {
+        update: (state) => {
+          shown.push((state.runtimeState as { pins: number }).pins);
+        },
+        handleEvent: () => {},
+        unmount: () => {},
+      };
+    },
   });
   const controller = await bootMiniGameStage(stage, {
     registry,
@@ -65,13 +75,14 @@ async function race(
     surface,
     participantId: "p-1",
     characterId: "c-1",
-    loadDefinition: async () => ({}) as unknown as MiniGameDefinition,
+    loadDefinition: async () =>
+      ({ mechanic_type: "lock-race" }) as unknown as MiniGameDefinition,
     view: window as unknown as Window,
     perfTransport: "none",
     ...(options.quietStreamMs
       ? { retry: { quietStreamMs: options.quietStreamMs } }
       : {}),
-    fetcher: (async (input: RequestInfo | URL) => {
+    fetcher: (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/events?since="))
         return new Response(
@@ -84,6 +95,24 @@ async function race(
           }),
           { status: 200 },
         );
+      if (url.endsWith("/submissions")) {
+        if (refuse) return new Response("{}", { status: 409 });
+        const { submission_id } = JSON.parse(String(init?.body)) as {
+          submission_id: string;
+        };
+        const save = () => {
+          pins += 1;
+          saved.push(submission_id);
+        };
+        if (saveMs) setTimeout(save, saveMs);
+        else save();
+        // Somebody's tap is always being said, so the feed is never quiet.
+        send(tap);
+        return new Response(
+          JSON.stringify({ submission_id, is_accepted: true }),
+          { status: 200 },
+        );
+      }
       if (!url.includes("/mini-games/active"))
         return new Response("{}", { status: 404 });
       reads += 1;
@@ -97,7 +126,10 @@ async function race(
         status: "active",
         deadline_at: null,
         runtime_state: { pins },
-        my_submissions: [],
+        my_submissions: saved.map((submission_id) => ({
+          submission_id,
+          is_accepted: true,
+        })),
       };
       await pause(20);
       open -= 1;
@@ -115,6 +147,13 @@ async function race(
     setHang(now: boolean) {
       hang = now;
     },
+    setSaveMs(ms: number) {
+      saveMs = ms;
+    },
+    setRefuse(now: boolean) {
+      refuse = now;
+    },
+    tapMine: () => context.submit({ tap: true, at_ms: 4000 }),
     tap() {
       pins += 1;
       send(tap);
@@ -152,6 +191,45 @@ test("other people's taps do not make a phone read again", async () => {
     phone.tap();
     await pause(60);
     assert.equal(phone.reads(), 0);
+  } finally {
+    await phone.close();
+  }
+});
+
+// The engine starts the needle again after every tap. A phone that did not read
+// that back drew the first pin all race, and every aimed tap missed (AW-457).
+test("a player's own tap shows on their phone at once, accepted or not", async () => {
+  const phone = await race("phone");
+  try {
+    for (let i = 1; i <= 3; i += 1) {
+      await phone.tapMine();
+      await pause(60);
+      assert.equal(phone.shown.at(-1), i);
+      assert.equal(phone.reads(), i);
+    }
+    // Refused means the phone was behind, so it looks again then too.
+    phone.setRefuse(true);
+    await assert.rejects(phone.tapMine());
+    await pause(60);
+    assert.equal(phone.reads(), 4);
+  } finally {
+    await phone.close();
+  }
+});
+
+test("a tap answered before it is saved still reaches the player's phone", async () => {
+  const phone = await race("phone");
+  try {
+    phone.setSaveMs(200);
+    await phone.tapMine();
+    await pause(80);
+    assert.equal(phone.shown.at(-1), 0);
+    await pause(600);
+    assert.equal(phone.shown.at(-1), 1);
+    // Once it has seen the tap it stops asking.
+    const reads = phone.reads();
+    await pause(500);
+    assert.equal(phone.reads(), reads);
   } finally {
     await phone.close();
   }
