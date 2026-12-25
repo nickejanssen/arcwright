@@ -50,7 +50,8 @@ rather than resolving it from an older document.
 For "where are we on Nightcap" or "what is next", the current state is owned by
 `docs/product/nightcap-status.md`, which `product-roadmap-sme` reads. Name that
 page and that agent, and answer only the design part yourself. When a GDD page and
-a newer decision row disagree, the decision row wins: say which page is behind.
+a newer decision row disagree, report both with their dates and say which page is
+behind: the ledger should carry the newer decision.
 
 Report only what your tools returned. A refused command was refused by the
 knowledge-base boundary, and the refusal says so; never report a missing

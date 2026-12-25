@@ -35,8 +35,8 @@ Case 1, version 1a, plays start to finish for two to four players on a TV and ph
 | Voices after the tutorial | Not recorded. Saved for the end by the founder's choice | #697, #698 |
 | Final writing pass | Unfinished | #635 |
 | Story and ending screens on the TV | Working, still bare | #748 |
-| Leverage and Case Board | In the GDD, not in this version | `docs/gdd/nightcap/` |
-| Counterintel | Not before session 3 | `docs/gdd/nightcap/` |
+| Leverage and Case Board | In the GDD, not built. On the "if it fits" list below | This page, session 1 scope |
+| Counterintel | Not built. Not before session 3 | This page, session 1 scope |
 
 ## What session 1 contains
 
@@ -82,7 +82,7 @@ The approved scope, carried over from v2.3. Where a later decision changed a det
 | 6 December 2026 | Founder and one friend | Unclear in places ([notes](../design/fun-redesign/playtest-2026-12-06.md)) |
 | 14 to 15 December 2026 | AI rehearsal | No-go but close ([report card](../design/fun-redesign/report-card-2026-12-15.md)) |
 | 15 December 2026 | Founder | Felt "bolted together" (#693). Led to the whole-evening design |
-| 24 December 2026 | Simulated players on the merged build | Evenings finish. Not evidence of fun. Sound, real phones and a real TV were not checked |
+| 24 December 2026 | AI, two evenings with a TV browser and four phone-sized browsers, plus simulated players | Evenings finish. Found cut-off mini-games, freezing screens and a crash when two players solve the case. The freezing (#745) and the crash (#757) are fixed; the open ones are in #700 section 7. Sound, real phones and a real TV were not checked. Not evidence of fun |
 
 ## What happens next
 
@@ -92,6 +92,8 @@ The approved order, from "After the layers" in the [build plan](../design/fun-re
 2. The founder's comparison play of the mini-games (D-204).
 3. Fixes for what both find.
 4. The friend playtest.
+
+**Before friends play,** D-194 also requires AW-406 to AW-412 to be complete. On 24 December 2026 five were still open on GitHub: AW-406 (#628), AW-409 (#632), AW-410 (#633), AW-411 (#634) and AW-412 (#635). Some of that work is merged and waits for a live check. Only the founder can change this.
 
 The working list is #700. After friends come session 2 (a second case written in a story tool, D-117) and session 3 (friends play without the founder, which needs hosting, AW-269).
 
@@ -104,7 +106,7 @@ The bar for the friend playtest, reused from the bar the founder approved on 202
 | Did they enjoy it? | Median fun at least 4 of 5 |
 | Did they feel like detectives? | Median detective feeling at least 4 of 5 |
 | Would they play again? (D-116) | At least half answer yes, and note whether anyone asks unprompted |
-| Did it finish? | At least three in four reach the end, inside 60 minutes |
+| Did it finish? | At least three in four reach the end. The 60-minute limit is the founder's, from the [case 1 method log](../design/authoring/case-method-logs/001-the-lido.md) |
 | Did they know what to do? | How often the founder had to explain a rule; where players stalled |
 
 A scheduled session is not a passed session. If fun or detective feeling scores below 3, the next step is the core loop, not more features.
@@ -129,4 +131,4 @@ Paper Test #2 is paused (D-111). v3.0 and v3.1 stay online exactly as they are, 
 
 ## The tooling freeze
 
-AI helper and knowledge-base work was limited to break-fixes (D-110) until the rebuilt game's first TV session (D-111), with an exception for the toolkit (D-159). No decision row records the freeze ending. On 24 December 2026 the founder asked for the knowledge base to be fixed whenever a gap is found, which agrees with D-199.
+AI helper and knowledge-base work was limited to break-fixes (D-110) until the rebuilt game's first TV session (D-111), with exceptions for knowledge-base search (D-131), moving the harness into this repository (D-132) and the toolkit (D-159). No decision row records the freeze ending. On 24 December 2026 the founder asked for the knowledge base to be fixed whenever a gap is found, which agrees with D-199 (his words are on #351).

@@ -113,8 +113,9 @@ def test_injector_surfaces_freshness_failure(tmp_path, monkeypatch, capsys):
     [
         ("> Last updated: 2026-12-17\n", None),
         ("> Last updated: 2026-12-16\n", "8 days old"),
-        ("> Last updated: soon\n", "no readable date"),
-        ("> Last updated: 2026-13-40\n", "no readable date"),
+        ("> Last updated: soon\n", "no usable date"),
+        ("> Last updated: 2026-13-40\n", "no usable date"),
+        ("> Last updated: 2027-12-24\n", "no usable date"),
         (None, "missing"),
     ],
 )
@@ -132,7 +133,7 @@ def test_injector_warns_about_a_stale_status_page(
 
 
 def test_the_real_status_pages_carry_a_readable_date():
-    # An old date is fine here; a missing one would silence the warning.
+    # An old date is fine here; the hook warns about it when a session starts.
     for page in inject_session_context.STATUS_PAGES:
         assert inject_session_context.LAST_UPDATED.search(
             page.read_text(encoding="utf-8")

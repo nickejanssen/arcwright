@@ -40,8 +40,8 @@ def status_page_warnings(today: date) -> list[str]:
             updated = date.fromisoformat(match.group(1)) if match else None
         except (OSError, ValueError):
             updated = None
-        if updated is None:
-            warnings.append(f"{page.name} is missing or has no readable date.")
+        if updated is None or updated > today:
+            warnings.append(f"{page.name} is missing or has no usable date.")
         elif (age := (today - updated).days) > STATUS_MAX_AGE_DAYS:
             warnings.append(
                 f"{page.name} is {age} days old. Check it against the decisions log "

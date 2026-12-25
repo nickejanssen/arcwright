@@ -34,7 +34,7 @@ The gate is two of the three product signals and two of the three business signa
 | Product | Build proof | The game is stable and real groups can play it start to finish | None recorded |
 | Product | Use proof | Five or more finished sessions with real groups, not friends and family, who want more without being asked | None recorded |
 | Product | Pull proof | Someone outside the immediate circle asks to play, partner or buy | None recorded |
-| Business | Willingness to pay | Real money paid, or clearly offered | None recorded |
+| Business | Willingness to pay | Real money paid, or offered with concrete intent. Free trials and pre-orders without commitment do not count | None recorded |
 | Business | Enterprise conversation | Three or more discovery calls and one explicit offer to pilot | None recorded |
 | Business | Inbound | Something organic arrives that we did not cause | None recorded |
 
@@ -44,7 +44,7 @@ The gate is two of the three product signals and two of the three business signa
 
 | Area | State | Owning record |
 | --- | --- | --- |
-| Core engine: arcs, knowledge, routing, safety layers, saved sessions, telemetry | Built. Milestones M1 to M4 are closed | `docs/roadmap/00-overview.md` |
+| Core engine: arcs, knowledge, routing, safety layers, saved sessions, telemetry | Built. Milestones M1 to M4 are closed | GitHub milestones; scope in `docs/roadmap/00-overview.md` |
 | Toolkit for making and testing games, eight stages | M0 to M5 merged. M6 (standing board) and M7 (new games) not started | `docs/specs/0097-toolkit-completion.md` |
 | Cost per session | Costs are tracked. Profit per session is not worked out | AW-234 |
 | Adversarial safety playtest | Not started | AW-232 |
@@ -58,7 +58,7 @@ The gate is two of the three product signals and two of the three business signa
 - D-112: a thin Nightcap comes first, played with friends.
 - D-156: get to playtesting, then improve the story technologies, then polish story.
 - D-129: the first outside creator is a writer who cannot code, so authoring comes before a public API.
-- The current plan has three lanes, with Nightcap first if time is short: `docs/superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md`.
+- The current plan has three lanes, with Nightcap first if time is short: `docs/superpowers/plans/2026-12-24-next-orchestrator-three-lanes.md`. Parts are done: the whole-evening report (#742), pretend players for the mini-games (#743) and the AW-443 plan (#752).
 
 ## Who owns each kind of answer
 
