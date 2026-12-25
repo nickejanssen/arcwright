@@ -216,7 +216,7 @@ const GROUNDS: Record<string, string[]> = {
   ".bow-van-best": ["--bg", "--bg-2"],
   ".snf-kicker": ["--bg", "--bg-2"],
   '.snf-feedback[data-kind="hint"]': ["--bg"],
-  ".snf-list-head": ["--plum"],
+  '.snf-tv .snf-card[data-is="found"] .snf-card-label': ["--bg-2"],
   ".snf-obj .snf-owner": [
     "--player-1",
     "--player-2",

@@ -1,6 +1,6 @@
-/* Local copies, so nothing is fetched while a game runs. Three faces, three
-   jobs: titles and stamps, Vesper's lines, everything people read. Sources and
-   licences: dashboard/third_party/README.md. */
+/* Local copies, so nothing is fetched while a game runs. Four faces, four
+   jobs: titles and stamps, Vesper's lines, everything people read, and the names
+   of things to find. Sources and licences: dashboard/third_party/README.md. */
 @font-face {
   font-family: "Cinzel";
   src: url("../../third_party/fonts/Cinzel.ttf") format("truetype");
@@ -20,6 +20,27 @@
   font-family: "DM Sans";
   src: url("../../third_party/fonts/DMSans.ttf") format("truetype");
   font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  src: url("../../third_party/fonts/ZillaSlab-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  src: url("../../third_party/fonts/ZillaSlab-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zilla Slab";
+  src: url("../../third_party/fonts/ZillaSlab-700.woff2") format("woff2");
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }

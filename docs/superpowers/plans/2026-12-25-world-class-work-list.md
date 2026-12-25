@@ -141,7 +141,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ## Packages: Nightcap
 
 ### N1. Picking evidence should feel like detective work
-- **State, 25 December:** built: groups by who or where a find came from, stars that lead the list and survive a refresh, the chosen find in full, short names in all three places. Left: the short names under D8, and a person timed picking a named find on a real phone.
+- **State, 25 December:** built: groups by who or where a find came from, stars that lead the list and survive a refresh, the chosen find in full, short names in all three places. Seen in a live game: a starred find led the list. Left: the short names under D8, and a person timed picking a named find on a real phone.
 - **Issues:** #772 item 6, #678. **Size:** M. **Model:** mid-tier builder.
 - **Now:** Evidence is one alphabetical list of about 30 long lines on a phone, under a clock.
 - **Also seen:** many entries end in "..." or repeat the start of the text below them (D8), so a player can't tell what a find proves.

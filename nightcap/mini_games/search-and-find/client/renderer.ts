@@ -38,7 +38,15 @@ type Flash = { tone: string; line: string };
 type Feedback = { kind: "" | "found" | "junk" | "slow"; text: string };
 // The one thing to do, in eight words or fewer: the phone's, then the TV's.
 const HINT = "Spot the wanted things. Tap them first.";
-const TV_VERB = "Find the wanted things first!";
+const TV_VERB = "Race to find the most hidden objects!";
+// The two looks on the TV's list that need a word. A plain name is still to come.
+const LIST_KEY = [
+  ["wanted", "Wanted now"],
+  ["found", "Found"],
+] as const;
+// How many columns the TV's list can take: the stylesheet picks one by the
+// screen's shape, and needs to know how many rows that makes.
+const LIST_COLUMNS = [1, 2, 4];
 
 const GAME_ID = "search-and-find";
 // The picture is always widescreen; the server judges taps by the same shape.
@@ -411,7 +419,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     // own frame already names the game.
     const shout = phone ? undefined : append(head, "div", "snf-flash");
     shout?.setAttribute("aria-live", "polite");
-    const left = append(head, "p", "snf-left");
     append(head, "p", "snf-double-badge", "Double");
     // The TV's clock is in its top band.
     const timer = phone ? clock(head) : undefined;
@@ -422,12 +429,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "snf-wanted",
     );
     if (!phone) {
-      cardList.before(
-        Object.assign(doc.createElement("p"), {
-          className: "snf-list-head",
-          textContent: "Wanted",
-        }),
-      );
+      const key = append(head, "p", "snf-key");
+      for (const [is, words] of LIST_KEY)
+        append(key, "span", "snf-key-mark", words).dataset.is = is;
     }
     const status = append(panel, "p", "snf-feedback");
     status.setAttribute("role", "status");
@@ -506,7 +510,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       panX = mapW <= w ? (w - mapW) / 2 : Math.min(0, Math.max(w - mapW, panX));
       panY = mapH <= h ? (h - mapH) / 2 : Math.min(0, Math.max(h - mapH, panY));
     }
+    // The first view fills a tall window with picture, edge to edge.
+    let placed = false;
     function drawView(): void {
+      const { w, h } = bounds();
+      if (!placed && w && h) {
+        placed = true;
+        zoom = Math.min(MAX_ZOOM, Math.max(zoom, (h * SCENE_ASPECT) / w));
+      }
       clampView();
       map.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
     }
@@ -604,27 +615,64 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       panel.classList.toggle("snf-counting", words !== "");
     }
 
-    // The three wanted things, redrawn only when the engine changes them.
+    function card(id: string): HTMLElement {
+      const row = append(cardList, "li", "snf-card");
+      row.dataset.item = id;
+      const picture = append(row, "img", "snf-card-art");
+      picture.alt = "";
+      // A case's own painted icon first; the committed prop when it has none.
+      const own = `${ICON_FOLDER}${id}.png`;
+      picture.onerror = () => {
+        picture.onerror = null;
+        picture.src = OBJECT_ART[id] ?? "";
+      };
+      picture.src = own;
+      append(row, "span", "snf-card-label", label(id));
+      return row;
+    }
+
+    // The TV lists everything hidden in the picture. Each thing keeps its place
+    // from start to finish: only its look says wanted, coming up or found.
+    const rows = new Map<string, HTMLElement>();
+    function paintList(): void {
+      const all = [...(floor.items ?? [])].sort((a, b) =>
+        a.label.localeCompare(b.label, "en"),
+      );
+      const key = all.map((it) => it.id).join(",");
+      if (key !== cards) {
+        cards = key;
+        cardList.replaceChildren();
+        rows.clear();
+        for (const columns of LIST_COLUMNS)
+          cardList.style.setProperty(
+            `--snf-rows-${columns}`,
+            String(Math.max(1, Math.ceil(all.length / columns))),
+          );
+        for (const it of all) rows.set(it.id, card(it.id));
+      }
+      for (const [id, row] of rows) {
+        const owner = taker(id);
+        row.dataset.is =
+          owner !== undefined
+            ? "found"
+            : floor.wanted?.includes(id)
+              ? "wanted"
+              : "later";
+        row.classList.remove("snf-p0", "snf-p1", "snf-p2", "snf-p3");
+        if (owner !== undefined) row.classList.add(colour(owner));
+      }
+    }
+
+    // The phone's three wanted things, redrawn only when the engine changes
+    // them.
     function paintCards(): void {
+      if (!phone) return paintList();
       const ids = floor.wanted ?? [];
       const key = ids.join(",");
       if (key === cards) return;
       cards = key;
       cardList.replaceChildren();
-      for (const id of ids) {
-        const row = append(cardList, "li", "snf-card");
-        row.dataset.item = id;
-        const picture = append(row, "img", "snf-card-art");
-        picture.alt = "";
-        // A case's own painted icon first; the committed prop when it has none.
-        const own = `${ICON_FOLDER}${id}.png`;
-        picture.onerror = () => {
-          picture.onerror = null;
-          picture.src = OBJECT_ART[id] ?? "";
-        };
-        picture.src = own;
-        append(row, "span", "snf-card-label", label(id));
-      }
+      for (const id of ids) card(id);
     }
 
     const paintBoard = (): void => {
@@ -633,8 +681,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const dark = lightsOut();
       panel.classList.toggle("snf-lights-out", dark);
       if (ice) ice.style.setProperty("--snf-freeze", `${frozenFor}ms`);
-      const found = Object.keys(claims()).length;
-      left.textContent = `${found} found`;
       const paused = state.status === "paused";
       const idle = !paused && !feedback.text;
       status.textContent = paused ? "Paused" : feedback.text || HINT;

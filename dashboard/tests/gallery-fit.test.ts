@@ -49,7 +49,7 @@ async function galleryPage(): Promise<string> {
     platform: "browser",
     jsx: "automatic",
     logLevel: "error",
-    loader: { ".ttf": "dataurl" },
+    loader: { ".woff2": "dataurl", ".ttf": "dataurl" },
     define: {
       "process.env.NODE_ENV": '"production"',
       "import.meta.env": "{}",

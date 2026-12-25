@@ -596,3 +596,15 @@ test("in a real browser, a conversation on a phone is readable: nothing cut off 
   }
   assert.deepEqual(wrong, []);
 });
+
+test("in a real browser, Search and Find fits one phone screen, with every name whole", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const report = await measure(browser, await fitPage(), "g");
+  assert.equal(report.length, 1);
+  assert.deepEqual(report[0].problems, []);
+});

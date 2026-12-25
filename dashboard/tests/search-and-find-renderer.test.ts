@@ -22,7 +22,7 @@ const items = [
   { id: "duck", label: "Rubber duck" },
   { id: "trumpet", label: "Brass trumpet" },
   { id: "starfish", label: "Starfish" },
-  { id: "shoe", label: "High-heel shoe" },
+  { id: "heel", label: "High-heel shoe" },
   { id: "sunglasses", label: "Sunglasses" },
 ];
 const wanted = ["duck", "trumpet", "starfish"];
@@ -178,7 +178,6 @@ test("nothing is drawn over the picture until a find, then a ring goes where it 
   const tv = mount("shared_display", ["a", "b"]);
   const rings = () => [...tv.root.querySelectorAll(".snf-obj")];
   assert.equal(rings().length, 0);
-  assert.equal(tv.root.querySelectorAll(".snf-card").length, 3);
   const after = {
     ...tv.state,
     runtimeState: {
@@ -187,7 +186,7 @@ test("nothing is drawn over the picture until a find, then a ring goes where it 
       found: { duck: [0.25, 0.4] },
       points: { a: 1 },
       // The engine wants the next thing as soon as one is taken.
-      wanted: ["trumpet", "starfish", "shoe"],
+      wanted: ["trumpet", "starfish", "heel"],
     },
   };
   tv.view.update(after);
@@ -202,11 +201,74 @@ test("nothing is drawn over the picture until a find, then a ring goes where it 
   // A later paint moves nothing.
   tv.view.update({ ...after });
   assert.equal(rings()[0], duck);
-  const cards = [...tv.root.querySelectorAll(".snf-card")].map(
-    (card) => card.textContent,
-  );
-  assert.deepEqual(cards, ["Brass trumpet", "Starfish", "High-heel shoe"]);
   tv.view.unmount();
+});
+
+test("the TV lists everything hidden, each in its place, and says which is wanted, coming up or found", () => {
+  const tv = mount("shared_display", ["a", "b"]);
+  const cards = () =>
+    [...tv.root.querySelectorAll(".snf-card")] as unknown as HTMLElement[];
+  const list = () => cards().map((it) => [it.textContent, it.dataset.is]);
+  assert.deepEqual(list(), [
+    ["Brass trumpet", "wanted"],
+    ["High-heel shoe", "later"],
+    ["Rubber duck", "wanted"],
+    ["Starfish", "wanted"],
+    ["Sunglasses", "later"],
+  ]);
+  const before = cards();
+  tv.view.update({
+    ...tv.state,
+    runtimeState: {
+      ...tv.state.runtimeState,
+      claims: { duck: ["b"] },
+      points: { b: 1 },
+      wanted: ["trumpet", "starfish", "heel"],
+    },
+  });
+  assert.deepEqual(list(), [
+    ["Brass trumpet", "wanted"],
+    ["High-heel shoe", "wanted"],
+    ["Rubber duck", "found"],
+    ["Starfish", "wanted"],
+    ["Sunglasses", "later"],
+  ]);
+  assert.deepEqual(cards(), before, "nothing moves or is rebuilt");
+  assert.ok(before[2].classList.contains("snf-p1"), "in the finder's colour");
+  assert.deepEqual(
+    [...tv.root.querySelectorAll(".snf-key-mark")].map((it) => it.textContent),
+    ["Wanted now", "Found"],
+  );
+  // The stylesheet takes one of these by the screen's shape.
+  const listed = tv.root.querySelector(".snf-wanted") as HTMLElement | null;
+  assert.deepEqual(
+    [1, 2, 4].map((n) => listed?.style.getPropertyValue(`--snf-rows-${n}`)),
+    ["5", "3", "2"],
+  );
+  tv.view.unmount();
+});
+
+test("the TV's list and its key keep the 40 px minimum", () => {
+  const css = readFileSync(
+    join(process.env.DASHBOARD_DIR ?? process.cwd(), "src", "index.css"),
+    "utf8",
+  );
+  for (const part of ["snf-card-label", "snf-key-mark"]) {
+    const size = new RegExp(
+      `\\.snf-tv \\.${part} \\{[^}]*?font-size: ([\\d.]+)rem`,
+    ).exec(css);
+    assert.ok(Number(size?.[1]) >= 2.5, `${part} is ${size?.[1]}rem`);
+  }
+});
+
+test("a phone still shows only the three things wanted now", () => {
+  const phone = mount("phone", ["a", "b"]);
+  assert.deepEqual(
+    [...phone.root.querySelectorAll(".snf-card")].map((it) => it.textContent),
+    ["Rubber duck", "Brass trumpet", "Starfish"],
+  );
+  assert.equal(phone.root.querySelector(".snf-key"), null);
+  phone.view.unmount();
 });
 
 test("the TV crowns a clear winner, and a tie wins nothing", () => {
@@ -468,7 +530,7 @@ test("the TV and the phone each say what to do in eight words or fewer", () => {
   const phone = mount("phone", ["a", "b"]);
   const tvVerb = tv.root.querySelector(".snf-kicker")?.textContent;
   const phoneVerb = phone.root.querySelector(".snf-feedback")?.textContent;
-  assert.match(tvVerb ?? "", /^Find the wanted/);
+  assert.equal(tvVerb, "Race to find the most hidden objects!");
   assert.match(phoneVerb ?? "", /^Spot/);
   for (const line of [
     tvVerb,
@@ -664,7 +726,7 @@ test("a phone is told when the engine gave it the find, and thanks the double", 
       ...phone.state.runtimeState,
       claims: { duck: ["a"] },
       points: { a: 1 },
-      wanted: ["trumpet", "starfish", "shoe"],
+      wanted: ["trumpet", "starfish", "heel"],
     },
   });
   assert.equal(said().dataset.kind, "found");
