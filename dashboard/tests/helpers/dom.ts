@@ -101,12 +101,13 @@ export async function mount(element: ReactElement): Promise<Mounted> {
   const buttons = () =>
     Array.from(container.querySelectorAll("button")) as HTMLButtonElement[];
   const button = (label: string): HTMLButtonElement => {
-    const found = buttons().find((b) => b.textContent?.trim() === label);
+    // An icon has no text, only the name a screen reader says.
+    const name = (b: HTMLButtonElement) =>
+      b.textContent?.trim() || b.getAttribute("aria-label");
+    const found = buttons().find((b) => name(b) === label);
     if (!found) {
       throw new Error(
-        `no button "${label}"; buttons: ${buttons()
-          .map((b) => b.textContent?.trim())
-          .join(" | ")}`,
+        `no button "${label}"; buttons: ${buttons().map(name).join(" | ")}`,
       );
     }
     return found;

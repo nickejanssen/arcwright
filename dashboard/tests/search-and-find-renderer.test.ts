@@ -34,8 +34,10 @@ function mount(
   leftMs = 90_000,
   extra: Record<string, unknown> = {},
   status: MiniGameState["status"] = "active",
+  prepare: (window: HappyWindow) => void = () => {},
 ) {
   const window = new HappyWindow();
+  prepare(window);
   const root = window.document.createElement("section");
   const sent: unknown[] = [];
   // Every sound the screen asks for, from the moment it is mounted.
@@ -493,6 +495,50 @@ test("a muted phone stays still, and its switch is on the screen", () => {
   phone.view.unmount();
 });
 
+test("the picture fills a phone's window again when it turns", () => {
+  let turned = () => {};
+  const phone = mount(
+    "phone",
+    ["a", "b"],
+    undefined,
+    90_000,
+    {},
+    "active",
+    (w) =>
+      Object.assign(w, {
+        ResizeObserver: class {
+          constructor(changed: () => void) {
+            turned = changed;
+          }
+          observe() {}
+          disconnect() {
+            turned = () => assert.fail("still watching");
+          }
+        },
+      }),
+  );
+  const viewport = phone.root.querySelector(".snf-viewport")!;
+  const map = phone.root.querySelector(".snf-map") as unknown as HTMLElement;
+  const zoomAt = (width: number, height: number) => {
+    viewport.getBoundingClientRect = () => ({ width, height }) as never;
+    turned();
+    return Number(/scale\(([\d.]+)\)/.exec(map.style.transform)![1]);
+  };
+  // The scene is 16 wide by 9 tall, so a window's own shape sets the least.
+  const fills = (w: number, h: number) => (h * 16) / 9 / w;
+  assert.ok(zoomAt(354, 424) >= fills(354, 424));
+  assert.ok(zoomAt(354, 503) >= fills(354, 503));
+  assert.ok(zoomAt(444, 224) >= fills(444, 224));
+  assert.ok(zoomAt(354, 503) >= fills(354, 503));
+  // A player who zoomed out to see it all is left alone.
+  const out = phone.root.querySelector(
+    '[aria-label="Zoom out"]',
+  ) as unknown as HTMLButtonElement;
+  for (let i = 0; i < 6; i++) out.click();
+  assert.equal(zoomAt(354, 424), 1);
+  phone.view.unmount();
+});
+
 test("the TV cheers a find and groans at junk", () => {
   const tv = mount("shared_display", ["a", "b"]);
   tv.view.update({
@@ -525,18 +571,20 @@ test("racer names that land after the floor reach the score chips", () => {
 const words = (text: string | null | undefined) =>
   (text ?? "").trim().split(/\s+/).filter(Boolean).length;
 
-test("the TV and the phone each say what to do in eight words or fewer", () => {
+test("the TV and the phone each say what to do, in the founder's words", () => {
   const tv = mount("shared_display", ["a", "b"]);
   const phone = mount("phone", ["a", "b"]);
   const tvVerb = tv.root.querySelector(".snf-kicker")?.textContent;
   const phoneVerb = phone.root.querySelector(".snf-feedback")?.textContent;
   assert.equal(tvVerb, "Race to find the most hidden objects!");
-  assert.match(phoneVerb ?? "", /^Spot/);
+  // Ten words, two over the bar's eight: his line of 25 December 2026.
+  assert.equal(
+    phoneVerb,
+    "Spot the hidden objects and tap them before everyone else!",
+  );
   for (const line of [
     tvVerb,
-    phoneVerb,
     tv.root.querySelector(".snf-go-verb")?.textContent,
-    phone.root.querySelector(".snf-go-verb")?.textContent,
   ]) {
     assert.ok(words(line) > 0 && words(line) <= 8, `"${line}"`);
   }

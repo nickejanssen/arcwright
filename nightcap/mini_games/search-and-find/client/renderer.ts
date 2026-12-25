@@ -37,7 +37,7 @@ type Board = {
 type Flash = { tone: string; line: string };
 type Feedback = { kind: "" | "found" | "junk" | "slow"; text: string };
 // The one thing to do, in eight words or fewer: the phone's, then the TV's.
-const HINT = "Spot the wanted things. Tap them first.";
+const HINT = "Spot the hidden objects and tap them before everyone else!";
 const TV_VERB = "Race to find the most hidden objects!";
 // The two looks on the TV's list that need a word. A plain name is still to come.
 const LIST_KEY = [
@@ -164,6 +164,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
   let panY = 0;
   let shaking = false;
   let shakeTimer: ReturnType<typeof setTimeout> | undefined;
+  let resized: ResizeObserver | undefined;
   let lit = false;
 
   function append<K extends keyof HTMLElementTagNameMap>(
@@ -510,13 +511,15 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       panX = mapW <= w ? (w - mapW) / 2 : Math.min(0, Math.max(w - mapW, panX));
       panY = mapH <= h ? (h - mapH) / 2 : Math.min(0, Math.max(h - mapH, panY));
     }
-    // The first view fills a tall window with picture, edge to edge.
-    let placed = false;
+    // The picture fills its window edge to edge, and still does when the phone
+    // turns, unless the player has zoomed out.
+    let fill = 0;
     function drawView(): void {
       const { w, h } = bounds();
-      if (!placed && w && h) {
-        placed = true;
-        zoom = Math.min(MAX_ZOOM, Math.max(zoom, (h * SCENE_ASPECT) / w));
+      const next = w && h ? (h * SCENE_ASPECT) / w : fill;
+      if (next !== fill) {
+        if (zoom >= fill) zoom = Math.min(MAX_ZOOM, Math.max(zoom, next));
+        fill = next;
       }
       clampView();
       map.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
@@ -532,6 +535,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       panY = fy0 * h - ay * zoom;
     }
     if (phone) {
+      const Watcher = root.ownerDocument.defaultView?.ResizeObserver;
+      resized = Watcher && new Watcher(drawView);
+      resized?.observe(viewport);
       const pointers = new Map<number, { x: number; y: number }>();
       let moved = 0;
       let pinch = 0;
@@ -1018,6 +1024,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       standingTimers.splice(0).forEach(clearTimeout);
       if (!phone) hostSays(root, "");
       clearTimeout(shakeTimer);
+      resized?.disconnect();
       countdown?.cancel();
       root.replaceChildren();
     },

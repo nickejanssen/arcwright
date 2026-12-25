@@ -413,7 +413,7 @@ test("a tap clicks and buzzes the phone, unless its player muted it", async () =
     const mute = phone.root.querySelector(
       ".mgk-mute",
     ) as unknown as HTMLButtonElement;
-    assert.equal(mute.textContent, "Sound on");
+    assert.equal(mute.getAttribute("aria-label"), "Sound on");
     if (muted) mute.click();
     phone.button().click();
     await flush();

@@ -156,6 +156,17 @@ export interface PhoneFx {
   muteButton(parent: HTMLElement): HTMLButtonElement;
 }
 
+// A speaker, with its sound waves or struck through.
+const speaker = (off: boolean) =>
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" ' +
+  'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" ' +
+  'stroke-linejoin="round" aria-hidden="true">' +
+  '<path fill="currentColor" d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/>' +
+  (off
+    ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
+    : '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>') +
+  "</svg>";
+
 export function phoneFx(view: (Window & typeof globalThis) | null): PhoneFx {
   let context: AudioContext | undefined;
   let tapSound: AudioBuffer | undefined;
@@ -245,7 +256,9 @@ export function phoneFx(view: (Window & typeof globalThis) | null): PhoneFx {
       button.type = "button";
       button.className = "mgk-mute";
       const label = () => {
-        button.textContent = muted() ? "Sound off" : "Sound on";
+        const off = muted();
+        button.innerHTML = speaker(off);
+        button.setAttribute("aria-label", off ? "Sound off" : "Sound on");
         button.setAttribute("aria-pressed", String(!muted()));
       };
       button.addEventListener("click", () => {

@@ -2017,6 +2017,25 @@ async function runSearchPhone(width: number, height: number, text = "") {
   const picture = doc.querySelector(".snf-viewport")!.getBoundingClientRect();
   if (picture.height < (scrolls ? 200 : height * 0.42))
     problems.push(`${tag}: the picture is only ${picture.height}px tall`);
+  // The clock, the sound and the menu share one row, each a thumb wide.
+  const row = [".snf-timer", ".mgk-mute", ".sh-icon-button"].map((name) =>
+    doc.querySelector(name)!.getBoundingClientRect(),
+  );
+  for (const box of row.slice(1))
+    if (box.width < 44 || box.height < 44)
+      problems.push(`${tag}: an icon is ${box.width}x${box.height}px`);
+  if (row[1].left < row[0].right || row[2].left < row[1].right)
+    problems.push(`${tag}: the top row overlaps`);
+  if (row[2].top >= row[0].bottom)
+    problems.push(`${tag}: the menu is not on the clock's row`);
+  // A clue card still open above the race keeps the ordinary header.
+  const card = doc.createElement("p");
+  card.textContent = "A clue";
+  doc.querySelector(".rd-mini-game")!.before(card);
+  const bar = doc.querySelector(".sh-phone-bar")!.getBoundingClientRect();
+  if (card.getBoundingClientRect().top < bar.bottom)
+    problems.push(`${tag}: the menu covers a card above the race`);
+  card.remove();
   const tabs = () => doc.querySelector(".rd-tabs")!.getClientRects().length;
   if (tabs() !== 0) problems.push(`${tag}: the tabs take the picture's room`);
   doc.querySelector(".snf-board")!.remove();
