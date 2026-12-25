@@ -33,6 +33,8 @@ export interface RetryPolicy {
   initialDelayMs?: number;
   // How long the stream may say nothing before the stage reads for itself.
   quietStreamMs?: number;
+  // How long a finished game stays up while its result is awaited.
+  resultWaitMs?: number;
 }
 
 export interface StageBootOptions {
@@ -96,6 +98,10 @@ const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 250;
 const BROKEN_STREAM_RETRY_MS = 1000;
 const DEFAULT_QUIET_STREAM_MS = 5000;
 const MAX_READ_RETRY_MS = 10_000;
+// How long a finished game waits for its result, and how often it asks. Seen
+// taking 3.3 seconds in a live game on 24 December 2026.
+const RESULT_WAIT_MS = 8_000;
+const RESULT_POLL_MS = 500;
 
 // State-transition event types that drive a stage refresh.
 const STATE_TRANSITION_EVENT_TYPES = new Set([
@@ -158,6 +164,7 @@ export async function bootMiniGameStage(
   const initialDelayMs =
     opts.retry?.initialDelayMs ?? DEFAULT_RECONNECT_INITIAL_DELAY_MS;
   const quietStreamMs = opts.retry?.quietStreamMs ?? DEFAULT_QUIET_STREAM_MS;
+  const resultWaitMs = opts.retry?.resultWaitMs ?? RESULT_WAIT_MS;
   const stream: StreamState = {
     cancelled: false,
     lastSequence: 0,
@@ -180,6 +187,7 @@ export async function bootMiniGameStage(
   // When the stream last brought an event, and whether a game was ever read.
   let lastEventAt = 0;
   let sawGame = false;
+  let endedAt: number | undefined;
   let lastSeen = "";
   let unauthorizedReads = 0;
   let streamRunning = false;
@@ -652,6 +660,19 @@ export async function bootMiniGameStage(
       // The stream gives up after a few tries, so an outage may have ended it.
       if (!streamRunning) startStream();
     }
+    // A game ends a moment before its result is out. Until then it stays as it
+    // was, so the room never sees an empty screen where the winner should be.
+    if (!state && active && lastState && !lastState.resultHold) {
+      const now = performanceNow(view);
+      endedAt ??= now;
+      if (now - endedAt < resultWaitMs) {
+        resultPoll = setTimeout(() => {
+          void refresh();
+        }, RESULT_POLL_MS);
+        return;
+      }
+    }
+    endedAt = undefined;
     const seen = JSON.stringify({
       ...state,
       clock: undefined,

@@ -157,6 +157,9 @@ async def public(
             for person in page["people"]
             if person["line"] < shown or not during
         ],
+        # The briefing lines that introduce someone, counted from 0: a screen
+        # shows this page on those and may stage the others.
+        "introductions": sorted({person["line"] for person in page["people"]}),
         "shared": shared[:3],
         "shared_count": len(shared),
         **({"shared_board": shared} if include_board else {}),

@@ -86,6 +86,32 @@ test("a portrait stays while a player is still reading", async (t) => {
     await view.unmount();
   }
 });
+test("a case picture stands in until the one asked for is made", async () => {
+  const real = window.Image;
+  const asked: string[] = [];
+  window.Image = class {
+    onload?: () => void;
+    onerror?: () => void;
+    set src(url: string) {
+      asked.push(url);
+      queueMicrotask(() =>
+        url.includes("V-03") ? this.onerror?.() : this.onload?.(),
+      );
+    }
+  } as unknown as typeof Image;
+  const view = await mount(<Backdrop code="V-03" spare="B-02" />);
+  try {
+    await act(async () => undefined);
+    assert.ok(asked[0].includes("V-03"), "the real one is tried first");
+    assert.match(
+      view.container.querySelector("img")?.getAttribute("src") ?? "",
+      /local-case\/B-02/,
+    );
+  } finally {
+    await view.unmount();
+    window.Image = real;
+  }
+});
 test("a video plays without its still, over the drawing", async () => {
   const real = globalThis.fetch;
   const file = "b".repeat(64) + ".mp4";

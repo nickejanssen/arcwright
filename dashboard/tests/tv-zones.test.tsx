@@ -379,6 +379,13 @@ test("all TV text sits in a zone: the rules before a game", async () => {
   }
 });
 
+const fontRule = () => {
+  const css = readFileSync(join(dashboard, "src", "index.css"), "utf8");
+  const rule = /html:has\(\.tv-root\) \{\s*font-size: ([^;]+);/.exec(css);
+  assert.ok(rule, "the TV's text size rule");
+  return rule[1].replace(/\s+/g, " ");
+};
+
 const card = () =>
   readFileSync(
     join(
@@ -427,6 +434,8 @@ async function fitPage(): Promise<string> {
       "process.env.NODE_ENV": '"production"',
       "import.meta.env": "{}",
       FIT_CARD: card(),
+      // The stylesheet's own rule, so the check sizes words as a TV does.
+      FIT_FONT: JSON.stringify(fontRule()),
     },
     alias: {
       "@arcwright/mini-game-kit": join(
@@ -461,7 +470,7 @@ async function measure(browser: string, page: string, size: string) {
         "--no-first-run",
         ...(process.env.CI ? ["--no-sandbox"] : []),
         `--user-data-dir=${profile}`,
-        `--window-size=${/^[pcrs]/.test(size) ? `${size.slice(1)},900` : "1920,1200"}`,
+        `--window-size=${/^[pcrs]/.test(size) ? `${size.slice(1)},900` : "2560,1200"}`,
         // The page's own clock runs as fast as it can.
         "--virtual-time-budget=3000000",
         "--dump-dom",
@@ -482,7 +491,7 @@ async function measure(browser: string, page: string, size: string) {
   }
 }
 
-test("in a real browser, no TV words are cut off or overlap at either size", async (t) => {
+test("in a real browser, no TV words are cut off or overlap on any shape of screen", async (t) => {
   const browser = findBrowser();
   if (!browser) {
     assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
@@ -492,7 +501,9 @@ test("in a real browser, no TV words are cut off or overlap at either size", asy
   const page = await fitPage();
   const wrong: string[] = [];
   const paged: string[][] = [];
-  const sizes = ["1920x1080", "1280x720"];
+  // Two televisions, an old projector, an ultrawide, and half a PC screen. A
+  // rem follows the screen, so only its shape matters, not its size.
+  const sizes = ["1920x1080", "1280x720", "1440x1080", "2560x1080", "960x1040"];
   const reports = await Promise.all(
     sizes.map((size) => measure(browser, page, size)),
   );
@@ -525,7 +536,7 @@ test("in a real browser, the site plan's pins are on the map and big enough to t
   assert.deepEqual(wrong, []);
 });
 
-test("the four-card phone report wraps and keeps every card readable at 360px and 390px", async (t) => {
+test("the four-card phone report wraps and keeps every card readable from 320px to 390px", async (t) => {
   const browser = findBrowser();
   if (!browser) {
     assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
@@ -533,7 +544,7 @@ test("the four-card phone report wraps and keeps every card readable at 360px an
     return;
   }
   const page = await fitPage();
-  for (const width of [360, 390]) {
+  for (const width of [320, 360, 390]) {
     const report = await measure(browser, page, `r${width}`);
     assert.equal(report.length, 1);
     assert.deepEqual(report[0].problems, []);
@@ -561,7 +572,7 @@ test("in a real browser, a conversation on a phone is readable: nothing cut off 
   }
   const page = await fitPage();
   const wrong: string[] = [];
-  for (const width of [360, 390]) {
+  for (const width of [320, 360, 390]) {
     const report = await measure(browser, page, `c${width}`);
     assert.equal(report.length, 1, `the conversation at ${width} was measured`);
     wrong.push(...report[0].problems);

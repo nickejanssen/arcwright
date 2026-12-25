@@ -476,7 +476,7 @@ test("the awards come one at a time, each with its own sound", async (t) => {
     );
     const shown = () =>
       Array.from(
-        page.container.querySelectorAll<HTMLElement>("p.tv-line"),
+        page.container.querySelectorAll<HTMLElement>("p.tv-award"),
       ).filter((line) => line.style.visibility !== "hidden").length;
     assert.equal(shown(), 1);
     assert.deepEqual(heard(), ["award"]);

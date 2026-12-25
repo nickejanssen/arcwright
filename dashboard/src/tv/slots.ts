@@ -145,8 +145,9 @@ export const TUTORIAL_ART: Readonly<Record<number, [string, string]>> = {
   21: ["card", "T-08"],
 };
 
-// By the briefing's screen number. The pictures are for the case's eight
-// screens; a briefing of any other length shows none.
+// By the line's number on the case's approved sheet, which has eight. A line that
+// only introduces someone is not on that sheet and is not counted: the case page
+// shows who it names. A briefing with any other count shows no pictures.
 export const BRIEFING_SCREENS = 8;
 export const BRIEFING_ART: Readonly<Record<number, string>> = {
   1: "B-01",
@@ -169,18 +170,31 @@ export function storyOf(shots: Array<{ sceneId: string }>): Story | null {
   return null;
 }
 
+interface BriefingShot {
+  sceneId: string;
+  caseBrief?: { introductions?: readonly number[] } | null;
+}
+
+// This line's number on the approved sheet, or none for one that introduces
+// someone.
+function sheetLine(shots: BriefingShot[], index: number): number | null {
+  const introductions = shots[index]?.caseBrief?.introductions ?? [];
+  const onSheet = shots.map((_, i) => !introductions.includes(i));
+  if (!onSheet[index]) return null;
+  if (onSheet.filter(Boolean).length !== BRIEFING_SCREENS) return null;
+  return onSheet.slice(0, index + 1).filter(Boolean).length;
+}
+
 // Where the picture behind this shot may be, or nowhere.
-export function shotArt(
-  shots: Array<{ sceneId: string }>,
-  index: number,
-): string[] {
+export function shotArt(shots: BriefingShot[], index: number): string[] {
   const story = storyOf(shots);
   let card: string | undefined;
   if (story === "tutorial") {
     const slot = TUTORIAL_ART[index + 1];
     if (slot && slot[0] === shots[index]?.sceneId) card = slot[1];
-  } else if (story === "briefing" && shots.length === BRIEFING_SCREENS) {
-    card = BRIEFING_ART[index + 1];
+  } else if (story === "briefing") {
+    const line = sheetLine(shots, index);
+    if (line !== null) card = BRIEFING_ART[line];
   }
   if (!card) return [];
   const paths = pictures(card, LOCAL_CARDS.includes(card));
@@ -237,7 +251,9 @@ export function overlayAt(
   shots: Array<{ sceneId: string }>,
   index: number,
 ): Overlay {
-  if (storyOf(shots) !== "tutorial") return "right";
+  const story = storyOf(shots);
+  if (story === "briefing") return "none";
+  if (story !== "tutorial") return "right";
   return TUTORIAL_OVERLAY[index + 1] ?? "right";
 }
 

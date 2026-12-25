@@ -219,10 +219,22 @@ html[data-reduce-motion="always"] *::after {
 }
 
 /* The TV (AW-399): four fixed zones that never overlap (src/tv/zones.ts), a
-   solid panel behind all text, and sizes that follow the screen's height, so
-   1280 by 720 is laid out as 1920 by 1080 is. */
+   solid panel behind all text, and sizes that follow the screen, so 1280 by 720
+   is laid out as 1920 by 1080 is. The smaller of height and width decides: a
+   screen of any shape has at least the room of a 16 by 9 one, in rem. */
 html:has(.tv-root) {
-  font-size: calc(100vh / 67.5);
+  font-size: min(calc(100vh / 67.5), calc(100vw / 120));
+}
+/* The sizes for the stage's text. A screen picks one by what the words are for
+   and never by how long they might be: src/tv/stageFit.ts lowers --tv-fit until
+   they fit. None goes below --tv-text, the smallest a room reads (40px at
+   1080p). Use these, not a number, for anything on the stage. */
+.tv-stage {
+  --tv-text: 2.5rem;
+  --tv-name: max(var(--tv-text), calc(3.5rem * var(--tv-fit, 1)));
+  --tv-lead: max(var(--tv-text), calc(4.25rem * var(--tv-fit, 1)));
+  --tv-big: max(var(--tv-text), calc(5.5rem * var(--tv-fit, 1)));
+  --tv-hero: max(var(--tv-text), calc(7rem * var(--tv-fit, 1)));
 }
 .tv-root {
   position: relative;
@@ -555,8 +567,12 @@ html:has(.tv-root) {
   border-radius: 0.5rem;
   background: var(--paper);
   color: var(--paper-ink);
-  font-size: 2.5rem;
+  font-size: var(--tv-text);
   line-height: 1.25;
+  text-shadow: none;
+}
+.tv-paper strong {
+  font-size: var(--tv-name);
 }
 .tv-map {
   list-style: none;
@@ -657,7 +673,7 @@ html:has(.tv-root) {
   font-variant-numeric: tabular-nums;
 }
 .tv-prompt {
-  font-size: 4rem;
+  font-size: var(--tv-lead);
   line-height: 1.2;
 }
 .tv-lines {
@@ -1189,25 +1205,105 @@ html:has(.tv-root) {
 }
 .tv-verdict-winner {
   color: var(--accent);
-  font-size: 5rem;
+  font-size: var(--tv-big);
   line-height: 1.2;
 }
-.tv-accusation {
-  font-size: clamp(1.75rem, 3.4vw, 3.4rem);
-  font-weight: 700;
+/* One accusation has the whole stage to itself. */
+.tv-accused .tv-lines {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+}
+.tv-accused .tv-line {
+  max-width: none;
   overflow-wrap: anywhere;
+}
+.tv-accused .tv-line:only-child {
+  font-size: var(--tv-big);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* Last Call: a report for each player, still open or sealed. */
+.tv-reports {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+  align-content: center;
+  gap: 1.25rem;
+  list-style: none;
+}
+.tv-report {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1.25rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.35rem dashed var(--paper-ink);
+  border-radius: 0.75rem;
+  text-align: center;
+  text-shadow: none;
+}
+.tv-report-name {
+  font-size: var(--tv-name);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.tv-report-state {
+  font-size: var(--tv-text);
+  line-height: 1.1;
+}
+.tv-report[data-sealed] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0.35rem solid var(--gold);
+}
+
+/* The Postmortem's awards stand side by side, then his notes. */
+.tv-awards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+.tv-award {
+  flex: 1 1 24rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 0.5rem;
+  font-size: var(--tv-text);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tv-award strong {
+  font-size: var(--tv-text);
 }
 .tv-m4-verdict,
 .tv-m4-winner {
-  gap: clamp(0.35rem, 0.85vw, 1rem);
+  gap: 1rem;
   text-align: center;
 }
 .tv-report-counts {
-  width: min(100%, 32ch);
+  width: min(100%, 26ch);
   display: grid;
-  gap: 0.2em;
+  gap: 0.15em;
   list-style: none;
-  font-size: clamp(1.3rem, 2.2vw, 2.5rem);
+  font-size: var(--tv-lead);
+  line-height: 1.2;
 }
 .tv-report-counts li {
   display: grid;
@@ -1221,13 +1317,19 @@ html:has(.tv-root) {
   color: var(--accent);
 }
 .tv-m4-status {
-  font-size: clamp(1.2rem, 1.65vw, 2rem);
+  font-size: var(--tv-text);
+  line-height: 1.2;
 }
 .tv-m4-winner-name {
-  font-size: clamp(1.9rem, 3.6vw, 4.3rem);
+  font-size: var(--tv-big);
   font-weight: 700;
   line-height: 1.12;
   overflow-wrap: anywhere;
+}
+/* It lands at a tilt, which layout doesn't count, so the room its corners need
+   is reserved here and the stage's sizing sees it. */
+.tv-m4-winner .cf-stamp-l {
+  margin-block: 0.5em;
 }
 /* The lock (Steady Hands and the tie-break): a brass plate on plum, a lane per
    player, a needle sweeping across a gold line, and each tap dropped as a pin
@@ -2227,21 +2329,13 @@ html:has(.tv-root) {
   font-size: 2rem;
 }
 .tv-plan-side .tv-shared-card {
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-}
-.tv-plan-side .tv-shared-text {
-  font-size: 2.5rem;
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
 }
 .tv-plan-side .tv-shared-num {
   width: 2.5rem;
   height: 2.5rem;
   font-size: 1.75rem;
-}
-.tv-plan-side .tv-shared-who {
-  max-width: 9rem;
-  padding: 0.25rem 0.6rem;
-  font-size: 1.5rem;
 }
 .tv-plan-side .rd-object.tv-shared-object {
   width: 2.5rem;
@@ -2293,15 +2387,18 @@ html:has(.tv-root) {
 }
 .tv-shared {
   list-style: none;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   min-height: 0;
 }
+/* Who and what on top, then each find on its own line at the card's full width. */
 .tv-shared-card {
+  flex: none;
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.5rem;
   padding: 0.6rem 1rem;
   background: var(--paper);
   color: var(--paper-ink);
@@ -2321,24 +2418,40 @@ html:has(.tv-root) {
   font-size: 2.25rem;
   font-weight: bold;
 }
-.tv-shared-art {
+/* A long name takes a line of its own. */
+.tv-shared-top {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+.tv-shared-finds {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
   gap: 0.25rem;
+}
+.tv-shared-finds li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
 }
 .rd-object.tv-shared-object {
   width: 4rem;
   height: 4rem;
 }
-.tv-shared-text strong {
-  font-weight: bold;
-}
-.tv-shared-text {
+.tv-shared-finds strong {
   flex: 1;
   min-width: 0;
-  font-size: 2.5rem;
-  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+.tv-shared-finds strong,
+.tv-shared-more {
+  font-size: 2.5rem;
+  font-weight: bold;
+  line-height: 1.1;
 }
 
 /* Findings read as pages from a file. */
@@ -2630,12 +2743,12 @@ html:has(.tv-root) {
 
 .tv-shared-who {
   flex: none;
-  max-width: 16rem;
+  max-width: 100%;
   padding: 0.25rem 1rem;
   background: var(--accent);
   color: var(--on-accent);
   border-radius: 1rem;
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: bold;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -3519,7 +3632,11 @@ html:has(.tv-root) {
 }
 .snf-tv .snf-stage {
   grid-area: stage;
+  align-self: center;
   block-size: 100%;
+  /* No taller than on a 16 by 9 screen: the board is as wide as its height
+     makes it, and on a squarer screen it pushed the wanted list off the side. */
+  max-block-size: 47.6rem;
   min-block-size: 0;
 }
 .snf-tv .snf-board {
@@ -3861,7 +3978,7 @@ html[data-reduce-motion="always"] .tv-playing .tv-play-score {
   font-size: 3rem;
 }
 .tv-mg-intro .mg-intro-title {
-  font-size: 7rem;
+  font-size: var(--tv-hero);
 }
 .tv-mg-intro .mg-intro-prize {
   font-size: 2.5rem;

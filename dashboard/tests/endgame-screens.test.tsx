@@ -144,7 +144,8 @@ test("M4 separates the counts from a shared evening win", async () => {
       }),
     );
     assert.match(page.text(), /Shared win/);
-    assert.match(page.text(), /Case unsolved/);
+    // The stamp says it once; no second line repeats it.
+    assert.equal(page.text().match(/case unsolved/gi)?.length, 1);
     assert.match(page.text(), /Alex/);
     assert.match(page.text(), /Blair/);
   } finally {
@@ -222,8 +223,8 @@ test("Last Call TV shows the clock without private theory content", async () => 
   try {
     assert.match(page.text(), /Last Call/i);
     assert.match(page.text(), /1:42/);
-    assert.match(page.text(), /Alex\s*Locked/);
-    assert.match(page.text(), /Blair\s*Still writing/);
+    assert.match(page.text(), /Alex\s*✓ Locked/);
+    assert.match(page.text(), /Blair\s*○ Still writing/);
     assert.doesNotMatch(page.text(), /private-id/);
     assert.doesNotMatch(page.text(), /PRIVATE THEORY MARKER/);
   } finally {

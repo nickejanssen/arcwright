@@ -733,7 +733,8 @@
         "AW-456",
         "AW-457",
         "AW-460",
-        "AW-461"
+        "AW-461",
+        "AW-462"
       ],
       "github": {
         "issue_number": 373,
@@ -4902,6 +4903,20 @@
       "github": {
         "issue_number": 763,
         "url": "https://github.com/nickejanssen/arcwright/issues/763"
+      }
+    },
+    {
+      "id": "AW-462",
+      "title": "Weak Spots From The First Full Evening Played Start To Survey",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-462-weak-spots-from-the-first-full-evening.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 772,
+        "url": "https://github.com/nickejanssen/arcwright/issues/772"
       }
     }
   ],
