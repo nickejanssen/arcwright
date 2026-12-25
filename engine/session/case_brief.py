@@ -140,7 +140,7 @@ async def public(
         )
         if opportunity is not None:
             shared.extend(
-                concepts[key].label
+                concepts[key].name or concepts[key].label
                 for key in opportunity.gives
                 if key in concepts and not concepts[key].hidden
             )

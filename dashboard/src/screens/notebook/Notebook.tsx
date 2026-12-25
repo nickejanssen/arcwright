@@ -10,6 +10,7 @@ import type { Holding } from "../../api/player";
 import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
 import { CaseBriefPage, usePrivateCaseBrief } from "../briefing/CaseBriefPage";
+import { useStars } from "./stars";
 
 interface Group {
   // The subject's label, or null for what was held at the start.
@@ -34,6 +35,8 @@ interface Props {
   getToken: (() => Promise<string>) | undefined;
   hideCaseBrief?: boolean;
   briefOnly?: boolean;
+  // Whose stars to show.
+  participantId?: string;
 }
 
 export default function Notebook({
@@ -41,11 +44,13 @@ export default function Notebook({
   getToken,
   hideCaseBrief = false,
   briefOnly = false,
+  participantId,
 }: Props) {
   const api = usePlayerApi(sessionId, getToken);
   const [held, setHeld] = useState<Holding[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [stars, toggleStar] = useStars(sessionId, participantId);
   const { page } = usePrivateCaseBrief(
     sessionId,
     hideCaseBrief ? undefined : getToken,
@@ -84,39 +89,47 @@ export default function Notebook({
   }
   if (held === null) return <p className="sh-line" aria-busy="true" />;
 
-  const notes = (group: Group) => (
-    <ul className="rd-notes">
-      {group.items.map((item, i) => {
-        const key = `${group.subject ?? "brief"}:${i}`;
-        const isOpen = open === key;
-        return (
-          <li key={key}>
-            <button
-              type="button"
-              className="rd-note"
-              aria-expanded={isOpen}
-              onClick={() => setOpen(isOpen ? null : key)}
-            >
-              <span className="rd-note-label">{item.label}</span>{" "}
-              {(item === latest || item.roundNumber !== null) && (
-                <span className="rd-note-round">
-                  {item === latest && (
-                    <>
-                      <span className="rd-note-new">
-                        {copy.notebook.latest}
-                      </span>{" "}
-                    </>
-                  )}
-                  {item.roundNumber !== null &&
-                    copy.notebook.round(item.roundNumber)}
-                </span>
+  const note = (item: Holding) => {
+    const isOpen = open === item.conceptId;
+    const starred = stars.has(item.conceptId);
+    return (
+      <li key={item.conceptId} className="rd-note-row">
+        <button
+          type="button"
+          className="rd-note"
+          aria-expanded={isOpen}
+          onClick={() => setOpen(isOpen ? null : item.conceptId)}
+        >
+          <span className="rd-note-label">{item.label}</span>{" "}
+          {(item === latest || item.roundNumber !== null) && (
+            <span className="rd-note-round">
+              {item === latest && (
+                <>
+                  <span className="rd-note-new">
+                    {copy.notebook.latest}
+                  </span>{" "}
+                </>
               )}
-            </button>
-            {isOpen && <p className="rd-note-text">{item.text}</p>}
-          </li>
-        );
-      })}
-    </ul>
+              {item.roundNumber !== null &&
+                copy.notebook.round(item.roundNumber)}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          className="rd-star"
+          aria-label={copy.notebook.star(item.label)}
+          aria-pressed={starred}
+          onClick={() => toggleStar(item.conceptId)}
+        >
+          <span aria-hidden="true">{starred ? "★" : "☆"}</span>
+        </button>
+        {isOpen && <p className="rd-note-text">{item.text}</p>}
+      </li>
+    );
+  };
+  const notes = (items: Holding[]) => (
+    <ul className="rd-notes">{items.map(note)}</ul>
   );
 
   if (briefOnly)
@@ -125,8 +138,8 @@ export default function Notebook({
         {page && <CaseBriefPage page={page} />}
         {brief && (
           <div className="rd-brief">
-            <h2 className="sh-heading">Opening facts</h2>
-            {notes(brief)}
+            <h2 className="sh-heading">{copy.notebook.openingFacts}</h2>
+            {notes(brief.items)}
           </div>
         )}
         {!page && !brief && (
@@ -134,6 +147,12 @@ export default function Notebook({
         )}
       </section>
     );
+
+  // Starred finds move to the top, so each is still listed once.
+  const starred = held.filter((item) => stars.has(item.conceptId));
+  const unstarred = (finds: Holding[]) =>
+    finds.filter((find) => !stars.has(find.conceptId));
+  const openingFacts = brief ? unstarred(brief.items) : [];
 
   return (
     <section className="rd-notebook">
@@ -144,23 +163,32 @@ export default function Notebook({
         )}
       </header>
 
+      {starred.length > 0 && (
+        <div className="rd-group" data-starred>
+          <h3 className="rd-subject">{copy.notebook.starred}</h3>
+          {notes(starred)}
+        </div>
+      )}
+
       {page && !hideCaseBrief && <CaseBriefPage page={page} />}
-      {brief && !hideCaseBrief && (
+      {brief && openingFacts.length > 0 && !hideCaseBrief && (
         <details className="rd-brief">
           <summary className="rd-summary">
-            {page ? "Opening facts" : copy.notebook.brief(brief.items.length)}
+            {page
+              ? copy.notebook.openingFacts
+              : copy.notebook.brief(openingFacts.length)}
           </summary>
-          {notes(brief)}
+          {notes(openingFacts)}
         </details>
       )}
 
       {found === 0 && <p className="sh-line">{copy.notebook.empty}</p>}
 
       {groups.map((group) =>
-        group.subject === null ? null : (
+        group.subject === null || unstarred(group.items).length === 0 ? null : (
           <div key={group.subject} className="rd-group">
             <h3 className="rd-subject">{group.subject}</h3>
-            {notes(group)}
+            {notes(unstarred(group.items))}
           </div>
         ),
       )}

@@ -376,6 +376,9 @@ export const copy = {
     latest: "Latest",
     round: (n: number) => `Round ${n}`,
     empty: "Nothing yet. Go and sleuth.",
+    openingFacts: "Opening facts",
+    starred: "Starred",
+    star: (name: string) => `Star ${name}`,
   },
 
   endgame: {
@@ -389,6 +392,7 @@ export const copy = {
     saved: "Saved as you go.",
     reportCards: "Report cards",
     cardEmpty: "Choose",
+    chooseFind: "Choose",
     noEvidence: "There is no finding to file for this card.",
     fileReport: "File my report",
     confirmFile:

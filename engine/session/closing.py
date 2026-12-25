@@ -77,7 +77,9 @@ async def _case(db: AsyncSession, session_id: UUID, arc: ArcDefinition) -> Autho
 def _label(case: AuthoredCase, kind: str, value: str) -> str:
     if kind == "cast":
         return next((c.display_name for c in case.cast if c.cast_id == value), value)
-    return next((c.label for c in case.concepts if c.concept_id == value), value)
+    return next(
+        (c.name or c.label for c in case.concepts if c.concept_id == value), value
+    )
 
 
 # --- reveal ---------------------------------------------------------------------
@@ -141,7 +143,7 @@ def _public_result(
             return None
         return {
             "concept_id": concept.concept_id,
-            "label": concept.label,
+            "label": concept.name or concept.label,
             "text": concept.text,
         }
 

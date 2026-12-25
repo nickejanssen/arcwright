@@ -83,6 +83,7 @@ export default function PhoneRoundFrame(props: FrameProps) {
             <Notebook
               sessionId={props.sessionId}
               getToken={props.getToken}
+              participantId={props.seat?.participantId}
               briefOnly
             />
           ))
@@ -90,6 +91,7 @@ export default function PhoneRoundFrame(props: FrameProps) {
           <Notebook
             sessionId={props.sessionId}
             getToken={props.getToken}
+            participantId={props.seat?.participantId}
             hideCaseBrief={props.investigation}
           />
         )}

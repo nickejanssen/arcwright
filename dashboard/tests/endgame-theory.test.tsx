@@ -44,7 +44,11 @@ test("a finding's full text opens before it is chosen", async () => {
     await page.click("○Note");
     assert.match(page.text(), /The complete finding\./);
     assert.equal(calls.length, 0);
-    await page.click("Choose Note");
+    await act(async () => {
+      page.container
+        .querySelector<HTMLButtonElement>('[aria-label="Choose Note"]')!
+        .click();
+    });
     assert.deepEqual(calls, [{ evidence: "note" }]);
   } finally {
     await page.unmount();

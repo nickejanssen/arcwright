@@ -519,6 +519,7 @@ async def get_holdings(
                 found_in_round_title=h.found_in_round_title,
                 found_in_round_number=h.found_in_round_number,
                 drawing=h.drawing,
+                found_kind=h.found_kind,
             )
             for h in held
         ]
