@@ -154,6 +154,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** a tester who has never seen it picks a named find in under 10 s, and nothing hints at what is right.
 
 ### N2. A TV worth looking up at
+- **State, 25 December:** built as the Map: agents walk, searched rooms light up, one beat at a time beside the map, and in Last Call the lamps go out room by room with a stamp on each sealed report. A pretend search and Last Call hold no picture for over 30 s. Left: a live game, a real TV, Nico's yes on three new lines of words, and the footsteps and lamp sounds.
 - **Issues:** #772 item 8, #750 (TV map pins). **Size:** M. **Model:** strongest builder; this is design work.
 - **Now:** through each 5 minute investigation and the 4 minute Last Call, the TV barely moves.
 - **Goal:** the TV gives the room something to talk about roughly every 20 seconds.
@@ -191,6 +192,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Files:** `dashboard/src/screens/WaitingScreen.tsx`, `briefing/`, `dashboard/src/shell/`.
 - **Also:** after "Play again", the launcher window still controls the finished game, so `move-on` typed there fails ("session is completed"). The host's phone menu works. Fix in `scripts/host_game.py`, and check that `--continue` picks the new game.
 - **Also:** starting again after a finished game is refused with "A game may still be running". A finished game should not block a new one.
+- **State, 25 December:** both "Also" faults are fixed. A game played to its last page no longer blocks the next one, and the window controls the game Try again made, through a host sign-in only the old game's host can get (D-226). Seen on the real routes with a made-up case and Firebase's signing replaced, not in a live game. The rest of N5 is not started.
 - **Done when:** a table of before and after times, and 45 s met with two and four players.
 
 ### N6. Small faults, one sweep
@@ -247,6 +249,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ### E3. Know what a night costs, and read tonight's log
 - **Issues:** #713, #777 (the AI safety check failed on both models on Nico's PC on 24 December; find the cause before friends play); design section 7. **Size:** S. **Model:** cheaper builder.
 - **Build:** a fresh engine log per launch with a few old ones kept (`scripts/host_game.py`, `scripts/host_supervisor.py`). One line at the end of the evening: model calls, cache hits, estimated cost. `api/routers/costs.py` and `engine/routing/router.py` already hold the numbers.
+- **State, 25 December:** built. Each launch writes a new `engine.log`, five old ones are kept, and Ctrl+C prints AI calls, cache hits and estimated cost since the window opened. Not seen in a live launch. Left: the failed safety check (#777).
 
 ### E4. Move on and a tap must not collide
 - **Issue:** #772, comment of 25 December. **Size:** S. **Model:** strongest builder; it is about database locks.

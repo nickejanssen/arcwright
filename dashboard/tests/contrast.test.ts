@@ -232,6 +232,8 @@ const GROUNDS: Record<string, string[]> = {
   ".mg-intro-kicker": ["--bg", "--bg-2"],
   ".cf-token[data-disabled]": ["--bg", "--bg-2", "--surface"],
   ".cf-map-title": ["--surface"],
+  ".tv-beat-place": ["--bg-2"],
+  ".tv-move-place": ["--bg-2"],
   ".cf-map-legend": ["--surface"],
   ".cf-vesper-label": ["--bg-2"],
   ".cf-ledger-counts": ["--surface-2"],

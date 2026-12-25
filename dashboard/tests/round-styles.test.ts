@@ -82,10 +82,13 @@ test("a ready player is shown by a word and a mark, not by colour alone", () => 
   assert.match(source, /aria-hidden/, "the mark is drawn beside the word");
 });
 
-// Spec 0095 (D-128): thinking time shows no animation but the clock. Motion
-// belongs to a mini-game's own screen (D-070), so a rule that animates must
-// name only mini-game parts; the story and thinking-time screens stay still.
-test("nothing on the thinking-time TV is animated", () => {
+// Motion belongs to a mini-game's own screen (D-070) and, since the founder
+// chose the living map (D-225, over spec 0095's still screen), to three parts of
+// it: the beat arriving, the ring at the place it is about, and Last Call's last
+// half minute. Everything else in thinking time and the story stays still.
+const MAP_MOTION = [".tv-beat", ".sp-calling", ".sp-last-clock"];
+
+test("nothing on the TV is animated but a mini-game and the living map", () => {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
   let animated = 0;
   for (const rule of bare.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
@@ -93,6 +96,7 @@ test("nothing on the thinking-time TV is animated", () => {
     if (/animation(?:-name)?\s*:\s*none/.test(rule[2])) continue;
     animated += 1;
     for (const selector of rule[1].split(",").map((part) => part.trim())) {
+      if (MAP_MOTION.includes(selector)) continue;
       assert.match(
         selector,
         /^(?:\.snf-|\.snf\b|\.tv-playing \.tv-play-score$|(?:\.tv-mini-game )?\.mini-game-stage \.)/,

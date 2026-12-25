@@ -4,7 +4,7 @@
 
 Reads the ``timed_submission`` lines the engine writes for games that judge by
 the phone's own time. It takes the newest game in the log unless ``--run`` names
-one. It exits 1 when fewer than 95 in 100 taps, refused ones included, reached
+one, and looks in earlier launches' logs if this one has none. It exits 1 when fewer than 95 in 100 taps, refused ones included, reached
 the engine in time to be judged at the player's own moment.
 """
 
@@ -19,6 +19,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.host_supervisor import OLD_LOGS, old_log  # noqa: E402
+
 DEFAULT_LOG = ROOT / ".host-game" / "engine.log"
 EVENT = "timed_submission"
 ALLOWED_MS = 600
@@ -41,6 +46,12 @@ class Tap:
     result: str
 
 
+def fields(line: str) -> dict[str, str]:
+    """The ``name=value`` pairs of one engine log line, without its colours."""
+    pairs = _FIELD.findall(_ANSI.sub("", line))
+    return {name: value.strip("'\"") for name, value in pairs}
+
+
 def read_taps(lines: Iterable[str]) -> list[Tap]:
     """Every timed line, in order. A tap sent twice counts once, by its first
     answer; a try the engine could not finish is replaced by the next."""
@@ -48,7 +59,7 @@ def read_taps(lines: Iterable[str]) -> list[Tap]:
     for line in lines:
         if EVENT not in line:
             continue
-        found = {k: v.strip("'\"") for k, v in _FIELD.findall(_ANSI.sub("", line))}
+        found = fields(line)
         try:
             tap = Tap(
                 run=found["run"],
@@ -108,17 +119,26 @@ def report(taps: list[Tap], allowed: int) -> tuple[str, bool]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="How long a game's taps took.")
-    parser.add_argument("--log", type=Path, default=DEFAULT_LOG)
+    parser.add_argument("--log", type=Path, help="only this log")
     parser.add_argument("--run", help="a game's run id; the newest if left out")
     parser.add_argument("--allowed", type=int, default=ALLOWED_MS)
     args = parser.parse_args(argv)
-    if not args.log.exists():
-        print(f"No log at {args.log}. Play a Lock Race first.", file=sys.stderr)
+    logs = [args.log or DEFAULT_LOG]
+    if not args.log:  # the launcher starts a new log each time: look back too
+        logs += [old_log(DEFAULT_LOG, n) for n in range(1, OLD_LOGS + 1)]
+    logs = [path for path in logs if path.exists()]
+    if not logs:
+        where = args.log or DEFAULT_LOG
+        print(f"No log at {where}. Play a Lock Race first.", file=sys.stderr)
         return 2
-    with args.log.open(encoding="utf-8", errors="replace") as log:
-        taps = read_taps(log)
-    run = args.run or (taps[-1].run if taps else None)
-    taps = [t for t in taps if t.run == run]
+    taps: list[Tap] = []
+    for path in logs:  # newest first: stop at the first that has the game
+        with path.open(encoding="utf-8", errors="replace") as log:
+            found = read_taps(log)
+        run = args.run or (found[-1].run if found else None)
+        taps = [t for t in found if t.run == run]
+        if taps:
+            break
     if not taps:
         print("No timed taps in that log. Play a Lock Race first.", file=sys.stderr)
         return 2

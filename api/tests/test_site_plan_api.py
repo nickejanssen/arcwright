@@ -283,6 +283,23 @@ class TestTheRoomNeverLeaksAnUnsharedFinding:
         assert '"key"' not in room.text
 
     @pytest.mark.asyncio
+    async def test_the_room_says_where_each_agent_is_but_not_a_visit_off_the_map(
+        self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
+    ) -> None:
+        ids = await seed_choices(db_factory, who)
+        choose(client, who, "o_porter")
+        room = client.get(url(who, "/room"))
+        plan = room.json()["plan"]
+        assert plan["whereabouts"] == [] and plan["activity"] == []
+        assert all(p["visitors"] == [] for p in plan["places"])
+        assert "s_porter" not in room.text
+        choose(client, who, "o_shed")
+        plan = client.get(url(who, "/room")).json()["plan"]
+        assert plan["whereabouts"] == [
+            {"seq": 1, "participant_id": str(ids[0]), "subject_id": "s_shed"}
+        ]
+
+    @pytest.mark.asyncio
     async def test_the_room_shows_a_shared_finding_by_label_and_drawing_only(
         self, client: TestClient, db_factory: async_sessionmaker[AsyncSession], who: Who
     ) -> None:

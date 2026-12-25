@@ -1,19 +1,21 @@
-// Screen 6, the TV in thinking time. With a site plan (D-169) it shows the
-// shared plan: a numbered pin for each place, a mark under a pin for each
-// player who found something there, and a card for each finding a player chose
-// to show the room. It never shows a finding nobody shared: the room view it
-// reads holds only names and drawing keys, never a finding's words. With no
-// plan it is the quiet screen: the title, a large clock, the order to sleuth
-// and who is ready. In the last minute the host nudges.
+// Screen 6, the TV in thinking time. With a site plan (D-169) it is a living map
+// (D-225, AW-462 N2): each agent walks to the place they have just searched, the
+// room lights up, and beside the map one thing at a time is said large: who went
+// where, a find somebody shows, who squirmed, or a place nobody has searched.
+// Between them the finds shared so far are on the table. It never shows a
+// finding nobody shared, or a visit to anything off the map: the room view it
+// reads holds neither. With no plan it is the quiet screen: the title, a large
+// clock, the order to sleuth and who is ready. In the last minute the host
+// nudges.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { RoundState } from "../../api/round";
+import type { PlanCard, PlanPlace, RoundState } from "../../api/round";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { useNudge } from "../../shell/clock";
 import { copy } from "../../shell/copy";
 import TvLayout from "../../tv/TvLayout";
 import { playCue } from "../../tv/sfx";
-import { useHeldCards } from "./heldCards";
+import { useBeats } from "./beats";
 import Portrait from "./Portrait";
 import SitePlan, { ObjectDrawing } from "./SitePlan";
 import type { PlanPin } from "./SitePlan";
@@ -25,12 +27,12 @@ import {
   TvTitle,
 } from "./TvParts";
 
-// The most findings shown at once: the newest, so the screen never overflows.
+type Plan = NonNullable<RoundState["plan"]>;
+
+// The most findings on the table at once: the newest, so nothing overflows.
 const SHOWN = 2;
-// Initials drawn by one pin before the rest are counted.
-const MARKS = 2;
-// How long a reaction fills the side of the screen, in milliseconds.
-const SQUIRM_MS = 7000;
+// A find of this many letters is set large while it has the side to itself.
+const SHORT = 36;
 const REACTION_INTERVAL_MS = 40_000;
 
 const HUNT_LINES: Record<string, string[]> = {
@@ -198,168 +200,298 @@ function useFit(counts: number[], cards: string) {
   return { list, printed };
 }
 
-const initial = (name: string | null) =>
-  (Array.from((name ?? copy.unnamedPlayer).trim())[0] ?? "?").toUpperCase();
+const FULL = 1;
+// How dark the map is where nobody has been this round.
+const DIM = 0.55;
 
-function PlanStage({
-  plan,
-  round,
-}: {
-  plan: NonNullable<RoundState["plan"]>;
-  round: RoundState;
-}) {
-  const nameOf = (id: string) =>
-    round.players.find((p) => p.participantId === id)?.name ?? null;
+// The number and colour an agent wears here, on the map and in the ledger.
+function Seat({ seat }: { seat: number }) {
+  return (
+    <span className="tv-seat" data-seat={seat}>
+      {seat}
+    </span>
+  );
+}
 
-  // A reaction that happens while this screen is up is shown big for a few
-  // seconds: who made whom squirm, never what was asked or shown. Reactions
-  // already there when the screen opened are not played again.
-  const squirms = plan.squirms ?? [];
-  const latest = squirms.length > 0 ? squirms[squirms.length - 1] : null;
-  const baseline = useRef(latest ? latest.seq : 0);
-  const [freshSeq, setFreshSeq] = useState<number | null>(null);
-  const latestSeq = latest ? latest.seq : 0;
+function Finds({ card, printed }: { card: PlanCard; printed: number }) {
+  return (
+    <>
+      <ul className="tv-shared-finds">
+        {card.found.slice(0, printed).map((f, j) => (
+          <li key={j}>
+            <ObjectDrawing drawing={f.drawing} className="tv-shared-object" />
+            <strong>{f.name ?? f.label}</strong>
+          </li>
+        ))}
+      </ul>
+      {printed < card.found.length && (
+        <p className="tv-shared-more">
+          {copy.round.tvMoreFinds(card.found.length - printed)}
+        </p>
+      )}
+    </>
+  );
+}
+
+function PlanStage({ plan, round }: { plan: Plan; round: RoundState }) {
+  const { beat, fresh, since, played, stood, before } = useBeats(
+    plan,
+    round.status === "running",
+  );
   useEffect(() => {
-    if (latestSeq <= baseline.current) return;
-    setFreshSeq(latestSeq);
-    playCue("squirm");
-    const timer = setTimeout(() => setFreshSeq(null), SQUIRM_MS);
-    return () => clearTimeout(timer);
-  }, [latestSeq]);
-  const fresh = latest && freshSeq === latest.seq ? latest : null;
+    if (!beat || !fresh) return;
+    if (beat.kind === "moves") playCue("spend");
+    if (beat.kind === "shared") playCue("found");
+    if (beat.kind === "squirm") playCue("squirm");
+  }, [beat, fresh]);
 
-  const pins: PlanPin[] = plan.places.map((place) => {
-    const here = plan.cards.filter((c) => c.subjectId === place.subjectId);
-    const marks = place.visitors.map((id) => initial(nameOf(id)));
+  const who = (id: string) => {
+    const at = round.players.findIndex((p) => p.participantId === id);
     return {
-      id: place.subjectId,
-      number: place.number,
-      name: place.name ?? place.label,
-      x: place.x,
-      y: place.y,
-      drawings: here.flatMap((c) => c.found.map((f) => f.drawing)),
-      found: place.visitors.length > 0 || here.length > 0,
-      marks:
-        marks.length > MARKS
-          ? [
-              ...marks.slice(0, MARKS - 1),
-              copy.round.tvMoreMarks(marks.length - (MARKS - 1)),
-            ]
-          : marks,
+      name: round.players[at]?.name ?? copy.unnamedPlayer,
+      seat: at < 0 ? null : at + 1,
+      budget: round.players[at]?.budget ?? null,
     };
-  });
+  };
+  const places = new Map(plan.places.map((p) => [p.subjectId, p]));
+  const nameOf = (place: PlanPlace | undefined) =>
+    place ? (place.name ?? place.label) : null;
 
-  // Each card stays up long enough to be read before a newer one takes its
-  // place; while a reaction has the screen only one is shown, and none leaves.
-  const { up, everUp, newestUp } = useHeldCards(
-    plan.cards,
-    SHOWN,
-    fresh !== null,
+  // A room lights up when the map shows somebody get there, not before.
+  const coming = new Set(
+    (plan.whereabouts ?? [])
+      .filter((move) => move.seq > played.moves)
+      .map((move) => `${move.participantId} ${move.subjectId}`),
   );
-  const shown = fresh ? up.slice(-1) : up;
-  // Heard as a card goes up, not while it waits its turn. A reload stays quiet.
-  const heard = useRef(newestUp);
-  useEffect(() => {
-    if (newestUp > heard.current) playCue("found");
-    heard.current = newestUp;
-  }, [newestUp]);
-
-  const { list, printed } = useFit(
-    shown.map((card) => card.found.length),
-    // A reaction takes most of the side while it is up.
-    `${shown.map((card) => card.seq).join()}${fresh ? "!" : ""}`,
+  const light = new Map(
+    plan.places.map((place) => [
+      place.subjectId,
+      place.visitors.some((id) => !coming.has(`${id} ${place.subjectId}`))
+        ? FULL
+        : 0,
+    ]),
   );
-  const visible = printed.filter((n) => n !== AWAY).length;
+  const walking = new Set(
+    beat?.kind === "moves" && fresh
+      ? beat.moves.map((move) => move.participantId)
+      : [],
+  );
+  const agents = round.players.map((p, i) => ({
+    id: p.participantId,
+    seat: i + 1,
+    at: stood.get(p.participantId) ?? null,
+    from: walking.has(p.participantId)
+      ? (before.get(p.participantId) ?? null)
+      : undefined,
+  }));
+  const pins: PlanPin[] = plan.places.map((place) => ({
+    id: place.subjectId,
+    kind: place.kind,
+    number: place.number,
+    name: nameOf(place),
+    x: place.x,
+    y: place.y,
+    drawings: [],
+    found: light.get(place.subjectId) === FULL,
+    marks: agents
+      .filter((agent) => agent.at === place.subjectId)
+      .map((agent) => String(agent.seat)),
+  }));
+  const calling =
+    beat?.kind === "moves"
+      ? beat.moves.map((move) => move.subjectId)
+      : beat?.kind === "quiet"
+        ? [beat.place.subjectId]
+        : beat?.kind === "shared"
+          ? [beat.card.subjectId]
+          : beat?.kind === "squirm"
+            ? [beat.squirm.subjectId]
+            : [];
 
   return (
     <div className="tv-thinking tv-panel tv-plan-stage">
       <div className="tv-plan-wrap">
-        <SitePlan pins={pins} />
+        <SitePlan
+          pins={pins}
+          life={{
+            light,
+            dark: DIM,
+            agents,
+            // Only a place this round's map marks: a ring round nothing would
+            // send the room looking for a place that isn't there.
+            calling: calling.filter((subject) => places.has(subject)),
+          }}
+        />
       </div>
-      <div className="tv-plan-side">
-        {fresh ? (
-          <div className="tv-squirm" role="status">
-            <Portrait
-              seed={fresh.subjectId}
-              mood="rattled"
-              className="tv-squirm-art"
+      {beat ? (
+        <div
+          key={since}
+          className="tv-plan-side tv-panel tv-beat"
+          data-beat={beat.kind}
+          role="status"
+        >
+          {beat.kind === "moves" && (
+            <MovesBeat
+              moves={beat.moves.map((move) => ({
+                ...who(move.participantId),
+                place: places.get(move.subjectId),
+              }))}
+              // Said with a move and never alone: a sleuth spent off the map is
+              // nobody else's business.
+              left={fresh}
             />
-            <p className="tv-squirm-text">
-              {copy.round.tvSquirm(
-                nameOf(fresh.participantId) ?? copy.unnamedPlayer,
-                fresh.subjectName ?? fresh.subjectLabel,
-              )}
-            </p>
-          </div>
-        ) : (
-          // The count shares the heading's line: under two long cards there is
-          // no room for it. While a reaction is up it waits.
-          <div className="tv-plan-top">
-            <h2 className="tv-plan-heading">On the table</h2>
-            {everUp > visible && (
-              <p className="tv-found-line">
-                {copy.round.tvMoreShown(everUp - visible)}
-              </p>
-            )}
-          </div>
-        )}
-        <ul className="tv-shared" ref={list}>
-          {shown.map((card, i) =>
-            printed[i] === AWAY ? null : (
-              <li key={card.seq} className="tv-shared-card">
-                <p className="tv-shared-top">
-                  {card.number !== null ? (
-                    <span className="tv-shared-num">{card.number}</span>
-                  ) : (
-                    <span className="tv-shared-who">
-                      {card.subjectName ?? card.subjectLabel}
-                    </span>
-                  )}{" "}
-                  <span>
-                    {copy.round.tvShows(
-                      nameOf(card.participantId) ?? copy.unnamedPlayer,
-                    )}
-                  </span>{" "}
-                </p>
-                <ul className="tv-shared-finds">
-                  {card.found.slice(0, printed[i]).map((f, j) => (
-                    <li key={j}>
-                      <ObjectDrawing
-                        drawing={f.drawing}
-                        className="tv-shared-object"
-                      />
-                      <strong>{f.name ?? f.label}</strong>
-                    </li>
-                  ))}
-                </ul>
-                {printed[i] < card.found.length && (
-                  <p className="tv-shared-more">
-                    {copy.round.tvMoreFinds(card.found.length - printed[i])}
-                  </p>
-                )}
-              </li>
-            ),
           )}
-        </ul>
-        {!fresh && shown.length === 0 && (
-          <p className="tv-found-line">
-            No finds shared yet. Tap Show everyone on a finding.
-          </p>
-        )}
-      </div>
+          {beat.kind === "quiet" && (
+            <>
+              <p className="tv-beat-place">{nameOf(beat.place)}</p>
+              <p className="tv-beat-line">
+                {beat.place.kind === "person"
+                  ? copy.round.tvUnspoken
+                  : copy.round.tvUnsearched}
+              </p>
+            </>
+          )}
+          {beat.kind === "squirm" && (
+            <div className="tv-squirm">
+              <Portrait
+                seed={beat.squirm.subjectId}
+                mood="rattled"
+                className="tv-squirm-art"
+              />
+              <p className="tv-squirm-text">
+                {copy.round.tvSquirm(
+                  who(beat.squirm.participantId).name,
+                  beat.squirm.subjectName ?? beat.squirm.subjectLabel,
+                )}
+              </p>
+            </div>
+          )}
+          {beat.kind === "shared" && (
+            <Table
+              cards={[beat.card]}
+              who={who}
+              places={places}
+              heading={false}
+            />
+          )}
+        </div>
+      ) : (
+        <div className="tv-plan-side tv-panel">
+          <Table
+            cards={plan.cards.filter((card) => card.seq <= played.cards)}
+            who={who}
+            places={places}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-// The engine counts each new place somebody spends a sleuth on.
-function useSpendCue(visits: number | undefined) {
-  const before = useRef(visits);
-  useEffect(() => {
-    if (visits !== undefined && before.current !== undefined) {
-      if (visits !== before.current) playCue("spend");
-    }
-    before.current = visits;
-  }, [visits]);
+function MovesBeat({
+  moves,
+  left,
+}: {
+  moves: Array<{
+    name: string;
+    seat: number | null;
+    budget: number | null;
+    place: PlanPlace | undefined;
+  }>;
+  left: boolean;
+}) {
+  return (
+    <ul className="tv-moves" data-count={moves.length}>
+      {moves.map((move, i) => (
+        <li key={i}>
+          {move.seat !== null && <Seat seat={move.seat} />}{" "}
+          <span className="tv-move">
+            <span className="tv-move-who">
+              {move.place?.kind === "person"
+                ? copy.round.tvQuestioned(move.name)
+                : copy.round.tvSearched(move.name)}
+            </span>{" "}
+            <strong className="tv-move-place">
+              {move.place?.name ?? move.place?.label}
+            </strong>{" "}
+            {left && moves.length === 1 && move.budget === 1 && (
+              <span className="tv-move-left">{copy.round.left(1)}</span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The finds the room has been shown, or the one being shown now.
+function Table({
+  cards,
+  who,
+  places,
+  heading = true,
+}: {
+  cards: PlanCard[];
+  who: (id: string) => { name: string; seat: number | null };
+  places: ReadonlyMap<string, PlanPlace>;
+  heading?: boolean;
+}) {
+  // The newest, by their number.
+  const shown = cards.filter(
+    (card) => cards.filter((c) => c.seq > card.seq).length < SHOWN,
+  );
+  const { list, printed } = useFit(
+    shown.map((card) => card.found.length),
+    shown.map((card) => card.seq).join(),
+  );
+  const hidden = cards.length - printed.filter((n) => n !== AWAY).length;
+  return (
+    <>
+      {heading && (
+        // The count shares the heading's line: under two long cards there is no
+        // room for it.
+        <div className="tv-plan-top">
+          <h2 className="tv-plan-heading">On the table</h2>
+          {hidden > 0 && (
+            <p className="tv-found-line">{copy.round.tvMoreShown(hidden)}</p>
+          )}
+        </div>
+      )}
+      <ul className="tv-shared" ref={list}>
+        {shown.map((card, i) => {
+          if (printed[i] === AWAY) return null;
+          const by = who(card.participantId);
+          return (
+            <li
+              key={card.seq}
+              className="tv-shared-card"
+              data-short={
+                card.found.map((f) => f.name ?? f.label).join().length <=
+                  SHORT || undefined
+              }
+            >
+              <p className="tv-shared-top">
+                {by.seat !== null && <Seat seat={by.seat} />}{" "}
+                <span>{copy.round.tvShows(by.name)}</span>{" "}
+              </p>
+              <Finds card={card} printed={printed[i]} />{" "}
+              {/* The map rings a place it has; anything else is named. */}
+              {!places.has(card.subjectId) && (
+                <p className="tv-shared-who">
+                  {card.subjectName ?? card.subjectLabel}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {cards.length === 0 && (
+        <p className="tv-found-line">
+          No finds shared yet. Tap Show everyone on a finding.
+        </p>
+      )}
+    </>
+  );
 }
 
 export default function ThinkingTv({ round, sessionId }: SlotProps) {
@@ -368,7 +500,6 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
   useEffect(() => {
     if (lastMinute) playCue("minute", `${round.phaseEntry}`);
   }, [lastMinute, round.phaseEntry]);
-  useSpendCue(round.plan?.visitRevision);
   const plan = round.plan ?? null;
   const reaction = useHuntReaction(sessionId, round, nudge);
   const hasLedger =
@@ -408,7 +539,8 @@ export default function ThinkingTv({ round, sessionId }: SlotProps) {
       players={hasLedger ? <RoundLedger players={round.players} /> : undefined}
     >
       {plan && plan.places.length > 0 ? (
-        <PlanStage plan={plan} round={round} />
+        // A new round starts with nothing left over from the last.
+        <PlanStage key={round.phaseEntry} plan={plan} round={round} />
       ) : (
         <div className="tv-thinking tv-panel">
           <p className="tv-prompt">{copy.round.investigateOnPhones}</p>

@@ -6,22 +6,11 @@
 import { mount } from "./helpers/dom.js";
 
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-} from "node:fs";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { extname, join, relative } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
 import test from "node:test";
 
-import { build } from "esbuild";
 import { act, createElement } from "react";
 import {
   MAP_RETRY_MS,
@@ -41,6 +30,7 @@ import type { PlanPin } from "../src/screens/round/SitePlan.js";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import { PORTRAIT_FOLDERS } from "../src/tv/slots.js";
 import { openChrome } from "./helpers/cdp.js";
+import { drawPage, findBrowser, servePage } from "./helpers/map-page.js";
 import {
   PRACTICE_FOLDER,
   committedManifest,
@@ -603,23 +593,6 @@ test("only allowlisted pictures and practice manifests are committed (D-153)", (
 
 // --- in a real browser -----------------------------------------------------
 
-function findBrowser(): string | null {
-  const local = process.env.LOCALAPPDATA ?? "";
-  return (
-    [
-      process.env.CHROME_PATH,
-      "/usr/bin/google-chrome",
-      "/usr/bin/google-chrome-stable",
-      "/usr/bin/chromium",
-      "/usr/bin/chromium-browser",
-      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      local && join(local, "Google/Chrome/Application/chrome.exe"),
-    ].find((path): path is string => Boolean(path) && existsSync(path!)) ?? null
-  );
-}
-
 interface Box {
   left: number;
   top: number;
@@ -649,136 +622,13 @@ interface Report {
   focused?: Array<{ scroll: number[]; inside: boolean }>;
 }
 
-// The map's test page, built and served: the address of each page, and how to
-// stop serving them.
-async function servePage(
-  mode: "tv" | "phone" | "touch",
-  width: number,
-  height: number,
-  unpinned?: string,
-) {
-  const out = join(dashboard, "node_modules", ".cache", "map-plate");
-  mkdirSync(out, { recursive: true });
-  await build({
-    entryPoints: [join(dashboard, "tests", "browser", "map-plate.entry.tsx")],
-    outfile: join(out, "page.js"),
-    bundle: true,
-    format: "iife",
-    platform: "browser",
-    jsx: "automatic",
-    logLevel: "error",
-    loader: { ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl" },
-    define: {
-      "process.env.NODE_ENV": '"production"',
-      "import.meta.env": "{}",
-    },
-    alias: {
-      "@arcwright/mini-game-kit": join(
-        dashboard,
-        "src",
-        "mini-game-kit",
-        "index.ts",
-      ),
-    },
-  });
-  const manifest = committedManifest();
-  const config = {
-    manifest: "/assets/maps/practice/manifest.json",
-    names: Object.fromEntries(manifest.pins.map((p) => [p.subject, p.name])),
-    unpinned,
-  };
-  const pages: Record<string, string> = {
-    "/frame.html":
-      '<!doctype html><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width">' +
-      '<link rel="stylesheet" href="/page.css"><body>' +
-      `<script>window.__cfg=${JSON.stringify(config)}</script>` +
-      '<script src="/page.js"></script>',
-    "/":
-      '<!doctype html><meta charset="utf-8"><body style="margin:0"><script>' +
-      'addEventListener("message", (e) => {' +
-      'const p = document.createElement("pre"); p.id = "map-report";' +
-      "p.textContent = encodeURIComponent(JSON.stringify(e.data));" +
-      "document.body.append(p); });" +
-      'const f = document.createElement("iframe");' +
-      `f.style.cssText = "border:0;width:${width}px;height:${height}px";` +
-      `f.src = "/frame.html#${mode}"; document.body.append(f);</script>`,
-  };
-  const types: Record<string, string> = {
-    ".js": "text/javascript",
-    ".css": "text/css",
-    ".json": "application/json",
-    ".jpg": "image/jpeg",
-  };
-  const practice = "/assets/maps/practice/";
-  const server = createServer((request, response) => {
-    const path = new URL(request.url ?? "/", "http://x").pathname;
-    if (pages[path]) {
-      response.writeHead(200, { "content-type": "text/html" });
-      return response.end(pages[path]);
-    }
-    const file =
-      path === "/page.js" || path === "/page.css"
-        ? join(out, path)
-        : [`${practice}manifest.json`, `${practice}map.jpg`].includes(path)
-          ? join(dashboard, "public", path)
-          : null;
-    if (!file || !existsSync(file)) {
-      response.writeHead(404);
-      return response.end();
-    }
-    response.writeHead(200, { "content-type": types[extname(file)] });
-    response.end(readFileSync(file));
-  });
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  return {
-    origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    close: () => void server.close(),
-  };
-}
-
-// Draws one screen at one size, in a frame of exactly that size, and returns
-// what the page measured.
-async function draw(
+const draw = (
   browser: string,
   mode: "tv" | "phone",
   width: number,
   height: number,
   unpinned?: string,
-): Promise<Report> {
-  const served = await servePage(mode, width, height, unpinned);
-  const profile = mkdtempSync(join(tmpdir(), "map-plate-"));
-  try {
-    const stdout = await new Promise<string>((done, fail) => {
-      const run = spawn(
-        browser,
-        [
-          "--headless=new",
-          "--disable-gpu",
-          "--hide-scrollbars",
-          "--no-first-run",
-          ...(process.env.CI ? ["--no-sandbox"] : []),
-          `--user-data-dir=${profile}`,
-          "--window-size=2100,1400",
-          "--virtual-time-budget=120000",
-          "--dump-dom",
-          `${served.origin}/`,
-        ],
-        { stdio: ["ignore", "pipe", "ignore"], timeout: 180_000 },
-      );
-      let text = "";
-      run.stdout.on("data", (chunk) => (text += String(chunk)));
-      run.on("error", fail);
-      run.on("close", () => done(text));
-    });
-    const found = /<pre id="map-report">([^<]*)<\/pre>/.exec(stdout);
-    assert.ok(found, `the browser gave no report for ${mode} at ${width}`);
-    return JSON.parse(decodeURIComponent(found[1])) as Report;
-  } finally {
-    served.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
-  }
-}
+) => drawPage<Report>(browser, "map-plate", mode, width, height, unpinned);
 
 function offSpot(measured: Measured | null | undefined, tag: string): string[] {
   if (!measured) return [`${tag}: no map was drawn`];
@@ -801,7 +651,7 @@ for (const [width, height] of [
   [1920, 1080],
   [1280, 720],
 ]) {
-  test(`in a real browser, the TV's pins are on their spots and no names collide at ${width} by ${height}`, async (t) => {
+  test(`in a real browser, the TV's pins are on their spots and wear no small names at ${width} by ${height}`, async (t) => {
     const browser = findBrowser();
     if (!browser) {
       assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
@@ -810,31 +660,9 @@ for (const [width, height] of [
     }
     const { whole } = await draw(browser, "tv", width, height);
     const wrong = offSpot(whole, `${width}`);
-    const labels = (whole?.spots ?? []).flatMap((s) =>
-      s.label ? [{ name: s.name, box: s.label }] : [],
-    );
-    assert.equal(
-      labels.length,
-      whole?.spots.length,
-      "every TV pin wears a name",
-    );
-    const rings = (whole?.spots ?? []).map((s) => ({
-      name: s.name,
-      box: s.ring,
-    }));
-    for (const [i, a] of labels.entries()) {
-      // A name may touch neither another name nor another place's pin.
-      const others = rings.filter((r) => r.name !== a.name);
-      for (const b of [...labels.slice(i + 1), ...others]) {
-        const w =
-          Math.min(a.box.left + a.box.width, b.box.left + b.box.width) -
-          Math.max(a.box.left, b.box.left);
-        const h =
-          Math.min(a.box.top + a.box.height, b.box.top + b.box.height) -
-          Math.max(a.box.top, b.box.top);
-        if (w > 1 && h > 1) wrong.push(`"${a.name}" overlaps "${b.name}"`);
-      }
-    }
+    // Under 40 px nobody on a sofa can read a name (D-194), so the map wears
+    // none: the panel beside it says one place at a time, large.
+    assert.ok(whole?.spots.every((s) => s.label === null));
     assert.deepEqual(wrong, []);
   });
 }
@@ -914,7 +742,7 @@ test("in a real browser, with real touches: one finger scrolls the page, a verti
     t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
     return;
   }
-  const served = await servePage("touch", 375, 812);
+  const served = await servePage("map-plate", "touch", 375, 812);
   const page = await openChrome(browser);
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
   type Finger = [number, number];
