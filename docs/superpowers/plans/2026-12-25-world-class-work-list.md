@@ -255,6 +255,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Also check:** the same collision when a mini-game ends by its own clock.
 - **Tests:** two real Postgres connections, a tap against Move on and a tap against the clock, repeated. SQLite can't show this fault.
 - **Done when:** 200 tries give no error.
+- **State, 25 December:** built. The real cause: a tap changes the run twice, and on the second change Postgres checks the session row, which Move on and the tick already hold. Locking only the run first would not have cured it. Now everything that changes a run holds the session, then the run. On real Postgres, 179 of 180 tries failed before; after, 200 tries each of Move on, the clock and the host's resolve command gave no error, and every accepted tap was counted once. Repeat it with `scripts/tap_collision_check.py`. Left: seen in a live game.
 
 ## Packages: sound, art and writing (with Nico)
 
