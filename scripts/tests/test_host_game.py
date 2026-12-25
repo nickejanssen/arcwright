@@ -4,9 +4,11 @@ Every case file here is invented. Nothing needs Docker, Node or the internet.
 """
 
 import http.client
+import io
 import json
 import socket
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -204,6 +206,10 @@ class FakeServer:
         self.status = "created"
         self.games = 0
         self.arcs: dict[str, str] = {}
+        self.statuses: dict[str, str] = {}  # a game's own status, if it differs
+        self.retries: dict[str, str] = {}  # old game -> the one Try again made
+        self.phases: dict[str, tuple[str, str]] = {}  # game -> phase, its status
+        self.terminal: set[str] = set()  # games on the story's last part
 
     def __call__(self, method, url, *, headers=None, body=None, form=None, timeout=15):
         self.calls.append((method, url, {"headers": headers, "body": body or form}))
@@ -222,15 +228,38 @@ class FakeServer:
             }
         if url.endswith("/lobby"):
             game = url.split("/")[-2]
+            codes = {"game-1": "ALFA", "game-2": "BRVO", "game-3": "CHRL"}
             return {
                 "session_id": game,
-                "join_code": {"game-1": "ALFA", "game-2": "BRVO"}[game],
+                "join_code": codes[game],
+                "is_terminal": game in self.terminal,
+                "retry_session_id": self.retries.get(game),
             }
+        if url.endswith("/round"):
+            phase, status = self.phases.get(url.split("/")[-2], ("choices", "running"))
+            return {"phase": phase, "status": status}
         if url.endswith("/superseded-by"):
             previous = url.split("/")[-2]
             if self.arcs[previous] != self.arcs[body["session_id"]]:
                 raise host_game.HostError("HTTP 409: different arc")
-        return {"status": self.status, "arc_id": self.arcs.get(url.split("/")[-1])}
+        game = url.split("/")[-1]
+        status = self.statuses.get(game, self.status)
+        return {"status": status, "arc_id": self.arcs.get(game)}
+
+    def finish(self, game):
+        """The story ran out: the awards are up, and nobody typed end."""
+        self.statuses[game] = "active"
+        self.terminal.add(game)
+        self.phases[game] = ("recap", "ended")
+
+    def try_again(self, old, *, status="created"):
+        """What the host's phone does: the engine ends ``old`` and makes a room."""
+        self.games += 1
+        new = f"game-{self.games}"
+        self.arcs[new] = self.arcs[old]
+        self.statuses[old], self.statuses[new] = "completed", status
+        self.retries[old] = new
+        return new
 
     def paths(self):
         return [url.split("8000", 1)[1] for _, url, _ in self.calls if ":8000" in url]
@@ -822,3 +851,221 @@ def test_a_confirmed_new_still_replaces_a_running_game(tmp_path):
     assert [path for path, _ in superseded_calls(server)] == [
         "/v1/sessions/game-1/superseded-by"
     ]
+
+
+# --- a second game on the same evening --------------------------------------
+
+
+def launched_once(tmp_path):
+    """One launcher made game-1 and was closed. A second one is about to start."""
+    server = FakeServer()
+    first, _, _ = make_host(tmp_path, server)
+    first.new_game()
+    return server
+
+
+def test_a_finished_game_does_not_block_the_next_one(tmp_path):
+    server = launched_once(tmp_path)
+    server.finish("game-1")
+
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert "/display/game-2?" in opened[-1]
+    assert "may still be running" not in "\n".join(said)
+    assert superseded_calls(server) == [], "a finished game is left as it ended"
+
+
+@pytest.mark.parametrize(
+    ("status", "terminal", "phase"),
+    [
+        ("active", True, ("recap", "running")),
+        ("active", False, ("recap", "ended")),
+        ("active", True, ("winner", "ended")),
+        ("paused", True, ("recap", "ended")),
+    ],
+)
+def test_a_game_that_is_not_over_yet_stays_protected(tmp_path, status, terminal, phase):
+    server = launched_once(tmp_path)
+    server.statuses["game-1"] = status
+    server.phases["game-1"] = phase
+    if terminal:
+        server.terminal.add("game-1")
+
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert server.games == 1 and not opened
+    assert "--continue" in "\n".join(said)
+
+
+@pytest.mark.parametrize("unreadable", ["/round", "/lobby"])
+def test_a_game_whose_end_cannot_be_checked_stays_protected(tmp_path, unreadable):
+    server = launched_once(tmp_path)
+    server.finish("game-1")
+    server.fail_on = unreadable
+
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert server.games == 1 and not opened
+    assert "--continue" in "\n".join(said)
+
+
+def test_a_game_made_by_try_again_is_protected_while_it_runs(tmp_path):
+    server = launched_once(tmp_path)
+    server.try_again("game-1", status="active")
+
+    fresh, said, opened = make_host(tmp_path, server)
+    fresh.new_game()
+
+    assert server.games == 2 and not opened
+    assert "--continue" in "\n".join(said)
+
+
+def test_new_after_try_again_replaces_the_new_room_not_the_finished_one(tmp_path):
+    server = FakeServer()
+    host, _, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.try_again("game-1")
+
+    host.handle("new")
+    host.handle("new")
+
+    assert [path for path, _ in superseded_calls(server)] == [
+        "/v1/sessions/game-2/superseded-by"
+    ]
+
+
+def test_continue_shows_the_game_try_again_made(tmp_path):
+    server = launched_once(tmp_path)
+    server.try_again("game-1", status="active")
+
+    second, _, opened = make_host(tmp_path, server)
+    second.continue_game()
+
+    assert opened and "/display/game-2?" in opened[-1]
+
+
+# --- one log for each launch, and what the night cost -----------------------
+
+
+def model_call(cached: int, cost: float | None) -> str:
+    """A line as the engine prints it, colours included. Written out here because
+    this folder's tests run without the engine's packages."""
+    fields = {
+        "cached_tokens": cached,
+        "est_cost_usd": cost,
+        "outcome": "success",
+        "task": "narrative_generation",
+    }
+    shown = " ".join(
+        f"\x1b[36m{key}\x1b[0m=\x1b[35m{value}\x1b[0m" for key, value in fields.items()
+    )
+    return (
+        f"[\x1b[32m\x1b[1minfo     \x1b[0m] \x1b[1m{'model_call':<30}\x1b[0m {shown}\n"
+    )
+
+
+def night(tmp_path, monkeypatch, lines: list[str]) -> Path:
+    """One launch whose engine writes ``lines`` while the game is played."""
+    rig = RunRig(monkeypatch)
+    log = tmp_path / ".host-game" / "engine.log"
+
+    def watch(*args, **kwargs):
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as out:
+            out.writelines(lines)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(host_game, "watch", watch)
+    assert rig.run(make_root(tmp_path)) == 0
+    return log
+
+
+def old_logs(tmp_path) -> dict[str, str]:
+    return {
+        path.name: path.read_text("utf-8")
+        for path in (tmp_path / ".host-game").glob("engine*.log")
+    }
+
+
+def test_each_launch_starts_a_fresh_engine_log_and_keeps_five(tmp_path, monkeypatch):
+    (tmp_path / ".host-game").mkdir()
+    for n in range(1, 8):
+        night(tmp_path, monkeypatch, [f"night {n}\n"])
+
+    logs = old_logs(tmp_path)
+    assert logs.pop("engine.log") == "night 7\n"
+    assert logs == {f"engine.{7 - n}.log": f"night {n}\n" for n in range(2, 7)}
+
+
+def test_a_log_that_cannot_be_moved_does_not_stop_the_launch(
+    tmp_path, monkeypatch, capsys
+):
+    log = tmp_path / ".host-game" / "engine.log"
+    log.parent.mkdir()
+    log.write_text(model_call(0, 5.0), encoding="utf-8")
+
+    def locked(*args, **kwargs):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(host_game.supervisor_module.os, "replace", locked)
+    night(tmp_path, monkeypatch, [model_call(10, 0.02)])
+
+    out = capsys.readouterr().out
+    assert "engine.log" in out and "could not" in out.lower()
+    assert "1 AI call, 1 used the cache, about $0.02" in out, "not the old night"
+
+
+def test_stopping_says_what_the_night_cost(tmp_path, monkeypatch, capsys):
+    night(tmp_path, monkeypatch, [model_call(0, 9.0)])
+    capsys.readouterr()
+
+    night(
+        tmp_path,
+        monkeypatch,
+        [
+            model_call(0, 0.014),
+            "other line with model_call in it\n",
+            model_call(1200, 0.011),
+            model_call(0, None),
+        ],
+    )
+
+    lines = [x for x in capsys.readouterr().out.splitlines() if "AI calls" in x]
+    assert lines == [
+        "[ok] Since this window opened: 3 AI calls, 1 used the cache, about $0.03."
+    ]
+
+
+def test_the_made_up_model_call_is_what_the_engine_really_writes(tmp_path, monkeypatch):
+    """Skipped where the engine's packages are not installed."""
+    structlog = pytest.importorskip("structlog")
+    router = pytest.importorskip("engine.routing.router")
+    out = io.StringIO()
+    log = structlog.wrap_logger(
+        structlog.PrintLogger(out),
+        processors=[
+            structlog.processors.add_log_level,
+            structlog.dev.ConsoleRenderer(colors=True),
+        ],
+    )
+    monkeypatch.setattr(router.structlog, "get_logger", lambda: log)
+    usage = SimpleNamespace(
+        prompt_tokens=2000, completion_tokens=100, cache_read_input_tokens=1500
+    )
+    model_key = router.resolve_model_key("narrative_generation", "standard")
+    router._log_model_call(
+        task_type="narrative_generation",
+        quality_tier="standard",
+        route="primary",
+        model_key=model_key,
+        latency_ms=12,
+        response=SimpleNamespace(usage=usage),
+    )
+    path = tmp_path / "engine.log"
+    path.write_text(out.getvalue(), encoding="utf-8")
+
+    cost = float(router.compute_cost(model_key, 2000, 100))
+    assert host_game.model_call_totals(path, 0) == (1, 1, pytest.approx(cost))

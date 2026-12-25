@@ -13,7 +13,7 @@ supersedes: []
 
 # The Arcwright command
 
-Version 1.1. Updated 2026-12-24. Canonical path `docs/toolkit/arcwright-command.md`.
+Version 1.2. Updated 2026-12-25. Canonical path `docs/toolkit/arcwright-command.md`.
 
 In your `(arcwright)` PowerShell in the Arcwright checkout, install the
 command once in that Python environment.
@@ -43,6 +43,21 @@ These are the commands that help the host:
 - `arcwright start --sample` opens a sample room to prove phones can join.
 - `arcwright start` asks which game or mini-game to host. Pick Nightcap, case 1a.
 - `arcwright help` lists the other command groups.
+
+## A second game, the engine log and what the night cost
+
+These apply to `python scripts/host_game.py`, the full Nightcap game.
+
+- **Starting again after a game.** A game that has played to its last page no
+  longer blocks the next one, even if nobody typed `end`. A game still being
+  played is protected: the window says to use `--continue`.
+- **After Try again.** The window follows the new game for its TV page,
+  `--continue` and `new`.
+- **Logs.** Each launch writes a new `.host-game/engine.log`. The last five
+  are kept as `engine.1.log` (the newest) to `engine.5.log`.
+  `python scripts/tap_times.py` looks back through them for the last race.
+- **Cost.** When you press Ctrl+C, the window shows the AI calls since it
+  opened, how many used the cache, and the estimated cost.
 
 ## Try a room and check your work
 

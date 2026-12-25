@@ -37,6 +37,7 @@ CRASH_WINDOW_S = 300
 SILENT_S = 30
 DATABASE_REPEAT_S = 60
 ERROR_REPEAT_S = 30
+OLD_LOGS = 5  # engine logs kept from earlier launches
 _DATABASE_LINE = "round tick pass failed"
 _LABELS = {"engine": "engine", "screens": "screens program"}
 
@@ -62,6 +63,29 @@ class _State:
     announce_ready: bool = False
     silent_since: float | None = None
     silence_said: bool = False
+
+
+def old_log(path: Path, number: int) -> Path:
+    """An earlier launch's log: 1 is the last one."""
+    return path.with_name(f"{path.stem}.{number}{path.suffix}")
+
+
+def start_fresh_log(path: Path, say: Callable[[str], None]) -> int:
+    """Give this launch its own log and keep the last few. Returns where this
+    launch's lines start in it: past 0 only if the old log would not move."""
+    if not path.exists() or not path.stat().st_size:
+        return 0
+    moving = path.with_name(path.name + ".old")
+    try:
+        os.replace(path, moving)  # first, so a locked log changes nothing else
+        for number in range(OLD_LOGS - 1, 0, -1):
+            if old_log(path, number).exists():
+                os.replace(old_log(path, number), old_log(path, number + 1))
+        os.replace(moving, old_log(path, 1))
+    except OSError:
+        say(f"[!] Could not start a new {path.name}. Adding to the old one.")
+        return path.stat().st_size if path.exists() else 0
+    return 0
 
 
 def kill_tree(process: subprocess.Popen[str]) -> None:
