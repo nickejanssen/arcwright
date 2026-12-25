@@ -3618,7 +3618,9 @@ html:has(.tv-root) {
   gap: 0.4rem;
   padding-block: 0.4rem calc(0.5rem + env(safe-area-inset-bottom));
 }
-.sh-phone:has(.snf-phone .snf-board) .sh-phone-bar {
+/* The menu joins the clock's row, unless a card or a message sits above. */
+.sh-phone:has(.rd-mini-game:first-child > :first-child .snf-board)
+  .sh-phone-bar {
   position: absolute;
   inset-block-start: 0.4rem;
   inset-inline-end: 1rem;
@@ -3627,7 +3629,7 @@ html:has(.tv-root) {
   padding: 0;
   border: 0;
 }
-.sh-phone:has(.snf-phone .snf-board) .sh-brand,
+.sh-phone:has(.rd-mini-game:first-child > :first-child .snf-board) .sh-brand,
 .sh-phone:has(.snf-phone .snf-board) .rd-header,
 .sh-phone:has(.snf-phone .snf-board) .rd-tabs {
   display: none;

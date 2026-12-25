@@ -2028,6 +2028,14 @@ async function runSearchPhone(width: number, height: number, text = "") {
     problems.push(`${tag}: the top row overlaps`);
   if (row[2].top >= row[0].bottom)
     problems.push(`${tag}: the menu is not on the clock's row`);
+  // A clue card still open above the race keeps the ordinary header.
+  const card = doc.createElement("p");
+  card.textContent = "A clue";
+  doc.querySelector(".rd-mini-game")!.before(card);
+  const bar = doc.querySelector(".sh-phone-bar")!.getBoundingClientRect();
+  if (card.getBoundingClientRect().top < bar.bottom)
+    problems.push(`${tag}: the menu covers a card above the race`);
+  card.remove();
   const tabs = () => doc.querySelector(".rd-tabs")!.getClientRects().length;
   if (tabs() !== 0) problems.push(`${tag}: the tabs take the picture's room`);
   doc.querySelector(".snf-board")!.remove();
