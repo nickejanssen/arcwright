@@ -752,7 +752,8 @@
         "AW-366",
         "AW-367",
         "AW-368",
-        "AW-463"
+        "AW-463",
+        "AW-464"
       ],
       "github": {
         "issue_number": 374,
@@ -4932,6 +4933,20 @@
       "github": {
         "issue_number": 777,
         "url": "https://github.com/nickejanssen/arcwright/issues/777"
+      }
+    },
+    {
+      "id": "AW-464",
+      "title": "The Mini-Game Room Cannot Play The Lock Race",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-464-mini-game-room-cannot-play-lock-race.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 782,
+        "url": "https://github.com/nickejanssen/arcwright/issues/782"
       }
     }
   ],
