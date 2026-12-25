@@ -13,7 +13,7 @@ supersedes: []
 
 # Briefs for the first three weak-spot sessions
 
-Nico approved all seven sessions on 25 December 2026: "Approve all seven, start the first three sessions". The whole list is in the [world-class work list](2026-12-25-world-class-work-list.md), "Sessions approved on 25 December". The app would not start them from the orchestrator chat while Nico was on Remote Control, so the briefs are here.
+Nico approved all seven sessions on 25 December 2026: "Approve all seven, start the first three sessions". The whole list is in the [world-class work list](2026-12-25-world-class-work-list.md), "Sessions approved on 25 December". The app can't start them while Nico is on Remote Control, so the briefs were written here first. All three started later that day, once he wrote from the desktop app.
 
 **To start them:** one fresh session per brief, each in its own worktree cut from `main`. Send "Background" and then "Brief". All three can run together. No case content here (D-153).
 
@@ -125,7 +125,7 @@ For each of A and B make **two clearly different directions**, with your recomme
 
 # Two more that can run beside them
 
-The first three started on 25 December. Nico then asked what else could run in parallel. These two touch no dashboard screens. The app refused to start them over Remote Control, so they wait here.
+The first three started on 25 December. Nico then asked what else could run in parallel. These two touch no dashboard screens. The app refused to start them over Remote Control, so they wait here. Each starts when one of the first three has finished: three builder chats at most.
 
 ## Move on and a tap must not collide (E4)
 

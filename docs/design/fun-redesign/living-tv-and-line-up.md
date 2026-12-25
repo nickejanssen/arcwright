@@ -36,11 +36,11 @@ Not picked: "Headlines" (full-screen news cards) and "Case file" (black bars sli
 4. **Public facts only on the Map.** A visit to a place that isn't on the map stays private, so the TV must not hint at it. The TV says a room was searched, never what was found.
 5. **Four suspects fit** in one row, with two-line names. That is how many people case 1a lets a player accuse. A case with more needs a new layout check.
 6. **Reduced motion:** things cut instead of walking, zooming or shaking.
-7. **No character stands still for over a minute** (D-222), and TV text is never under 40 px at 1080p (D-194).
+7. **No character stands still for over a minute** (D-222), and no TV text is ever cut off (D-194). Keep it at 40 px or more at 1080p (a guess, to check from a sofa).
 
 ## Timings
 
-These are guesses, to tune in a rehearsal, except the 7 s squirm, which is today's value.
+These are guesses, to tune in a rehearsal. A squirm on the TV keeps today's 7 s (`dashboard/src/screens/round/ThinkingTv.tsx`).
 
 | Moment | Length |
 |---|---|
@@ -55,7 +55,7 @@ These are guesses, to tune in a rehearsal, except the 7 s squirm, which is today
 | Verdict | 4 s a place, then 8 s for the winner |
 | Awards | 7 s each, up to three |
 | Whole ending, solved, four players | About 2 min 20 s |
-| Unsolved, after the accusations | 17 s, then awards |
+| Unsolved, after the accusations | 17 s, then awards. The [evening design](evening-design.md) has 35 s, for the escape and Vesper's dressing-down: settle this when the ending is built |
 
 A tie keeps both lights on and goes to today's sudden death. A shared win leaves both lights on.
 

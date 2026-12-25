@@ -107,7 +107,7 @@ Nico, 25 December 2026: "I want you to fix the weak spots and the 5 tasks you ca
 
 | Task | Built | Left |
 |---|---|---|
-| #628 Notebook full at the start | Yes (#637, #652, #655; one-page brief since L4a) | Played 25 December: three games in a row on the same phones, and the two notebooks opened at the start of the third were empty. Left: the one-page brief |
+| #628 Notebook full at the start | Yes (#637, #652, #655; one-page brief since L4a) | Played 25 December: three games in a row on the same phones, and the two notebooks opened at the start of the third were empty. Left: check the built one-page brief against #700, and record that decision |
 | #632 A clear ending | Yes (#651, #736, #740, #773, #775) | Staging (session 7), and an evening where somebody gets all four cards right. Played 25 December: an unsolved ending gave nothing away |
 | #633 Phone help, map, sharing | Yes (#650, #733; design approved 19 December) | A check on a small phone and the TV, and Nico reading a shared find from the sofa |
 | #634 Mini-game openings, Battle of Wits questions | Openings yes (#653, #735) | Nico's own questions (D-193). The game still has the 14 older ones |
