@@ -56,6 +56,7 @@ from engine.mini_games.models import (
     DelayedClueFallback,
 )
 from engine.mini_games.resolver import ResolvedMiniGameSnapshot
+from engine.mini_games.runtime import MiniGameRuntime
 
 patch_metadata_for_sqlite()
 
@@ -552,6 +553,39 @@ class TestSubmitMiniGameAction:
         body = resp.json()
         assert body["submission_id"] == "sub-1"
         assert isinstance(body["is_accepted"], bool)
+
+    def test_a_submission_is_stamped_before_sign_in_and_the_database(
+        self,
+        client: TestClient,
+        db_factory: async_sessionmaker[AsyncSession],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A busy engine must not count as a slow phone (AW-457)."""
+        _, run_id = asyncio.run(_seed_session_and_run(db_factory))
+        seen: dict[str, datetime] = {}
+
+        async def slow_sign_in() -> JwtClaims:
+            seen["sign_in"] = datetime.now(tz=timezone.utc)
+            await asyncio.sleep(0.05)
+            return _player_claims()
+
+        submit = MiniGameRuntime.submit_action
+
+        async def spy(self: MiniGameRuntime, *args: Any, **kwargs: Any) -> Any:
+            seen["stamp"] = kwargs["received_at"]
+            return await submit(self, *args, **kwargs)
+
+        monkeypatch.setattr(MiniGameRuntime, "submit_action", spy)
+        app.dependency_overrides[require_player_jwt] = slow_sign_in
+        try:
+            resp = client.post(
+                f"/v1/sessions/{_SESSION_ID}/mini-games/{run_id}/submissions",
+                json={"submission_id": "stamped", "payload": {}},
+            )
+        finally:
+            app.dependency_overrides[require_player_jwt] = lambda: _player_claims()
+        assert resp.status_code == 200
+        assert seen["stamp"] <= seen["sign_in"]
 
     def test_idempotent_on_same_submission_id(
         self,

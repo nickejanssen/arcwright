@@ -307,10 +307,13 @@ class LockRacePlugin:
                 copy["finish"][racer] = at
                 kind = "open"
                 if len(copy["finish"]) == 1:
-                    # Never later than the run's own end: a late finish must not stretch it.
+                    # Counted from now, not from the tap, so a stalled engine still
+                    # hears a dead heat. Never later than the run's own end: a late
+                    # finish must not stretch it.
                     run_end = started + timedelta(seconds=snapshot.duration_seconds)
                     deadline = min(
-                        received + timedelta(milliseconds=rules["settle_ms"]), run_end
+                        _aware(now) + timedelta(milliseconds=rules["settle_ms"]),
+                        run_end,
                     )
         else:
             copy["misses"][racer] += 1

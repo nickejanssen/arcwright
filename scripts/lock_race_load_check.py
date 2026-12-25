@@ -336,11 +336,9 @@ def percentile(values: list[float], share: float) -> float:
 
 
 def report(rows: list[dict], sent: int) -> bool:
-    # A tap is judged by when it arrives: the wait for the server, sign-in and
-    # any wait for a connection come before the engine's arrival stamp.
-    arrival = [
-        row["server"] + row.get("sign_in", 0) + row.get("pool", 0) for row in rows
-    ]
+    # A tap is judged by when it reaches the engine. Sign-in and any wait for a
+    # connection come after that stamp (AW-457).
+    arrival = [row["server"] for row in rows]
     within = sum(a <= BUDGET_MS for a in arrival)
     statuses: dict[int, int] = defaultdict(int)
     for row in rows:

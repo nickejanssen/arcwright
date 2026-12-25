@@ -115,7 +115,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Issues:** #772 item 6, #678. **Size:** M. **Model:** mid-tier builder.
 - **Now:** Evidence is one alphabetical list of about 30 long lines on a phone, under a clock.
 - **Also seen:** many entries end in "..." or repeat the start of the text below them (D8), so a player can't tell what a find proves.
-- **Also fix:** the notebook (`read_holdings` in `engine/session/choices.py`) the winner's proof on the TV (`engine/session/closing.py`) and the shared board (`engine/session/case_brief.py`) print a find's long label even when it has a short name. Use the short name first, as the evidence picker does.
+- **Also fix:** the notebook (`read_holdings` in `engine/session/choices.py`), the winner's proof on the TV (`engine/session/closing.py`) and the shared board (`engine/session/case_brief.py`) print a find's long label even when it has a short name. Use the short name first, as the evidence picker does.
 - **Goal:** a player finds the find they want in under 10 seconds and feels clever choosing it.
 - **Start from:** `docs/design/fun-redesign/evening-design.md`, "No passengers", the Last Call row.
 - **Files:** `dashboard/src/screens/endgame/TheoryPhone.tsx`, `ReportCards.tsx`; the notebook screens in `dashboard/src/screens/notebook/`; the read model in `engine/session/commit_phase.py` only if a needed fact isn't sent.
@@ -176,6 +176,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ## Packages: mini-games
 
 ### M1. Lock Race taps are always judged fairly
+- **State, 25 December:** a tap is now stamped as it reaches the engine, so the engine's own waiting never moves it. Every tap is logged, and `py scripts/tap_times.py` sums up the last race. Four simulated phones: 120 of 120 taps in time, none moved. Left: the same with four real phones.
 - **Issue:** #754. **Size:** M. **Model:** strongest builder.
 - **Now:** before #767, taps with four phones arrived up to 31 s late. After it, a load check with simulated phones was fast. Real phones are unmeasured.
 - **Build:** log the time of each tap at the phone, the engine's door and the verdict. Run four real phones at one tap a second for a whole race (the orchestrator runs the game). Fix what the numbers show.
@@ -210,7 +211,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** a restart in each of the four games costs no player any time.
 
 ### E3. Know what a night costs, and read tonight's log
-- **Issues:** #713; design section 7. **Size:** S. **Model:** cheaper builder.
+- **Issues:** #713, #777 (the AI safety check failed on both models on Nico's PC on 24 December; find the cause before friends play); design section 7. **Size:** S. **Model:** cheaper builder.
 - **Build:** a fresh engine log per launch with a few old ones kept (`scripts/host_game.py`, `scripts/host_supervisor.py`). One line at the end of the evening: model calls, cache hits, estimated cost. `api/routers/costs.py` and `engine/routing/router.py` already hold the numbers.
 
 ### E4. Move on and a tap must not collide
@@ -288,7 +289,7 @@ You are the Arcwright orchestrator. Make Nightcap a world-class, beloved party g
 Work in C:\Users\nicke\OneDrive\Desktop\arcwright.
 
 START
-1. Check my usage. Pull main. Read AGENTS.md, the top of HANDOVER.md, then docs/superpowers/plans/2026-12-25-world-class-work-list.md. It has every remaining job, ranked, with a brief ready to send for each.
+1. Check my usage. Pull main, then run `python scripts/team_ai_cli.py reindex --root team-ai` (8 s; without it the knowledge base misses new work). Read AGENTS.md, the top of HANDOVER.md, then docs/superpowers/plans/2026-12-25-world-class-work-list.md. It has every remaining job, ranked, with a brief ready to send for each.
 2. Tell me in five lines or fewer what is true today and what you are starting. Ask me the first founder decision. Then start wave 1 without waiting.
 
 RUN IT
