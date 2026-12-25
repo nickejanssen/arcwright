@@ -253,26 +253,46 @@ test("screen 10 shows a fallback when the package definition cannot load", async
   await page.unmount();
 });
 
-test("screen 11 explains when no mini-game is running", async () => {
-  const services = fixtureServices();
-  const fetcher = services.fetcher!;
-  services.fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (String(input).endsWith("/mini-games/active")) {
-      return new Response("not found", { status: 404 });
+for (const [when, waitingFor, says, not] of [
+  [
+    "about to start",
+    [],
+    "Getting the game ready...",
+    "No mini-game in progress.",
+  ],
+  ["over", ["p1"], "No mini-game in progress.", "Getting the game ready..."],
+] as const) {
+  test(`screen 11 explains an empty stage when the game is ${when}`, async () => {
+    const services = fixtureServices();
+    const fetcher = services.fetcher!;
+    services.fetcher = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
+      if (String(input).endsWith("/mini-games/active")) {
+        return new Response("not found", { status: 404 });
+      }
+      return fetcher(input, init);
+    }) as typeof fetch;
+    const page = await mount(
+      createElement(MiniGamePhone, {
+        ...base,
+        round: round({
+          phase: "mini_game",
+          phaseEntry: 12,
+          waitingFor: [...waitingFor],
+        }),
+        stageServices: services,
+      }),
+    );
+    try {
+      assert.ok(page.text().includes(says), page.text());
+      assert.ok(!page.text().includes(not), page.text());
+    } finally {
+      await page.unmount();
     }
-    return fetcher(input, init);
-  }) as typeof fetch;
-  const page = await mount(
-    createElement(MiniGamePhone, {
-      ...base,
-      round: round({ phase: "mini_game", phaseEntry: 12 }),
-      stageServices: services,
-    }),
-  );
-
-  assert.ok(page.text().includes("No mini-game in progress."));
-  await page.unmount();
-});
+  });
+}
 
 test("screen 11 shows a fallback when the package definition cannot load", async () => {
   const services = fixtureServices();
