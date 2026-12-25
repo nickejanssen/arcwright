@@ -20,6 +20,7 @@ _PLAIN_NAMES = {
     "A7": "The plan is usable",
     "A8": "Conversations are fair",
     "A9": "Opening information does not reveal a truth or answer",
+    "A10": "Nothing kept only for bookkeeping is shown as a find",
 }
 
 _STATUS = {"pass": "PASS", "fail": "FAIL", "not_run": "NOT RUN"}
@@ -41,6 +42,11 @@ def _render(check: CaseCheck, *, title: str, with_detail: bool) -> str:
         lines.append(
             f"Fewest paid choices that solve the case: {check.min_paid_choices}"
         )
+    lines.append(
+        f"Warnings (names cut short or a quote left open): {len(check.warnings)}"
+    )
+    if with_detail:
+        lines.extend(f"    - {warning}" for warning in check.warnings)
     lines.append("Result: " + ("PASS" if check.passed else "REFUSED"))
     return "\n".join(lines)
 

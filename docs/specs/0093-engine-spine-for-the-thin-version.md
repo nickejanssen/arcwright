@@ -129,6 +129,9 @@ One JSON file per written case, in the game's own folder. The arc file names it.
 - A7. The plan must fit and its places must remain tappable.
 - A8. Conversations must meet the authored fairness constraints.
 - A9. Opening concepts granted to every player must not complete any route to an essential truth or prove any accepted answer (D-218). Search choices, including free choices, are excluded.
+- A10. A concept that only opens or closes other opportunities, and that no truth, answer, lie, catch, opening or cast member uses, must be hidden, or carry a name or a drawing because it is a real find (AW-455, #749). It goes by how the concept is used, never by its label.
+
+**The check also warns, without refusing the case,** about a find whose shown name ends in "..." or opens a quote and never closes it (AW-455, #749).
 
 Map visibility is tested in L4b (#633), not by this check. The post-solve loose ends list is later L4c scope (D-218).
 

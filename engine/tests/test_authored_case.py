@@ -164,6 +164,34 @@ def a6_accepted_cast_not_selectable(raw: Raw) -> None:
     find(raw, "cast", "cast_id", "marlowe")["nameable"] = False
 
 
+def a10_visit_marker(raw: Raw, **extra: Any) -> None:
+    """A search also notes that it happened, and only a follow-up reads the note."""
+    raw["concepts"].append(
+        {
+            "concept_id": "c_visit_note",
+            "label": "Bench looked at",
+            "text": "A note that the bench was looked at.",
+            "standing": "true",
+            **extra,
+        }
+    )
+    find(raw, "opportunities", "opportunity_id", "o_bench")["gives"].append(
+        "c_visit_note"
+    )
+    raw["opportunities"].append(
+        {
+            "opportunity_id": "o_bench_again",
+            "subject_id": "s_shed",
+            "label": "Look at the bench again",
+            "content": "Nothing new on the bench.",
+            "beats": ["beat_two"],
+            "requires": ["c_visit_note"],
+            "cost": 0,
+            "gives": ["c_note"],
+        }
+    )
+
+
 BREAKS: list[tuple[str, str, Callable[[Raw], None]]] = [
     ("A1", "duplicate_id", a1_duplicate_id),
     ("A1", "unknown_concept", a1_unknown_concept),
@@ -179,6 +207,7 @@ BREAKS: list[tuple[str, str, Callable[[Raw], None]]] = [
     ("A6", "answer_unobtainable", a6_answer_unobtainable),
     ("A6", "slot_too_easy", a6_slot_too_easy),
     ("A6", "accepted_cast_not_selectable", a6_accepted_cast_not_selectable),
+    ("A10", "bookkeeping_shown", a10_visit_marker),
 ]
 BREAK_IDS = [f"{rule}-{name}" for rule, name, _ in BREAKS]
 
@@ -190,7 +219,7 @@ class TestValidCase:
     def test_valid_case_passes_every_rule_at_two_three_and_four_players(self) -> None:
         check = run_check(valid_raw())
         assert check.passed
-        assert [o.status for o in check.outcomes] == ["pass"] * 9
+        assert [o.status for o in check.outcomes] == ["pass"] * 10
         assert check.participant_counts == (2, 3, 4)
 
     def test_fewest_paid_choices_is_found_by_search(self) -> None:
@@ -206,6 +235,7 @@ class TestValidCase:
         assert sorted(RULE_NAMES) == [
             "A0",
             "A1",
+            "A10",
             "A2",
             "A3",
             "A4",
@@ -215,7 +245,98 @@ class TestValidCase:
             "A8",
             "A9",
         ]
-        assert len(set(RULE_NAMES.values())) == 10
+        assert len(set(RULE_NAMES.values())) == 11
+
+
+class TestNothingBrokenIsShown:
+    """A10, and the warnings about names (AW-455)."""
+
+    def test_the_author_is_told_which_marker_and_how_to_fix_it(self) -> None:
+        raw = valid_raw()
+        a10_visit_marker(raw)
+        check = run_check(raw)
+        assert failed_rules(check) == ["A10"]
+        assert "c_visit_note" in full_report(check)
+        assert "c_visit_note" not in summary_report(check)
+
+    @pytest.mark.parametrize(
+        "decided", [{"hidden": True}, {"name": "Tidy bench"}, {"drawing": "bench"}]
+    )
+    def test_a_marker_that_is_hidden_or_a_find_the_author_presents_passes(
+        self, decided: Raw
+    ) -> None:
+        raw = valid_raw()
+        a10_visit_marker(raw, **decided)
+        assert failed_rules(run_check(raw)) == []
+
+    @pytest.mark.parametrize(
+        "read_by",
+        [
+            lambda raw: raw["cast"][0]["knows"].append("c_visit_note"),
+            lambda raw: raw["deceptions"][0]["exposed_by"].append("c_visit_note"),
+            lambda raw: raw["essential_truths"][0]["routes"].append(
+                {"concepts": ["c_visit_note"]}
+            ),
+        ],
+        ids=["cast", "deception", "truth"],
+    )
+    def test_a_find_the_story_uses_is_never_taken_for_bookkeeping(
+        self, read_by: Callable[[Raw], None]
+    ) -> None:
+        raw = valid_raw()
+        a10_visit_marker(raw)
+        read_by(raw)
+        assert "A10" not in failed_rules(run_check(raw))
+
+    def test_a_blank_name_is_no_name(self) -> None:
+        raw = valid_raw()
+        a10_visit_marker(raw, name=" ")
+        assert failed_rules(run_check(raw)) == ["A10"]
+
+    def test_a_shown_marker_that_only_closes_a_choice_is_refused(self) -> None:
+        raw = valid_raw()
+        a10_visit_marker(raw)
+        again = find(raw, "opportunities", "opportunity_id", "o_bench_again")
+        again["excludes"] = again.pop("requires")
+        assert "A10" in failed_rules(run_check(raw))
+
+    @pytest.mark.parametrize(
+        ("label", "warnings"),
+        [
+            ("The crate was signed out by...", 1),
+            ("The crate was signed out by\u2026 ", 1),
+            ("Porter: 'I never saw", 1),
+            ('Porter: "I never saw', 1),
+            ("Porter: \u201cI never saw", 1),
+            ("Porter: \u2018I didn\u2019t see it.\u2019", 0),
+            ("Porter: \u2018I didn\u2019t see", 1),
+            ("Porter: 'I never saw...", 2),
+            ("Porter: 'I didn't see it.'", 0),
+            ("The porters' note doesn't match", 0),
+            ("A plain name", 0),
+        ],
+    )
+    def test_a_name_that_looks_broken_warns_and_never_refuses(
+        self, label: str, warnings: int
+    ) -> None:
+        raw = valid_raw()
+        find(raw, "concepts", "concept_id", "c_note")["label"] = label
+        check = run_check(raw)
+        assert len(check.warnings) == warnings
+        assert check.passed
+        assert f"left open): {warnings}" in summary_report(check)
+        assert "c_note" not in summary_report(check)
+        assert ("c_note" in full_report(check)) is bool(warnings)
+
+    def test_a_short_name_is_what_counts_and_hidden_names_never_warn(self) -> None:
+        raw = valid_raw()
+        note = find(raw, "concepts", "concept_id", "c_note")
+        note["label"] = "The note says..."
+        note["name"] = "Folded note"
+        assert run_check(raw).warnings == ()
+        raw = valid_raw()
+        a10_visit_marker(raw, hidden=True, label="Bench...")
+        assert run_check(raw).warnings == ()
 
 
 @pytest.fixture

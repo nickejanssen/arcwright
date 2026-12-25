@@ -89,7 +89,7 @@ After every two waves, play a whole evening and fill in the report card again. T
 |---|---|---|---|
 | D1 | What replaces the ending lines that read like stage directions | The orchestrator drafts plain spoken lines; Nico edits | N4 |
 | D2 | Two finds say almost the same thing and only one counts as evidence (#749) | Accept both | N7 |
-| D8 | 37 of the 101 finds are cut mid-sentence ("..."), and 20 more open a quote and never close it. The full sentences are in the case file, but run up to 333 characters | The orchestrator drafts a short name for each, like the 32 that have one; Nico edits | N1, N7 |
+| D8 | 37 of the 101 finds have no short name and a label that is cut mid-sentence ("..."), opens a quote and never closes it, or both. 20 more labels are broken the same way but already have a good short name, which the notebook and the winner's proof ignore (N1 fixes that). The full sentences are in the case file, but run up to 333 characters | The orchestrator drafts a short name for the 37, like the 32 that have one; Nico edits | N1, N7 |
 | D3 | Build the approved "save before reply" fix (#712) | Yes. The plan is approved (D-223); it needs a go-ahead | E1 |
 | D4 | The repository is public and holds case 1's solution (#602) | Make it private before any friend plays | Friends |
 | D5 | Vesper's voice after the tutorial: when to record (#697, #698) | After W1, in one or two sittings, highest-value lines first | S2 |
@@ -115,6 +115,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Issues:** #772 item 6, #678. **Size:** M. **Model:** mid-tier builder.
 - **Now:** Evidence is one alphabetical list of about 30 long lines on a phone, under a clock.
 - **Also seen:** many entries end in "..." or repeat the start of the text below them (D8), so a player can't tell what a find proves.
+- **Also fix:** the notebook (`read_holdings` in `engine/session/choices.py`) the winner's proof on the TV (`engine/session/closing.py`) and the shared board (`engine/session/case_brief.py`) print a find's long label even when it has a short name. Use the short name first, as the evidence picker does.
 - **Goal:** a player finds the find they want in under 10 seconds and feels clever choosing it.
 - **Start from:** `docs/design/fun-redesign/evening-design.md`, "No passengers", the Last Call row.
 - **Files:** `dashboard/src/screens/endgame/TheoryPhone.tsx`, `ReportCards.tsx`; the notebook screens in `dashboard/src/screens/notebook/`; the read model in `engine/session/commit_phase.py` only if a needed fact isn't sent.
@@ -166,6 +167,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** each has a test or picture, or a reason to leave it that Nico accepts. Words go to Nico first.
 
 ### N7. A case that can't embarrass us
+- **State, 25 December:** the check is built (rule A10 and the name warnings, `engine/case/authored/rules.py`). Left: the names (D8) and the twin finds (D2), both in the private file.
 - **Issue:** #749 (AW-455), #772 item 12. **Size:** S. **Needs:** D2. **Model:** cheaper builder.
 - **Build:** a check beside the existing nine in `engine/case/authored/rules.py` that refuses a case where a marker with no `hidden: true` would be shown or offered, and warns about a find whose name ends in "..." or opens a quote and never closes it. Keep it free of Nightcap words: decide by how the concept is used, not by its label.
 - **Then, on Nico's PC only:** apply the names he approves under D8. Change nothing in his writing without a yes.
