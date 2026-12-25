@@ -242,6 +242,19 @@ test("the TV lists everything hidden, each in its place, and says which is wante
   tv.view.unmount();
 });
 
+test("the TV's list and its key keep the 40 px minimum", () => {
+  const css = readFileSync(
+    join(process.env.DASHBOARD_DIR ?? process.cwd(), "src", "index.css"),
+    "utf8",
+  );
+  for (const part of ["snf-card-label", "snf-key-mark"]) {
+    const size = new RegExp(
+      `\\.snf-tv \\.${part} \\{[^}]*?font-size: ([\\d.]+)rem`,
+    ).exec(css);
+    assert.ok(Number(size?.[1]) >= 2.5, `${part} is ${size?.[1]}rem`);
+  }
+});
+
 test("a phone still shows only the three things wanted now", () => {
   const phone = mount("phone", ["a", "b"]);
   assert.deepEqual(

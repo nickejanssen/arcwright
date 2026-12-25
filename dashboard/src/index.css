@@ -3359,7 +3359,7 @@ html:has(.tv-root) {
   gap: 0.75rem;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-kicker {
-  font-size: 3.25rem !important;
+  font-size: 3.5rem !important;
 }
 .snf-tv .snf-flash {
   flex: 0 1 auto;
@@ -3695,7 +3695,7 @@ html:has(.tv-root) {
 }
 .tv-mini-game .mini-game-stage section.snf-tv {
   display: grid;
-  grid-template-columns: minmax(0, 69rem) minmax(43.5rem, 1fr);
+  grid-template-columns: minmax(0, 69rem) minmax(53.5rem, 1fr);
   grid-template-areas:
     "stage list"
     "head list";
@@ -3708,8 +3708,8 @@ html:has(.tv-root) {
   grid-area: head;
   align-self: stretch;
   min-block-size: 0;
-  padding-block: 0.5rem;
-  gap: 1.25rem;
+  flex-direction: column;
+  gap: 0.75rem;
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -3718,8 +3718,8 @@ html:has(.tv-root) {
   grid-area: list;
   align-self: stretch;
   min-block-size: 0;
-  gap: 0.6rem;
-  padding: 0.6rem 0.75rem;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
 }
 .snf-tv .snf-stage {
   grid-area: stage;
@@ -3745,7 +3745,7 @@ html:has(.tv-root) {
   grid-auto-flow: column;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(var(--snf-rows, 11), minmax(0, 5rem));
-  gap: 0.35rem 0.6rem;
+  gap: 0.25rem 0.6rem;
   min-block-size: 0;
 }
 .snf-tv .snf-card,
@@ -3758,9 +3758,9 @@ html:has(.tv-root) {
 .snf-tv .snf-card {
   position: relative;
   flex-direction: row;
-  gap: 0.6rem;
+  gap: 0.5rem;
   min-block-size: 0;
-  padding: 0 0.5rem;
+  padding: 0 0.4rem;
   animation: none;
 }
 /* Coming up: named and pictured, but quiet. */
@@ -3801,15 +3801,15 @@ html:has(.tv-root) {
 .snf-tv .snf-card[data-is="found"]::after {
   position: absolute;
   inset-block-start: calc(50% - 1.2rem);
-  inset-inline-start: 0.9rem;
+  inset-inline-start: 0.8rem;
 }
 .snf-key-mark[data-is="found"] {
   border-color: var(--accent);
 }
 .snf-key-mark[data-is="found"]::before {
-  inline-size: 1.7rem;
-  block-size: 1.7rem;
-  font-size: 1.3rem;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  font-size: 1.7rem;
 }
 .snf-tv .snf-card.snf-p0 {
   border-color: var(--player-1);
@@ -3863,16 +3863,16 @@ html:has(.tv-root) {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.15rem 0.75rem;
+  padding: 0 0.5rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
   white-space: nowrap;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-key-mark {
-  font-size: 1.75rem !important;
+  font-size: 2.5rem !important;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-card-label {
-  font-size: 1.8rem !important;
+  font-size: 2.5rem !important;
   text-align: start;
   line-height: 1;
   overflow: visible;
