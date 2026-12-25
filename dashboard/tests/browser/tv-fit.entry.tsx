@@ -20,7 +20,8 @@ import TheoryPhone from "../../src/screens/endgame/TheoryPhone.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import TvLayout from "../../src/tv/TvLayout.js";
 import PhoneFrame from "../../src/shell/PhoneFrame.js";
-import PhoneRoundFrame from "../../src/screens/round/PhoneRoundFrame.js";
+import MiniGamePhone from "../../src/screens/round/MiniGamePhone.js";
+import { RendererRegistry } from "../../src/mini-games/registry.js";
 import AgencyLedger from "../../src/shell/AgencyLedger.js";
 import {
   PlayClock,
@@ -1944,7 +1945,31 @@ async function runSearchPhone(width: number, height: number, text = "") {
   const host = doc.createElement("div");
   doc.body.append(host);
   const root = createRoot(host);
-  const stage = { current: null as HTMLElement | null };
+  // The game's own phone screen, inside the two layers WaitingScreen adds, so
+  // every layer between the page and the picture is a real one.
+  const registry = new RendererRegistry();
+  registry.register(search);
+  const active = {
+    run_id: "run",
+    game_id: "search-and-find",
+    definition_version: "0.2.0",
+    status: "active",
+    deadline_at: new Date(Date.now() + 12_000).toISOString(),
+    runtime_state: {
+      ...FLOOR,
+      wanted: ["sunscreen", "pocketwatch", "heel"],
+      double_at: new Date(Date.now() - 1_000).toISOString(),
+    },
+    my_submissions: [],
+  };
+  const fetcher = (async (input: RequestInfo | URL) =>
+    String(input).includes("/events?since=")
+      ? new Response(new ReadableStream({ start() {} }))
+      : Response.json(
+          String(input).includes("/mini-games/active")
+            ? active
+            : { players: [] },
+        )) as typeof fetch;
   root.render(
     <PhoneFrame
       menu={{} as never}
@@ -1953,49 +1978,30 @@ async function runSearchPhone(width: number, height: number, text = "") {
       roomCode={null}
       joinUrl={null}
     >
-      <PhoneRoundFrame
-        sessionId="fit"
-        getToken={undefined}
-        seat={{ participantId: "p1", displayName: PLAYERS[1].name }}
-        round={round({ phase: "mini_game", beatName: "Round 2" })}
-        left={null}
-        showClock={false}
-        now={
-          <section className="rd-mini-game">
-            <section
-              className="mini-game-stage"
-              ref={(element) => {
-                stage.current = element;
-              }}
-            />
-          </section>
-        }
-      />
+      <div className="rd-phone-layout">
+        <div className="rd-phone-active">
+          <MiniGamePhone
+            sessionId="fit"
+            lobby={{ status: "running", players: [] } as unknown as LobbyState}
+            getToken={async () => "token"}
+            seat={{
+              participantId: "p1",
+              characterId: "p1",
+              displayName: PLAYERS[1].name,
+            }}
+            round={round({ phase: "mini_game", beatName: "Round 2" })}
+            stageServices={{
+              registry,
+              loadDefinition: async () => searchDefinition as never,
+              fetcher,
+            }}
+          />
+        </div>
+      </div>
     </PhoneFrame>,
   );
-  for (let i = 0; i < 20 && !stage.current; i++) await sleep(50);
-  const game = search.mount(stage.current!, {
-    surface: "phone",
-    characterId: "p1",
-    participantId: "p1",
-    definition: searchDefinition,
-    state: {
-      status: "active",
-      runId: "run",
-      mySubmissions: [],
-      resultHold: null,
-      playerNames: Object.fromEntries(
-        PLAYERS.map((p, i) => [EVERYONE[i], p.name]),
-      ),
-      deadlineAt: new Date(Date.now() + 12_000).toISOString(),
-      runtimeState: {
-        ...FLOOR,
-        wanted: ["sunscreen", "pocketwatch", "heel"],
-        double_at: new Date(Date.now() - 1_000).toISOString(),
-      },
-    },
-    submit: async () => ({ isAccepted: false }),
-  } as unknown as MiniGameContext);
+  for (let i = 0; i < 40 && !doc.querySelector(".snf-board"); i++)
+    await sleep(50);
   await doc.fonts.ready;
   await sleep(400);
   const page = doc.documentElement;
@@ -2040,7 +2046,6 @@ async function runSearchPhone(width: number, height: number, text = "") {
   if (tabs() !== 0) problems.push(`${tag}: the tabs take the picture's room`);
   doc.querySelector(".snf-board")!.remove();
   if (tabs() === 0) problems.push(`${tag}: the tabs do not come back`);
-  game.unmount();
   root.unmount();
   frame.remove();
   return problems;
