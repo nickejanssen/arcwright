@@ -325,10 +325,8 @@ function SleuthAward({
       if (token.current) token.current.style.visibility = "visible";
     };
   }
-  if (!award)
-    return result.standing[0]?.length > 1 ? (
-      <p role="status">{copy.miniGameIntro.tie}</p>
-    ) : null;
+  // A tie pays nobody. Vesper says so in his box.
+  if (!award) return null;
   return (
     <div className="mg-award" role="status">
       <span ref={token} className="mg-award-token">
