@@ -39,6 +39,12 @@ type Feedback = { kind: "" | "found" | "junk" | "slow"; text: string };
 // The one thing to do, in eight words or fewer: the phone's, then the TV's.
 const HINT = "Spot the wanted things. Tap them first.";
 const TV_VERB = "Find the wanted things first!";
+// What a name on the TV's list can be, in the words of the key above it.
+const LIST_KEY = [
+  ["wanted", "Wanted now"],
+  ["later", "Coming up"],
+  ["found", "Found"],
+] as const;
 
 const GAME_ID = "search-and-find";
 // The picture is always widescreen; the server judges taps by the same shape.
@@ -422,12 +428,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "snf-wanted",
     );
     if (!phone) {
-      cardList.before(
-        Object.assign(doc.createElement("p"), {
-          className: "snf-list-head",
-          textContent: "Wanted",
-        }),
-      );
+      const key = doc.createElement("p");
+      key.className = "snf-key";
+      for (const [is, words] of LIST_KEY)
+        append(key, "span", "snf-key-mark", words).dataset.is = is;
+      cardList.before(key);
     }
     const status = append(panel, "p", "snf-feedback");
     status.setAttribute("role", "status");
@@ -604,27 +609,63 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       panel.classList.toggle("snf-counting", words !== "");
     }
 
-    // The three wanted things, redrawn only when the engine changes them.
+    function card(id: string): HTMLElement {
+      const row = append(cardList, "li", "snf-card");
+      row.dataset.item = id;
+      const picture = append(row, "img", "snf-card-art");
+      picture.alt = "";
+      // A case's own painted icon first; the committed prop when it has none.
+      const own = `${ICON_FOLDER}${id}.png`;
+      picture.onerror = () => {
+        picture.onerror = null;
+        picture.src = OBJECT_ART[id] ?? "";
+      };
+      picture.src = own;
+      append(row, "span", "snf-card-label", label(id));
+      return row;
+    }
+
+    // The TV lists everything hidden in the picture. Each thing keeps its place
+    // from start to finish: only its look says wanted, coming up or found.
+    const rows = new Map<string, HTMLElement>();
+    function paintList(): void {
+      const all = [...(floor.items ?? [])].sort((a, b) =>
+        a.label.localeCompare(b.label, "en"),
+      );
+      const key = all.map((it) => it.id).join(",");
+      if (key !== cards) {
+        cards = key;
+        cardList.replaceChildren();
+        rows.clear();
+        cardList.style.setProperty(
+          "--snf-rows",
+          String(Math.max(1, Math.ceil(all.length / 2))),
+        );
+        for (const it of all) rows.set(it.id, card(it.id));
+      }
+      for (const [id, row] of rows) {
+        const owner = taker(id);
+        row.dataset.is =
+          owner !== undefined
+            ? "found"
+            : floor.wanted?.includes(id)
+              ? "wanted"
+              : "later";
+        row.classList.remove("snf-p0", "snf-p1", "snf-p2", "snf-p3");
+        if (owner !== undefined) row.classList.add(colour(owner));
+      }
+    }
+
+    // The phone's three wanted things, redrawn only when the engine changes
+    // them.
     function paintCards(): void {
+      if (!phone) return paintList();
       const ids = floor.wanted ?? [];
       const key = ids.join(",");
       if (key === cards) return;
       cards = key;
       cardList.replaceChildren();
-      for (const id of ids) {
-        const row = append(cardList, "li", "snf-card");
-        row.dataset.item = id;
-        const picture = append(row, "img", "snf-card-art");
-        picture.alt = "";
-        // A case's own painted icon first; the committed prop when it has none.
-        const own = `${ICON_FOLDER}${id}.png`;
-        picture.onerror = () => {
-          picture.onerror = null;
-          picture.src = OBJECT_ART[id] ?? "";
-        };
-        picture.src = own;
-        append(row, "span", "snf-card-label", label(id));
-      }
+      for (const id of ids) card(id);
     }
 
     const paintBoard = (): void => {

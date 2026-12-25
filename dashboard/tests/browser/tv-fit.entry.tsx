@@ -44,6 +44,7 @@ import lockRace from "../../../nightcap/mini_games/lock-race/client/renderer.js"
 import lockDefinition from "../../../nightcap/mini_games/lock-race/definitions/0.1.0.json";
 import alibi from "../../../nightcap/mini_games/alibi-hour/client/renderer.js";
 import search from "../../../nightcap/mini_games/search-and-find/client/renderer.js";
+import searchDefinition from "../../../nightcap/mini_games/search-and-find/definitions/0.2.0.json";
 import { copy } from "../../src/shell/copy.js";
 import InvestigatePhone from "../../src/screens/round/InvestigatePhone.js";
 import {
@@ -356,23 +357,13 @@ const hold = (standing: string[][]) => ({
     ),
   },
 });
-const FLOOR_IDS = [
-  "duck",
-  "trumpet",
-  "starfish",
-  "shoe",
-  "sunglasses",
-  "whistle",
-];
 const FLOOR = {
-  items: FLOOR_IDS.map((id) => ({
-    id,
-    // The longest name in the game, on a wanted card.
-    label: id === "duck" ? "Sunscreen Bottle" : id,
-  })),
-  wanted: ["duck", "trumpet", "starfish"],
-  claims: { shoe: ["p0"], whistle: ["p1"] },
-  found: { shoe: [0.3, 0.6], whistle: [0.6, 0.6] },
+  // Every real thing: the list is as full as it gets, and the longest name in
+  // the game is on a wanted card.
+  items: searchDefinition.authored_content.items,
+  wanted: ["sunscreen", "duck", "starfish"],
+  claims: { heel: ["p0"], whistle: ["p1"] },
+  found: { heel: [0.3, 0.6], whistle: [0.6, 0.6] },
   points: { p0: 3, p1: 2, p2: 1, p3: 0 },
   racers: EVERYONE,
   seats: Object.fromEntries(EVERYONE.map((id, i) => [id, i])),
@@ -434,7 +425,12 @@ const GAMES: Screen[] = (
     ],
     ["quiz result", quiz, hold(RANKED), [`Winner: ${NAMES[0]}`]],
     ["quiz tie", quiz, hold([EVERYONE]), ["Nobody gets the sleuth"]],
-    ["search floor", search, { runtimeState: FLOOR }, [NAMES[3]]],
+    [
+      "search floor",
+      search,
+      { runtimeState: FLOOR },
+      [NAMES[3], ...FLOOR.items.map((it) => it.label)],
+    ],
     [
       "search result",
       search,
