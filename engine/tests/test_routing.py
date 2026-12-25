@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,7 +15,7 @@ from uuid import uuid4
 import pytest
 import structlog
 
-from engine.routing import RouteResult, route_generation
+from engine.routing import RouteResult, route_generation, router
 from engine.routing.logging import generate
 from engine.routing.router import (
     ROUTING_TABLE_PATH,
@@ -515,3 +517,26 @@ async def test_a_logger_that_raises_does_not_break_the_call() -> None:
         result = await route_generation("character_dialogue", "standard", [])
 
     assert result.content == "ok"
+
+
+def test_the_api_loads_without_the_model_library() -> None:
+    """It takes about half the loading time, and players wait for the API."""
+    loaded = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys, api.main; print('litellm' in sys.modules)",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=Path(__file__).resolve().parents[2],
+    )
+    assert loaded.stdout.strip() == "False"
+
+
+@pytest.mark.asyncio
+async def test_the_model_library_loads_once_when_asked() -> None:
+    first = await router.load_model_library()
+    assert first is await router.load_model_library()
+    assert first is router.litellm

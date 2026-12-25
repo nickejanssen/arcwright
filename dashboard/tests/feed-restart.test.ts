@@ -9,6 +9,7 @@ import { subscribeEvents } from "../src/api/events.js";
 import type { EventSignal } from "../src/api/events.js";
 import { ApiError } from "../src/api/lobby.js";
 import type { LobbyState } from "../src/api/lobby.js";
+import { fetchRound } from "../src/api/round.js";
 import type { RoundState } from "../src/api/round.js";
 import { startFeed } from "../src/shell/feed.js";
 import type { FeedState } from "../src/shell/feed.js";
@@ -180,6 +181,36 @@ test("a failed round read does not hide the lobby", async () => {
   await flush();
   assert.equal(h.last().lobby?.status, "active");
   assert.equal(h.last().round, null);
+  h.stop();
+});
+
+test("a failed round read keeps the last round until the engine answers", async () => {
+  let answer: () => Promise<Response> = async () =>
+    Response.json({ session_status: "active", phase: "mini_game" });
+  const h = harness(
+    async () => lobby,
+    () => fetchRound("game-1", (() => answer()) as typeof fetch),
+  );
+  await flush();
+  const failures: Array<() => Promise<Response>> = [
+    async () => new Response("", { status: 503 }),
+    async () => {
+      throw new TypeError("Failed to fetch");
+    },
+  ];
+  for (const failure of failures) {
+    answer = failure;
+    h.beat();
+    await flush();
+    assert.equal(h.last().round?.phase, "mini_game");
+    assert.equal(h.last().unreachable, true);
+  }
+
+  answer = async () => new Response("", { status: 404 });
+  h.beat();
+  await flush();
+  assert.equal(h.last().round, null, "only a 404 means there is no round");
+  assert.equal(h.last().unreachable, false);
   h.stop();
 });
 
