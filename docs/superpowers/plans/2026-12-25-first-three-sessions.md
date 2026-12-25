@@ -122,3 +122,57 @@ For each of A and B make **two clearly different directions**, with your recomme
 **Done when:** Nico can open one private page on a phone, understand both directions for A and for B in about three minutes, and pick with one word each. Nothing may be cut off at phone width; look at it yourself at phone and TV size first.
 
 **Report:** the link first, then the two choices with your recommendation, what is new to build for each, the missing pictures and sounds, what you didn't check, and the weakest part.
+
+# Two more that can run beside them
+
+The first three started on 25 December. Nico then asked what else could run in parallel. These two touch no dashboard screens. The app refused to start them over Remote Control, so they wait here.
+
+## Move on and a tap must not collide (E4)
+
+- **Name:** `tap-collision`. **Branch name:** `aw-462-tap-collision`. **Model:** strongest builder.
+
+### Background
+
+Nightcap is a party game on the Arcwright Python engine (repo nickejanssen/arcwright, Postgres in the running container `arcwright-postgres` on port 5433). In a real evening on 24 December 2026 the host pressed Move on in a mini-game just as a player tapped; the database refused one request ("deadlock detected") and that tap was lost with a server error. Nico, the founder, wants to reach a friend playtest quickly and asked for more work in parallel. Other sessions run now: evidence picking (dashboard screens), words, a design board, and launcher fixes (`scripts/`). You own `engine/mini_games/`. The orchestrator that started you runs the live game, gets the review and merges.
+
+### Brief
+
+Build package E4 from `docs/superpowers/plans/2026-12-25-world-class-work-list.md`: Move on and a tap must not collide. One pull request, not merged by you.
+
+Read first: `AGENTS.md`, the top of `HANDOVER.md`, the shared rules and E4 in the work list, issue #772 including its 25 December comment. Use the systematic debugging and test-driven development skills: reproduce first, then fix.
+
+Trail: `submit_action` in `engine/mini_games/runtime.py` fails in `_increment_revision`. Both requests change the same run but take their locks in a different order; `_load_run(to_change=True)` is probably the lock both should take first. Confirm that from a real reproduction before you change anything. Also check the same collision when a mini-game ends by its own clock.
+
+Tests: two real Postgres connections, a tap against Move on and a tap against the clock, repeated. SQLite can't show this fault. Create your own temporary database, as `scripts/lock_race_load_check.py` does, and drop only that one; never touch the game's own database. Keep the check to about a minute.
+
+Rules: Python decides, no game names in `engine/`, no schema or migration change, no new dependency, no change to rules or prizes. If the fix needs more than one engine module, stop and ask the orchestrator. Keep #778's behaviour: a tap is timed when it reaches the engine. Don't run the live game or use ports 8000 or 5173. Don't stop programs you didn't start. Never use bare `git stash`. No case content anywhere. The PC is shared with other work, so run at most three test processes at once.
+
+Done when: the collision is reproduced before the fix, 200 tries give no error after it, no accepted tap is lost or counted twice, the mini-game tests, mypy and ruff pass, and the PR is open with the template filled in, a `HANDOVER.md` log line and an E4 state line in the work list. Then stop; don't poll CI.
+
+Report: PR link and exact commit first, what a player will notice, what you proved and how, what you didn't check, the weakest part.
+
+## Launcher: a second game and a readable log
+
+- **Name:** `launcher`. **Branch name:** `aw-444-launcher-second-game`. **Model:** cheaper builder.
+
+### Background
+
+Nightcap is a party game hosted from one Windows PC with `py scripts/arcwright.py start --game nightcap --case agency-race-1a` (repo nickejanssen/arcwright). Nico, the founder, wants to reach a friend playtest quickly and asked for more work in parallel. A host playing two games in a row meets three launcher faults seen on 24 December 2026. Other sessions run now: evidence picking (dashboard screens), words, a design board, and a mini-game database fix (`engine/mini_games/`). You own `scripts/host_game.py` and `scripts/host_supervisor.py`. The orchestrator that started you is running the live game from the main folder, gets the review and merges.
+
+### Brief
+
+Fix the launcher for a second game, and make its log readable. One pull request, not merged by you.
+
+Read first: `AGENTS.md`, the top of `HANDOVER.md`, the shared rules plus packages N5 (the two "Also" lines) and E3 in `docs/superpowers/plans/2026-12-25-world-class-work-list.md`, and issues #713, #750 and #772.
+
+Build only this:
+1. After "Play again" or "Try again", the launcher window must control the new game. Today `move-on` typed there fails with "session is completed". Check that `--continue` also picks the new game.
+2. Starting again after a finished game must work. Today it is refused with "A game may still be running". A game that really is running must still be protected.
+3. A fresh engine log for each launch, with a few old ones kept (#713). Today `.host-game/engine.log` is one file of about 47 MB holding every night. `scripts/tap_times.py` reads the newest race from it and must still work.
+4. One line at the end of the evening: model calls, cache hits and estimated cost. `api/routers/costs.py` and `engine/routing/router.py` already hold the numbers. If this needs an engine change, leave it out and say so.
+
+Rules: work and test in your own worktree with temporary folders only. Never start the real launcher, use ports 8000 or 5173, or read, move or delete anything in the main folder's `.host-game/`: the orchestrator is using it. Don't stop programs you didn't start. No new dependency. New words the host sees must be few and plain; list them in the PR for Nico's yes. Never use bare `git stash`. No case content or keys in anything you write. The PC is shared, so run at most two test processes at once.
+
+Done when: each of the four has a test that fails before and passes after, `scripts/tests/` passes with only pytest installed (the `team-ai` check installs nothing else), ruff is clean, `docs/toolkit/` is updated if behaviour changed, and the PR is open with the template filled in, a `HANDOVER.md` log line and state lines in the work list. Then stop; don't poll CI.
+
+Report: PR link and exact commit first, what the host will notice, what you proved and how, what you didn't check, the weakest part.
