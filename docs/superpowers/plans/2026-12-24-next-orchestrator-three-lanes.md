@@ -13,7 +13,7 @@ supersedes: []
 
 # Next orchestrator plan: engine, mini-games and Nightcap
 
-**Status:** Approved by Nico on 24 December 2026: "Approve and merge" (#744). Nothing here has started.
+**Status:** Approved by Nico on 24 December 2026: "Approve and merge" (#744). Run on 24 December. What is left is in the [world-class work list](2026-12-25-world-class-work-list.md).
 **Checked against:** `main` at `47ec3d6b`.
 **Master list:** [#700](https://github.com/nickejanssen/arcwright/issues/700).
 
