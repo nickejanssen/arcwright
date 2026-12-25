@@ -38,6 +38,40 @@ Case 1, version 1a, plays start to finish for two to four players on a TV and ph
 | Leverage and Case Board | In the GDD, not in this version | `docs/gdd/nightcap/` |
 | Counterintel | Not before session 3 | `docs/gdd/nightcap/` |
 
+## What session 1 contains
+
+The approved scope, carried over from v2.3. Where a later decision changed a detail, the decision wins: the mini-game lineup is D-204 and the order of work is D-205.
+
+**Must have**
+
+- Join with a room code, two to four players.
+- Opening: who you are and why you are here.
+- Three beats. Each beat is one round (D-113): watch a scene, investigate, review your notes, play one or more mini-games up to a cap set per round (D-136), skinned to the story when that is natural and openly a game when not (D-143), see the story react. No mini-game mechanic repeats in a playthrough; an investigation can also lead one player into a solo mini-game (D-136).
+- Session 1 is played as five playthrough versions, each for a kind of player (D-148): 1a Agency race (the core, needed for the 1 December test), 1b Newcomers, 1c Story and intrigue, 1d Deduction and puzzles, 1e Variety. The two planned groups both play 1b on case 1, then 1a on case 2 (D-150). Slipped work drops versions, never the dates (D-149). Sheets: `docs/design/session-1-variants/`.
+- Six investigations per player across the game. Review is free.
+- A simple notebook: a list of what you personally found.
+- Last Call with a countdown and a private lock.
+- Final theory: fill a short written account of what happened with pieces you found yourself, and pin one proof; the winner's proof is shown on the TV at the Verdict (D-138).
+- The accused reveal, the Truth, the Verdict, and a short Postmortem.
+- The host's lines are written by a person and shown as text.
+- A debrief survey, and a record of what happened in play (D-115).
+
+**If it fits, in this order**
+
+1. A voice for the host.
+2. Living suspect cards.
+3. Leverage, earned only, capped at 2.
+4. A feed of what rivals are doing.
+5. Motion on the TV.
+6. Case Board.
+7. Difficulty settings.
+8. Reading and changing the story graphically in the adopted story tool, plus a viewer for what that tool cannot show (AW-306, AW-317).
+9. Friends' recorded voices for characters (AW-320). Only after everything above and every must-have is done; first to cut. Recorded lines, no voice cloning.
+
+**Stretch, in the writing lane.** The detective agency framing: the players are a dysfunctional private investigations agency whose members compete to solve each mystery first (AW-319). It is writing, not build work, so it takes no place in the order above. The founder made it a condition of approving spec 0092 that the thin version includes it as a stretch goal (D-123). Whether it replaces the approved invitation framing is still his choice inside AW-319.
+
+**Not before session 3:** Counterintel, five or more players, cloud hosting.
+
 ## What has been played
 
 | Date | Who | Result |
@@ -84,6 +118,10 @@ Three kinds of evidence, not interchangeable:
 | New players who are not close friends or family | Gate 1 and use proof | Nothing useful if obvious problems remain |
 
 **Gate 1, the GDD's fun gate, is not passed.** Its rules were written for the paper test. Whether the rebuilt game must pass the same gate is not decided.
+
+## If work runs short
+
+Drop versions, never the dates: cut 1e, then 1d, then 1c (D-149; `docs/design/session-1-variants/README.md`). The December dates have passed, so new dates need the founder. The earlier build-day cut order was for work that is now built, and is in git history.
 
 ## Paused: the online paper test
 
