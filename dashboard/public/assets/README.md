@@ -8,14 +8,14 @@ The slot names live in `dashboard/src/tv/slots.ts`.
 
 ## Local take rehearsal (AW-460)
 
-Start here if you already run Nightcap. The example path is the rehearsal worktree. Use PowerShell in the checkout with
-this change and your ignored private case. For a first setup run
+Start here if you already run Nightcap. Use PowerShell in your main checkout, which holds
+your ignored private case. For a first setup run
 `python scripts/arcwright.py doctor` from that checkout and follow its setup
 checks. Under OneDrive Desktop keep `arcwright-art-inbox` and the four subfolders of `arcwright-audio-inbox` named `video`, `voice-original`, `voice-finished` and `sound-effects`, even when empty. Start Docker Desktop. Use a trusted local
 network only. The dev server serves local-case to connected browsers.
 
 ```powershell
-cd "$HOME\.codex\worktrees\146b\arcwright"
+cd "$HOME\OneDrive\Desktop\arcwright"
 ```
 
 ```powershell
