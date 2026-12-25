@@ -13,6 +13,7 @@ Endpoint summary (base path /v1/sessions):
   POST   /{id}/resume            seated player|host JWT  Resume arc from snapshot
   POST   /{id}/end               host seat|host JWT   End session
   POST   /{id}/superseded-by     API key          Close a session a new one replaced
+  POST   /{id}/retry/host-token  host JWT         Host sign-in for its retry session
   POST   /{id}/replay-intent     host JWT         Record post-session replay intent
   GET    /{id}/join              public           Exchange join token for player JWT
   POST   /{id}/join              public           Same as above (nightcap-web sends POST)
@@ -43,6 +44,7 @@ from api.schemas import (
     CreateSessionRequest,
     CreateSessionResponse,
     EndSessionRequest,
+    HostSignInResponse,
     JoinSessionResponse,
     ReplayIntentRequest,
     SessionStateResponse,
@@ -111,15 +113,7 @@ async def _create_session_response(
     except RoomCodeAllocationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    _ensure_firebase_app()
-    host_uid = f"session:{session.session_id}:host"
-    host_claims = {
-        "arcwright_role": "host",
-        "arcwright_session_id": str(session.session_id),
-        "arcwright_player_id": str(host_account_id),
-    }
-    host_token_bytes = firebase_auth.create_custom_token(host_uid, host_claims)
-    host_token = host_token_bytes.decode("utf-8")
+    host_token = _host_token(session.session_id, host_account_id)
 
     join_url = f"/v1/sessions/{session.session_id}/join"
     # The dependency's own commit runs after the response has gone, and the
@@ -130,6 +124,38 @@ async def _create_session_response(
         join_url=join_url,
         host_token=host_token,
         host_join_token=host_join_token,
+    )
+
+
+def _host_token(session_id: UUID, host_account_id: UUID) -> str:
+    """A Firebase custom token that makes its holder this session's host."""
+    _ensure_firebase_app()
+    host_claims = {
+        "arcwright_role": "host",
+        "arcwright_session_id": str(session_id),
+        "arcwright_player_id": str(host_account_id),
+    }
+    token = firebase_auth.create_custom_token(f"session:{session_id}:host", host_claims)
+    return str(token.decode("utf-8"))
+
+
+@router.post("/{session_id}/retry/host-token", response_model=HostSignInResponse)
+async def retry_host_token(
+    session_id: UUID,
+    claims: JwtClaims = Depends(require_host_jwt),
+    db: AsyncSession = Depends(get_async_session),
+) -> HostSignInResponse:
+    """Give this session's host the sign-in for the session Try again made from
+    it, and for no other (D-226)."""
+    _require_session_claim_match(session_id, claims)
+    if claims.session_id is None:
+        raise HTTPException(status_code=403, detail="Token names no session")
+    successor = await _session_service.retry_successor(db, session_id)
+    if successor is None:
+        raise HTTPException(status_code=404, detail="No retry game")
+    return HostSignInResponse(
+        session_id=successor.session_id,
+        host_token=_host_token(successor.session_id, successor.host_account_id),
     )
 
 

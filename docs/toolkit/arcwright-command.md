@@ -51,8 +51,9 @@ These apply to `python scripts/host_game.py`, the full Nightcap game.
 - **Starting again after a game.** A game that has played to its last page no
   longer blocks the next one, even if nobody typed `end`. A game still being
   played is protected: the window says to use `--continue`.
-- **After Try again.** The window follows the new game for its TV page,
-  `--continue` and `new`.
+- **After Try again.** The window controls the new game: `start`,
+  `move-on`, `pause`, `resume`, `end` and `new` all reach it, and
+  `--continue` picks it.
 - **Logs.** Each launch writes a new `.host-game/engine.log`. The last five
   are kept as `engine.1.log` (the newest) to `engine.5.log`.
   `python scripts/tap_times.py` looks back through them for the last race.

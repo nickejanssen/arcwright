@@ -54,6 +54,11 @@ Base path: `/v1/`. All endpoints require auth (API key for developer calls; sess
 | POST | `/v1/sessions/{id}/end` | Host JWT | End session; emit final state record. |
 | GET | `/v1/sessions/{id}/join` | None (public) | Validate join token; return player JWT and character assignment. |
 | POST | `/v1/sessions/{id}/superseded-by` | API key | Close a session that a newly created one has replaced. Body: `{"session_id": "<new session>", "allow_running": false}`. `allow_running` defaults to false. Returns 204, or 409 if the old game is running without explicit confirmation. |
+| POST | `/v1/sessions/{id}/retry/host-token` | Host JWT of `{id}` | Returns `{"session_id", "host_token"}` for the session Try again made from `{id}`, and for no other (D-226). 403 for any other role or session, 404 if Try again was never used. |
+
+#### The host's sign-in after Try again
+
+Try again (D-220) makes a new session from the host's phone, so a launcher that signed in to the old session holds nothing for the new one. It sends its old host sign-in to `retry/host-token` and gets a host token for that session's own retry successor. After several retries it asks one step at a time. There is deliberately no API-key route: the key alone never gives host control of an existing session.
 
 #### A session replaced by a new one
 

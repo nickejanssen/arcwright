@@ -361,17 +361,54 @@ class Game:
             timeout=90,
         )
         # The sign-in must be taken within an hour of creating the game.
+        refresh_token = self._sign_in(created.get("host_token"))
+        if not created.get("session_id") or not refresh_token:
+            raise HostError("The game was created but the host sign-in was not.")
+        return str(created["session_id"]), refresh_token
+
+    def _sign_in(self, custom_token: object) -> str:
+        """Trade the engine's host token for one that lasts. "" if none came."""
         signed = self._http(
             "POST",
             self._web_url(
                 "https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken"
             ),
-            body={"token": created.get("host_token"), "returnSecureToken": True},
+            body={"token": custom_token, "returnSecureToken": True},
             timeout=30,
         )
-        if not created.get("session_id") or not signed.get("refreshToken"):
-            raise HostError("The game was created but the host sign-in was not.")
-        return str(created["session_id"]), str(signed["refreshToken"])
+        return str(signed.get("refreshToken") or "")
+
+    def _host_headers(self) -> dict[str, str]:
+        token = self._http(
+            "POST",
+            self._web_url("https://securetoken.googleapis.com/v1/token"),
+            form={
+                "grant_type": "refresh_token",
+                "refresh_token": str(self._refresh_token),
+            },
+            timeout=30,
+        ).get("id_token")
+        return {"Authorization": f"Bearer {token}"}
+
+    def follow_retry(self) -> None:
+        """Move to the game Try again made from this one. The engine gives its
+        host sign-in only to the holder of this game's."""
+        seen: set[str] = set()
+        while self.session_id and self.session_id not in seen:
+            seen.add(self.session_id)
+            lobby = self._public(self.session_id, "lobby")
+            if not lobby.get("retry_session_id"):
+                return
+            given = self._http(
+                "POST",
+                f"{API}/v1/sessions/{self.session_id}/retry/host-token",
+                headers=self._host_headers(),
+                timeout=30,
+            )
+            refresh_token = self._sign_in(given.get("host_token"))
+            if not given.get("session_id") or not refresh_token:
+                raise HostError("No host sign-in for the new game.")
+            self.adopt(str(given["session_id"]), refresh_token)
 
     def adopt(self, session_id: str, refresh_token: str) -> None:
         """Save a newly created game only after any guarded replacement succeeds."""
@@ -445,11 +482,14 @@ class Game:
             refresh_token = str(saved["refresh_token"])
         except (OSError, ValueError, KeyError, TypeError):
             raise HostError("There is no saved game to continue.") from None
-        session_id = self.newest(session_id)
-        state = self.state_of(session_id)
-        if state.get("status") not in OPEN_STATUSES:
-            raise HostError("The last game is over.")
         self.session_id, self._refresh_token = session_id, refresh_token
+        try:
+            self.follow_retry()
+            if self.state_of(str(self.session_id)).get("status") not in OPEN_STATUSES:
+                raise HostError("The last game is over.")
+        except HostError:
+            self.session_id = self._refresh_token = None
+            raise
 
     def join_code(self) -> str | None:
         try:
@@ -463,19 +503,12 @@ class Game:
         """Send a host command and return the game's status afterwards."""
         if self.session_id is None or self._refresh_token is None:
             raise HostError("There is no game yet. Type new to create one.")
-        token = self._http(
-            "POST",
-            self._web_url("https://securetoken.googleapis.com/v1/token"),
-            form={
-                "grant_type": "refresh_token",
-                "refresh_token": self._refresh_token,
-            },
-            timeout=30,
-        ).get("id_token")
+        self.follow_retry()
+        headers = self._host_headers()
         result = self._http(
             "POST",
             f"{API}/v1/sessions/{self.session_id}/{COMMANDS[command]}",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=headers,
             timeout=90,
         )
         return str(result.get("status", ""))

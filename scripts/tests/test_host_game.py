@@ -216,15 +216,24 @@ class FakeServer:
         if self.fail_on and self.fail_on in url:
             raise host_game.HostError("HTTP 409: refused")
         if "signInWithCustomToken" in url:
-            return {"refreshToken": "invented-refresh-token"}
+            game = body["token"].removeprefix("invented-custom-token-")
+            return {"refreshToken": f"invented-refresh-token-{game}"}
         if "securetoken" in url:
-            return {"id_token": "invented-id-token"}
+            game = form["refresh_token"].removeprefix("invented-refresh-token-")
+            return {"id_token": f"invented-id-token-{game}"}
+        if headers and "Authorization" in headers:
+            game = url.split("/v1/sessions/")[1].split("/")[0]
+            if headers["Authorization"] != f"Bearer invented-id-token-{game}":
+                raise host_game.HostError("HTTP 403: wrong game")
+        if url.endswith("/retry/host-token"):
+            new = self.retries[url.split("/")[-3]]
+            return {"session_id": new, "host_token": f"invented-custom-token-{new}"}
         if url.endswith("/v1/sessions"):
             self.games += 1
             self.arcs[f"game-{self.games}"] = body["arc_id"]
             return {
                 "session_id": f"game-{self.games}",
-                "host_token": "invented-custom-token",
+                "host_token": f"invented-custom-token-game-{self.games}",
             }
         if url.endswith("/lobby"):
             game = url.split("/")[-2]
@@ -367,10 +376,10 @@ def test_host_commands_reach_the_engine_with_a_fresh_sign_in(tmp_path, typed, pa
 
     host.handle(typed)
 
-    assert "securetoken" in server.calls[0][1]
-    assert server.paths() == [path]
+    assert "securetoken" in server.calls[1][1]
+    assert server.paths() == ["/v1/sessions/game-1/lobby", path]
     assert server.calls[-1][2]["headers"] == {
-        "Authorization": "Bearer invented-id-token"
+        "Authorization": "Bearer invented-id-token-game-1"
     }
 
 
@@ -1069,3 +1078,98 @@ def test_the_made_up_model_call_is_what_the_engine_really_writes(tmp_path, monke
 
     cost = float(router.compute_cost(model_key, 2000, 100))
     assert host_game.model_call_totals(path, 0) == (1, 1, pytest.approx(cost))
+
+
+# --- the window controls the game Try again made ----------------------------
+
+
+def saved_game(tmp_path) -> dict[str, str]:
+    return json.loads((tmp_path / ".host-game" / "game.json").read_text())
+
+
+@pytest.mark.parametrize("typed", ["start", "move-on", "pause", "resume"])
+def test_a_command_after_try_again_reaches_the_new_game(tmp_path, typed):
+    server = FakeServer()
+    host, said, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.try_again("game-1")
+
+    host.handle(typed)
+
+    assert said[-1].startswith(f"[ok] {typed}")
+    path = "round/move-on" if typed == "move-on" else typed
+    assert server.paths()[-1] == f"/v1/sessions/game-2/{path}"
+    assert saved_game(tmp_path) == {
+        "session_id": "game-2",
+        "refresh_token": "invented-refresh-token-game-2",
+    }
+
+
+def test_the_window_follows_more_than_one_try_again(tmp_path):
+    server = FakeServer()
+    host, said, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.try_again("game-1")
+    server.try_again("game-2")
+
+    host.handle("move-on")
+
+    assert said[-1].startswith("[ok] move-on")
+    assert server.paths()[-1] == "/v1/sessions/game-3/round/move-on"
+
+
+def test_continue_after_try_again_controls_the_new_game(tmp_path):
+    server = launched_once(tmp_path)
+    server.try_again("game-1", status="active")
+
+    second, said, _ = make_host(tmp_path, server)
+    second.continue_game()
+    second.handle("move-on")
+
+    assert said[-1].startswith("[ok] move-on")
+    assert saved_game(tmp_path)["session_id"] == "game-2"
+
+
+def test_end_typed_twice_after_try_again_ends_the_new_game(tmp_path):
+    server = FakeServer()
+    host, said, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.try_again("game-1")
+
+    host.handle("end")
+    host.handle("end")
+
+    assert server.paths()[-1] == "/v1/sessions/game-2/end"
+    assert said[-1].startswith("[ok] end")
+
+
+def test_a_sign_in_that_cannot_be_had_loses_nothing_and_says_so(tmp_path):
+    server = FakeServer()
+    host, said, _ = make_host(tmp_path, server)
+    host.new_game()
+    server.try_again("game-1")
+    server.fail_on = "/retry/host-token"
+    before = saved_game(tmp_path)
+
+    host.handle("move-on")
+
+    assert said[-1].startswith("[X] move-on did not work.")
+    assert saved_game(tmp_path) == before
+    assert not any(path.endswith("/move-on") for path in server.paths())
+    server.fail_on = ""
+    host.handle("move-on")
+    assert said[-1].startswith("[ok] move-on")
+    for secret in (*SECRETS, "invented-custom-token", "invented-id-token"):
+        assert secret not in "\n".join(said)
+
+
+def test_continue_that_cannot_sign_in_to_the_new_game_holds_no_game(tmp_path):
+    server = launched_once(tmp_path)
+    server.try_again("game-1", status="active")
+    server.fail_on = "/retry/host-token"
+
+    second, said, opened = make_host(tmp_path, server)
+    second.continue_game()
+
+    assert not opened and second.game.session_id is None
+    assert said[-1].startswith("[X]")
