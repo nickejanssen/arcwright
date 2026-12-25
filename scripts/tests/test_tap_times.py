@@ -1,4 +1,4 @@
-"""The tap report reads what the engine really logs (AW-457)."""
+"""The tap report reads what the engine logs (AW-457)."""
 
 from __future__ import annotations
 
@@ -6,13 +6,26 @@ import io
 from pathlib import Path
 
 import pytest
-import structlog
 
 from scripts import tap_times
 
 
 def _line(**fields: object) -> str:
-    """A line as the engine's default logger prints it."""
+    """A line as the engine's logger prints it, colours included. Written out
+    here because this folder's tests run without the engine's packages."""
+    shown = " ".join(
+        f"\x1b[36m{key}\x1b[0m=\x1b[35m{repr(v) if ' ' in str(v) else v}\x1b[0m"
+        for key, v in sorted(fields.items())
+    )
+    return (
+        "[\x1b[32m\x1b[1minfo     \x1b[0m] "
+        f"\x1b[1m{'timed_submission':<30}\x1b[0m {shown}\n"
+    )
+
+
+def test_the_made_up_line_is_what_the_real_logger_prints() -> None:
+    structlog = pytest.importorskip("structlog")
+    fields = {"run": "run-b", "at_ms": 4000, "held_ms": None, "result": "it is jammed"}
     out = io.StringIO()
     structlog.wrap_logger(
         structlog.PrintLogger(out),
@@ -21,7 +34,7 @@ def _line(**fields: object) -> str:
             structlog.dev.ConsoleRenderer(colors=True),
         ],
     ).info("timed_submission", **fields)
-    return out.getvalue()
+    assert _line(**fields) == out.getvalue()
 
 
 def _tap(n: int, late: int, result: str = "accepted", run: str = "run-b") -> str:
