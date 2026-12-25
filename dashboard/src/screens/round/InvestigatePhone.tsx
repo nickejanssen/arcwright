@@ -962,7 +962,13 @@ export default function InvestigatePhone(props: SlotProps) {
             {leadCards(records, true)}
           </section>
         )}
-        <Notebook sessionId={sessionId} getToken={getToken} briefOnly />
+        <Notebook
+          key="brief"
+          sessionId={sessionId}
+          getToken={getToken}
+          participantId={seat?.participantId}
+          briefOnly
+        />
       </>
     )
   ) : undefined;

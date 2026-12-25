@@ -1,6 +1,10 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import type { TheoryForm } from "../../api/endgame";
+import type { Holding } from "../../api/player";
 import { copy } from "../../shell/copy";
+import { groupFinds } from "./evidenceGroups";
+import EvidencePicker, { ChosenFind } from "./EvidencePicker";
 
 export default function ReportCards({
   form,
@@ -11,6 +15,9 @@ export default function ReportCards({
   save,
   lock,
   waitingFor = [],
+  finds = null,
+  starred = new Set<string>(),
+  problem,
 }: {
   form: TheoryForm;
   locked: boolean;
@@ -23,11 +30,22 @@ export default function ReportCards({
   ) => Promise<void>;
   lock: () => Promise<void>;
   waitingFor?: readonly string[];
+  // The player's own notebook, to group the finds; null until it is read.
+  finds?: readonly Holding[] | null;
+  starred?: ReadonlySet<string>;
+  // A refused or failed request, shown beside the button that made it.
+  problem?: ReactNode;
 }) {
   const [active, setActive] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const { answers, state } = form.theory;
   const complete = form.slots.every((slot) => answers[slot.slot_id]);
+  // The finds chosen so far, to be read once more before the seal.
+  const chosenFinds = form.slots.flatMap((slot) =>
+    slot.options.filter(
+      (option) => option.text && option.value === answers[slot.slot_id],
+    ),
+  );
   return (
     <section className="report">
       <h1 className="sh-title">{copy.endgame.yourTheory}</h1>
@@ -80,51 +98,39 @@ export default function ReportCards({
           >
             <legend>{slot.label}</legend>
             {slot.options.length === 0 && <p>{copy.endgame.noEvidence}</p>}
-            {slot.options.map((option) => (
-              <button
-                type="button"
-                key={option.value}
-                className="sh-button sh-button-quiet report-option"
-                aria-label={`${slot.label}: ${option.label}`}
-                aria-pressed={option.value === picked?.value}
-                aria-expanded={
-                  option.text ? option.value === preview : undefined
+            {slot.options.some((option) => option.text) ? (
+              <EvidencePicker
+                cardLabel={slot.label}
+                groups={groupFinds(slot.options, finds, starred)}
+                picked={answers[slot.slot_id]}
+                open={preview}
+                setOpen={setPreview}
+                onChoose={(value) =>
+                  void save({ ...answers, [slot.slot_id]: value }, null)
                 }
-                onClick={() =>
-                  option.text
-                    ? setPreview(option.value)
-                    : void save(
-                        { ...answers, [slot.slot_id]: option.value },
-                        null,
-                      )
-                }
-              >
-                <span aria-hidden="true">
-                  {option.value === picked?.value ? "✓" : "○"}
-                </span>
-                <span>{option.label}</span>
-              </button>
-            ))}
-            {slot.options
-              .filter((option) => option.value === preview && option.text)
-              .map((option) => (
-                <div key={option.value} className="report-preview">
-                  <p>{option.text}</p>
-                  <button
-                    type="button"
-                    className="sh-button"
-                    onClick={() => {
-                      void save(
-                        { ...answers, [slot.slot_id]: option.value },
-                        null,
-                      );
-                      setPreview(null);
-                    }}
-                  >
-                    Choose {option.label}
-                  </button>
-                </div>
-              ))}
+              />
+            ) : (
+              slot.options.map((option) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  className="sh-button sh-button-quiet report-option"
+                  aria-label={`${slot.label}: ${option.label}`}
+                  aria-pressed={option.value === picked?.value}
+                  onClick={() =>
+                    void save(
+                      { ...answers, [slot.slot_id]: option.value },
+                      null,
+                    )
+                  }
+                >
+                  <span aria-hidden="true">
+                    {option.value === picked?.value ? "✓" : "○"}
+                  </span>
+                  <span>{option.label}</span>
+                </button>
+              ))
+            )}
           </fieldset>
         );
       })}
@@ -135,7 +141,13 @@ export default function ReportCards({
             role="dialog"
             aria-label={copy.endgame.confirmFile}
           >
-            <p>{copy.endgame.confirmFile}</p>
+            {/* The words scroll; the two buttons under them never do. */}
+            <div className="report-seal-read">
+              <p>{copy.endgame.confirmFile}</p>
+              {chosenFinds.map((option) => (
+                <ChosenFind key={option.value} option={option} />
+              ))}
+            </div>
             <button
               type="button"
               className="sh-button"
@@ -155,6 +167,7 @@ export default function ReportCards({
           </div>
         ) : (
           <div className="report-actions report-actions-sticky">
+            {problem}
             <button
               type="button"
               className="sh-button"
@@ -165,6 +178,7 @@ export default function ReportCards({
             </button>
           </div>
         ))}
+      {locked && problem}
     </section>
   );
 }

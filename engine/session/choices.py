@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.models import ArcDefinition, PhaseKind
 from engine.arc.registry import load_arc_definition
-from engine.case.authored import AuthoredCase, AuthoredOpportunity
+from engine.case.authored import AuthoredCase, AuthoredOpportunity, AuthoredSubject
 from engine.db.orm import Decision, SessionParticipant
 from engine.db.orm import Session as OrmSession
 from engine.events.models import AudienceTarget, EventCategory
@@ -138,9 +138,11 @@ class HeldConcept:
 
     concept_id: str
     label: str
+    """The concept's short name, or its label when the case gives none."""
     text: str
     found_from: str | None = None
-    """The label of the subject it came from; None for what they held at the start."""
+    """The subject it came from, by its short name when it has one; None for what
+    they held at the start."""
     found_in_beat: str | None = None
     """The beat it was found in; None for what they held at the start."""
     found_in_round_title: str | None = None
@@ -149,6 +151,9 @@ class HeldConcept:
     """That round's 1-based place among the rounds that offer choices."""
     drawing: str | None = None
     """The key of the concept's small drawing, when the case gives it one."""
+    found_kind: str | None = None
+    """What kind of subject it came from (a person, a place), so a screen can
+    group by it; None for what they held at the start."""
 
 
 # --- the budget, worked out in one place ----------------------------------------
@@ -602,10 +607,10 @@ async def read_holdings(
     ctx = await _context(db, orm, participant_id)
     held = await _held_with_opening(db, ctx, locked=False)
     ledger = await _ledger(db, session_id, participant_id)
-    subjects = {s.subject_id: s.label for s in ctx.case.subjects}
+    subjects = {s.subject_id: s for s in ctx.case.subjects}
     # A catch gives findings too. A held concept with no source here reads as
     # one everyone was told at the start, so every way of earning one is listed.
-    found: dict[str, tuple[str, str]] = {}
+    found: dict[str, tuple[AuthoredSubject, str]] = {}
     newness: dict[str, int] = {}
     for position, row in enumerate(ledger.rows):
         first_look = row.decision_type == CHOICE_DECISION and row.outcome.get(
@@ -634,13 +639,14 @@ async def read_holdings(
         held_concepts.append(
             HeldConcept(
                 c.concept_id,
-                c.label,
+                c.name or c.label,
                 c.text,
-                subject,
+                (subject.name or subject.label) if subject else None,
                 beat,
                 title,
                 number,
                 c.drawing,
+                subject.kind if subject else None,
             )
         )
     # Stable: one look's findings, and the unfound ones, keep case order.

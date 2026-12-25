@@ -505,6 +505,7 @@ class TestHoldings:
         assert found["c_open_a"]["found_in_round_title"] is None
         assert found["c_open_a"]["found_in_round_number"] is None
         assert found["c_open_a"]["found_from"] is None
+        assert found["c_open_a"]["found_kind"] is None
         assert "standing" not in response.text and "misleading" not in response.text
 
 

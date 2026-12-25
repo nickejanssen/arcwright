@@ -1042,7 +1042,39 @@ html:has(.tv-root) {
   white-space: pre-wrap;
 }
 .rd-note-text {
+  grid-column: 1 / -1;
   padding: 0.5rem 0.9rem 0;
+}
+/* A note and its star, side by side; the note's text opens under both. */
+.rd-note-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 0 0.4rem;
+}
+.rd-note-row .rd-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  /* Beside the star, a long find takes the row and its round drops under it. */
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+}
+.rd-note-row .rd-note-round {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.rd-star {
+  min-height: 44px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.rd-star[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
 }
 /* The notebook (AW-406): one closed bar for the Brief, then the finds. Every
    row is a thumb-sized target. */
@@ -1131,7 +1163,8 @@ html:has(.tv-root) {
   font-weight: normal;
 }
 .report-card-tab[aria-expanded="true"],
-.report-option[aria-pressed="true"] {
+.report-option[aria-pressed="true"],
+.report-option[aria-current="true"] {
   border-color: var(--accent);
 }
 .report-card-tab,
@@ -1143,6 +1176,11 @@ html:has(.tv-root) {
 .report-card-tab,
 .report-option {
   border-radius: var(--radius-panel);
+  /* A button's usual side padding breaks words in half on a 320px phone. */
+  padding-inline: 0.6rem;
+}
+.report-card-tab {
+  padding-inline: 0.35rem;
 }
 .report-card {
   display: grid;
@@ -1171,6 +1209,44 @@ html:has(.tv-root) {
 .report-option span {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* The evidence, under plain headings (AW-462). Nothing is cut short. */
+.report-group,
+.report-find,
+.report-preview,
+.report-chosen {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.report-group + .report-group {
+  margin-top: 0.5rem;
+}
+.report-preview {
+  padding: 0 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.report-preview p,
+.report-chosen p,
+.report-group h3 {
+  overflow-wrap: anywhere;
+}
+.report-chosen {
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+}
+.report-chosen-name {
+  color: var(--accent);
+  font-weight: 700;
+}
+/* In the seal sheet the words give way, so the buttons stay on screen. */
+.report-seal-read {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 .report-filed {
   width: fit-content;
@@ -4146,7 +4222,8 @@ html[data-reduce-motion="always"] .tv-playing .tv-play-score {
   bottom: 0;
   z-index: 2;
   padding: 0.6rem 0;
-  background: inherit;
+  /* Solid: the finds scroll behind it, never through it. */
+  background: var(--bg);
 }
 
 /* The Lock Race: a brass padlock for every racer, cut away to show four

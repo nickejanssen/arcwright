@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { theoryApi } from "../../api/endgame";
 import type { TheoryForm } from "../../api/endgame";
+import type { Holding } from "../../api/player";
+import { usePlayerApi } from "../../api/usePlayerApi";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
 import LockedIn from "../../shell/LockedIn";
 import BriefingPhone from "../briefing/BriefingPhone";
+import { useStars } from "../notebook/stars";
 import PhoneRoundFrame from "../round/PhoneRoundFrame";
 import ReportCards from "./ReportCards";
 
@@ -29,6 +32,9 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
   const [confirm, setConfirm] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const requestVersion = useRef(0);
+  const player = usePlayerApi(sessionId, getToken);
+  const [finds, setFinds] = useState<Holding[] | null>(null);
+  const [starred] = useStars(sessionId, seat?.participantId);
   const seatLocked = Boolean(
     round.players.find((player) => player.participantId === seat?.participantId)
       ?.locked,
@@ -52,6 +58,21 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
       active = false;
     };
   }, [api, round.phaseEntry, seatLocked, attempt]);
+
+  // Where each find came from, for the headings. Without it they are all still
+  // offered, in one list.
+  useEffect(() => {
+    let active = true;
+    player
+      .holdings()
+      .then((list) => {
+        if (active) setFinds(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [player, round.phaseEntry, attempt]);
 
   async function save(answers: Record<string, string>, proof: string | null) {
     setBusy(true);
@@ -80,7 +101,11 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
         setForm((current) => (current ? { ...current, theory } : current));
       if (requestVersion.current === version) setConfirm(false);
     } catch {
-      if (requestVersion.current === version) setFailed(true);
+      if (requestVersion.current === version) {
+        setFailed(true);
+        // The report's sheet would hide the reason under a long list.
+        if (form?.four_card_report) setConfirm(false);
+      }
     } finally {
       setBusy(false);
     }
@@ -94,9 +119,22 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
   const complete = Boolean(
     form && form.slots.every((slot) => form.theory.answers[slot.slot_id]),
   );
+  const problem = failed && (
+    <>
+      <p role="alert">{copy.round.failed}</p>
+      <button
+        type="button"
+        className="sh-button"
+        onClick={() => setAttempt((n) => n + 1)}
+      >
+        {copy.endgame.retry}
+      </button>
+    </>
+  );
   const content = form?.four_card_report ? (
     <ReportCards
       {...{ form, locked, busy, confirm, setConfirm, save, lock }}
+      {...{ finds, starred, problem }}
       waitingFor={round.players
         .filter(
           (player) =>
@@ -219,16 +257,8 @@ function Report({ sessionId, getToken, seat, round }: SlotProps) {
       now={
         <>
           {content}
-          {failed && <p role="alert">{copy.round.failed}</p>}
-          {failed && (
-            <button
-              type="button"
-              className="sh-button"
-              onClick={() => setAttempt((n) => n + 1)}
-            >
-              {copy.endgame.retry}
-            </button>
-          )}
+          {/* The report draws its own, beside its button. */}
+          {!form?.four_card_report && problem}
         </>
       }
     />

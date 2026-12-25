@@ -80,16 +80,22 @@ export default function PhoneRoundFrame(props: FrameProps) {
           props.now
         ) : tab === "brief" ? (
           (props.briefContent ?? (
+            // Keyed apart from the Notebook tab's, so that one opens
+            // afresh with the stars set here.
             <Notebook
+              key="brief"
               sessionId={props.sessionId}
               getToken={props.getToken}
+              participantId={props.seat?.participantId}
               briefOnly
             />
           ))
         ) : (
           <Notebook
+            key="notebook"
             sessionId={props.sessionId}
             getToken={props.getToken}
+            participantId={props.seat?.participantId}
             hideCaseBrief={props.investigation}
           />
         )}

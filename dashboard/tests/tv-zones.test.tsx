@@ -475,7 +475,7 @@ async function measure(browser: string, page: string, size: string) {
         "--no-first-run",
         ...(process.env.CI ? ["--no-sandbox"] : []),
         `--user-data-dir=${profile}`,
-        `--window-size=${/^[pcrs]/.test(size) ? `${size.slice(1)},900` : "2560,1200"}`,
+        `--window-size=${/^[pcres]/.test(size) ? `${size.slice(1)},${size[0] === "e" ? 568 : 900}` : "2560,1200"}`,
         // The page's own clock runs as fast as it can.
         "--virtual-time-budget=3000000",
         "--dump-dom",
@@ -554,6 +554,18 @@ test("the four-card phone report wraps and keeps every card readable from 320px 
     assert.equal(report.length, 1);
     assert.deepEqual(report[0].problems, []);
   }
+});
+
+test("in a real browser, 40 long finds fit a 320px phone at the usual and largest text", async (t) => {
+  const browser = findBrowser();
+  if (!browser) {
+    assert.ok(!process.env.CI, "CI must have a Chrome to measure with");
+    t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
+    return;
+  }
+  const report = await measure(browser, await fitPage(), "e320");
+  assert.equal(report.length, 1);
+  assert.deepEqual(report[0].problems, []);
 });
 
 test("in a real browser, a refused seal leaves the error and Retry reachable above the sheet, at both text sizes", async (t) => {

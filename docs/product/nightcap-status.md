@@ -35,6 +35,7 @@ Case 1, version 1a, plays start to finish for two to four players on a TV and ph
 | Voices after the tutorial | Not recorded. Saved for the end by the founder's choice | #697, #698 |
 | Final writing pass | Unfinished | #635 |
 | Story and ending screens on the TV | Readable on any TV, with the pictures that exist. The ending still needs staging, art and voice | #748 |
+| Picking evidence at Last Call | Grouped by where each find came from, starred first, the chosen find read in full. Not yet timed with a person | #678, #772 |
 | Leverage and Case Board | In the GDD, not built. On the "if it fits" list below | This page, session 1 scope |
 | Counterintel | Not built. Not before session 3 | This page, session 1 scope |
 

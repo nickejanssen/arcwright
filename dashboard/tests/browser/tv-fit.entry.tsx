@@ -1412,6 +1412,123 @@ async function runReport(width: number, capture?: "expanded" | "focused") {
   return [...new Set(problems)];
 }
 
+// The Evidence card with a full notebook: 40 finds with long names, some
+// starred, one chosen and one open, on a phone at the usual and the largest
+// text size. Nothing may be cut off or spill sideways, and every tap target
+// keeps its 44px (AW-462).
+async function runEvidence(width: number) {
+  const FINDS = 40;
+  const sources = [
+    ["The harbourmaster with the very long title", "person"],
+    ["Aunt Perpetua", "person"],
+    ["The drawing room with the unfinished ceiling", "place"],
+    ["Boathouse", "place"],
+    [null, null],
+  ] as const;
+  const options = Array.from({ length: FINDS }, (_, j) => ({
+    value: `pick${j}`,
+    label: `${SHOWN_LONG[j % SHOWN_LONG.length]} (${j})`,
+    text: `${TALK_LONG} ${TALK_LONG}`,
+  }));
+  const finds = options.map((option, j) => {
+    const [foundFrom, foundKind] = sources[j % sources.length];
+    return {
+      conceptId: option.value,
+      label: option.label,
+      text: option.text,
+      foundFrom,
+      foundKind,
+      roundTitle: null,
+      roundNumber: null,
+    };
+  });
+  const form: TheoryForm = {
+    open: true,
+    phase_entry: 7,
+    deadline_at: null,
+    seconds_left: 30,
+    four_card_report: true,
+    account: [],
+    proof_options: [],
+    theory: {
+      state: "drafting",
+      answers: { card0: "pick3" },
+      proof: null,
+      revision: 1,
+    },
+    slots: [{ slot_id: "card0", label: "Evidence", kind: "concept", options }],
+  };
+  const problems: string[] = [];
+  for (const size of ["normal", "xlarge"]) {
+    document.documentElement.setAttribute("data-text-size", size);
+    const host = document.createElement("div");
+    host.className = "sh-phone";
+    host.style.width = `${width}px`;
+    // Holds the fixed seal sheet to the phone's width, whatever the window's.
+    host.style.transform = "translateZ(0)";
+    host.style.height = `${window.innerHeight}px`;
+    host.style.overflowY = "auto";
+    document.body.append(host);
+    const root = createRoot(host);
+    const show = (confirm: boolean) =>
+      root.render(
+        createElement(ReportCards, {
+          form,
+          finds,
+          starred: new Set(["pick1", "pick7"]),
+          locked: false,
+          busy: false,
+          confirm,
+          setConfirm() {},
+          async save() {},
+          async lock() {},
+        }),
+      );
+    show(false);
+    for (let i = 0; i < 50 && !host.querySelector(".report-option"); i += 1)
+      await sleep(100);
+    host
+      .querySelector<HTMLButtonElement>('[aria-label^="Evidence: "]')
+      ?.click();
+    await sleep(100);
+    await document.fonts.ready;
+    const tag = `${size} text`;
+    const rows = host.querySelectorAll(".report-option");
+    if (rows.length !== FINDS) problems.push(`${tag}: ${rows.length} finds`);
+    if (!host.querySelector(".report-preview"))
+      problems.push(`${tag}: no find opened`);
+    for (const node of host.querySelectorAll<HTMLElement>(
+      ".report-chosen p, .report-preview p, .report-group h3, .report-option, .report-option span, .report-card button",
+    )) {
+      const css = getComputedStyle(node);
+      if (
+        css.textOverflow === "ellipsis" ||
+        (node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0) ||
+        (node.scrollHeight > node.clientHeight + 1 &&
+          css.overflowY !== "visible")
+      )
+        problems.push(`${tag}: text does not fit: ${node.textContent}`);
+      if (node.tagName === "BUTTON" && node.getBoundingClientRect().height < 44)
+        problems.push(`${tag}: a button under 44px: ${node.textContent}`);
+    }
+    if (host.scrollWidth > width + 1)
+      problems.push(`${tag}: the report scrolls sideways`);
+    // The sheet that asks to seal: its buttons need no scrolling, under a clock.
+    show(true);
+    await sleep(100);
+    const sheet = host.querySelectorAll('[role="dialog"] > button');
+    if (sheet.length !== 2) problems.push(`${tag}: no seal sheet`);
+    for (const button of sheet) {
+      const box = button.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > window.innerHeight)
+        problems.push(`${tag}: off screen in the sheet: ${button.textContent}`);
+    }
+    root.unmount();
+    host.remove();
+  }
+  return [...new Set(problems)];
+}
+
 // A phone's conversation screen with long, invented words: a reply, a catch,
 // a long question and a long finding to show, at one phone width.
 const TALK_LONG =
@@ -1661,9 +1778,10 @@ function look(): { problems: string[]; whole: string[] } {
   return { problems, whole };
 }
 
-// Both Last Call confirmations, open, after the engine refused the lock: the
-// error and its Retry come after the report, so the page must scroll far enough
-// to show them above the sheet (#677), at the usual and the largest text size.
+// Both Last Call confirmations after the engine refused the lock, at the usual
+// and the largest text size. The report closes its sheet and says why beside
+// its button, on screen without scrolling (AW-462). The older form keeps its
+// sheet, so the page must scroll far enough to show the error above it (#677).
 async function runSealFailure(width: number) {
   const problems: string[] = [];
   const options = SHOWN_LONG.map((words, j) => ({
@@ -1741,17 +1859,17 @@ async function runSealFailure(width: number) {
       }
       await document.fonts.ready;
       await sleep(300);
-      window.scrollTo(0, document.documentElement.scrollHeight);
+      window.scrollTo(0, fourCards ? 0 : document.documentElement.scrollHeight);
       await sleep(100);
       const sheet = host.querySelector('[role="dialog"]');
       const alert = host.querySelector('[role="alert"]');
       const retry = [...host.querySelectorAll("button")].find(
         (b) => b.textContent?.trim() === words.retry,
       );
-      if (!sheet || !alert || !retry) {
-        problems.push(`${tag}: the sheet, the error or Retry is missing`);
+      if (Boolean(sheet) === fourCards || !alert || !retry) {
+        problems.push(`${tag}: wrong sheet, or the error or Retry is missing`);
       } else {
-        const top = sheet.getBoundingClientRect().top;
+        const top = sheet?.getBoundingClientRect().top ?? window.innerHeight;
         for (const [what, node] of [
           ["the error", alert],
           ["Retry", retry],
@@ -1759,7 +1877,7 @@ async function runSealFailure(width: number) {
           const box = node.getBoundingClientRect();
           if (box.top < 0 || box.bottom > top) {
             problems.push(
-              `${tag}: ${what} is at ${Math.round(box.top)} to ${Math.round(box.bottom)}, the sheet starts at ${Math.round(top)}`,
+              `${tag}: ${what} is at ${Math.round(box.top)} to ${Math.round(box.bottom)}, the room ends at ${Math.round(top)}`,
             );
           }
         }
@@ -1789,6 +1907,17 @@ async function run() {
   }
   if (mode === "expanded" || mode === "focused") {
     await runReport(360, mode);
+    return;
+  }
+  if (mode.startsWith("e")) {
+    const width = Number(mode.slice(1));
+    const problems = await runEvidence(width);
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([{ screen: `evidence ${width}`, problems, pages: "" }]),
+    );
+    document.body.replaceChildren(out);
     return;
   }
   if (mode.startsWith("r")) {

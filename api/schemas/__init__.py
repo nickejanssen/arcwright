@@ -590,6 +590,7 @@ class HeldConceptResponse(BaseModel):
     found_in_round_title: Optional[str] = None
     found_in_round_number: Optional[int] = None
     drawing: Optional[str] = None
+    found_kind: Optional[str] = None
 
 
 class HoldingsResponse(BaseModel):

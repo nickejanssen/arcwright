@@ -120,10 +120,13 @@ export interface ShowResult {
 }
 
 export interface Holding {
+  conceptId: string;
   label: string;
   text: string;
   // The subject it was found from; null for what the player held at the start.
   foundFrom: string | null;
+  // What kind of subject that was, "person" or "place"; null with foundFrom.
+  foundKind: string | null;
   roundTitle: string | null;
   roundNumber: number | null;
 }
@@ -248,6 +251,7 @@ interface HoldingsWire {
     label: string;
     text: string;
     found_from?: string | null;
+    found_kind?: string | null;
     found_in_round_title?: string | null;
     found_in_round_number?: number | null;
   }>;
@@ -390,9 +394,11 @@ export function createPlayerApi(
     async holdings() {
       const wire = await call<HoldingsWire>("/holdings");
       return wire.concepts.map((c) => ({
+        conceptId: c.concept_id,
         label: c.label,
         text: c.text,
         foundFrom: c.found_from ?? null,
+        foundKind: c.found_kind ?? null,
         roundTitle: c.found_in_round_title ?? null,
         roundNumber: c.found_in_round_number ?? null,
       }));

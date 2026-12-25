@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import InvestigatePhone from "../src/screens/round/InvestigatePhone.js";
 import { groupPlaces } from "../src/screens/round/planNumbers.js";
@@ -724,3 +724,43 @@ test("with no plan the TV is the quiet screen", async () => {
   assert.ok(page.text().includes("Sleuth on your phones."));
   await page.unmount();
 });
+
+// The Brief tab draws its notes three ways: beside records, alone, and (with no
+// map) as the frame's own. The last two could hand their notes to the Notebook.
+for (const [how, items] of [
+  ["beside the records", PLAN_ITEMS],
+  ["with no records", PLAN_ITEMS.filter((i) => i.subject_kind !== "record")],
+  ["with no map", ITEMS],
+] as const) {
+  test(`a star set on the Brief tab ${how} is this player's, and leads the notebook`, async () => {
+    window.localStorage.clear();
+    const engine = fakeEngine({ items: [...items] });
+    await withFetch(engine, async () => {
+      const page = await mount(screen());
+      try {
+        await page.click("Brief");
+        const star = page.container.querySelector<HTMLButtonElement>(
+          '[aria-label="Star Your cover story"]',
+        );
+        assert.ok(star, "the Brief tab offers the star");
+        await act(async () => star.click());
+        assert.deepEqual(
+          Object.keys(window.localStorage).filter((key) =>
+            key.startsWith("nightcap:stars:"),
+          ),
+          [`nightcap:stars:game-uuid-1111:${ME}`],
+          "saved under this player",
+        );
+        await page.click("Notebook");
+        assert.ok(
+          page.container
+            .querySelector("[data-starred]")
+            ?.textContent?.includes("Your cover story"),
+          "on top of the notebook opened next",
+        );
+      } finally {
+        await page.unmount();
+      }
+    });
+  });
+}

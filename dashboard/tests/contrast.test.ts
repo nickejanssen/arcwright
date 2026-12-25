@@ -157,6 +157,8 @@ test("every rule that puts text on a background uses a declared pair", () => {
 // its words. A new such rule has to be listed here.
 const GROUNDS: Record<string, string[]> = {
   ".sh-brand": ["--bg"],
+  ".report-chosen-name": ["--bg"],
+  '.rd-star[aria-pressed="true"]': ["--surface"],
   ".sh-heading": ["--bg", "--bg-2"],
   ".sh-line": ["--bg", "--surface"],
   ".sh-error": ["--bg", "--surface"],
