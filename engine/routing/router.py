@@ -290,7 +290,13 @@ async def load_model_library() -> ModuleType:
     """
     global _litellm
     if _litellm is None:
-        _litellm = await asyncio.to_thread(importlib.import_module, "litellm")
+        try:
+            _litellm = await asyncio.to_thread(importlib.import_module, "litellm")
+        except Exception:
+            structlog.get_logger().exception("model_library_not_loaded")
+            raise
+        # Loading it can read a .env file, which may bring the deploy keys.
+        hydrate_provider_credentials()
     return _litellm
 
 
