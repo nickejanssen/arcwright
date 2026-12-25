@@ -1292,6 +1292,18 @@ html:has(.tv-root) {
 .tv-award strong {
   font-size: var(--tv-text);
 }
+/* With no lines to share it with, the awards take the whole stage. */
+.tv-awards[data-alone] {
+  flex: 1;
+  align-content: center;
+}
+.tv-awards[data-alone] .tv-award {
+  padding: 1.5rem;
+  font-size: var(--tv-big);
+}
+.tv-awards[data-alone] .tv-award strong {
+  font-size: var(--tv-name);
+}
 .tv-m4-verdict,
 .tv-m4-winner {
   gap: 1rem;
@@ -1319,6 +1331,10 @@ html:has(.tv-root) {
 .tv-m4-status {
   font-size: var(--tv-text);
   line-height: 1.2;
+}
+.tv-m4-status:only-child {
+  font-size: var(--tv-hero);
+  font-weight: 700;
 }
 .tv-m4-winner-name {
   font-size: var(--tv-big);

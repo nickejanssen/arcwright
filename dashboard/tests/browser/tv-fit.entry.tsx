@@ -925,6 +925,48 @@ const SCREENS: Screen[] = [
     expect: LONG.slice(0, 4),
   },
   {
+    // Nobody has a line of their own, so the awards have the stage.
+    name: "postmortem, awards alone",
+    ...turned({
+      phase: "recap",
+      closing: {
+        recap: {
+          lines: [],
+          // Every award there is, the first of them shared by the whole table.
+          awards: [
+            { kind: "investigations_used", participants: EVERYONE },
+            {
+              kind: "subjects_looked_into",
+              participants: EVERYONE.slice(0, 2),
+            },
+            { kind: "investigations_left", participants: EVERYONE.slice(3) },
+          ],
+        },
+      },
+    }),
+    expect: NAMES,
+  },
+  {
+    name: "verdict, nobody caught",
+    element: hostPaced({
+      phase: "result",
+      closing: {
+        result: {
+          decided_by: "closest",
+          solution_sealed: true,
+          winner_deferred: true,
+          report_size: 4,
+          winners: [],
+          players: EVERYONE.map((participant_id) => ({
+            participant_id,
+            correct_count: null,
+            solved: false,
+          })),
+        },
+      },
+    }),
+  },
+  {
     name: "rules before the quiz",
     element: createElement(
       "main",

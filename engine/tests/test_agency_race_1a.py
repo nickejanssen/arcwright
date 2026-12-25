@@ -14,7 +14,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from engine.arc.models import ArcDefinition, PhaseDefinition, reading_ms
+from engine.arc.models import ArcDefinition, PhaseDefinition, PhaseLine, reading_ms
 from engine.arc.registry import load_arc_definition
 from engine.db.orm import Decision
 from engine.db.testing import make_sqlite_session_factory
@@ -26,6 +26,8 @@ from engine.session import case_brief, timed_responses
 from engine.session.choices import choose, remaining_budget, share_finding
 from engine.session.phases import (
     RoundError,
+    _phase_seconds,
+    _with_duration,
     current_phase,
     freeze_phase,
     host_move_on,
@@ -190,6 +192,22 @@ def test_every_written_line_is_the_employer_speaking():
     assert {line.speaker for beat, line in lines if beat != "how_to_play"} == {"Vesper"}
     assert all(line.speaker for _, line in lines)
     assert not any("look into" in line.text.lower() for _, line in lines)
+
+
+def test_an_unsolved_case_ends_when_its_few_lines_do_and_a_solved_one_keeps_its_time():
+    (scene,) = [
+        phase
+        for beat in agency_arc().beats
+        for phase in beat.phases or []
+        if phase.unsolved_lines
+    ]
+    escape = [_with_duration(line) for line in scene.unsolved_lines]
+    reading = sum(reading_ms(line.text) for line in scene.unsolved_lines)
+    assert _phase_seconds(scene, escape) == ceil(reading / 1000)
+    # A short escape (D-201), not the minute the whole truth is given.
+    assert 10 <= _phase_seconds(scene, escape) <= 35
+    solved = [PhaseLine(text="It was the gull.", speaker="Vesper")]
+    assert _phase_seconds(scene, solved) == scene.seconds == 60
 
 
 def test_the_tutorial_is_24_shots_each_with_a_staging_hint():

@@ -805,9 +805,14 @@ def _with_duration(line: PhaseLine) -> PhaseLine:
 
 
 def _phase_seconds(definition: PhaseDefinition, lines: list[PhaseLine]) -> int:
-    """The authored time, stretched when staged lines need longer to all play."""
+    """The authored time, stretched when staged lines need longer to all play.
+
+    The authored time is set for the phase's usual lines. A shorter opening, or
+    the few lines of an unsolved case, ends when its own lines do."""
     staged = sum(line.hints.duration_ms or 0 for line in lines)
-    if alternate_opening_lines(definition, lines):
+    if alternate_opening_lines(definition, lines) or _staged_unsolved(
+        definition, lines
+    ):
         return ceil(staged / 1000)
     return max(definition.seconds, ceil(staged / 1000))
 
@@ -818,6 +823,15 @@ def alternate_opening_lines(
     return bool(definition.alternate_opening_lines) and [
         line.text for line in lines
     ] == [line.text for line in definition.alternate_opening_lines]
+
+
+def _staged_unsolved(definition: PhaseDefinition, lines: list[PhaseLine]) -> bool:
+    return (
+        bool(definition.unsolved_lines)
+        and [line.text for line in lines]
+        == [line.text for line in definition.unsolved_lines]
+        and all(line.hints.duration_ms for line in lines)
+    )
 
 
 async def _begin_commit(db: AsyncSession, orm: OrmSession, arc: ArcDefinition) -> None:
