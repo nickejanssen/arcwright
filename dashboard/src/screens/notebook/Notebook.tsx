@@ -35,8 +35,9 @@ interface Props {
   getToken: (() => Promise<string>) | undefined;
   hideCaseBrief?: boolean;
   briefOnly?: boolean;
-  // Whose stars to show.
-  participantId?: string;
+  // Whose stars to show and save. Never left out: a star with no player is
+  // shared by every seat in the browser.
+  participantId: string | undefined;
 }
 
 export default function Notebook({
