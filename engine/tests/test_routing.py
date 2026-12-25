@@ -540,3 +540,16 @@ async def test_the_model_library_loads_once_when_asked() -> None:
     first = await router.load_model_library()
     assert first is await router.load_model_library()
     assert first is router.litellm
+
+
+@pytest.mark.asyncio
+async def test_a_model_library_that_cannot_load_is_logged_and_tried_again() -> None:
+    with patch.object(router, "_litellm", None):
+        with (
+            patch.object(router.importlib, "import_module", side_effect=ImportError),
+            structlog.testing.capture_logs() as logs,
+            pytest.raises(ImportError),
+        ):
+            await router.load_model_library()
+        assert [line["event"] for line in logs] == ["model_library_not_loaded"]
+        assert await router.load_model_library() is router.litellm
