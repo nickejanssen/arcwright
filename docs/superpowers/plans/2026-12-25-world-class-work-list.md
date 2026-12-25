@@ -154,6 +154,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** a tester who has never seen it picks a named find in under 10 s, and nothing hints at what is right.
 
 ### N2. A TV worth looking up at
+- **State, 25 December:** built as the Map: agents walk, searched rooms light up, one beat at a time beside the map, and in Last Call the lamps go out room by room with a stamp on each sealed report. A pretend search and Last Call hold no picture for over 30 s. Left: a live game, a real TV, Nico's yes on three new lines of words, and the footsteps and lamp sounds.
 - **Issues:** #772 item 8, #750 (TV map pins). **Size:** M. **Model:** strongest builder; this is design work.
 - **Now:** through each 5 minute investigation and the 4 minute Last Call, the TV barely moves.
 - **Goal:** the TV gives the room something to talk about roughly every 20 seconds.

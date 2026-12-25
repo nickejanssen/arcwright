@@ -416,18 +416,38 @@ test("the reveal sounds once as The Truth opens, and never when they got away", 
   });
 });
 
-test("a sleuth spent is heard once, and a reloaded TV does not repeat it", async () => {
+test("a sleuth spent on the map is heard once, one off it is not, and a reloaded TV repeats neither", async () => {
   await withSound(async () => {
-    const searching = (visitRevision: number) =>
+    const searching = (visitRevision: number, moves: number) =>
       screen(ThinkingTv, {
         phase: "choices",
         secondsLeft: 200,
-        plan: { visitRevision, places: [], cards: [], squirms: [] },
+        plan: {
+          visitRevision,
+          places: [
+            {
+              subjectId: "hall",
+              number: 1,
+              kind: "place",
+              label: "Hall",
+              name: null,
+              x: 50,
+              y: 50,
+              visitors: [],
+            },
+          ],
+          cards: [],
+          squirms: [],
+          whereabouts: [{ seq: moves, participantId: ME, subjectId: "hall" }],
+        },
       } as unknown as Partial<RoundState>);
-    const page = await mount(searching(3));
+    const page = await mount(searching(3, 1));
     assert.deepEqual(heard(), []);
-    await page.rerender(searching(4));
-    await page.rerender(searching(4));
+    // Somebody visits a person or a record: that is private, so no sound.
+    await page.rerender(searching(4, 1));
+    assert.deepEqual(heard(), []);
+    await page.rerender(searching(5, 2));
+    await page.rerender(searching(5, 2));
     assert.deepEqual(heard(), ["spend"]);
     await page.unmount();
   });

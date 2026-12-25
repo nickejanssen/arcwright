@@ -506,7 +506,7 @@ const card = (
   found: [{ label, name, drawing: "key" }],
 });
 
-test("the TV shows the shared plan: named pins, who found something, and what players chose to show", async () => {
+test("the TV shows the shared plan: the places, which have been searched, and what players chose to show", async () => {
   const page = await mount(
     tv({
       places: [
@@ -522,17 +522,9 @@ test("the TV shows the shared plan: named pins, who found something, and what pl
   assert.equal(
     page.container.querySelectorAll(".rd-pin-found").length,
     2,
-    "two places have a visitor or a shown find",
-  );
-  assert.deepEqual(
-    [...page.container.querySelectorAll(".rd-pin-name")].map(
-      (n) => n.textContent,
-    ),
-    ["Hall", "Boiler", "The cellar in full"],
-    "the short name, else the whole label",
+    "two places have been searched this round",
   );
   assert.ok(text.includes("Jordan shows: A brass key with a green ribbon"));
-  assert.equal(page.container.querySelectorAll(".rd-pin-mark").length, 3);
   assert.equal(page.container.querySelectorAll("button.rd-pin").length, 0);
   assert.ok(!text.includes("SECRET"));
   await page.unmount();
@@ -683,7 +675,7 @@ test("the TV shows the two newest by their number, whatever order they arrive in
   await page.unmount();
 });
 
-test("a find shown in an earlier round stays on the TV, and keeps its pin when the place is on this plan", async () => {
+test("a find shown in an earlier round stays on the TV, and names its place when the map does not have it", async () => {
   const page = await mount(
     tv({
       places: [place("hall", 1, "Hall", 20, 60, [])],
@@ -695,26 +687,34 @@ test("a find shown in an earlier round stays on the TV, and keeps its pin when t
   );
   assert.ok(page.text().includes("Thing from before"));
   assert.ok(page.text().includes("Thing from elsewhere"));
-  // The place is not visited this round but wears a find: the shape shows it.
-  assert.equal(page.container.querySelectorAll(".rd-pin-found").length, 1);
-  assert.equal(
-    page.container.querySelectorAll(".rd-pin-badge").length,
-    1,
-    "its drawing sits in the shape",
+  // Only the place that is not on this round's map is named on its card.
+  assert.deepEqual(
+    [...page.container.querySelectorAll(".tv-shared-who")].map(
+      (who) => who.textContent,
+    ),
+    ["The gone in full"],
   );
   await page.unmount();
 });
 
-test("many visitors at one place show one initial and a count", async () => {
-  const ids = ["p1", "p2", "p3", "p4", "p5"];
-  const page = await mount(
-    tv({ places: [place("hall", 1, "Hall", 20, 60, ids)], cards: [] }),
+test("with no map the TV's list says who is where, by the number on their card", async () => {
+  const page = await withMap(null, () =>
+    mountBare(
+      tv({
+        places: [
+          place("hall", 1, "Hall", 20, 60, ["p1", "p2"]),
+          place("boiler", 2, "Boiler", 70, 40, ["p1"]),
+        ],
+        cards: [],
+        whereabouts: [
+          { seq: 1, participantId: "p2", subjectId: "hall" },
+          { seq: 2, participantId: "p1", subjectId: "boiler" },
+        ],
+      }),
+    ),
   );
-  const marks = [...page.container.querySelectorAll(".rd-pin-mark")].map(
-    (m) => m.textContent,
-  );
-  assert.equal(marks.length, 2, "two chips, so they fit the shape");
-  assert.equal(marks[1], "+4");
+  const list = page.container.querySelector(".sp-list, .rd-plan")!;
+  assert.match(list.textContent ?? "", /Hall.*2.*Boiler.*1/s);
   await page.unmount();
 });
 

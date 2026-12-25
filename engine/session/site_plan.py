@@ -9,10 +9,16 @@ and the key of its small drawing, never its text. A find shown at a person or a
 brief, or in an earlier round, has a card too; its place is named instead of
 numbered when it is not on this round's plan. Nothing a player found but did not
 show is in here. Built from saved decisions, so a restart loses nothing.
+
+It also says which place on the plan each player searched last, in the order they
+got there. A visit to anything that has no position on the plan stays private: it
+never appears here, moves nobody and leaves no gap in the numbers. In the commit
+phase the plan is only that: the places, and where everyone ended up.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -20,8 +26,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from engine.arc.models import PhaseKind
+from engine.arc.models import ArcDefinition, PhaseKind
 from engine.arc.registry import load_arc_definition
+from engine.case.authored.models import AuthoredCase, AuthoredSubject
 from engine.db.orm import Decision
 from engine.db.orm import Session as OrmSession
 from engine.session import phases
@@ -62,6 +69,8 @@ class PlanPlace:
     y: float
     visitors: tuple[str, ...]
     """Participant IDs who found something here this round, in the order they did."""
+    searched: bool = False
+    """Somebody has searched here in this game, this round or an earlier one."""
 
 
 @dataclass(frozen=True)
@@ -78,21 +87,36 @@ class Squirm:
 
 
 @dataclass(frozen=True)
+class Whereabouts:
+    """The place on the plan a player searched last. Says that they went there,
+    never what they found."""
+
+    seq: int
+    """1 for the first move between places in the game, then 2, 3 and so on. A
+    move is a first search at a place other than the one the player is at."""
+    participant_id: str
+    subject_id: str
+
+
+@dataclass(frozen=True)
 class PlanView:
     places: tuple[PlanPlace, ...]
     cards: tuple[SharedCard, ...]
     squirms: tuple[Squirm, ...] = ()
+    """The newest reactions, oldest first."""
     activity: tuple[dict[str, str | int], ...] = ()
     inactive: bool = False
     visit_revision: int = 0
-    """The newest reactions, oldest first."""
+    whereabouts: tuple[Whereabouts, ...] = ()
+    """One entry for each player who has searched a place, latest move last."""
 
 
 async def public_plan(
     db: AsyncSession, session_id: UUID, *, now: datetime | None = None
 ) -> PlanView | None:
-    """The plan for the current beat while its choices phase runs, else None
-    (also None when the beat has no place on the plan)."""
+    """The plan for the current beat while its choices phase runs, or every place
+    offered so far while the commit phase does, else None (also None when there
+    is no place on the plan)."""
     orm = await db.get(OrmSession, session_id)
     if orm is None:
         return None
@@ -100,12 +124,17 @@ async def public_plan(
     if arc is None or not arc.is_phased:
         return None
     state = await phases.current_phase(db, session_id)
-    if state is None or state.phase != PhaseKind.choices.value:
+    if state is None or state.phase not in (
+        PhaseKind.choices.value,
+        PhaseKind.commit.value,
+    ):
         return None
     case = await session_case(db, session_id, arc)
     if case is None:
         return None
     beat_id = state.beat_id
+    if state.phase == PhaseKind.commit.value:
+        return await _closing_plan(db, session_id, arc, case, beat_id)
     on_plan = case.plan_places(beat_id)
     if not on_plan:
         return None
@@ -135,6 +164,9 @@ async def public_plan(
     last_action: dict[str, datetime] = {}
     first_find = False
     visit_revision = 0
+    searched = _searched(rows)
+    placed = {s.subject_id for s in case.subjects if s.plan is not None}
+    seq = 0
 
     def recent(timestamp: datetime) -> bool:
         if now is None:
@@ -143,9 +175,20 @@ async def public_plan(
             timestamp = timestamp.replace(tzinfo=timezone.utc)
         return now - timestamp <= timedelta(seconds=40)
 
-    for seq, row in enumerate(rows, start=1):
+    for row in rows:
         who = str(row.context["participant_id"])
         subject_id = str(row.context["subject_id"])
+        # Only what the room may know is counted, so a private visit leaves no gap.
+        if (
+            row.decision_type == SHARE_DECISION
+            or (row.decision_type == CONFRONT_DECISION and row.outcome.get("caught"))
+            or (
+                row.decision_type == CHOICE_DECISION
+                and row.outcome.get("first_time")
+                and subject_id in placed
+            )
+        ):
+            seq += 1
         if arc.choice_config.public_progress and row.context.get("beat_id") == beat_id:
             if row.decision_type == SHARE_DECISION:
                 if recent(row.timestamp):
@@ -156,7 +199,7 @@ async def public_plan(
             elif row.decision_type == CHOICE_DECISION and row.outcome.get("first_time"):
                 visit_revision += 1
                 last_action[who] = row.timestamp
-                if row.outcome.get("gave"):
+                if row.outcome.get("gave") and subject_id in placed:
                     if not first_find:
                         if recent(row.timestamp):
                             activity.append({"seq": seq, "kind": "first_find"})
@@ -197,21 +240,15 @@ async def public_plan(
             )
         )
 
-    places = []
-    for subject in on_plan:
-        assert subject.plan is not None
-        places.append(
-            PlanPlace(
-                subject_id=subject.subject_id,
-                number=numbers[subject.subject_id],
-                kind=subject.kind,
-                label=subject.label,
-                name=subject.name,
-                x=subject.plan.x,
-                y=subject.plan.y,
-                visitors=tuple(visitors.get(subject.subject_id, ())),
-            )
+    places = [
+        _place(
+            subject,
+            numbers[subject.subject_id],
+            tuple(visitors.get(subject.subject_id, ())),
+            subject.subject_id in searched,
         )
+        for subject in on_plan
+    ]
     squirms = [
         Squirm(
             seq=seq,
@@ -252,4 +289,94 @@ async def public_plan(
         activity=tuple(sorted(activity, key=lambda event: int(event["seq"]))),
         inactive=inactive,
         visit_revision=visit_revision,
+        whereabouts=_whereabouts(rows, placed),
+    )
+
+
+def _searched(rows: Sequence[Decision]) -> frozenset[str]:
+    return frozenset(
+        str(row.context["subject_id"])
+        for row in rows
+        if row.decision_type == CHOICE_DECISION and row.outcome.get("first_time")
+    )
+
+
+def _whereabouts(
+    rows: Sequence[Decision], placed: Collection[str]
+) -> tuple[Whereabouts, ...]:
+    """Each player's latest place on the plan, from the choices in the order they
+    were made."""
+    latest: dict[str, Whereabouts] = {}
+    moves = 0
+    for row in rows:
+        subject_id = str(row.context["subject_id"])
+        if (
+            row.decision_type != CHOICE_DECISION
+            or not row.outcome.get("first_time")
+            or subject_id not in placed
+        ):
+            continue
+        who = str(row.context["participant_id"])
+        if who in latest and latest[who].subject_id == subject_id:
+            continue
+        moves += 1
+        latest[who] = Whereabouts(moves, who, subject_id)
+    return tuple(sorted(latest.values(), key=lambda at: at.seq))
+
+
+async def _closing_plan(
+    db: AsyncSession,
+    session_id: UUID,
+    arc: ArcDefinition,
+    case: AuthoredCase,
+    beat_id: str,
+) -> PlanView | None:
+    """Every place offered up to this beat, and where each player ended up."""
+    subjects: dict[str, AuthoredSubject] = {}
+    for beat in arc.beats:
+        for subject in case.plan_places(beat.beat_id):
+            subjects.setdefault(subject.subject_id, subject)
+        if beat.beat_id == beat_id:
+            break
+    if not subjects:
+        return None
+    rows = (
+        (
+            await db.execute(
+                select(Decision)
+                .where(
+                    Decision.session_id == session_id,
+                    Decision.decision_type == CHOICE_DECISION,
+                )
+                .order_by(Decision.timestamp, Decision.decision_id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    searched = _searched(rows)
+    return PlanView(
+        places=tuple(
+            _place(subject, number, (), subject.subject_id in searched)
+            for number, subject in enumerate(subjects.values(), start=1)
+        ),
+        cards=(),
+        whereabouts=_whereabouts(rows, subjects),
+    )
+
+
+def _place(
+    subject: AuthoredSubject, number: int, visitors: tuple[str, ...], searched: bool
+) -> PlanPlace:
+    assert subject.plan is not None
+    return PlanPlace(
+        subject_id=subject.subject_id,
+        number=number,
+        kind=subject.kind,
+        label=subject.label,
+        name=subject.name,
+        x=subject.plan.x,
+        y=subject.plan.y,
+        visitors=visitors,
+        searched=searched,
     )

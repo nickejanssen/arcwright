@@ -821,7 +821,7 @@ Recorded from the founder's answers in session on 2026-11-18. Decision row: D-13
 
 # Q2 Answered: A Quiet TV During Thinking Time (2026-11-18)
 
-**Replaced on 2026-12-02 by D-169:** the investigation is shared on the TV too, with private reading still on phones. This section is kept as the record of the earlier answer.
+**Replaced on 2026-12-02 by D-169:** the investigation is shared on the TV too, with private reading still on phones. Since 2026-12-25 the TV also moves while players think: it is the Map (D-225, [living-tv-and-line-up.md](../design/fun-redesign/living-tv-and-line-up.md)). This section is kept as the record of the earlier answer.
 
 Recorded from the founder's answer in session on 2026-11-18. Decision row: D-134. Also recorded on issue #355. This answers Q2 only; it does not approve this spec.
 

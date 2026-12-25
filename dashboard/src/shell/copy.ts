@@ -282,6 +282,10 @@ export const copy = {
     tvSquirm: (name: string, subject: string) =>
       `${name} made ${subject} squirm!`,
     tvShows: (name: string) => `${name} shows:`,
+    tvSearched: (name: string) => `${name} searched:`,
+    tvQuestioned: (name: string) => `${name} questioned:`,
+    tvUnsearched: "Nobody has searched it yet.",
+    tvUnspoken: "Nobody has spoken to them yet.",
     tvMoreShown: (n: number) => `and ${n} more shown`,
     tvMoreFinds: (n: number) => `+${n} more`,
     tvMoreMarks: (n: number) => `+${n}`,
@@ -338,8 +342,7 @@ export const copy = {
       picture: "The little picture is what you found.",
       locked: "Lock: you need another find first.",
       selected: "Ring: the one you have open.",
-      letter:
-        "A letter on the TV: that detective found something there. +2 means two more did.",
+      agent: "A number on the TV: where that detective searched last.",
     },
     more: "People, briefs and place names",
     placesHeading: "On the map, by name",

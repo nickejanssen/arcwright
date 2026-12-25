@@ -158,6 +158,35 @@ const SQUIRM_PLAN = {
   squirms: [SQUIRM],
 };
 
+// The living map on a crowded layout, its last place with as long a name as a
+// case gives one. `at` says which place each player searched last.
+const LONG_PLACE = "The keeper's cupboard beneath the stairs";
+const livingPlan = (
+  at: readonly number[],
+): NonNullable<RoundState["plan"]> => ({
+  places: Array.from({ length: 10 }, (_, i) => {
+    const visitors = EVERYONE.filter((_, player) => at[player] === i);
+    return {
+      subjectId: `dense-${i}`,
+      number: i + 1,
+      kind: "place",
+      label: `Place number ${i + 1}`,
+      name: i === 9 ? LONG_PLACE : null,
+      x: 50,
+      y: 50,
+      visitors,
+      searched: visitors.length > 0,
+    };
+  }),
+  cards: [],
+  squirms: [],
+  whereabouts: at.map((place, i) => ({
+    seq: i + 1,
+    participantId: EVERYONE[i],
+    subjectId: `dense-${place}`,
+  })),
+});
+
 const lines = (texts: string[]) =>
   texts.map((text) => ({ text, speaker: "Harbourmaster", hints: {} }));
 
@@ -764,6 +793,90 @@ const SCREENS: Screen[] = [
     expect: [copy.round.tvSquirm(NAMES[1], SQUIRM.subjectLabel)],
   },
   {
+    // Four long names walk at once.
+    name: "choices, everybody searches at once",
+    element: active({ phase: "choices", plan: livingPlan([]) }),
+    turns: [
+      active({ phase: "choices", plan: livingPlan([]) }),
+      active({ phase: "choices", plan: livingPlan([0, 1, 2, 3]) }),
+    ],
+    expect: NAMES.map((name) => copy.round.tvSearched(name)),
+  },
+  {
+    // One agent, on their last sleuth, somewhere with a long name.
+    name: "choices, one agent searches",
+    element: active({ phase: "choices", plan: livingPlan([]) }),
+    turns: [
+      active({ phase: "choices", plan: livingPlan([]) }),
+      active({
+        phase: "choices",
+        players: PLAYERS.map((p) => ({ ...p, budget: 1 })),
+        plan: livingPlan([9]),
+      }),
+    ],
+    expect: [copy.round.tvSearched(NAMES[0]), LONG_PLACE, copy.round.left(1)],
+  },
+  {
+    name: "choices, a place nobody has searched",
+    element: active({ phase: "choices", plan: livingPlan([]) }),
+    turns: [
+      active({ phase: "choices", plan: livingPlan([]) }),
+      active({ phase: "choices", plan: livingPlan([]) }),
+    ],
+    expect: [copy.round.tvUnsearched],
+  },
+  {
+    // A new round: everybody still stands where they were in the last one,
+    // which this round's map does not mark.
+    name: "choices, a new round with new places",
+    element: active({
+      phase: "choices",
+      plan: {
+        ...livingPlan([0, 1, 2, 3]),
+        places: livingPlan([]).places.slice(4),
+      },
+    }),
+    expect: ["On the table"],
+  },
+  {
+    name: "choices, somebody shows a long find",
+    element: active({ phase: "choices", plan: livingPlan([0, 1, 2, 3]) }),
+    turns: [
+      active({ phase: "choices", plan: livingPlan([0, 1, 2, 3]) }),
+      active({
+        phase: "choices",
+        plan: {
+          ...livingPlan([0, 1, 2, 3]),
+          cards: [
+            {
+              ...PLAN_CARDS[3],
+              found: [
+                { label: LONG[0].slice(0, 160), name: null, drawing: "letter" },
+              ],
+            },
+          ],
+        },
+      }),
+    ],
+    expect: [LONG[0].slice(0, 160)],
+  },
+  ...(
+    [
+      ["the lights go out", 100, [true, false, true, false]],
+      ["the last lamp", 20, [false, true, false, false]],
+      ["every report sealed", 90, [true, true, true, true]],
+    ] as const
+  ).map(([name, secondsLeft, locked]) => ({
+    name: `last call, ${name}`,
+    element: active({
+      phase: "commit",
+      secondsLeft,
+      plan: livingPlan([0, 1, 1, 9]),
+      players: PLAYERS.map((p, i) => ({ ...p, locked: locked[i] })),
+    }),
+    expect: [...NAMES, copy.endgame.lastCallPrompt],
+  })),
+  {
     name: "bridge",
     element: active({ phase: "bridge" }),
     expect: LONG.slice(0, 2),
@@ -1117,6 +1230,35 @@ function planProblems(tag: string): string[] {
     if (pin.tagName === "BUTTON" && (box.width < 44 || box.height < 44)) {
       out.push(`${tag}: the pin of "${who}" is too small to tap`);
     }
+  }
+  // The TV's agents: whole, on the map, and no number under another's token.
+  const agents = [
+    ...frame.querySelectorAll<HTMLElement>(".sp-agent:not([data-away])"),
+  ].map((agent) => ({
+    seat: agent.textContent,
+    box: agent.getBoundingClientRect(),
+  }));
+  agents.forEach((a, i) => {
+    if (outside(a.box, planBox, 1, 1))
+      out.push(`${tag}: agent ${a.seat} is cut off by the map's edge`);
+    for (const b of agents.slice(i + 1)) {
+      const apart = Math.hypot(a.box.x - b.box.x, a.box.y - b.box.y);
+      if (apart < a.box.width * 0.85)
+        out.push(`${tag}: agent ${a.seat} covers agent ${b.seat}`);
+    }
+  });
+  // D-194: nothing beside or on the TV's map is under 40px at 1080p.
+  for (const node of document.querySelectorAll<HTMLElement>(
+    ".tv-plan-stage :is(p, li, h2, strong, span)",
+  )) {
+    const words = [...node.childNodes].some(
+      (child) => child.nodeType === 3 && child.textContent?.trim(),
+    );
+    if (!words || node.closest(".rd-pin")) continue;
+    if (node.getClientRects().length === 0) continue;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (parseFloat(getComputedStyle(node).fontSize) < rem * 2.5 - 0.1)
+      out.push(`${tag}: "${clip(node.textContent ?? "")}" is under 40px`);
   }
   return out;
 }

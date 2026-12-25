@@ -1954,13 +1954,107 @@ html:has(.tv-root) {
   --sp-name: 13px;
   --sp-mark: max(18px, 2.4cqw);
 }
-.tv-root .sp-layer {
-  --sp-name: 2.9cqw;
-}
 .sp-image {
   display: block;
   width: 100%;
   height: 100%;
+}
+/* What moves on the TV's map (MapLife.tsx). */
+.sp-life {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sp-veil {
+  fill: var(--bg);
+}
+.sp-glow-stop {
+  stop-color: var(--gold);
+}
+.sp-lamp,
+.sp-veil {
+  transition: opacity 1.7s ease-in-out;
+}
+.sp-trail line {
+  stroke: var(--cream);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-dasharray: 0 3;
+}
+.sp-trail[data-seat="1"] line {
+  stroke: var(--player-1);
+}
+.sp-trail[data-seat="2"] line {
+  stroke: var(--player-2);
+}
+.sp-trail[data-seat="3"] line {
+  stroke: var(--player-3);
+}
+.sp-trail[data-seat="4"] line {
+  stroke: var(--player-4);
+}
+.sp-trail line.sp-trail-edge {
+  stroke: var(--bg);
+  stroke-width: 2.2;
+}
+.sp-agent {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  transition:
+    left 1.7s ease-in-out,
+    top 1.7s ease-in-out;
+}
+/* Not on the map yet: they wait under its bottom edge. */
+.sp-agent[data-away] {
+  visibility: hidden;
+}
+/* The place the screen is talking about. */
+.sp-calling {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin: -3.25rem 0 0 -3.25rem;
+  border: 0.4rem solid var(--gold);
+  border-radius: 50%;
+  animation: rd-calling 1.2s ease-in-out infinite;
+}
+@keyframes rd-calling {
+  50% {
+    transform: scale(1.22);
+  }
+}
+/* The last half minute of Last Call, on the side away from the last lamp. */
+.sp-last-clock {
+  position: absolute;
+  z-index: 3;
+  left: 23%;
+  top: 50%;
+  padding: 0 0.12em;
+  background: var(--bg);
+  color: var(--gold);
+  border: 0.35rem solid var(--gold);
+  border-radius: 1.5rem;
+  font-size: 11rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  transform: translate(-50%, -50%);
+  animation: rd-heart 1s ease-in-out infinite;
+}
+.sp-last-clock[data-side] {
+  left: 77%;
+}
+@keyframes rd-heart {
+  15% {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  30% {
+    transform: translate(-50%, -50%);
+  }
 }
 .rd-pin-spot {
   position: absolute;
@@ -2417,19 +2511,22 @@ html:has(.tv-root) {
   padding-bottom: 14rem;
 }
 
-/* The TV's site plan: the plan on the left, what players showed on the right,
-   all inside the one stage zone. */
-.tv-plan-stage {
+/* The TV's site plan: the living map on the left, as tall as the stage, and one
+   thing at a time beside it. Nothing here is under 2.5rem, 40px at 1080p. */
+.tv-panel.tv-plan-stage {
   display: flex;
   flex-direction: row;
   align-items: stretch;
   justify-content: flex-start;
-  gap: 2rem;
-  text-align: left;
+  gap: 1.5rem;
   min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  text-align: left;
 }
 .tv-plan-wrap {
-  flex: 0 1 55%;
+  flex: 0 1 54%;
   height: 100%;
   min-width: 0;
   container-type: size;
@@ -2437,49 +2534,16 @@ html:has(.tv-root) {
   align-items: center;
   justify-content: center;
 }
+.tv-last-call .tv-plan-wrap {
+  flex-basis: 65%;
+}
 .tv-plan-wrap .rd-plan {
   max-height: 100%;
   overflow: hidden;
 }
-/* The map takes the width its height allows, so what stands beside it is
-   set a size smaller. */
-.tv-plan-side .tv-plan-heading,
-.tv-plan-side .tv-found-line {
-  font-size: 2rem;
-}
-.tv-plan-side .tv-shared-card {
-  gap: 0.35rem;
-  padding: 0.5rem 0.75rem;
-}
-.tv-plan-side .tv-shared-num {
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.75rem;
-}
-.tv-plan-side .rd-object.tv-shared-object {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-.tv-plan-side .tv-squirm {
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-}
-.tv-plan-side .tv-squirm .rd-portrait {
-  width: 5rem;
-  height: 5.75rem;
-}
-.tv-plan-side .tv-squirm-text {
-  font-size: 2rem;
-}
 /* As wide as the stage's height allows the whole picture to be. */
 .tv-plan-wrap .rd-plan[data-map="picture"] {
-  width: min(
-    100cqw,
-    calc(
-      (100cqh - 2.75rem - 56px - var(--sp-below, 0px)) * var(--sp-aspect) +
-        2.25rem
-    )
-  );
+  width: min(100cqw, calc((100cqh - var(--sp-below, 0px)) * var(--sp-aspect)));
 }
 .tv-plan-side {
   flex: 1;
@@ -2487,6 +2551,7 @@ html:has(.tv-root) {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  padding: 1rem 1.25rem;
   overflow: hidden;
 }
 .tv-plan-top {
@@ -2495,12 +2560,9 @@ html:has(.tv-root) {
   justify-content: space-between;
   gap: 1rem;
 }
-.tv-plan-heading {
-  font-size: 2.5rem;
-  line-height: 1.2;
-}
+.tv-plan-heading,
 .tv-found-line {
-  font-size: 2.5rem;
+  font-size: var(--tv-text);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -2512,38 +2574,23 @@ html:has(.tv-root) {
   gap: 0.75rem;
   min-height: 0;
 }
-/* Who and what on top, then each find on its own line at the card's full width. */
+/* Who on top, then each find on its own line at the card's full width. */
 .tv-shared-card {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
   background: var(--paper);
   color: var(--paper-ink);
   border: 4px solid var(--accent);
   border-radius: 0.75rem;
 }
-.tv-shared-num {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 3.25rem;
-  height: 3.25rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  border-radius: 50%;
-  font-size: 2.25rem;
-  font-weight: bold;
-}
-/* A long name takes a line of its own. */
 .tv-shared-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.75rem;
-  font-size: 2.5rem;
+  gap: 0.75rem;
+  font-size: var(--tv-text);
   line-height: 1.1;
 }
 .tv-shared-finds {
@@ -2558,8 +2605,8 @@ html:has(.tv-root) {
   gap: 0.6rem;
 }
 .rd-object.tv-shared-object {
-  width: 4rem;
-  height: 4rem;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 .tv-shared-finds strong {
   flex: 1;
@@ -2568,9 +2615,200 @@ html:has(.tv-root) {
 }
 .tv-shared-finds strong,
 .tv-shared-more {
-  font-size: 2.5rem;
+  font-size: var(--tv-text);
   font-weight: bold;
   line-height: 1.1;
+}
+/* A find on its own takes the size its words allow. */
+.tv-beat .tv-shared {
+  justify-content: center;
+}
+.tv-beat .tv-shared-card {
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+.tv-beat .tv-shared-card[data-short] strong {
+  font-size: 4.25rem;
+}
+.tv-beat [data-short] .rd-object.tv-shared-object {
+  width: 5rem;
+  height: 5rem;
+}
+
+/* An agent's seat number and colour, the same on the map and in the ledger. */
+.tv-seat,
+.sp-agent {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 3.8rem;
+  height: 3.8rem;
+  background: var(--cream);
+  color: var(--on-accent);
+  border: 0.25rem solid var(--bg);
+  border-radius: 50%;
+  font-family: var(--font-read);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.tv-seat[data-seat="1"],
+.sp-agent[data-seat="1"] {
+  background: var(--player-1);
+  color: var(--on-accent);
+}
+.tv-seat[data-seat="2"],
+.sp-agent[data-seat="2"] {
+  background: var(--player-2);
+  color: var(--on-accent);
+}
+.tv-seat[data-seat="3"],
+.sp-agent[data-seat="3"] {
+  background: var(--player-3);
+  color: var(--on-accent);
+}
+.tv-seat[data-seat="4"],
+.sp-agent[data-seat="4"] {
+  background: var(--player-4);
+  color: var(--on-accent);
+}
+
+/* One thing that has just happened, said large. */
+.tv-beat {
+  justify-content: center;
+  border-width: 0.25rem;
+  border-color: var(--gold);
+  animation: rd-beat-in 0.45s ease-out both;
+}
+.tv-beat[data-beat="quiet"] {
+  border-style: dashed;
+  text-align: center;
+}
+.tv-beat-place {
+  color: var(--gold);
+  font-size: var(--tv-hero);
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.tv-beat-line {
+  font-size: var(--tv-name);
+  line-height: 1.15;
+}
+.tv-moves {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.tv-moves li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.tv-move {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tv-move-who,
+.tv-move-place,
+.tv-move-left {
+  font-size: var(--tv-text);
+  line-height: 1.1;
+}
+.tv-move-place {
+  color: var(--gold);
+  font-weight: 800;
+}
+.tv-moves[data-count="1"] li {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.tv-moves[data-count="1"] .tv-move-who {
+  font-size: var(--tv-name);
+}
+.tv-moves[data-count="1"] .tv-move-place {
+  font-size: var(--tv-hero);
+  line-height: 1.05;
+}
+.tv-moves[data-count="1"] .tv-move-left {
+  align-self: flex-start;
+  margin-top: 1rem;
+  padding: 0.1em 0.6em;
+  background: var(--danger);
+  color: var(--text);
+  border: 0.2rem solid var(--gold);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+@keyframes rd-beat-in {
+  from {
+    /* Grows from smaller: one that slid in would count as too wide while the
+       stage measures its words (stageFit.ts). */
+    transform: scale(0.9);
+  }
+}
+
+/* Last Call beside its map: the order, then a report for each player. */
+.tv-last-prompt {
+  font-size: var(--tv-text);
+  line-height: 1.15;
+}
+.tv-seals {
+  list-style: none;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.tv-seal {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.25rem dashed var(--paper-ink);
+  border-radius: 0.75rem;
+}
+.tv-seal[data-sealed] {
+  border: 0.25rem solid var(--gold);
+}
+.tv-seal[data-landing] {
+  box-shadow: 0 0 1.5rem var(--gold);
+}
+.tv-seal-who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.tv-seal-name {
+  max-width: 100%;
+  font-size: var(--tv-text);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.tv-seal-state,
+.tv-seal .cf-stamp {
+  font-size: var(--tv-text);
+  line-height: 1.1;
+}
+.tv-seal .cf-stamp {
+  padding: 0 0.4em;
+  border-width: 0.12em;
+  letter-spacing: 0.04em;
+  margin-top: 0.4rem;
+  transform: rotate(-1.5deg);
+  box-shadow: none;
 }
 
 /* Findings read as pages from a file. */
@@ -2867,7 +3105,7 @@ html:has(.tv-root) {
   background: var(--accent);
   color: var(--on-accent);
   border-radius: 1rem;
-  font-size: 1.75rem;
+  font-size: var(--tv-text);
   font-weight: bold;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -3026,7 +3264,7 @@ html:has(.tv-root) {
 .tv-squirm-text {
   flex: 1;
   min-width: 0;
-  font-size: 2.75rem;
+  font-size: var(--tv-name);
   font-weight: bold;
   line-height: 1.15;
   overflow-wrap: anywhere;
