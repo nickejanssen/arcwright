@@ -47,20 +47,25 @@ function Counts({
     >
       <section className="tv-panel tv-verdict tv-m4-verdict">
         <p className="tv-m4-status">{caseStatus(result)}</p>
-        <ul className="tv-report-counts">
-          {scores.flatMap((score) =>
-            score.count === null
-              ? []
-              : [
-                  <li key={score.id}>
-                    <span>{score.name}</span>
-                    <strong>
-                      {copy.endgame.cardCount(score.count, result.report_size)}
-                    </strong>
-                  </li>,
-                ],
-          )}
-        </ul>
+        {scores.some((score) => score.count !== null) && (
+          <ul className="tv-report-counts">
+            {scores.flatMap((score) =>
+              score.count === null
+                ? []
+                : [
+                    <li key={score.id}>
+                      <span>{score.name}</span>
+                      <strong>
+                        {copy.endgame.cardCount(
+                          score.count,
+                          result.report_size,
+                        )}
+                      </strong>
+                    </li>,
+                  ],
+            )}
+          </ul>
+        )}
         {result.decided_by === "closest_tie" && (
           <>
             <p className="tv-m4-status">{winReason(result, scores)}</p>
