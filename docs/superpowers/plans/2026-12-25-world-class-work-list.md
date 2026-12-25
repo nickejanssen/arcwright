@@ -14,7 +14,7 @@ supersedes: []
 # Everything between Nightcap and world class, ready to hand out
 
 **For:** the next orchestrator. Nico, 25 December 2026: "The next orchestrator will handle all of the remaining items to satisfy all personas, inspirations, and remain items for the game to be best in class and world class", and "The list should have enough detail that it can easily spawn off child sessions to complete the work."
-**Checked against:** `main` at d7c41205 plus [#773](https://github.com/nickejanssen/arcwright/pull/773).
+**Checked against:** [#773](https://github.com/nickejanssen/arcwright/pull/773) and [#775](https://github.com/nickejanssen/arcwright/pull/775), and two evenings played in the real game on 24 December, one solved and one not.
 **Issues own status, this page owns the order and the briefs.** [#700](https://github.com/nickejanssen/arcwright/issues/700) stays the master list. No case content here (D-153).
 
 ## The short version
@@ -46,6 +46,21 @@ Never put case solutions, suspect names or clue wording in git, issues, screensh
 Do not run the live game; only the orchestrator does. Write tests with the change. Run focused tests, push once, open a PR with the template filled in, then stop. Don't poll CI. Report: what a player will notice, what you proved and how, what you didn't check, the weakest part.
 ```
 
+### Quality checks: a package is done only when all of these pass
+
+The orchestrator runs these, not the builder.
+
+1. **Personas.** Play the changed part as each persona the package names (see "Every persona today"), then as Competitive, Newcomer, Story lover and Puzzle lover. Write one line each: what they felt, what they'd complain about. All 27 are in `docs/roadmap/operations/nightcap-test-plan-and-report-card.md`, section 2.
+2. **Any screen.** No text hidden, cut or overlapping on a normal TV, a squarer one, an ultrawide and half a PC window, and on phones from 320 px. Fix the rule, not the screen: sizes come from the `--tv-*` scale, never a one-off number.
+3. **One look.** From across a room you know at once what is happening, who it is about and what to do next. One big thing per screen; everything else is quieter.
+4. **Nobody waits.** No phone has nothing to do for over 20 s, and no TV screen stands still for over 30 s while people play.
+5. **The inspirations.** Name the one it should feel like, and what that game does better than ours right now. If the answer is "a lot", it isn't done.
+6. **Mini-games:** M1 to M11 in `docs/design/fun-redesign/mini-game-bar.md`, each with a screenshot.
+7. **The real game.** Seen working from the launcher, TV and phones, with the sound on. Tests alone don't count.
+8. **Independent review** of the exact commit, asked to break it, using data the engine really sends.
+
+After every two waves, play a whole evening and fill in the report card again. The persona grades must go up; if one doesn't, say why before starting more work.
+
 ## Already fixed (24 and 25 December)
 
 | Area | What was fixed | Where |
@@ -63,6 +78,8 @@ Do not run the live game; only the orchestrator does. Write tests with the chang
 | Speed | Start to first screen went from 23 s to 8 s on this PC. The case check is six times faster | #768, #769, #770 |
 | Sound, art | Nico's finished sound effects, music, pictures, lobby video and tutorial voice are in the game | #741, #760, #761 |
 | Tools | Pretend players for four games; pretend whole evenings with a report | #751, #753 |
+| Ending | A loss no longer holds one line for 48 s, and it fills the screen; so do the awards | #775 |
+| Screens | Pictures with no words over them are no longer darkened; the sound button fits during mini-games | #775 |
 | Case data | Six bookkeeping notes no longer show as finds or count as evidence (private file, on Nico's PC) | #749 |
 | Knowledge base | One page each for where Arcwright and Nightcap stand | #771 |
 
@@ -72,6 +89,7 @@ Do not run the live game; only the orchestrator does. Write tests with the chang
 |---|---|---|---|
 | D1 | What replaces the ending lines that read like stage directions | The orchestrator drafts plain spoken lines; Nico edits | N4 |
 | D2 | Two finds say almost the same thing and only one counts as evidence (#749) | Accept both | N7 |
+| D8 | 37 of the 101 finds are cut mid-sentence ("..."), and 20 more open a quote and never close it. The full sentences are in the case file, but run up to 333 characters | The orchestrator drafts a short name for each, like the 32 that have one; Nico edits | N1, N7 |
 | D3 | Build the approved "save before reply" fix (#712) | Yes. The plan is approved (D-223); it needs a go-ahead | E1 |
 | D4 | The repository is public and holds case 1's solution (#602) | Make it private before any friend plays | Friends |
 | D5 | Vesper's voice after the tutorial: when to record (#697, #698) | After W1, in one or two sittings, highest-value lines first | S2 |
@@ -82,12 +100,12 @@ Do not run the live game; only the orchestrator does. Write tests with the chang
 
 | Wave | Orchestrator | Builder 1 | Builder 2 |
 |---|---|---|---|
-| 1 | P1 Nico's solo run, then rank his notes | N1 Evidence picking | M1 Lock Race on real phones |
+| 1 | P1 Nico's solo run, then rank his notes | N7, then N1 Evidence picking | M1 Lock Race on real phones |
 | 2 | P2 Issue clean-up | N2 A living TV | E2 Clock stops when the engine stops |
 | 3 | W1 Writing pass with Nico | N3 The truth on your phone | M2 Battle of Wits |
 | 4 | S2 Recording with Nico | N4 The ending as theatre | E1 Save before reply |
-| 5 | P3 Full rehearsal on real devices | N5 The first five minutes | N6 Small faults |
-| 6 | P4 Friends | M3 Mini-game reactions | E3 Cost and logs |
+| 5 | P3 Full rehearsal on real devices | N5 The first five minutes | E4 Move on and a tap |
+| 6 | P4 Friends | M3 Mini-game reactions, then N6 Small faults | E3 Cost and logs |
 
 N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes from P1 outrank this order.
 
@@ -96,6 +114,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ### N1. Picking evidence should feel like detective work
 - **Issues:** #772 item 6, #678. **Size:** M. **Model:** mid-tier builder.
 - **Now:** Evidence is one alphabetical list of about 30 long lines on a phone, under a clock.
+- **Also seen:** many entries end in "..." or repeat the start of the text below them (D8), so a player can't tell what a find proves.
 - **Goal:** a player finds the find they want in under 10 seconds and feels clever choosing it.
 - **Start from:** `docs/design/fun-redesign/evening-design.md`, "No passengers", the Last Call row.
 - **Files:** `dashboard/src/screens/endgame/TheoryPhone.tsx`, `ReportCards.tsx`; the notebook screens in `dashboard/src/screens/notebook/`; the read model in `engine/session/commit_phase.py` only if a needed fact isn't sent.
@@ -123,7 +142,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### N4. The ending as theatre
 - **Issues:** #748, #632. **Size:** L. **Needs:** D1; better with D6. **Model:** strongest builder.
-- **Now:** readable since #773, but still lines on a panel.
+- **Now:** readable since #773, but still lines on a panel. On a loss the picture behind the escape is a dimmed map, and nothing names who came closest until the Verdict.
 - **Goal:** the accusation, the truth, the verdict and the awards are the loudest five minutes of the night.
 - **Start from:** `evening-design.md`, "The ending"; the comedy rule sheet; the tension curve.
 - **Files:** `AccusedTv.tsx`, `VerdictTv.tsx`, `WinnerTv.tsx`, `PostmortemTv.tsx` in `dashboard/src/screens/endgame/`; `StoryTv.tsx`; `dashboard/src/tv/slots.ts`.
@@ -141,12 +160,13 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ### N6. Small faults, one sweep
 - **Issues:** #750, #763, #772 items 7, 9 and 11. **Size:** M. **Model:** cheaper builder.
 - **List:** sound off after Try again; player colours differ between a mini-game and the strip; Brief's Map tab does nothing until Keep; unclear message for Move on while paused; two players with the same first letter look alike; tiny pin initials, award name and lobby text; "I'm ready" below the fold; the 50 px blank band above the phone form; "1/19" rule counter; an older shared card on the TV can step back before its reading time is up (`useFit` in `ThinkingTv.tsx`); a caption that uses a name the voice doesn't; map pins on a 320 px phone with nine rooms.
+- **Test gaps from the #775 review:** nothing checks the tie line in Vesper's box, or the sound button at its longest label.
 - **Done when:** each has a test or picture, or a reason to leave it that Nico accepts. Words go to Nico first.
 
 ### N7. A case that can't embarrass us
 - **Issue:** #749 (AW-455), #772 item 12. **Size:** S. **Needs:** D2. **Model:** cheaper builder.
-- **Build:** a check beside the existing nine in `engine/case/authored/rules.py` that refuses a case where a marker with no `hidden: true` would be shown or offered, and warns about a quotation mark that opens and never closes. Keep it free of Nightcap words: decide by how the concept is used, not by its label.
-- **Then, on Nico's PC only:** list the 25 unclosed quotes for Nico; change nothing in his writing without a yes.
+- **Build:** a check beside the existing nine in `engine/case/authored/rules.py` that refuses a case where a marker with no `hidden: true` would be shown or offered, and warns about a find whose name ends in "..." or opens a quote and never closes it. Keep it free of Nightcap words: decide by how the concept is used, not by its label.
+- **Then, on Nico's PC only:** apply the names he approves under D8. Change nothing in his writing without a yes.
 - **Done when:** the old case file is refused and the corrected one passes.
 
 ## Packages: mini-games
@@ -181,6 +201,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### E2. The clock stops when the engine does
 - **Issues:** #750 (round clock), #747 (restart in a mini-game), #509. **Size:** M. **Model:** strongest builder.
+- **Also:** after "Play again", the launcher window still controls the finished game, so `move-on` typed there fails ("session is completed"). The host's phone menu works. Fix in `scripts/host_game.py`, and check that `--continue` picks the new game.
 - **Now:** restarting the engine mid mini-game cost 26 s of a 60 s race. The TV said so; phones just froze.
 - **Build:** on recovery, give back the time lost, decided by the engine from its last saved moment. Phones say what is happening. This may touch more than one engine module, which needs Nico's yes first.
 - **Done when:** a restart in each of the four games costs no player any time.
@@ -188,6 +209,14 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ### E3. Know what a night costs, and read tonight's log
 - **Issues:** #713; design section 7. **Size:** S. **Model:** cheaper builder.
 - **Build:** a fresh engine log per launch with a few old ones kept (`scripts/host_game.py`, `scripts/host_supervisor.py`). One line at the end of the evening: model calls, cache hits, estimated cost. `api/routers/costs.py` and `engine/routing/router.py` already hold the numbers.
+
+### E4. Move on and a tap must not collide
+- **Issue:** #772, comment of 25 December. **Size:** S. **Model:** strongest builder; it is about database locks.
+- **Now:** the host pressed Move on in Lock Race just as a player tapped. Each request waited for the other, the database refused one, and that tap was lost with a server error. The game carried on.
+- **Trail:** `submit_action` in `engine/mini_games/runtime.py` fails in `_increment_revision` ("deadlock detected"). Both requests change the same run but take their locks in a different order; `_load_run(to_change=True)` is the lock both should take first.
+- **Also check:** the same collision when a mini-game ends by its own clock.
+- **Tests:** two real Postgres connections, a tap against Move on and a tap against the clock, repeated. SQLite can't show this fault.
+- **Done when:** 200 tries give no error.
 
 ## Packages: sound, art and writing (with Nico)
 
@@ -209,7 +238,7 @@ One phone and one PC window as two seats. `py scripts/arcwright.py start --game 
 About 30 of #700's rows are still open though much of the work has merged. For each: see it in the real game, attach the proof, close it; or say what is left. Start with #677, #678, #683, #684, #689, #691 and #696.
 
 ### P3. Full rehearsal on real devices
-Follow `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` and write a report card. It must cover what no run has: real phones by QR code, a real TV with sound, reading from 3 m, three and four players, a mini-game tie, both endings, sudden death, two games in a row, Cancel mini-game, an engine restart, and the survey saving.
+Follow `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` and write a report card. It must cover what no run has: real phones by QR code, a real TV with sound, reading from 3 m, three and four players, sudden death, a whole second game, Cancel mini-game, and the Save card. Both endings, a mini-game tie, an engine restart, sending the survey and starting a second game were seen on 24 December in browsers only.
 
 ### P4. Friends
 Only after D4, D7 and P3. Watch without helping. The questions are in the three-lane plan, "What comes next".
