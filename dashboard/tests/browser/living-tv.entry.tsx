@@ -173,7 +173,9 @@ function tvAt(
         secondsLeft: (last ? 240 : 300) - second,
         players,
         playerCount: players.length,
-        waitingFor: ids,
+        waitingFor: players
+          .filter((p) => !p.locked)
+          .map((p) => p.participantId),
         plan,
       }),
       unreachable: false,
