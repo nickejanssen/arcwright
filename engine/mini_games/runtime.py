@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol, cast, runtime_checkable
 from uuid import UUID
 
+import structlog
 from sqlalchemy import select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -549,8 +550,13 @@ class MiniGameRuntime:
         payload: dict[str, Any],
         *,
         participant_id: UUID | None = None,
+        received_at: datetime | None = None,
     ) -> MiniGameSubmission:
         """Validate and record a player submission. Idempotent on submission_id.
+
+        ``received_at`` is when the request reached the engine. A caller that did
+        other work first (sign-in, waiting for a connection) passes it, so that
+        work never counts against the player. Left out, it is now.
 
         - Expired prepared runs wait for the tick to publish their transition.
           Other runs retain the existing timeout-on-submit behavior.
@@ -558,8 +564,78 @@ class MiniGameRuntime:
           increment still refuses a write from a stale read.
         - Duplicate submission_id returns the existing record unchanged.
         """
-        received_at = self._clock()
+        received_at = received_at or self._clock()
+        times: dict[str, datetime] = {"door": received_at}
+        result = "error"
+        try:
+            submission = await self._record_submission(
+                run_id,
+                submission_id,
+                character_id,
+                payload,
+                participant_id=participant_id,
+                received_at=received_at,
+                times=times,
+            )
+            result = submission.rejection_reason or "accepted"
+            return submission
+        except RunStateError as exc:
+            result = str(exc)
+            raise
+        finally:
+            self._log_timed_submission(run_id, submission_id, payload, times, result)
+
+    def _log_timed_submission(
+        self,
+        run_id: UUID,
+        submission_id: str,
+        payload: Any,
+        times: dict[str, datetime],
+        result: str,
+    ) -> None:
+        """One log line for a submission that carries its own time (``at_ms``):
+        when the player acted, when the request reached the engine, when it held
+        the run and when it was decided, in ms from the start of the game. No
+        player and no content is named. ``scripts/tap_times.py`` reads it."""
+        try:
+            started = times.get("started")
+            if started is None or type(payload.get("at_ms")) is not int:
+                return
+            now = self._clock()
+
+            def since(moment: datetime) -> int:
+                return round((moment - started).total_seconds() * 1000)
+
+            structlog.get_logger().info(
+                "timed_submission",
+                run=str(run_id),
+                submission=submission_id,
+                at_ms=payload["at_ms"],
+                door_ms=since(times["door"]),
+                held_ms=since(times["held"]),
+                decided_ms=since(now),
+                result=result,
+            )
+        except Exception:
+            # A log line is never worth a lost tap.
+            pass
+
+    async def _record_submission(
+        self,
+        run_id: UUID,
+        submission_id: str,
+        character_id: UUID,
+        payload: dict[str, Any],
+        *,
+        participant_id: UUID | None,
+        received_at: datetime,
+        times: dict[str, datetime],
+    ) -> MiniGameSubmission:
         run = await self._load_run(run_id, to_change=True)
+        times["held"] = self._clock()
+        started = self._mechanic_state(run).get("started_at")
+        if isinstance(started, str):
+            times["started"] = datetime.fromisoformat(started)
         saved_roster = self._saved_roster(run)
         if saved_roster is not None:
             if not any(

@@ -469,3 +469,69 @@ async def test_through_the_runtime_a_finish_closes_the_race_and_pays_the_winner(
         [seat[str(chars[0])]],
         [seat[str(chars[1])]],
     ]
+
+
+async def _started_race(db, players: int):  # noqa: F811
+    session_id, chars = await _setup_session_with_participants(db, players)
+    clock = {"now": START}
+    runtime = MiniGameRuntime(
+        db, SessionEventBus(), default_registry(), clock=lambda: clock["now"]
+    )
+    run = await runtime.create_run(session_id, snapshot())
+    run = await runtime.start_run(run.run_id)
+    return runtime, run.run_id, [str(c) for c in chars], chars, clock
+
+
+async def test_a_burst_from_four_racers_is_judged_by_the_tap_not_by_a_busy_engine(db):  # noqa: F811
+    """Four good taps reach the engine at once and it takes five seconds to get
+    to them, in any order. Each is still a hit at the moment it was made."""
+    runtime, run_id, names, chars, clock = await _started_race(db, 4)
+    snap = snapshot()
+    state = runtime._mechanic_state(await runtime._load_run(run_id))
+    at = find_hit(snap, state, names[0], 3000)
+    for turn, who in enumerate((2, 0, 3, 1)):
+        clock["now"] = START + timedelta(milliseconds=at + 5000 + 300 * turn)
+        await runtime.submit_action(
+            run_id,
+            f"burst-{who}",
+            chars[who],
+            {"tap": True, "at_ms": at},
+            received_at=START + timedelta(milliseconds=at + 80),
+        )
+    state = runtime._mechanic_state(await runtime._load_run(run_id))
+    assert [state["pins"][n] for n in names] == [1, 1, 1, 1]
+    assert {state["reached"][n] for n in names} == {at}
+    assert set(state["misses"].values()) == {0}
+
+
+async def test_each_timed_tap_writes_one_log_line_and_so_does_a_refused_one(db):  # noqa: F811
+    import structlog
+
+    from engine.mini_games.runtime import RunStateError
+
+    runtime, run_id, names, chars, clock = await _started_race(db, 2)
+    state = runtime._mechanic_state(await runtime._load_run(run_id))
+    at = find_hit(snapshot(), state, names[0], 3000)
+    door = START + timedelta(milliseconds=at + 80)
+    clock["now"] = START + timedelta(milliseconds=at + 200)
+    with structlog.testing.capture_logs() as logs:
+        await runtime.submit_action(
+            run_id, "one", chars[0], {"tap": True, "at_ms": at}, received_at=door
+        )
+        with pytest.raises(RunStateError, match="jammed"):
+            await runtime.submit_action(
+                run_id,
+                "two",
+                chars[0],
+                {"tap": True, "at_ms": at + 1},
+                received_at=door,
+            )
+    timed = [line for line in logs if line["event"] == "timed_submission"]
+    assert [line["result"] for line in timed] == ["accepted", "your pick is jammed"]
+    first = timed[0]
+    assert (first["at_ms"], first["door_ms"], first["held_ms"]) == (
+        at,
+        at + 80,
+        at + 200,
+    )
+    assert str(chars[0]) not in str(timed)

@@ -21,7 +21,7 @@ Python owns the rules: `engine/mini_games/plugins/_lock_race.py`. The screens on
 2. And no earlier than the arrival time minus `max_lag_ms` (600 in the definition). A backdated time is cut forward to that. 600 ms covers a bad mobile link plus a wait on the run lock, and it is small enough that a tap cannot be moved far back. On the last pin the gold is about 40 ms wide either side, so a long backdate would be a cheat; 600 ms is the most a slow honest phone needs.
 3. A tap whose time falls before the count-in ended, or while that racer's pick was locked or jammed, is refused with no penalty. It was never a tap on that racer's pick.
 
-Waiting on the run lock or arriving after another phone decides nothing: two phones that tap at the same game time get the same result whatever their delays and whichever the engine handles first. The same judged time is used for hits, misses, jams and finish times.
+The arrival time is taken as the request reaches the engine, before the sign-in check and any wait for the database, so a busy engine never counts as a slow phone (AW-457). Waiting on the run lock or arriving after another phone decides nothing: two phones that tap at the same game time get the same result whatever their delays and whichever the engine handles first. The same judged time is used for hits, misses, jams and finish times.
 
 - After the first finish the race stays open for `settle_ms` (1.5 s) so the other screens see it and later finishers still rank. The deadline is never later than the run's own end.
 - Finishes within `heat_ms` (50 ms) are a dead heat. A tie pays nobody (D-212 to D-214); the result says so.
@@ -30,6 +30,16 @@ Waiting on the run lock or arriving after another phone decides nothing: two pho
 - **Pause:** every time in the race is counted from its start, and resuming moves the start (and the count-in) forward by the length of the pause. So the count-in, pin timing, jams and the finish deadline all stand still during a pause, and the first finish after a pause cannot close the race early.
 
 On the phone, a tap shows at once (sound, a held needle), and the lane stays still at the moment of the tap until the engine's next state says what it was. The phone never decides hit or miss, and a tap made while waiting is still sent.
+
+## How long taps take
+
+Every tap writes one `timed_submission` line in the engine's log, refused taps included. After a race, run this from the repo folder:
+
+```
+py scripts/tap_times.py
+```
+
+It reads the newest race in `.host-game/engine.log` and shows the delay from tap to engine, the wait inside the engine, the taps later than 600 ms and why any were refused. The phone's clock is the server time it was last given, so "tap to engine" also holds the time that sample took to reach the phone.
 
 ## Decisions to know about
 

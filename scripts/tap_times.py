@@ -1,0 +1,125 @@
+"""How long the taps of one mini-game took, from the engine's log (AW-457).
+
+    py scripts/tap_times.py [--log PATH] [--run RUN_ID]
+
+Reads the ``timed_submission`` lines the engine writes for games that judge by
+the phone's own time. It takes the newest game in the log unless ``--run`` names
+one. It exits 1 when fewer than 95 in 100 taps reach the engine within the
+allowance, or when any tap was judged at another moment than the player's.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_LOG = ROOT / ".host-game" / "engine.log"
+EVENT = "timed_submission"
+ALLOWED_MS = 600
+"""Lock Race's ``max_lag_ms``: a tap later than this is judged at a later moment."""
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_FIELD = re.compile(r"(\w+)=(\'[^\']*\'|\"[^\"]*\"|\S+)")
+
+
+@dataclass(frozen=True)
+class Tap:
+    run: str
+    submission: str
+    at: int
+    door: int
+    held: int
+    decided: int
+    result: str
+
+
+def read_taps(lines: Iterable[str]) -> list[Tap]:
+    """Every timed line, in order. A tap sent twice counts once."""
+    taps: dict[tuple[str, str], Tap] = {}
+    for line in lines:
+        if EVENT not in line:
+            continue
+        found = {k: v.strip("'\"") for k, v in _FIELD.findall(_ANSI.sub("", line))}
+        try:
+            tap = Tap(
+                run=found["run"],
+                submission=found["submission"],
+                at=int(found["at_ms"]),
+                door=int(found["door_ms"]),
+                held=int(found["held_ms"]),
+                decided=int(found["decided_ms"]),
+                result=found["result"],
+            )
+        except (KeyError, ValueError):
+            continue
+        taps.setdefault((tap.run, tap.submission), tap)
+    return list(taps.values())
+
+
+def percentile(values: list[int], share: float) -> int:
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int(share * len(ordered)))]
+
+
+def report(taps: list[Tap], allowed: int) -> tuple[str, bool]:
+    steps = {
+        "tap to engine": [t.door - t.at for t in taps],
+        "wait for turn": [t.held - t.door for t in taps],
+        "decide": [t.decided - t.held for t in taps],
+        "all": [t.decided - t.at for t in taps],
+    }
+    lines = [
+        f"Game {taps[0].run}: {len(taps)} taps",
+        f"{'ms':<15}{'middle':>8}{'95th':>8}{'worst':>8}",
+    ]
+    for name, values in steps.items():
+        lines.append(
+            f"{name:<15}{percentile(values, 0.5):>8}"
+            f"{percentile(values, 0.95):>8}{max(values):>8}"
+        )
+    delays = steps["tap to engine"]
+    within = sum(d <= allowed for d in delays)
+    share = 100 * within / len(taps)
+    lines.append(f"Reached the engine within {allowed} ms: {within} ({share:.1f}%)")
+    ahead = sum(d < 0 for d in delays)
+    if ahead:
+        lines.append(f"Phone clock ahead of the engine: {ahead}")
+    moved = sum(t.result == "accepted" and t.door - t.at > allowed for t in taps)
+    lines.append(f"Judged at another moment than the tap: {moved}")
+    refused = Counter(t.result for t in taps if t.result != "accepted")
+    lines.append(f"Refused: {sum(refused.values())}")
+    lines.extend(f"  {count} x {reason}" for reason, count in refused.most_common())
+    good = share >= 95 and moved == 0
+    lines.append("Result: " + ("GOOD" if good else "NOT GOOD ENOUGH"))
+    return "\n".join(lines), good
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="How long a game's taps took.")
+    parser.add_argument("--log", type=Path, default=DEFAULT_LOG)
+    parser.add_argument("--run", help="a game's run id; the newest if left out")
+    parser.add_argument("--allowed", type=int, default=ALLOWED_MS)
+    args = parser.parse_args(argv)
+    if not args.log.exists():
+        print(f"No log at {args.log}. Play a Lock Race first.", file=sys.stderr)
+        return 2
+    with args.log.open(encoding="utf-8", errors="replace") as log:
+        taps = read_taps(log)
+    run = args.run or (taps[-1].run if taps else None)
+    taps = [t for t in taps if t.run == run]
+    if not taps:
+        print("No timed taps in that log. Play a Lock Race first.", file=sys.stderr)
+        return 2
+    text, good = report(taps, args.allowed)
+    print(text)
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

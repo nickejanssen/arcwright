@@ -73,6 +73,12 @@ class ParticipantContext:
     character_id: UUID
 
 
+async def _arrived_at() -> datetime:
+    """When the request reached the engine. Declared before the sign-in check and
+    the database, so the engine's own waiting is never counted as a slow phone."""
+    return datetime.now(timezone.utc)
+
+
 async def require_valid_participant(
     session_id: UUID,
     claims: JwtClaims = Depends(require_player_jwt),
@@ -600,6 +606,7 @@ async def submit_mini_game_action(
     session_id: UUID,
     run_id: UUID,
     body: MiniGameSubmissionRequest,
+    arrived_at: datetime = Depends(_arrived_at),
     participant: ParticipantContext = Depends(require_valid_participant),
     db: AsyncSession = Depends(get_async_session),
 ) -> MiniGameSubmissionResponse:
@@ -631,6 +638,7 @@ async def submit_mini_game_action(
             participant.character_id,
             action_payload,
             participant_id=participant.claims.player_id,
+            received_at=arrived_at,
         )
     except MiniGameRuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
