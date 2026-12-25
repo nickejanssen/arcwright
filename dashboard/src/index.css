@@ -3635,9 +3635,7 @@ html:has(.tv-root) {
   display: none;
 }
 .sh-phone-body:has(.snf-phone .snf-board),
-.rd-frame:has(.snf-phone .snf-board),
-.rd-body:has(.snf-phone .snf-board),
-.rd-mini-game:has(.snf-phone .snf-board),
+.sh-phone-body :has(.snf-phone .snf-board),
 .rd-mini-game .mini-game-stage:has(.snf-phone .snf-board),
 .rd-mini-game .snf-phone:has(.snf-board) {
   display: flex;
