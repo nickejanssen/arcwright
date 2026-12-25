@@ -365,20 +365,41 @@ test("a stream that gave up while the engine was down is opened again once a rea
 test("a stream that is open but silent does not strand the stage", async () => {
   const stream = openStream();
   let reads = 0;
+  let step = 1;
+  const drawn: unknown[] = [];
+  const registry = new RendererRegistry();
+  registry.register(
+    defineRenderer({
+      gameId: "fixture-game",
+      phone: {
+        mount: () => ({
+          update: (state: { runtimeState?: Record<string, unknown> }) =>
+            void drawn.push(state.runtimeState?.step),
+          handleEvent() {},
+          unmount() {},
+        }),
+      },
+    } as Parameters<typeof defineRenderer>[0]),
+  );
   let game: "before" | "on" | "after" = "before";
   const fetcher = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("/events?since=")) return stream.response();
     if (!url.includes("/mini-games/active")) return notFound();
     reads += 1;
-    return game === "on" ? activeGame() : notFound();
+    if (game !== "on") return notFound();
+    const body = (await activeGame().json()) as Record<string, unknown>;
+    return Response.json(
+      { ...body, runtime_state: { step } },
+      { headers: { "X-Arcwright-Server-Time": new Date().toISOString() } },
+    );
   }) as typeof fetch;
   const stage = happy.document.createElement(
     "section",
   ) as unknown as HTMLElement;
   const state = () => stage.getAttribute("data-mini-game-state");
   const controller = await bootMiniGameStage(stage, {
-    registry: fixtureRegistry(),
+    registry,
     baseUrl: "https://arcwright.test",
     sessionId: "s",
     surface: "phone",
@@ -394,6 +415,16 @@ test("a stream that is open but silent does not strand the stage", async () => {
     game = "on";
     await pause(400);
     assert.equal(state(), "active:fixture-game", "it found the game");
+
+    // Drawing the same state again would replay a game's animations.
+    const readsBefore = reads;
+    const drawnBefore = drawn.length;
+    await pause(500);
+    assert.ok(reads > readsBefore, "it kept reading");
+    assert.equal(drawn.length, drawnBefore, "nothing new, nothing redrawn");
+    step = 2;
+    await pause(400);
+    assert.equal(drawn.at(-1), 2, "a change it was never told about is drawn");
 
     // Each event asks for its own read. The quiet timer adds none.
     const before = reads;

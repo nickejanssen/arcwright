@@ -180,6 +180,7 @@ export async function bootMiniGameStage(
   // When the stream last brought an event, and whether a game was ever read.
   let lastEventAt = 0;
   let sawGame = false;
+  let lastSeen = "";
   let unauthorizedReads = 0;
   let streamRunning = false;
   // Both reads answered 404: no run is live and no result is held. Nothing to
@@ -619,7 +620,7 @@ export async function bootMiniGameStage(
   // A held result belongs to a game that is over, so its poll reads the
   // result route alone and asks for the active game again only once the
   // result is gone. Stream events always take the full read.
-  const refresh = async (resultOnly = false): Promise<void> => {
+  const refresh = async (resultOnly = false, quiet = false): Promise<void> => {
     const mySeq = ++refreshSequence;
     // A poll still waiting must not overtake this read.
     if (resultPoll !== undefined) clearTimeout(resultPoll);
@@ -651,6 +652,17 @@ export async function bootMiniGameStage(
       // The stream gives up after a few tries, so an outage may have ended it.
       if (!streamRunning) startStream();
     }
+    const seen = JSON.stringify({
+      ...state,
+      clock: undefined,
+      playerNames: undefined,
+    });
+    // Drawing the same thing again would replay its animations.
+    if (quiet && active && seen === lastSeen) {
+      resultPoll = setTimeout(readIfQuiet, quietStreamMs);
+      return;
+    }
+    lastSeen = seen;
     if (lastState?.runId !== state?.runId) {
       playerNames = {};
       participantIds = {};
@@ -699,7 +711,7 @@ export async function bootMiniGameStage(
   // that is speaking already asks for its own reads, so this adds none.
   function readIfQuiet(): void {
     const quietFor = performanceNow(view) - lastEventAt;
-    if (quietFor >= quietStreamMs) void refresh();
+    if (quietFor >= quietStreamMs) void refresh(false, true);
     else resultPoll = setTimeout(readIfQuiet, quietStreamMs - quietFor);
   }
 
