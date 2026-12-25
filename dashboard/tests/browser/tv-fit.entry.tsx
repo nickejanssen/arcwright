@@ -1787,6 +1787,16 @@ function look(): { problems: string[]; whole: string[] } {
         problems.push(`${part.className} runs into ${zone.dataset.zone}`);
     }
   }
+  // The picture comes first: it keeps most of the largest 16 by 9 the TV holds.
+  const picture = document.querySelector(".tv-playing .snf-board");
+  if (picture) {
+    const tv = picture.closest(".tv-root")!.getBoundingClientRect();
+    const share =
+      picture.getBoundingClientRect().width /
+      Math.min(tv.width, (tv.height * 16) / 9);
+    if (share < 0.7)
+      problems.push(`the picture has only ${Math.round(share * 100)}%`);
+  }
   // Each name on its list stays on its own row, on one line.
   for (const label of document.querySelectorAll(".snf-tv .snf-card-label")) {
     const row = label.closest(".snf-card")!.getBoundingClientRect();
@@ -2007,6 +2017,10 @@ async function runSearchPhone(width: number, height: number, text = "") {
   const picture = doc.querySelector(".snf-viewport")!.getBoundingClientRect();
   if (picture.height < (scrolls ? 200 : height * 0.42))
     problems.push(`${tag}: the picture is only ${picture.height}px tall`);
+  const tabs = () => doc.querySelector(".rd-tabs")!.getClientRects().length;
+  if (tabs() !== 0) problems.push(`${tag}: the tabs take the picture's room`);
+  doc.querySelector(".snf-board")!.remove();
+  if (tabs() === 0) problems.push(`${tag}: the tabs do not come back`);
   game.unmount();
   root.unmount();
   frame.remove();

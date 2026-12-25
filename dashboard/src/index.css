@@ -3904,14 +3904,25 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
   place-items: center;
   min-inline-size: 0;
   min-block-size: 0;
+}
+.tv-playing .snf-tv .snf-stage {
   container-type: size;
+}
+/* A finished game whose result can't be read leaves the play layout, so only
+   its picture stays. */
+.tv-frame:not(.tv-playing) .snf-tv .snf-list,
+.tv-frame:not(.tv-playing) .snf-tv .snf-head {
+  display: none;
 }
 /* As large as its area lets a 16 by 9 picture be. */
 .snf-tv .snf-board {
-  inline-size: min(100cqw, 100cqh * 16 / 9);
+  inline-size: min(100%, 64rem);
   aspect-ratio: 16 / 9;
   border: 0.25rem solid var(--accent);
   box-shadow: none;
+}
+.tv-playing .snf-tv .snf-board {
+  inline-size: min(100cqw, 100cqh * 16 / 9);
 }
 .snf-tv .snf-viewport {
   block-size: 100%;
@@ -4047,7 +4058,7 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
 }
 /* A very wide screen has the room to list in two columns, a squarer one puts
    the list under the picture in four. */
-@container tv (min-aspect-ratio: 15 / 7) {
+@container tv (min-aspect-ratio: 7 / 3) {
   .snf-tv .snf-wanted {
     --snf-rows: var(--snf-rows-2, 11);
     --snf-columns: 2;
@@ -4114,7 +4125,7 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
 .tv-mini-game .snf-tv .snf-card[data-is="found"] .snf-card-label {
   font-weight: 500;
 }
-@container tv (min-aspect-ratio: 15 / 7) {
+@container tv (min-aspect-ratio: 7 / 3) {
   .snf-tv .snf-card {
     --snf-icon: 4rem;
   }
