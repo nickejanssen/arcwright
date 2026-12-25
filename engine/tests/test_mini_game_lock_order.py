@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.bus import SessionEventBus
+from engine.mini_games.resolver import ResolvedMiniGameSnapshot
 from engine.mini_games.runtime import MiniGameRuntime
 from engine.session.phases import tick
 from engine.tests.rounds_support import (
@@ -52,6 +53,10 @@ def _runtime(db: AsyncSession, seconds: float) -> MiniGameRuntime:
 Change = Callable[[AsyncSession, UUID, Seated], Awaitable[Any]]
 
 
+async def _start(db: AsyncSession, run_id: UUID, seated: Seated) -> Any:
+    return await _runtime(db, 101).start_run(run_id)
+
+
 async def _tap(db: AsyncSession, run_id: UUID, seated: Seated) -> Any:
     return await _runtime(db, 101).submit_action(
         run_id, "tap", seated.characters[0], {"done": True}
@@ -75,7 +80,6 @@ async def _pause(db: AsyncSession, run_id: UUID, seated: Seated) -> Any:
 
 
 async def _resume(db: AsyncSession, run_id: UUID, seated: Seated) -> Any:
-    await _runtime(db, 101).pause_run(run_id)
     return await _runtime(db, 102).resume_run(run_id)
 
 
@@ -86,7 +90,7 @@ async def _release(db: AsyncSession, run_id: UUID, seated: Seated) -> Any:
 
 
 @pytest.mark.parametrize(
-    "change", [_tap, _timeout, _cancel, _resolve, _pause, _resume, _release]
+    "change", [_start, _tap, _timeout, _cancel, _resolve, _pause, _resume, _release]
 )
 async def test_a_change_holds_the_session_and_then_the_run(
     db: AsyncSession, registered: Callable[..., None], change: Change
@@ -98,6 +102,13 @@ async def test_a_change_holds_the_session_and_then_the_run(
     await reach_phase(db, seated, "beat_one", "mini_game", at(100))
     run = await _runtime(db, 100).get_active_run(seated.session_id)
     assert run is not None
+    # The state each change starts from, made before anything is noted.
+    if change is _resume:
+        await _runtime(db, 101).pause_run(run.run_id)
+    if change is _start:
+        await _runtime(db, 101).cancel_run(run.run_id)
+        snapshot = ResolvedMiniGameSnapshot.model_validate(run.definition_snapshot)
+        run = await _runtime(db, 101).create_run(seated.session_id, snapshot)
 
     asked: list[str] = []
 
@@ -114,7 +125,7 @@ async def test_a_change_holds_the_session_and_then_the_run(
     await change(db, run.run_id, seated)
 
     assert asked[:3] == [
-        "sessions FOR KEY SHARE",
+        "sessions FOR NO KEY UPDATE",
         "mini_game_runs FOR UPDATE",
         "change",
     ]

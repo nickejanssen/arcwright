@@ -1216,8 +1216,9 @@ class MiniGameRuntime:
         makes Postgres check its session again, which waits for anyone holding
         that row; the host's Move on and the tick hold it before they reach the
         run. Taking the run first left each waiting for the other (AW-462).
-        ``KEY SHARE`` is the hold that check takes, so taps never wait for each
-        other here."""
+        The hold is one tap at a time on purpose. A shared one (``KEY SHARE``)
+        lets steady tapping keep joining in front of a waiting Move on or tick,
+        which then waits until the tapping stops."""
         query = select(MiniGameRun).where(MiniGameRun.run_id == run_id)
         if to_change:
             session_id = (
@@ -1228,7 +1229,7 @@ class MiniGameRuntime:
             await self._db.execute(
                 select(OrmSession.session_id)
                 .where(OrmSession.session_id == session_id)
-                .with_for_update(read=True, key_share=True)
+                .with_for_update(key_share=True)  # FOR NO KEY UPDATE
             )
             query = query.with_for_update().execution_options(populate_existing=True)
         result = await self._db.execute(query)
