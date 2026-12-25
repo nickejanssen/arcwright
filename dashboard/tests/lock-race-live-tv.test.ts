@@ -15,9 +15,26 @@ const tap = `data: ${JSON.stringify({
   payload: {},
 })}\n\n`;
 
+// What the feed replays from earlier in the evening when a screen opens it.
+const earlier = [
+  "ballot_updated",
+  "phase_changed",
+  "mini_game_started",
+  "mini_game_claim",
+  "mini_game_completed",
+]
+  .map(
+    (event_type) =>
+      `data: ${JSON.stringify({ category: "state_transition", event_type, payload: {} })}\n\n`,
+  )
+  .join("");
+
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-async function race(surface: "shared_display" | "phone") {
+async function race(
+  surface: "shared_display" | "phone",
+  options: { replayed?: number; quietStreamMs?: number } = {},
+) {
   const window = new HappyWindow();
   const stage = window.document.createElement(
     "section",
@@ -27,6 +44,7 @@ async function race(surface: "shared_display" | "phone") {
   let reads = 0;
   let open = 0;
   let mostOpen = 0;
+  let hang = false;
   const shown: number[] = [];
   const registry = new RendererRegistry();
   registry.register({
@@ -50,6 +68,9 @@ async function race(surface: "shared_display" | "phone") {
     loadDefinition: async () => ({}) as unknown as MiniGameDefinition,
     view: window as unknown as Window,
     perfTransport: "none",
+    ...(options.quietStreamMs
+      ? { retry: { quietStreamMs: options.quietStreamMs } }
+      : {}),
     fetcher: (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/events?since="))
@@ -57,6 +78,8 @@ async function race(surface: "shared_display" | "phone") {
           new ReadableStream<Uint8Array>({
             start(stream) {
               send = (text) => stream.enqueue(new TextEncoder().encode(text));
+              for (let i = 0; i < (options.replayed ?? 0); i += 1)
+                send(earlier);
             },
           }),
           { status: 200 },
@@ -64,6 +87,7 @@ async function race(surface: "shared_display" | "phone") {
       if (!url.includes("/mini-games/active"))
         return new Response("{}", { status: 404 });
       reads += 1;
+      if (hang) return new Promise<Response>(() => undefined);
       open += 1;
       mostOpen = Math.max(mostOpen, open);
       const body = {
@@ -81,10 +105,16 @@ async function race(surface: "shared_display" | "phone") {
     }) as typeof fetch,
   });
   await pause(60);
+  const atStart = { reads, mostOpen };
   reads = 0;
   mostOpen = 0;
   return {
     shown,
+    atStart,
+    start: () => send(earlier),
+    setHang(now: boolean) {
+      hang = now;
+    },
     tap() {
       pins += 1;
       send(tap);
@@ -122,6 +152,35 @@ test("other people's taps do not make a phone read again", async () => {
     phone.tap();
     await pause(60);
     assert.equal(phone.reads(), 0);
+  } finally {
+    await phone.close();
+  }
+});
+
+for (const surface of ["shared_display", "phone"] as const) {
+  test(`the evening so far, replayed as a game opens, costs a ${surface} a few reads`, async () => {
+    const screen = await race(surface, { replayed: 20 });
+    try {
+      assert.equal(screen.atStart.mostOpen, 1);
+      assert.ok(screen.atStart.reads <= 4, `${screen.atStart.reads} reads`);
+    } finally {
+      await screen.close();
+    }
+  });
+}
+
+test("an event during a read that never answers is still read, by itself", async () => {
+  const phone = await race("phone", { quietStreamMs: 100 });
+  try {
+    phone.setHang(true);
+    phone.start();
+    await pause(20);
+    phone.setHang(false);
+    // The last event for now comes while the lost read is still waited for.
+    phone.start();
+    const before = phone.reads();
+    await pause(200);
+    assert.ok(phone.reads() > before);
   } finally {
     await phone.close();
   }
