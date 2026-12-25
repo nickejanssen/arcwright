@@ -257,7 +257,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     if (!phone || state.status !== "active" || counting()) return;
     const me = ctx.characterId;
     if (blocked(me)) return;
-    fx.tap();
     // When it was tapped, on the clock the needle is drawn by. The engine
     // judges by this, limited by when the tap arrived, and only its state
     // says hit or miss.
@@ -269,7 +268,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     };
     paint?.();
     try {
-      await ctx.submit({ tap: true, at_ms: at });
+      const sent = ctx.submit({ tap: true, at_ms: at });
+      // Last, because the first sound can hold the phone up.
+      fx.tap();
+      await sent;
     } catch {
       // A refused tap (jammed, early) simply does nothing.
       pending = undefined;

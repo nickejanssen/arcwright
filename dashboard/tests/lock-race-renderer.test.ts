@@ -82,6 +82,27 @@ function mount(
   return { root, view, sent, says, state, ctx, press, window };
 }
 
+// The first sound of a race starts the phone's audio, which took a quarter of a
+// second on a PC. The tap was stamped after it and missed (AW-457).
+test("a slow first sound does not make the tap late", () => {
+  const phone = mount("phone", ["a", "b"]);
+  (phone.window as unknown as Record<string, unknown>).AudioContext = class {
+    constructor() {
+      const until = Date.now() + 150;
+      while (Date.now() < until);
+    }
+  };
+  const raceStart =
+    Date.parse(String(phone.state.runtimeState?.opens_at)) - 3000;
+  const tapped = Date.now() - raceStart;
+  phone.press();
+  const held = Date.now() - raceStart - tapped;
+  phone.view.unmount();
+  const [sent] = phone.sent as { at_ms: number }[];
+  assert.ok(held >= 150, "the sound was slow");
+  assert.ok(sent.at_ms - tapped < 75, `stamped ${sent.at_ms - tapped} ms late`);
+});
+
 for (const racers of [
   ["a", "b"],
   ["a", "b", "c", "d"],
