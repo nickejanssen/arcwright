@@ -41,7 +41,7 @@ Build one shared phone frame, with a small set of standard layouts, and move eve
 - [ ] Outside research on phone fit is finished and listed in the spec, with what was adopted and rejected.
 - [ ] Every phone screen in the evening uses the shared frame.
 - [ ] A browser test draws each real phone screen, inside the real game's layers, at 320x568, 375x812 and 412x915 and at the largest text size: nothing is cut off and the main action is visible.
-- [ ] Seen in one live evening.
+- [ ] Seen in one live evening, played by the orchestrator with pretend players on the PC.
 
 ## Human Collaboration Contract
-**Interaction profile:** Independent execution, after Nico's playtest. His notes may change which screens stay.
+**Interaction profile:** Independent execution for the build, after Nico's playtest; his notes may change which screens stay. Facilitated live operation for the live evening: check that nobody is using the game, play it through, write up what was seen, and fix what fails before the task closes. An evening with real people needs Nico's go-ahead first.
