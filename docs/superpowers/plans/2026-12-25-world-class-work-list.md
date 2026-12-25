@@ -96,9 +96,9 @@ After every two waves, play a whole evening and fill in the report card again. T
 | D6 | The art still missing: the truth, the escape, the final sweep, interview portraits | Nico makes these four sets first | S3 |
 | D7 | D-194 says five tasks must be complete before friends play (#628, #632, #633, #634, #635) | Keep the rule; close each on evidence | Friends |
 
-## Sessions proposed on 25 December (waiting for Nico's yes)
+## Sessions approved on 25 December
 
-Nico, 25 December 2026: "I want you to fix the weak spots and the 5 tasks you called out. List them out for me, I will approve, then you fire off chd sessions to do the work. Use great skills, connections, and personas." These sessions replace the wave table below for this work. Three chats at most, and one at a time in the dashboard screens.
+Nico, 25 December 2026: "I want you to fix the weak spots and the 5 tasks you called out. List them out for me, I will approve, then you fire off chd sessions to do the work. Use great skills, connections, and personas." He approved all seven the same day: "Approve all seven, start the first three sessions". Briefs for the first three: [first three sessions](2026-12-25-first-three-sessions.md). These sessions replace the wave table below for this work. Three chats at most, and one at a time in the dashboard screens.
 
 **The five tasks (D-194), checked on 25 December**
 
