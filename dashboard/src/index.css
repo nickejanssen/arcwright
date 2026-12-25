@@ -3568,6 +3568,7 @@ html:has(.tv-root) {
 }
 .snf-card-label {
   max-inline-size: 100%;
+  font-family: var(--font-find);
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.1;
@@ -4106,6 +4107,7 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
   gap: 0.75rem;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-key-mark {
+  font-family: var(--font-find);
   font-size: 2.5rem !important;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-card-label {
@@ -4115,12 +4117,9 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
   line-height: 1;
   overflow: visible;
   text-overflow: clip;
-  /* The font draws wider letters at small sizes. Held at one drawing, a name
-     takes the same share of a 720p screen as of a 1080p one. */
-  font-variation-settings: "opsz" 40;
 }
 .tv-mini-game .snf-tv .snf-card[data-is="wanted"] .snf-card-label {
-  font-weight: 800;
+  font-weight: 700;
 }
 .tv-mini-game .snf-tv .snf-card[data-is="found"] .snf-card-label {
   font-weight: 500;

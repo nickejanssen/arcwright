@@ -117,11 +117,12 @@
   --radius-pill: 999px;
   --border-w: 2px;
 
-  /* Three faces, three jobs: titles and stamps, Vesper's lines, everything
-     people read. The older names alias them, so no screen has to change. */
+  /* Four faces, four jobs: titles and stamps, Vesper's lines, everything people
+     read, and the names of things to find. The older names alias them, so no screen has to change. */
   --font-title: "Cinzel", Georgia, "Times New Roman", serif;
   --font-vesper: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-read: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-find: "Zilla Slab", Georgia, "Times New Roman", serif;
   --font-disp: var(--font-title);
   --font-voice: var(--font-read);
   --font-type: var(--font-read);

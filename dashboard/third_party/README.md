@@ -11,3 +11,4 @@ issue #696). No package was installed.
 | `fonts/Cinzel.ttf` | https://github.com/google/fonts `ofl/cinzel/` (renamed from `Cinzel[wght].ttf`) | commit `214da10a99e5a6d390cb7465c4bd217f4d3f41ce` | SIL OFL 1.1, `fonts/Cinzel-OFL.txt` |
 | `fonts/CormorantGaramond-Italic.ttf` | same repository, `ofl/cormorantgaramond/` (renamed from `CormorantGaramond-Italic[wght].ttf`) | same commit | SIL OFL 1.1, `fonts/CormorantGaramond-OFL.txt` |
 | `fonts/DMSans.ttf` | same repository, `ofl/dmsans/` (renamed from `DMSans[opsz,wght].ttf`) | same commit | SIL OFL 1.1, `fonts/DMSans-OFL.txt` |
+| `fonts/ZillaSlab-500.woff2`, `-600`, `-700` | https://fonts.googleapis.com `Zilla Slab`, the Latin files of weights 500, 600 and 700 (founder approval 25 December 2026, pull request #785) | `v12` | SIL OFL 1.1, `fonts/ZillaSlab-OFL.txt` |
