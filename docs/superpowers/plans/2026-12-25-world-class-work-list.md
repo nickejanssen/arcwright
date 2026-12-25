@@ -244,6 +244,7 @@ Versions 1b to 1e, case 2 (Nico writes it), Leverage, Case Board, Counterintel, 
 
 - **Fix the rule, not the screen.** One sizing rule replaced a list of per-screen fixes, and Nico had to ask for it.
 - **Look at the picture as well as the test.** The check passed while a tilted stamp was cut off.
+- **Test with the data the engine really sends.** The briefing pictures passed a test built on made-up data and would never have shown in a real game. The independent reviewer caught it.
 - **Read what a script printed before trusting the tests after it.** Twice an edit failed and the tests then passed on the old code.
 - **Format changed files before the first commit:** `npx prettier --write --end-of-line lf <files>`.
 - **Split the dashboard tests** into the three browser files and the rest, side by side: about 100 s instead of 165 s.
