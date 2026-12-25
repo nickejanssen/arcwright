@@ -115,7 +115,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Issues:** #772 item 6, #678. **Size:** M. **Model:** mid-tier builder.
 - **Now:** Evidence is one alphabetical list of about 30 long lines on a phone, under a clock.
 - **Also seen:** many entries end in "..." or repeat the start of the text below them (D8), so a player can't tell what a find proves.
-- **Also fix:** the notebook (`read_holdings` in `engine/session/choices.py`) and the winner's proof on the TV (`engine/session/closing.py`) print a find's long label even when it has a short name. Use the short name first, as the evidence picker does.
+- **Also fix:** the notebook (`read_holdings` in `engine/session/choices.py`) the winner's proof on the TV (`engine/session/closing.py`) and the shared board (`engine/session/case_brief.py`) print a find's long label even when it has a short name. Use the short name first, as the evidence picker does.
 - **Goal:** a player finds the find they want in under 10 seconds and feels clever choosing it.
 - **Start from:** `docs/design/fun-redesign/evening-design.md`, "No passengers", the Last Call row.
 - **Files:** `dashboard/src/screens/endgame/TheoryPhone.tsx`, `ReportCards.tsx`; the notebook screens in `dashboard/src/screens/notebook/`; the read model in `engine/session/commit_phase.py` only if a needed fact isn't sent.

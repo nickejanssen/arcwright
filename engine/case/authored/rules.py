@@ -899,7 +899,7 @@ def _a10_bookkeeping(case: AuthoredCase) -> RuleOutcome:
         "a player would be shown it as a find; mark it hidden, or give it a name"
         for c in case.concepts
         if c.concept_id in (gates & given) - says_something
-        and not (c.hidden or c.name or c.drawing)
+        and not (c.hidden or (c.name or "").strip() or c.drawing)
     ]
     return _outcome("A10", len(case.concepts), problems)
 
@@ -908,6 +908,7 @@ def _a10_bookkeeping(case: AuthoredCase) -> RuleOutcome:
 
 _QUOTE_OPENS = re.compile(r"(?<!\w)'(?=\w)")
 _QUOTE_CLOSES = re.compile(r"(?<=[^\s'])'(?!\w)")
+_CURLY_CLOSES = re.compile("\u2019(?!\\w)")
 
 
 def _quote_left_open(text: str) -> bool:
@@ -915,7 +916,7 @@ def _quote_left_open(text: str) -> bool:
     return (
         text.count('"') % 2 == 1
         or text.count("\u201c") > text.count("\u201d")
-        or text.count("\u2018") > text.count("\u2019")
+        or text.count("\u2018") > len(_CURLY_CLOSES.findall(text))
         or len(_QUOTE_OPENS.findall(text)) > len(_QUOTE_CLOSES.findall(text))
     )
 

@@ -288,6 +288,11 @@ class TestNothingBrokenIsShown:
         read_by(raw)
         assert "A10" not in failed_rules(run_check(raw))
 
+    def test_a_blank_name_is_no_name(self) -> None:
+        raw = valid_raw()
+        a10_visit_marker(raw, name=" ")
+        assert failed_rules(run_check(raw)) == ["A10"]
+
     def test_a_shown_marker_that_only_closes_a_choice_is_refused(self) -> None:
         raw = valid_raw()
         a10_visit_marker(raw)
@@ -304,6 +309,7 @@ class TestNothingBrokenIsShown:
             ('Porter: "I never saw', 1),
             ("Porter: \u201cI never saw", 1),
             ("Porter: \u2018I didn\u2019t see it.\u2019", 0),
+            ("Porter: \u2018I didn\u2019t see", 1),
             ("Porter: 'I never saw...", 2),
             ("Porter: 'I didn't see it.'", 0),
             ("The porters' note doesn't match", 0),
