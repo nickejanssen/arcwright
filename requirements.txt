@@ -1,5 +1,5 @@
 python-statemachine>=3.0
-fastapi>=0.111
+fastapi>=0.121.0
 sse-starlette>=1.6
 uvicorn[standard]
 asyncpg

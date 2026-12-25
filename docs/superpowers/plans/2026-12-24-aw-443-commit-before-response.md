@@ -13,7 +13,7 @@ supersedes: []
 
 # AW-443 plan: save before the reply is sent
 
-**Status:** Waiting for Nico's approval ([#712](https://github.com/nickejanssen/arcwright/issues/712)). No code written.
+**Status:** Plan and the FastAPI floor approved by Nico on 24 December 2026 (D-223, [#712](https://github.com/nickejanssen/arcwright/issues/712)). The floor is raised with this plan. The build waits for its own go-ahead; no code written.
 **Read from** `origin/main` on 24 December 2026. Nothing here was reproduced with a failing test yet.
 
 ## The problem
@@ -39,7 +39,7 @@ supersedes: []
 
 Define the session dependency once, with `Depends(get_async_session, scope="function")`, and use it everywhere in `api/`, including the two places in `api/auth/seat.py`. Raise the floor in `requirements.txt` to `fastapi>=0.121.0`, the first version with `scope` ([FastAPI docs](https://fastapi.tiangolo.com/advanced/advanced-dependencies/)). This PC already runs 0.138.0.
 
-**This needs Nico's yes:** it changes `requirements.txt`.
+**Approved (D-223):** `requirements.txt` is raised in the pull request that carries this plan.
 
 Why this over a `commit()` in each of the 15 handlers: it also covers every future route, a failed save becomes an error reply with no handler code, and nobody can forget it. `events.py`, the only streaming router, does not use this dependency, so no stream loses its session.
 
