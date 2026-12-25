@@ -25,16 +25,22 @@ from api.routers import (
     sessions,
 )
 from api.tick_loop import run_tick_loop
+from engine.routing.router import load_model_library
 
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Run the once-a-second round clock for as long as the API is up."""
     task = asyncio.create_task(run_tick_loop(), name="round-tick-loop")
+    # Players are answered while this loads, and the first model call finds it
+    # ready. A load that fails is tried again, and reported, by that call.
+    library = asyncio.create_task(load_model_library(), name="load-model-library")
     try:
         yield
     finally:
+        library.cancel()
         task.cancel()
+        await asyncio.gather(library, return_exceptions=True)
         try:
             await task
         except asyncio.CancelledError:
