@@ -33,7 +33,9 @@ Spec: <!-- link or "N/A for small fix" -->
      this PR adds. One line each: - choice | Decided, Measured or Guess | evidence
      Decided: name the decision, issue or doc. Measured: say what you measured.
      Guess: say what would prove it, and that Nico was told.
-     If there are none, write: No new choices -->
+     If there are none, write: No new choices
+     If this solves a design or build problem, add one line in the same form:
+     - Looked outside: who, what was adopted, rejected or not found | Measured | links -->
 
 
 ## Quality bar

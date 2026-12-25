@@ -135,6 +135,17 @@ The founder, 15 December 2026 (D-199): "there should be an arcwright sme and ove
 5. **Keep every AI chat small.** An AI rereads its whole chat at every step, so a long chat makes every later step cost more. One job per chat, one building chat at a time on each plan, and a fresh chat from pushed work when the chat gets long. The limits and the handoff steps are in `docs/conventions/ai-cost-policy.md`, "Keep AI chats small". Follow them in every tool.
 6. **Pass the decision gate.** Before you set a number, add scope, or ask the founder to make or redo something: look it up, label it *Decided*, *Measured* or *Guess*, and name what the player would notice and what it costs. Choose the smallest version that meets the bar. Never alter the founder's own art, music, recordings or writing without his yes. A pull request check and the reviewer enforce this; see "The decision gate" in `docs/conventions/ai-contributions.md`.
 
+## Look Outside First, Then Decide
+
+The founder, 25 December 2026 (D-227, D-228). These rules apply to every session, every AI, and everyone working on Arcwright or any game built on it.
+
+1. **Ask who has already solved it.** Before you design or build an answer to a problem, and again when a first fix fails, check how the best in the field solve it: shipped games, engines, platforms, published experts, and our named influences. Do it after the knowledge base and before you write code. A second failed fix on the same problem means stop and look outside.
+2. **Adopt what works.** Use the proven pattern unless you can name why it does not fit here. Invent only when no pattern exists or the existing ones are flawed, and say which.
+3. **Size the search to the problem.** A few minutes for a small fix; a proper comparison for anything many screens or systems will depend on.
+4. **Show it.** In the spec, issue or pull request, say who you looked at, with links, what you adopted, and what you rejected and why. "Looked, found nothing" is a valid answer. Never present a guess about how someone else works as a fact.
+5. **Let the panel settle your questions.** Before you take a question to the founder, ask what the experts, influences and personas whose field it touches would choose (`docs/roadmap/operations/nightcap-test-plan-and-report-card.md`, section 2, for Nightcap). Name them before you judge. If at least two thirds agree, go with their choice, and record who agreed, who did not, and why. If they do not agree, ask the founder and show him the split.
+6. **What the panel is not.** It is the AI's own reading of those people, so label it *Inferred*. It is never the founder's approval. These still go to him: spending, his art, music, recordings and writing, player-facing words, rules and prizes, new dependencies, database, auth or AI prompt changes, inviting people, deleting work, and anything under Hard Rules. The architecture principles are not open to a vote.
+
 ## Who Does the Work: the Capability Ladder
 
 The founder, 16 December 2026 (D-207): "Check if you can do it at our above our quality bar. If not, check if a connected service can do it at or above our quality bar. If not, check if a service exists that can meet our exceed our quality bar and ask me if i would be interested in checking it out. If not ask me if I can do it, but include context, specifics, instructions, and a clear ask." This applies to every session and every AI.
