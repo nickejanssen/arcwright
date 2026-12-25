@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import importlib
 import json
 import os
 import time
@@ -11,10 +13,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-import litellm
 import structlog
 
 ROUTING_TABLE_PATH = (
@@ -277,6 +279,27 @@ def _log_model_call(
         pass
 
 
+_litellm: Optional[ModuleType] = None
+
+
+async def load_model_library() -> ModuleType:
+    """The model library, loaded off the event loop the first time it is wanted.
+
+    It takes several seconds to load, so the API answers players first and
+    loads it straight afterwards.
+    """
+    global _litellm
+    if _litellm is None:
+        _litellm = await asyncio.to_thread(importlib.import_module, "litellm")
+    return _litellm
+
+
+def __getattr__(name: str) -> Any:
+    if name == "litellm":
+        return importlib.import_module("litellm")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 async def _complete_with_model(
     model_key: str,
     messages: List[Dict[str, Any]],
@@ -287,6 +310,7 @@ async def _complete_with_model(
     route: str,
     shown_on_failure: Optional[str] = None,
 ) -> tuple[Any, int]:
+    litellm = await load_model_library()
     start = time.perf_counter()
     # A second clock for the failure line, so a failed attempt takes no extra
     # reading from the one that times successful calls.
