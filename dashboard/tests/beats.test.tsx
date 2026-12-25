@@ -325,3 +325,124 @@ test("no agent covers another or a pin, however close two busy places are", () =
     });
   }
 });
+
+test("in a new round with new places, no move is told without the place it went to", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const pass = (ms: number) => act(async () => t.mock.timers.tick(ms));
+  // The painted map holds the whole house; each round's plan marks part of it.
+  const first = ["hall", "attic"];
+  const second = ["shed", "pier", "porter"];
+  const round2 = (whereabouts: Plan["whereabouts"]) => {
+    const state = plan({ whereabouts, squirms: [squirm(1)] }, second);
+    state.places[2].kind = "person";
+    return state;
+  };
+  await withMap([...first, ...second], async () => {
+    const page = await mount(thinking(plan({}, first)));
+    const agents = () =>
+      [...page.container.querySelectorAll<HTMLElement>(".sp-agent")].map(
+        (agent) => [agent.style.left, agent.style.top].join(),
+      );
+    const named = () => {
+      const beat = page.container.querySelector(".tv-beat");
+      for (const move of beat?.querySelectorAll(".tv-move") ?? [])
+        assert.ok(
+          move.querySelector(".tv-move-place")?.textContent?.trim(),
+          `"${move.textContent}" names no place`,
+        );
+      return beat?.getAttribute("data-beat") ?? null;
+    };
+    const old = [0, 1, 2, 3].map((i) => move(i + 1, i, first[i % 2]));
+    await page.rerender(thinking(plan({ whereabouts: old }, first)));
+    assert.equal(named(), "moves");
+    await pass(9000);
+    const stood = agents();
+    assert.equal(new Set(stood).size, 4);
+
+    // Round 2: everybody still stands where they last were, none of it marked.
+    const next = { phaseEntry: 9 };
+    await page.rerender(thinking(round2(old), next));
+    assert.deepEqual(agents(), stood, "the agents stay where they were");
+    const seen = new Set<string | null>();
+    for (let s = 0; s < 120; s += 1) {
+      seen.add(named());
+      await pass(1000);
+    }
+    assert.ok(seen.has("quiet"), "the house still has something to say");
+    assert.ok(!seen.has("moves"), "and nobody to place on this map");
+
+    // One goes to a place this round marks, then one questions a person.
+    const now = [...old.slice(1), move(5, 0, "pier")];
+    await page.rerender(thinking(round2(now), next));
+    await pass(9000);
+    const later = [...now.slice(1), move(6, 1, "porter")];
+    await page.rerender(thinking(round2(later), next));
+    const told = new Set<string>();
+    for (let s = 0; s < 120; s += 1) {
+      if (named() === "moves")
+        told.add(
+          page.container
+            .querySelector(".tv-beat")!
+            .textContent!.replace(/\s+/g, " ")
+            .trim(),
+        );
+      await pass(1000);
+    }
+    assert.deepEqual([...told].sort(), [
+      `1 ${copy.round.tvSearched("Avery")} The pier`,
+      `2 ${copy.round.tvQuestioned("Blair")} The porter`,
+    ]);
+    await page.unmount();
+  });
+  t.mock.timers.reset();
+});
+
+test("a search anywhere this round's map does not mark is not told as news", () => {
+  const state = plan({
+    whereabouts: [move(1, 0, "elsewhere"), move(2, 1, "hall")],
+  });
+  const none = { moves: 0, cards: 0, squirms: 0 };
+  assert.deepEqual(nextEvent(state, none, null), {
+    kind: "moves",
+    moves: [move(2, 1, "hall")],
+  });
+  assert.equal(
+    nextEvent(plan({ whereabouts: [move(1, 0, "elsewhere")] }), none, null),
+    null,
+  );
+});
+
+const clocks = (page: { container: HTMLElement }) => [
+  page.container.querySelectorAll(".tv-clock").length,
+  page.container.querySelectorAll(".sp-last-clock").length,
+];
+
+test("Last Call always shows exactly one clock, with a map or without", async () => {
+  const open = [false, false, false, false];
+  const all = [true, true, true, true];
+  await withMap(PLACES, async () => {
+    const page = await mount(lastCall(open, 31));
+    assert.deepEqual(clocks(page), [1, 0]);
+    await page.rerender(lastCall(open, 20));
+    assert.deepEqual(clocks(page), [0, 1], "the large clock takes over");
+    // The picture turns out not to load.
+    await act(async () => {
+      page.container
+        .querySelector(".sp-image")!
+        .dispatchEvent(new window.Event("error"));
+    });
+    assert.ok(page.container.querySelector('[data-map="list"]'));
+    assert.deepEqual(clocks(page), [1, 0], "a picture that fails to load");
+    await page.unmount();
+
+    const sealed = await mount(lastCall(all, 20));
+    assert.deepEqual(clocks(sealed), [1, 0], "every report sealed");
+    await sealed.unmount();
+  });
+  await withMap(null, async () => {
+    const page = await mount(lastCall(open, 20));
+    assert.ok(page.container.querySelector('[data-map="list"]'));
+    assert.deepEqual(clocks(page), [1, 0], "no map at all");
+    await page.unmount();
+  });
+});

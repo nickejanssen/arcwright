@@ -4,7 +4,7 @@
 // dark room for the last lamp, a stamp comes down on each report as it is
 // sealed, and for the last half minute there is one lamp and a large clock.
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { RoundPlayer, RoundState } from "../../api/round";
 import type { SlotProps } from "../../shell/phaseScreens";
 import { formatClock, isNudging, useCountdown } from "../../shell/clock";
@@ -34,20 +34,21 @@ export default function LastCallTv({ round }: SlotProps) {
 }
 
 function Writing({ round }: Pick<SlotProps, "round">) {
+  const [clockOnMap, setClockOnMap] = useState(false);
   const running = round.status === "running";
   const left = useCountdown(round.secondsLeft, running);
   const plan =
     round.plan && round.plan.places.length > 0 && round.players.length <= SEATS
       ? round.plan
       : null;
-  const final = plan !== null && left !== null && left <= FINAL_SECONDS;
   return (
     <TvLayout
       round={round}
       title={<TvTitle title={copy.endgame.lastCall} />}
-      // The large clock on the map takes over for the last half minute.
+      // The large clock takes over while it is up, and only then: a map that
+      // cannot be drawn has nowhere to put it.
       aside={
-        final ? undefined : (
+        clockOnMap ? undefined : (
           <TvClock seconds={round.secondsLeft} running={running} />
         )
       }
@@ -59,7 +60,12 @@ function Writing({ round }: Pick<SlotProps, "round">) {
       tune="M-11"
     >
       {plan ? (
-        <LightsOut plan={plan} players={round.players} left={left} />
+        <LightsOut
+          plan={plan}
+          players={round.players}
+          left={left}
+          onClock={setClockOnMap}
+        />
       ) : (
         <div className="tv-thinking tv-panel tv-story">
           <Backdrop code="R-01" spare="B-05" />
@@ -107,14 +113,38 @@ function useStamps(players: readonly RoundPlayer[]) {
   return { stamped, landing };
 }
 
+// The large clock, across the map from the last lamp. It says when it is up, so
+// the title band's clock is never gone without it.
+function LastClock({
+  left,
+  aside,
+  onClock,
+}: {
+  left: number;
+  aside: boolean;
+  onClock: (up: boolean) => void;
+}) {
+  useLayoutEffect(() => {
+    onClock(true);
+    return () => onClock(false);
+  }, [onClock]);
+  return (
+    <p className="sp-last-clock" data-side={aside || undefined}>
+      {formatClock(left)}
+    </p>
+  );
+}
+
 function LightsOut({
   plan,
   players,
   left,
+  onClock,
 }: {
   plan: Plan;
   players: readonly RoundPlayer[];
   left: number | null;
+  onClock: (up: boolean) => void;
 }) {
   const { stamped, landing } = useStamps(players);
   const done =
@@ -162,12 +192,11 @@ function LightsOut({
           life={{ light, dark: NIGHT, agents }}
           over={(pointOf) =>
             final && left !== null && !done ? (
-              <p
-                className="sp-last-clock"
-                data-side={(pointOf(lamp.subjectId)?.x ?? 0) < 0.5 || undefined}
-              >
-                {formatClock(left)}
-              </p>
+              <LastClock
+                left={left}
+                aside={(pointOf(lamp.subjectId)?.x ?? 0) < 0.5}
+                onClock={onClock}
+              />
             ) : null
           }
         />

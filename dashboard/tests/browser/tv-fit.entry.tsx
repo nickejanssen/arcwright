@@ -826,6 +826,19 @@ const SCREENS: Screen[] = [
     expect: [copy.round.tvUnsearched],
   },
   {
+    // A new round: everybody still stands where they were in the last one,
+    // which this round's map does not mark.
+    name: "choices, a new round with new places",
+    element: active({
+      phase: "choices",
+      plan: {
+        ...livingPlan([0, 1, 2, 3]),
+        places: livingPlan([]).places.slice(4),
+      },
+    }),
+    expect: ["On the table"],
+  },
+  {
     name: "choices, somebody shows a long find",
     element: active({ phase: "choices", plan: livingPlan([0, 1, 2, 3]) }),
     turns: [

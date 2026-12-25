@@ -59,6 +59,13 @@ export function holdMs(beat: Beat): number {
   );
 }
 
+// The moves the TV can tell: to a place this round's map marks. An agent's last
+// place may be one from an earlier round, which has no name or pin here.
+function onTheMap(plan: Plan): PlanWhereabouts[] {
+  const places = new Set(plan.places.map((place) => place.subjectId));
+  return (plan.whereabouts ?? []).filter((move) => places.has(move.subjectId));
+}
+
 // The next thing that has happened, or null, in the order the engine sent it.
 // Two of a kind never follow each other while something else waits, so a busy
 // table cannot crowd out a find.
@@ -67,7 +74,7 @@ export function nextEvent(
   played: Played,
   last: Beat["kind"] | null,
 ): Beat | null {
-  const moves = (plan.whereabouts ?? [])
+  const moves = onTheMap(plan)
     .filter((move) => move.seq > played.moves)
     .slice(0, TOGETHER);
   const card = plan.cards.find((c) => c.seq > played.cards);
@@ -95,7 +102,7 @@ export function houseBeat(
     turns[0],
   );
   const card = pick(plan.cards, turns[1]);
-  const move = pick(plan.whereabouts ?? [], turns[2]);
+  const move = pick(onTheMap(plan), turns[2]);
   const beats: Array<Beat | null> = [
     place ? { kind: "quiet", place } : null,
     card ? { kind: "shared", card } : null,
