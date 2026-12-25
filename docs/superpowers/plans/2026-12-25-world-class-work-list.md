@@ -154,7 +154,8 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Now:** through each 5 minute investigation and the 4 minute Last Call, the TV barely moves.
 - **Goal:** the TV gives the room something to talk about roughly every 20 seconds.
 - **Files:** `dashboard/src/screens/round/ThinkingTv.tsx`, `SitePlan.tsx`; `dashboard/src/screens/endgame/LastCallTv.tsx`; `engine/session/room_view.py` for public facts.
-- **Build:** first a one-page mock-up for Nico. Then: agents visibly move on the map as they visit; each public event gets a short beat (someone shared, someone made a suspect squirm, someone has one sleuth left); Last Call shows each report being sealed with a stamp and builds tension in the last 30 s. Use only facts the room may already know.
+- **Direction picked (D-225): the Map.** Build from [living-tv-and-line-up.md](../../design/fun-redesign/living-tv-and-line-up.md).
+- **Build:** agents visibly move on the map as they visit; each public event gets a short beat (someone shared, someone made a suspect squirm, someone has one sleuth left); Last Call shows each report being sealed with a stamp and builds tension in the last 30 s. Use only facts the room may already know.
 - **Tests:** no private fact reaches the TV payload; reduced motion; four long names; every beat readable for at least 3 s.
 - **Done when:** no TV screen is unchanged for over 30 s while people play, measured in a pretend evening.
 
@@ -162,6 +163,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Issues:** new; design sections 3 and 4. **Size:** M. **Model:** mid-tier builder.
 - **Now:** phones do nothing during the solved ending. The first-read pin exists (`engine/session/case_brief.py`), but no code was found that brings it back later (search on 25 December; check again).
 - **Goal:** a private "yes!" or "no!" beat by beat as Vesper tells the truth.
+- **Timing (D-225):** about one second after the TV, never before. See [living-tv-and-line-up.md](../../design/fun-redesign/living-tv-and-line-up.md).
 - **Build:** as each answer is revealed on the TV, that player's own card turns green or grey on their phone only. Add the "called it from the briefing" award.
 - **Limits:** solved endings only. Gate on the engine's `solution_sealed`; an unsolved case must reveal nothing (D-192, D-219). The engine says which line reveals which answer.
 - **Tests:** a test that an unsolved evening sends no correctness anywhere, including API replies.
@@ -173,7 +175,8 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Goal:** the accusation, the truth, the verdict and the awards are the loudest five minutes of the night.
 - **Start from:** `evening-design.md`, "The ending"; the comedy rule sheet; the tension curve.
 - **Files:** `AccusedTv.tsx`, `VerdictTv.tsx`, `WinnerTv.tsx`, `PostmortemTv.tsx` in `dashboard/src/screens/endgame/`; `StoryTv.tsx`; `dashboard/src/tv/slots.ts`.
-- **Build:** storyboard first, for Nico's yes. Accusations turn over one at a time beside the accused's portrait. The truth shows a picture for each part. The verdict builds from last place to first. Each award gets its own moment and sound.
+- **Direction picked (D-225): the Line-up.** Build from [living-tv-and-line-up.md](../../design/fun-redesign/living-tv-and-line-up.md). Players press nothing while accusations show.
+- **Build:** accusations turn over one at a time beside the accused's portrait. The truth shows a picture for each part. The verdict builds from last place to first. Each award gets its own moment and sound.
 - **Tests:** solved, unsolved, tie and shared-win endings; the host's Next button at every step; nothing repeats.
 - **Done when:** Nico watches both endings on his TV and says yes.
 

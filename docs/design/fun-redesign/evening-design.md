@@ -106,7 +106,7 @@ Times assume 4 players who play the practice case. With the practice skipped, ev
 | 33:30 | **Final sweep** (today's round 4) | "Last look. Spend everything." 3 minutes. The last Tip-offs. | Spend the last sleuths, prizes and Tip-offs included. | Counts down. | 4 |
 | 36:30 | **Last Call explainer** | The four blank cards of the case file. What to do, how scoring works, one tip. 60 s. | Your notebook laid out for revision by objective facts only (person, place, source), plus groups you made, with anything you starred first, then "Start my report". | Voiced explainer (AW-409 lines). | 3 |
 | 37:30 | **Last Call** | A quiet clock and who has filed. Nothing to read on the TV. | One card at a time: Suspect, Motive, Method, Evidence. Every option readable in full. File, then confirm on its own sheet. | Silent, then one nudge at 60 s left. | 3 (quiet) |
-| 41:30 | **The accused reveal** | All accusations flip at once. Anyone whose pick matches their briefing pin is marked. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
+| 41:30 | **The accused reveal** | Accusations show one player at a time, on the [Line-up](living-tv-and-line-up.md) (D-225). Anyone whose pick matches their briefing pin is marked. | Your pick, highlighted. | One reaction to the spread ("Three ways to be wrong. Impressive."). | 5 |
 | 42:00 | **Solved: The Truth** / **Unsolved: Got away** | Solved: the staged Truth, about 90 s. Unsolved: a 20 s escape scene, the file stamped CASE STILL OPEN, and Vesper's 15 s dressing-down naming the closest detective (D-192, D-201). | Solved: your cards light green or grey as each answer is told. Unsolved: no scores or per-card results (D-219). | Voiced. | 5 |
 | 43:30 | **Verdict and winner** | Who won and why, in one line. Show cards right only when the solution is revealed. The winner's nameplate gets its title. | Your result. | Voiced verdict. | 4 |
 | 44:30 | **Postmortem awards** | 2 or 3 awards from what players actually did: the biggest hoarder, the best mini-game streak, the most sleuths spent in one place, and, on a solved case only, called it from the briefing (D-192). | Your award, if you got one, then your case-file card to save. | The comedy beat. Truthful exaggeration. | 4 |
@@ -365,7 +365,7 @@ Your answer was clear on four things. Your script stays. It should read like a m
 - The confirmation is a sheet with its own background: "Seal your report? You can't change it after." with Seal and Not yet.
 - The TV is quiet: the clock and who has filed. This is the one low point of the evening, on purpose.
 
-**The reveal.** All accusations flip at once (GDD: the social commitment moment), then one Vesper reaction to the spread.
+**The reveal.** Accusations show one player at a time, on the [Line-up](living-tv-and-line-up.md) (D-225; this used to be all at once). It is the GDD's social commitment moment. Then one Vesper reaction to the spread.
 
 **Solved.** The Truth, staged and voiced, about 90 s. Then the verdict: the winner and why in one line ("Ada named the culprit and 4 of 4 cards"). The D-125 tie-breaks for solvers.
 
