@@ -19,6 +19,8 @@ import ReportCards from "../../src/screens/endgame/ReportCards.js";
 import TheoryPhone from "../../src/screens/endgame/TheoryPhone.js";
 import { hostPages } from "../../src/screens/round/pageSplit.js";
 import TvLayout from "../../src/tv/TvLayout.js";
+import PhoneFrame from "../../src/shell/PhoneFrame.js";
+import PhoneRoundFrame from "../../src/screens/round/PhoneRoundFrame.js";
 import AgencyLedger from "../../src/shell/AgencyLedger.js";
 import {
   PlayClock,
@@ -1768,6 +1770,34 @@ function look(): { problems: string[]; whole: string[] } {
       problems.push(`${name}: nothing is drawn`);
     }
   }
+  // Search and Find re-cuts the zones, so its stage reaches round the others.
+  // What it draws must still keep clear of them.
+  for (const part of document.querySelectorAll(
+    ".tv-playing .snf-board, .tv-playing .snf-list, .tv-playing .snf-head",
+  )) {
+    const a = part.getBoundingClientRect();
+    for (const zone of document.querySelectorAll<HTMLElement>(
+      '[data-zone="title"], [data-zone="controls"], [data-zone="players"]',
+    )) {
+      const b = zone.getBoundingClientRect();
+      if (
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+      )
+        problems.push(`${part.className} runs into ${zone.dataset.zone}`);
+    }
+  }
+  // Each name on its list stays on its own row, on one line.
+  for (const label of document.querySelectorAll(".snf-tv .snf-card-label")) {
+    const row = label.closest(".snf-card")!.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(label);
+    if (
+      words.getBoundingClientRect().right > row.right ||
+      words.getClientRects().length > 1
+    )
+      problems.push(`"${label.textContent}" does not fit its row`);
+  }
   const whole = [...blocks]
     .filter(([, ok]) => ok)
     .map(([block]) => block.textContent ?? "");
@@ -1886,8 +1916,124 @@ async function runSealFailure(width: number) {
   return problems;
 }
 
+// Search and Find on a phone, in a frame of the phone's own size: the page never
+// scrolls, no name is cut short, and the picture keeps the most room. Drawn in
+// the last seconds, when the head has the most to hold.
+async function runSearchPhone(width: number, height: number, text = "") {
+  // Sideways, or with the largest text on a small phone, the page may scroll.
+  const scrolls = width > height || text !== "";
+  const tag = `search phone ${width}x${height} ${text}`;
+  const problems: string[] = [];
+  const frame = document.createElement("iframe");
+  frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
+  document.body.append(frame);
+  const doc = frame.contentDocument!;
+  if (text) doc.documentElement.dataset.textSize = text;
+  for (const style of document.querySelectorAll("style, link[rel=stylesheet]"))
+    doc.head.append(doc.importNode(style, true));
+  const host = doc.createElement("div");
+  doc.body.append(host);
+  const root = createRoot(host);
+  const stage = { current: null as HTMLElement | null };
+  root.render(
+    <PhoneFrame
+      menu={{} as never}
+      settings={{} as never}
+      onSettingsChange={() => undefined}
+      roomCode={null}
+      joinUrl={null}
+    >
+      <PhoneRoundFrame
+        sessionId="fit"
+        getToken={undefined}
+        seat={{ participantId: "p1", displayName: PLAYERS[1].name }}
+        round={round({ phase: "mini_game", beatName: "Round 2" })}
+        left={null}
+        showClock={false}
+        now={
+          <section className="rd-mini-game">
+            <section
+              className="mini-game-stage"
+              ref={(element) => {
+                stage.current = element;
+              }}
+            />
+          </section>
+        }
+      />
+    </PhoneFrame>,
+  );
+  for (let i = 0; i < 20 && !stage.current; i++) await sleep(50);
+  const game = search.mount(stage.current!, {
+    surface: "phone",
+    characterId: "p1",
+    participantId: "p1",
+    definition: searchDefinition,
+    state: {
+      status: "active",
+      runId: "run",
+      mySubmissions: [],
+      resultHold: null,
+      playerNames: Object.fromEntries(
+        PLAYERS.map((p, i) => [EVERYONE[i], p.name]),
+      ),
+      deadlineAt: new Date(Date.now() + 12_000).toISOString(),
+      runtimeState: {
+        ...FLOOR,
+        wanted: ["sunscreen", "pocketwatch", "heel"],
+        double_at: new Date(Date.now() - 1_000).toISOString(),
+      },
+    },
+    submit: async () => ({ isAccepted: false }),
+  } as unknown as MiniGameContext);
+  await doc.fonts.ready;
+  await sleep(400);
+  const page = doc.documentElement;
+  if (page.scrollWidth > width) problems.push(`${tag}: scrolls sideways`);
+  if (!scrolls && page.scrollHeight > height + 1)
+    problems.push(`${tag}: scrolls down`);
+  const labels = [...doc.querySelectorAll<HTMLElement>(".snf-card-label")];
+  if (labels.length !== 3) problems.push(`${tag}: ${labels.length} things`);
+  for (const label of [
+    ...labels,
+    ...doc.querySelectorAll<HTMLElement>(".snf-feedback"),
+  ]) {
+    if (
+      label.scrollWidth > label.clientWidth + 1 ||
+      label.scrollHeight > label.clientHeight + 3
+    )
+      problems.push(`${tag}: "${label.textContent}" is cut off`);
+  }
+  const picture = doc.querySelector(".snf-viewport")!.getBoundingClientRect();
+  if (picture.height < (scrolls ? 200 : height * 0.42))
+    problems.push(`${tag}: the picture is only ${picture.height}px tall`);
+  game.unmount();
+  root.unmount();
+  frame.remove();
+  return problems;
+}
+
 async function run() {
   const mode = window.location.hash.slice(1);
+  if (mode === "g") {
+    const problems: string[] = [];
+    for (const [width, height] of [
+      [320, 568],
+      [375, 553],
+      [390, 664],
+      [412, 870],
+      [844, 390],
+    ])
+      problems.push(...(await runSearchPhone(width, height)));
+    problems.push(...(await runSearchPhone(360, 640, "xlarge")));
+    const out = document.createElement("pre");
+    out.id = "fit-report";
+    out.textContent = encodeURIComponent(
+      JSON.stringify([{ screen: "search phones", problems, pages: "" }]),
+    );
+    document.body.replaceChildren(out);
+    return;
+  }
   if (mode.startsWith("s")) {
     const width = Number(mode.slice(1));
     const problems = await runSealFailure(width);

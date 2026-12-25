@@ -237,7 +237,13 @@ test("the TV lists everything hidden, each in its place, and says which is wante
   assert.ok(before[2].classList.contains("snf-p1"), "in the finder's colour");
   assert.deepEqual(
     [...tv.root.querySelectorAll(".snf-key-mark")].map((it) => it.textContent),
-    ["Wanted now", "Coming up", "Found"],
+    ["Wanted now", "Found"],
+  );
+  // The stylesheet takes one of these by the screen's shape.
+  const listed = tv.root.querySelector(".snf-wanted") as HTMLElement | null;
+  assert.deepEqual(
+    [1, 2, 4].map((n) => listed?.style.getPropertyValue(`--snf-rows-${n}`)),
+    ["5", "3", "2"],
   );
   tv.view.unmount();
 });
@@ -524,7 +530,7 @@ test("the TV and the phone each say what to do in eight words or fewer", () => {
   const phone = mount("phone", ["a", "b"]);
   const tvVerb = tv.root.querySelector(".snf-kicker")?.textContent;
   const phoneVerb = phone.root.querySelector(".snf-feedback")?.textContent;
-  assert.match(tvVerb ?? "", /^Find the wanted/);
+  assert.equal(tvVerb, "Race to find the most hidden objects!");
   assert.match(phoneVerb ?? "", /^Spot/);
   for (const line of [
     tvVerb,

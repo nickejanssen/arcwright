@@ -3028,10 +3028,6 @@ html:has(.tv-root) {
   font-size: 1.4rem;
   line-height: 1.1;
 }
-.snf-left {
-  font-weight: 700;
-  white-space: nowrap;
-}
 .snf-mine {
   font-weight: 700;
   white-space: nowrap;
@@ -3361,19 +3357,19 @@ html:has(.tv-root) {
 .tv-mini-game .mini-game-stage .snf-tv .snf-kicker {
   font-size: 3.5rem !important;
 }
+.tv-mini-game .mini-game-stage .snf-tv .snf-head .snf-kicker {
+  font-size: 2.5rem !important;
+  font-weight: 700;
+}
 .snf-tv .snf-flash {
-  flex: 0 1 auto;
+  text-align: start;
 }
 .snf-tv .snf-double-badge {
   flex: none;
 }
-.snf-tv .snf-left {
-  display: none;
-}
 .snf-tv .snf-flash-card {
-  padding: 0.1rem 1rem;
-  text-wrap: balance;
-  white-space: normal;
+  padding: 0.1rem 0.8rem;
+  border-width: 0.2rem;
 }
 
 /* Cards lying on the pool floor: taller than wide, filling the frame. */
@@ -3392,7 +3388,7 @@ html:has(.tv-root) {
 }
 
 .tv-mini-game .mini-game-stage .snf-tv .snf-flash-line {
-  font-size: 2.75rem !important;
+  font-size: 2.5rem !important;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-go-count,
 .tv-mini-game .mini-game-stage .snf-tv .snf-go-num {
@@ -3580,6 +3576,111 @@ html:has(.tv-root) {
 .snf-stage {
   position: relative;
 }
+/* The phone while they search: everything on one screen, with no scrolling, and
+   the picture takes all the room that is left. Turned sideways, or with the
+   largest text, the page scrolls rather than squeeze the picture. The round line
+   and the tabs come back when the search ends. */
+.sh-phone:has(.snf-phone .snf-board) {
+  min-block-size: 100dvh;
+  gap: 0.4rem;
+  padding-block: 0.4rem calc(0.5rem + env(safe-area-inset-bottom));
+}
+.sh-phone:has(.snf-phone .snf-board) .sh-phone-bar {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.sh-phone:has(.snf-phone .snf-board) .sh-button-small {
+  min-block-size: 44px;
+}
+.sh-phone:has(.snf-phone .snf-board) .rd-header,
+.sh-phone:has(.snf-phone .snf-board) .rd-tabs {
+  display: none;
+}
+.sh-phone-body:has(.snf-phone .snf-board),
+.rd-frame:has(.snf-phone .snf-board),
+.rd-body:has(.snf-phone .snf-board),
+.rd-mini-game:has(.snf-phone .snf-board),
+.rd-mini-game .mini-game-stage:has(.snf-phone .snf-board),
+.rd-mini-game .snf-phone:has(.snf-board) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  min-inline-size: 0;
+}
+.rd-mini-game .snf-stage,
+.rd-mini-game .snf-stage .snf-board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.rd-mini-game .snf-stage .snf-board {
+  border: 0.15rem solid var(--accent);
+  box-shadow: none;
+}
+.rd-mini-game .snf-viewport {
+  flex: 1 0 14rem;
+  aspect-ratio: auto;
+}
+/* A name has two lines to itself, so none is ever cut short. */
+.snf-phone .snf-wanted .snf-card {
+  gap: 0.15rem;
+  padding: 0.25rem 0.2rem;
+}
+.snf-phone .snf-wanted .snf-card-art {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+}
+.snf-phone .snf-wanted .snf-card-label {
+  display: grid;
+  place-items: center;
+  block-size: 2.1em;
+  font-size: min(1.05rem, 4.2vw);
+  line-height: 1.05;
+  text-wrap: balance;
+  white-space: normal;
+}
+.rd-mini-game .snf-phone .snf-feedback {
+  block-size: 1.9em;
+  font-size: min(1.15rem, 4.3vw);
+}
+html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
+  block-size: 3em;
+}
+.snf-phone .snf-score {
+  font-family: var(--font-read);
+  font-size: 1.2em;
+  font-weight: 800;
+}
+/* After the clock, so the clock never jumps when it lights up. */
+.mini-game-stage .snf-phone button.mgk-mute {
+  order: 2;
+  margin-inline-start: auto;
+  padding-inline: min(1rem, 4vw);
+  font-size: min(0.95rem, 4.4vw);
+}
+.snf-phone .snf-head {
+  gap: min(0.75rem, 2.4vw);
+}
+.snf-phone .snf-timer {
+  font-size: min(1.6rem, 8vw);
+}
+.snf-phone .snf-double-badge {
+  order: 1;
+  padding-inline: 0.5rem;
+  font-size: min(1rem, 4.2vw);
+}
+/* A short phone gives the picture the second row of scores. */
+@media (max-height: 740px) and (min-width: 360px) {
+  .rd-mini-game .snf-phone .snf-race {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rd-mini-game .snf-phone .snf-chip {
+    padding-inline: 0.35rem;
+    font-size: 0.85rem;
+  }
+}
 /* The result, on a phone: the things this player found, then the count. */
 .snf-phone:has(.snf-haul) .snf-kicker,
 .snf-phone:has(.snf-tally) .snf-kicker {
@@ -3659,8 +3760,6 @@ html:has(.tv-root) {
   }
 }
 
-/* The TV: the map, with the line about what to do under it, and beside them
-   the list of everything hidden in the picture. */
 /* The result: one centred column that fills the panel. */
 .tv-mini-game .mini-game-stage section.snf-tv:has(.mgk-result) {
   grid-template-columns: minmax(0, 1fr);
@@ -3693,43 +3792,126 @@ html:has(.tv-root) {
   font-size: 3rem !important;
   padding: 0.4rem 1.5rem;
 }
-.tv-mini-game .mini-game-stage section.snf-tv {
-  display: grid;
-  grid-template-columns: minmax(0, 69rem) minmax(53.5rem, 1fr);
-  grid-template-areas:
-    "stage list"
-    "head list";
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.5rem 1.25rem;
-  align-items: start;
+/* The TV while they search. The picture comes first: it is as large as the
+   screen allows. The list of everything hidden in it comes second: it runs the
+   full height beside the picture. The title band, the line about what to do and
+   the scores share what is left. So for this one game the TV's zones become
+   areas of a grid, re-cut by the screen's shape:
+
+     16 by 9            wider               4 by 3 and taller
+     title  | list      title  | list list  title
+     board  | list      board  | list list  board
+     head   | list      head   | list list  head
+     scores | list      scores | list list  list list list list
+                                            scores
+
+   zones.ts sets each zone's place inline, which only !important can move. */
+.tv-root:has(.tv-playing .snf-list) {
+  container: tv / size;
 }
-/* What to do, or what just happened: under the board, never over it. */
+.tv-playing:has(.snf-list) {
+  --snf-side: 24.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 88.5rem) minmax(var(--snf-side), 1fr);
+  grid-template-rows: 4.75rem minmax(0, 1fr) 3.25rem 4.75rem;
+  grid-template-areas:
+    "title list"
+    "board list"
+    "head list"
+    "scores list";
+  gap: 0.4rem 1rem;
+  padding: 1.875rem 3rem;
+}
+.tv-playing:has(.snf-list) > .tv-zone {
+  position: relative;
+  inset: auto !important;
+  width: auto !important;
+  height: auto !important;
+}
+.tv-playing:has(.snf-list) > .tv-title-band {
+  grid-area: title;
+  gap: 1rem;
+  margin-inline-end: 10.75rem;
+}
+.tv-playing:has(.snf-list) .tv-play-clock {
+  min-width: 0;
+  padding-inline: 1rem;
+  font-size: 3.4rem;
+  line-height: 4.2rem;
+}
+.tv-playing:has(.snf-list) .tv-heading > * {
+  font-size: 2.5rem;
+}
+.tv-playing:has(.snf-list) .tv-quip {
+  gap: 0.5rem;
+}
+.tv-playing:has(.snf-list) .tv-quip-line {
+  padding-inline: 0.6rem;
+}
+/* A long line from Vesper takes the title's room while it is up. */
+.tv-playing:has(.snf-list) .tv-title-band:has([data-long]) .tv-heading {
+  display: none;
+}
+.tv-playing:has(.snf-list) .tv-quip-line[data-long] {
+  padding-block: 0;
+}
+.tv-playing:has(.snf-list) .tv-quip-face {
+  width: 4rem;
+  height: 4rem;
+}
+.tv-playing:has(.snf-list) > .tv-controls {
+  grid-area: title;
+  justify-self: end;
+  inline-size: 9.75rem;
+}
+.tv-playing:has(.snf-list) > .tv-players {
+  grid-area: scores;
+}
+/* The game reaches every area through its own wrappers, so its picture, its
+   line and its list each take a place on the one grid. */
+.tv-playing:has(.snf-list) > .tv-stage,
+.tv-playing .tv-mini-game:has(.snf-list),
+.tv-playing .tv-mini-game:has(.snf-list) > div,
+.tv-playing .tv-mini-game .mini-game-stage:has(.snf-list),
+.tv-playing .tv-mini-game .mini-game-stage > section.snf-tv:has(.snf-list) {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template: subgrid / subgrid;
+  gap: inherit;
+  padding: 0;
+  align-items: stretch;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+/* What to do, or what just happened, with what the list's looks mean. */
 .snf-tv .snf-head {
   grid-area: head;
-  align-self: stretch;
-  min-block-size: 0;
-  flex-direction: column;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  gap: 1.25rem;
+  min-inline-size: 0;
 }
 .snf-tv .snf-list {
   grid-area: list;
-  align-self: stretch;
   min-block-size: 0;
-  gap: 0.4rem;
-  padding: 0.5rem 0.6rem;
+  gap: 0;
+  padding: 0.2rem;
+  background: var(--bg-2);
+  color: var(--text);
 }
 .snf-tv .snf-stage {
-  grid-area: stage;
+  grid-area: board;
+  display: grid;
+  place-items: center;
   min-inline-size: 0;
+  min-block-size: 0;
+  container-type: size;
 }
+/* As large as its area lets a 16 by 9 picture be. */
 .snf-tv .snf-board {
-  inline-size: 100%;
+  inline-size: min(100cqw, 100cqh * 16 / 9);
   aspect-ratio: 16 / 9;
-  border-width: 0.5rem;
-  box-shadow: 0 0 0 0.4rem var(--plum);
+  border: 0.25rem solid var(--accent);
+  box-shadow: none;
 }
 .snf-tv .snf-viewport {
   block-size: 100%;
@@ -3739,34 +3921,37 @@ html:has(.tv-root) {
   padding: 0 0.15rem;
   font-size: 1.6rem;
 }
-/* Read down the first column, then the second, like a printed list. */
+/* Read down each column in turn, like a printed list. */
 .snf-tv .snf-wanted {
+  --snf-rows: var(--snf-rows-1, 22);
+  --snf-columns: 1;
   flex: 1;
   grid-auto-flow: column;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(var(--snf-rows, 11), minmax(0, 5rem));
-  gap: 0.25rem 0.6rem;
+  grid-template-columns: repeat(var(--snf-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--snf-rows), minmax(0, 1fr));
+  gap: 0 0.5rem;
   min-block-size: 0;
 }
 .snf-tv .snf-card,
 .snf-key-mark {
-  background: var(--plum);
-  color: var(--bone);
+  background: var(--bg-2);
+  color: var(--text);
   border: 0.15rem solid transparent;
   border-radius: 0.5rem;
 }
 .snf-tv .snf-card {
   position: relative;
   flex-direction: row;
+  --snf-icon: 2.6rem;
   gap: 0.5rem;
   min-block-size: 0;
-  padding: 0 0.4rem;
+  padding: 0 0.35rem;
+  border-radius: 0.35rem;
   animation: none;
 }
-/* Coming up: named and pictured, but quiet. */
-.snf-tv .snf-card[data-is="later"],
-.snf-key-mark[data-is="later"] {
-  background: var(--bg-2);
+/* Still to come: a quiet line with a hair rule under it, like a printed list. */
+.snf-tv .snf-card {
+  border-block-end-color: var(--plum);
 }
 /* Wanted now: a lit paper card, the only bright things on the list. */
 .snf-tv .snf-card[data-is="wanted"],
@@ -3779,10 +3964,13 @@ html:has(.tv-root) {
   box-shadow: 0 0 0.9rem 0.15rem var(--accent);
   animation: snf-card-in 0.3s ease-out;
 }
-/* Found: quieter words, and a ticked seal over the picture in the finder's
-   own colour. The seal takes no room, so no name moves. */
+/* Found: quieter words, and a ticked seal in the finder's own colour where the
+   picture was, so no name moves. */
 .snf-tv .snf-card[data-is="found"] .snf-card-label {
   color: var(--text-dim);
+}
+.snf-tv .snf-card[data-is="found"] .snf-card-art {
+  visibility: hidden;
 }
 .snf-tv .snf-card[data-is="found"]::after,
 .snf-key-mark[data-is="found"]::before {
@@ -3801,39 +3989,24 @@ html:has(.tv-root) {
 .snf-tv .snf-card[data-is="found"]::after {
   position: absolute;
   inset-block-start: calc(50% - 1.2rem);
-  inset-inline-start: 0.8rem;
-}
-.snf-key-mark[data-is="found"] {
-  border-color: var(--accent);
+  inset-inline-start: calc(0.35rem + var(--snf-icon) / 2 - 1.2rem);
 }
 .snf-key-mark[data-is="found"]::before {
   inline-size: 2.2rem;
   block-size: 2.2rem;
   font-size: 1.7rem;
 }
-.snf-tv .snf-card.snf-p0 {
-  border-color: var(--player-1);
-}
 .snf-tv .snf-card.snf-p0::after {
   background: var(--player-1);
   color: var(--on-accent);
-}
-.snf-tv .snf-card.snf-p1 {
-  border-color: var(--player-2);
 }
 .snf-tv .snf-card.snf-p1::after {
   background: var(--player-2);
   color: var(--on-accent);
 }
-.snf-tv .snf-card.snf-p2 {
-  border-color: var(--player-3);
-}
 .snf-tv .snf-card.snf-p2::after {
   background: var(--player-3);
   color: var(--on-accent);
-}
-.snf-tv .snf-card.snf-p3 {
-  border-color: var(--player-4);
 }
 .snf-tv .snf-card.snf-p3::after {
   background: var(--player-4);
@@ -3841,9 +4014,9 @@ html:has(.tv-root) {
 }
 .snf-tv .snf-card-art {
   flex: none;
-  inline-size: 3.2rem;
-  block-size: 3.2rem;
-  max-block-size: 100%;
+  inline-size: var(--snf-icon);
+  block-size: 100%;
+  max-block-size: 4.5rem;
   object-fit: contain;
   /* A pale cut edge, so the dark things show on the dark rows. */
   filter: drop-shadow(0 0 0.06rem var(--bone))
@@ -3853,10 +4026,14 @@ html:has(.tv-root) {
   filter: none;
 }
 .snf-key {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex: none;
   gap: 0.6rem;
   margin: 0;
+}
+/* By the last seconds everybody knows the looks; "Double" is the news. */
+.snf-lights-out .snf-key {
+  display: none;
 }
 .snf-key-mark {
   display: flex;
@@ -3868,16 +4045,82 @@ html:has(.tv-root) {
   line-height: 1.1;
   white-space: nowrap;
 }
+/* A very wide screen has the room to list in two columns, a squarer one puts
+   the list under the picture in four. */
+@container tv (min-aspect-ratio: 15 / 7) {
+  .snf-tv .snf-wanted {
+    --snf-rows: var(--snf-rows-2, 11);
+    --snf-columns: 2;
+  }
+}
+@container tv (max-aspect-ratio: 3 / 2) {
+  .tv-playing:has(.snf-list) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+      4.75rem minmax(0, 64.125rem) 3.25rem minmax(18rem, 1fr)
+      4.75rem;
+    grid-template-areas:
+      "title"
+      "board"
+      "head"
+      "list"
+      "scores";
+  }
+  .snf-tv .snf-wanted {
+    --snf-rows: var(--snf-rows-4, 6);
+    --snf-columns: 4;
+  }
+}
+/* The scores in one line each, so the picture gets the height. */
+.tv-playing:has(.snf-list) .tv-play-strip {
+  gap: 0.75rem;
+}
+.tv-playing:has(.snf-list) .tv-play-player {
+  gap: 0.5rem;
+  padding: 0 0.9rem;
+  border-width: 0.2rem;
+  border-radius: 0.75rem;
+}
+.tv-playing:has(.snf-list) .tv-play-score {
+  font-size: 3.4rem;
+  line-height: 1;
+}
+/* Sleuths cannot change during a search, so they wait for the next screen. */
+.tv-playing:has(.snf-list) .tv-play-sleuths {
+  display: none;
+}
+.tv-playing:has(.snf-list) .tv-play-who {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
 .tv-mini-game .mini-game-stage .snf-tv .snf-key-mark {
   font-size: 2.5rem !important;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-card-label {
   font-size: 2.5rem !important;
+  font-weight: 600;
   text-align: start;
   line-height: 1;
   overflow: visible;
   text-overflow: clip;
-  white-space: normal;
+  /* The font draws wider letters at small sizes. Held at one drawing, a name
+     takes the same share of a 720p screen as of a 1080p one. */
+  font-variation-settings: "opsz" 40;
+}
+.tv-mini-game .snf-tv .snf-card[data-is="wanted"] .snf-card-label {
+  font-weight: 800;
+}
+.tv-mini-game .snf-tv .snf-card[data-is="found"] .snf-card-label {
+  font-weight: 500;
+}
+@container tv (min-aspect-ratio: 15 / 7) {
+  .snf-tv .snf-card {
+    --snf-icon: 4rem;
+  }
+  .tv-mini-game .mini-game-stage .snf-tv .snf-wanted .snf-card-label {
+    font-size: 3.2rem !important;
+  }
 }
 
 /* While a mini-game is played (TV_ZONES_PLAY): Vesper's quip and the clock in

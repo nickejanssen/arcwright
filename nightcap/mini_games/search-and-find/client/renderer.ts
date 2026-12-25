@@ -38,13 +38,15 @@ type Flash = { tone: string; line: string };
 type Feedback = { kind: "" | "found" | "junk" | "slow"; text: string };
 // The one thing to do, in eight words or fewer: the phone's, then the TV's.
 const HINT = "Spot the wanted things. Tap them first.";
-const TV_VERB = "Find the wanted things first!";
-// What a name on the TV's list can be, in the words of the key above it.
+const TV_VERB = "Race to find the most hidden objects!";
+// The two looks on the TV's list that need a word. A plain name is still to come.
 const LIST_KEY = [
   ["wanted", "Wanted now"],
-  ["later", "Coming up"],
   ["found", "Found"],
 ] as const;
+// How many columns the TV's list can take: the stylesheet picks one by the
+// screen's shape, and needs to know how many rows that makes.
+const LIST_COLUMNS = [1, 2, 4];
 
 const GAME_ID = "search-and-find";
 // The picture is always widescreen; the server judges taps by the same shape.
@@ -417,7 +419,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     // own frame already names the game.
     const shout = phone ? undefined : append(head, "div", "snf-flash");
     shout?.setAttribute("aria-live", "polite");
-    const left = append(head, "p", "snf-left");
     append(head, "p", "snf-double-badge", "Double");
     // The TV's clock is in its top band.
     const timer = phone ? clock(head) : undefined;
@@ -428,11 +429,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "snf-wanted",
     );
     if (!phone) {
-      const key = doc.createElement("p");
-      key.className = "snf-key";
+      const key = append(head, "p", "snf-key");
       for (const [is, words] of LIST_KEY)
         append(key, "span", "snf-key-mark", words).dataset.is = is;
-      cardList.before(key);
     }
     const status = append(panel, "p", "snf-feedback");
     status.setAttribute("role", "status");
@@ -511,7 +510,14 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       panX = mapW <= w ? (w - mapW) / 2 : Math.min(0, Math.max(w - mapW, panX));
       panY = mapH <= h ? (h - mapH) / 2 : Math.min(0, Math.max(h - mapH, panY));
     }
+    // The first view fills a tall window with picture, edge to edge.
+    let placed = false;
     function drawView(): void {
+      const { w, h } = bounds();
+      if (!placed && w && h) {
+        placed = true;
+        zoom = Math.min(MAX_ZOOM, Math.max(zoom, (h * SCENE_ASPECT) / w));
+      }
       clampView();
       map.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
     }
@@ -637,10 +643,11 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         cards = key;
         cardList.replaceChildren();
         rows.clear();
-        cardList.style.setProperty(
-          "--snf-rows",
-          String(Math.max(1, Math.ceil(all.length / 2))),
-        );
+        for (const columns of LIST_COLUMNS)
+          cardList.style.setProperty(
+            `--snf-rows-${columns}`,
+            String(Math.max(1, Math.ceil(all.length / columns))),
+          );
         for (const it of all) rows.set(it.id, card(it.id));
       }
       for (const [id, row] of rows) {
@@ -674,8 +681,6 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       const dark = lightsOut();
       panel.classList.toggle("snf-lights-out", dark);
       if (ice) ice.style.setProperty("--snf-freeze", `${frozenFor}ms`);
-      const found = Object.keys(claims()).length;
-      left.textContent = `${found} found`;
       const paused = state.status === "paused";
       const idle = !paused && !feedback.text;
       status.textContent = paused ? "Paused" : feedback.text || HINT;
