@@ -736,27 +736,47 @@ export async function bootMiniGameStage(
     else resultPoll = setTimeout(readIfQuiet, quietStreamMs - quietFor);
   }
 
+  // The feed opens with every event since the evening began, and a Lock Race
+  // tap is an event too. A read for each one held a player's own taps back for
+  // 16 seconds (AW-457). So one read at a time, and one more after it if
+  // anything came meanwhile. A read that never answers is not waited for.
+  let streamRead: {
+    since: number;
+    again: boolean;
+    overdue?: ReturnType<typeof setTimeout>;
+  } | null = null;
   const refreshFromStream = async (): Promise<void> => {
     // An event or reconnect must not bypass the authorization backoff.
     if (unauthorizedReads) return;
-    await refresh();
-  };
-
-  // Lock race taps come faster than the engine answers, and a newer read
-  // throws the older one away. So one read at a time, and one more after it.
-  let tapRead: "none" | "open" | "again" = "none";
-  const refreshAfterTap = async (): Promise<void> => {
-    if (tapRead !== "none") {
-      tapRead = "again";
+    const open = streamRead;
+    const openFor = open ? performanceNow(view) - open.since : 0;
+    if (open && openFor < quietStreamMs) {
+      open.again = true;
+      // This may be the last event for a while, so the wait ends by itself.
+      open.overdue ??= setTimeout(() => {
+        if (streamRead !== open || stream.cancelled) return;
+        streamRead = null;
+        void refreshFromStream();
+      }, quietStreamMs - openFor);
       return;
     }
+    const mine: NonNullable<typeof streamRead> = { since: 0, again: false };
+    streamRead = mine;
     try {
       do {
-        tapRead = "open";
-        await refreshFromStream();
-      } while ((tapRead as string) === "again" && !stream.cancelled);
+        mine.again = false;
+        mine.since = performanceNow(view);
+        await refresh();
+        clearTimeout(mine.overdue);
+        mine.overdue = undefined;
+      } while (
+        mine.again &&
+        streamRead === mine &&
+        !unauthorizedReads &&
+        !stream.cancelled
+      );
     } finally {
-      tapRead = "none";
+      if (streamRead === mine) streamRead = null;
     }
   };
 
@@ -764,7 +784,7 @@ export async function bootMiniGameStage(
     if (event.category !== "state_transition") return;
     // Phones read their own taps back; only the TV shows everybody's.
     if (event.event_type === "mini_game_lock_tap") {
-      if (opts.surface === "shared_display") void refreshAfterTap();
+      if (opts.surface === "shared_display") void refreshFromStream();
       return;
     }
     if (STATE_TRANSITION_EVENT_TYPES.has(event.event_type)) {

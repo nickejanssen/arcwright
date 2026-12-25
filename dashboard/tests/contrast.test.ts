@@ -348,3 +348,18 @@ test("nothing is faded out, so a disabled control stays readable", () => {
     );
   }
 });
+
+// The mini-game card is a paper card on the phone, so it must not keep the
+// paper's dark ink on its own dark ground.
+test("the mini-game card brings its own text colour with its own ground", () => {
+  const own = rules(css).filter((rule) => rule.selector === ".mg-intro");
+  const last = (property: string) =>
+    token(
+      own.map((rule) => declaration(rule.body, property)).findLast(Boolean) ??
+        null,
+    );
+  const text = last("color");
+  const ground = last("background");
+  assert.ok(text && ground, "it sets both");
+  assert.ok(ratio(colours.get(text)!, colours.get(ground)!) >= 4.5);
+});
