@@ -162,18 +162,36 @@ function useHuntReaction(sessionId: string, round: RoundState, nudge: boolean) {
     : null;
 }
 
+// A card there is no room for at all. A visit that found nothing prints 0.
+const AWAY = -1;
+
 // How many finds each card prints, so the cards never run past their box: the
 // fullest card gives up its last find first, and says how many it left out.
-// Measured before the browser paints.
-function useFit(counts: number[], key: string) {
+// Measured before the browser paints, and again whenever the room for them
+// changes: `cards` names what is shown and where.
+function useFit(counts: number[], cards: string) {
   const list = useRef<HTMLUListElement>(null);
+  const [shape, setShape] = useState(0);
+  useEffect(() => {
+    const again = () => setShape((n) => n + 1);
+    window.addEventListener("resize", again);
+    return () => window.removeEventListener("resize", again);
+  }, []);
+  const key = `${cards}#${shape}`;
   const [fit, setFit] = useState({ key, printed: counts });
   const printed = fit.key === key ? fit.printed : counts;
   useLayoutEffect(() => {
     const box = list.current;
     if (!box || box.scrollHeight <= box.clientHeight + 1) return;
     const most = Math.max(...printed);
-    if (most <= 1) return;
+    if (most <= 1) {
+      // One find each and still too tall: the oldest card steps back and the
+      // others get its room.
+      const oldest = printed.findIndex((n) => n !== AWAY);
+      if (oldest === printed.length - 1) return;
+      setFit({ key, printed: counts.map((n, i) => (i <= oldest ? AWAY : n)) });
+      return;
+    }
     const at = printed.indexOf(most);
     setFit({ key, printed: printed.map((n, i) => (i === at ? n - 1 : n)) });
   });
@@ -248,8 +266,10 @@ function PlanStage({
 
   const { list, printed } = useFit(
     shown.map((card) => card.found.length),
-    shown.map((card) => card.seq).join(),
+    // A reaction takes most of the side while it is up.
+    `${shown.map((card) => card.seq).join()}${fresh ? "!" : ""}`,
   );
+  const visible = printed.filter((n) => n !== AWAY).length;
 
   return (
     <div className="tv-thinking tv-panel tv-plan-stage">
@@ -276,48 +296,50 @@ function PlanStage({
           // no room for it. While a reaction is up it waits.
           <div className="tv-plan-top">
             <h2 className="tv-plan-heading">On the table</h2>
-            {everUp > shown.length && (
+            {everUp > visible && (
               <p className="tv-found-line">
-                {copy.round.tvMoreShown(everUp - shown.length)}
+                {copy.round.tvMoreShown(everUp - visible)}
               </p>
             )}
           </div>
         )}
         <ul className="tv-shared" ref={list}>
-          {shown.map((card, i) => (
-            <li key={card.seq} className="tv-shared-card">
-              <p className="tv-shared-top">
-                {card.number !== null ? (
-                  <span className="tv-shared-num">{card.number}</span>
-                ) : (
-                  <span className="tv-shared-who">
-                    {card.subjectName ?? card.subjectLabel}
-                  </span>
-                )}{" "}
-                <span>
-                  {copy.round.tvShows(
-                    nameOf(card.participantId) ?? copy.unnamedPlayer,
-                  )}
-                </span>{" "}
-              </p>
-              <ul className="tv-shared-finds">
-                {card.found.slice(0, printed[i]).map((f, j) => (
-                  <li key={j}>
-                    <ObjectDrawing
-                      drawing={f.drawing}
-                      className="tv-shared-object"
-                    />
-                    <strong>{f.name ?? f.label}</strong>
-                  </li>
-                ))}
-              </ul>
-              {printed[i] < card.found.length && (
-                <p className="tv-shared-more">
-                  {copy.round.tvMoreFinds(card.found.length - printed[i])}
+          {shown.map((card, i) =>
+            printed[i] === AWAY ? null : (
+              <li key={card.seq} className="tv-shared-card">
+                <p className="tv-shared-top">
+                  {card.number !== null ? (
+                    <span className="tv-shared-num">{card.number}</span>
+                  ) : (
+                    <span className="tv-shared-who">
+                      {card.subjectName ?? card.subjectLabel}
+                    </span>
+                  )}{" "}
+                  <span>
+                    {copy.round.tvShows(
+                      nameOf(card.participantId) ?? copy.unnamedPlayer,
+                    )}
+                  </span>{" "}
                 </p>
-              )}
-            </li>
-          ))}
+                <ul className="tv-shared-finds">
+                  {card.found.slice(0, printed[i]).map((f, j) => (
+                    <li key={j}>
+                      <ObjectDrawing
+                        drawing={f.drawing}
+                        className="tv-shared-object"
+                      />
+                      <strong>{f.name ?? f.label}</strong>
+                    </li>
+                  ))}
+                </ul>
+                {printed[i] < card.found.length && (
+                  <p className="tv-shared-more">
+                    {copy.round.tvMoreFinds(card.found.length - printed[i])}
+                  </p>
+                )}
+              </li>
+            ),
+          )}
         </ul>
         {!fresh && shown.length === 0 && (
           <p className="tv-found-line">

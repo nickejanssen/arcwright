@@ -7,7 +7,8 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-const SMALLEST = 0.4;
+// Every size has reached the floor by here.
+const SMALLEST = 0.3;
 const STEP = 0.1;
 
 const spills = (box: Element) =>

@@ -30,7 +30,7 @@ test("words that fit keep their full size, and longer ones come down only as far
   assert.equal(stage(100), "1");
   assert.equal(stage(140), "0.7");
   // Never smaller than this: the stylesheet's floor has been reached.
-  assert.equal(stage(10_000), "0.4");
+  assert.equal(stage(10_000), "0.3");
 });
 
 test("no size on the stage can go below what a room can read", () => {

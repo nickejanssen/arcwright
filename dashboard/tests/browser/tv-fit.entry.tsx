@@ -731,6 +731,24 @@ const SCREENS: Screen[] = [
     ],
   },
   {
+    // Two finds as long as any in a real case, under long names.
+    name: "choices, two long finds",
+    element: active({
+      phase: "choices",
+      plan: {
+        places: PLAN_PLACES,
+        cards: PLAN_CARDS.slice(-2).map((card) => ({
+          ...card,
+          found: [
+            { ...card.found[0], name: null, label: LONG[0].slice(0, 101) },
+          ],
+        })),
+      },
+    }),
+    // The newest always stays, whatever steps back for it.
+    expect: [LONG[0].slice(0, 101)],
+  },
+  {
     // The plan is up first; then a reaction arrives and fills the side.
     name: "choices, a person squirms",
     element: active({
@@ -750,6 +768,16 @@ const SCREENS: Screen[] = [
     name: "bridge",
     element: active({ phase: "bridge" }),
     expect: LONG.slice(0, 2),
+  },
+  {
+    // One line of his own: said in his box, at the longest a script line runs.
+    name: "bridge, one line from Vesper",
+    element: active({
+      phase: "bridge",
+      lines: [
+        { ...lines([LONG.join(" ").slice(0, 360)])[0], speaker: "Vesper" },
+      ],
+    }),
   },
   { name: "last call", element: active({ phase: "commit" }) },
   {

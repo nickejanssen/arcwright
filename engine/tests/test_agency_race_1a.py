@@ -851,6 +851,10 @@ async def test_one_page_brief_and_pin_are_progressive_and_private(
     first, second = seated.participants
     initial = await case_brief.public(db, seated.session_id, at(20))
     assert [person["id"] for person in initial["people"]] == ["marlowe"]
+    # Known from the first line, so a screen can tell which lines to stage.
+    assert initial["introductions"] == sorted(
+        {person["line"] for person in written["brief_page"]["people"]}
+    )
     assert "pin" not in initial and not initial["questions_visible"]
     await case_brief.set_pin(db, seated.session_id, first, "marlowe", at(20))
     assert (await case_brief.private(db, seated.session_id, first, at(20)))[

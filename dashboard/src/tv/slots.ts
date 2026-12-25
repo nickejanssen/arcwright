@@ -172,14 +172,14 @@ export function storyOf(shots: Array<{ sceneId: string }>): Story | null {
 
 interface BriefingShot {
   sceneId: string;
-  caseBrief?: { people: readonly unknown[] } | null;
+  caseBrief?: { introductions?: readonly number[] } | null;
 }
 
 // This line's number on the approved sheet, or none for one that introduces
 // someone.
 function sheetLine(shots: BriefingShot[], index: number): number | null {
-  const known = (i: number) => shots[i]?.caseBrief?.people.length ?? 0;
-  const onSheet = shots.map((_, i) => known(i) <= known(i - 1));
+  const introductions = shots[index]?.caseBrief?.introductions ?? [];
+  const onSheet = shots.map((_, i) => !introductions.includes(i));
   if (!onSheet[index]) return null;
   if (onSheet.filter(Boolean).length !== BRIEFING_SCREENS) return null;
   return onSheet.slice(0, index + 1).filter(Boolean).length;

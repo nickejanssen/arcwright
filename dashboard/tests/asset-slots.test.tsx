@@ -71,15 +71,11 @@ test("each tutorial picture sits on the shot the arc draws there", () => {
 
 // The real briefing: the sheet's eight lines, with four more after the fourth
 // that each introduce one person on the case page.
-const people = (count: number) => ({
+// The engine puts the same page on every line (engine/session/phases.py).
+const introduced = Array.from({ length: 12 }, () => ({
   sceneId: "briefing",
-  caseBrief: { people: Array.from({ length: count }, () => ({})) },
-});
-const introduced = [
-  ...[0, 0, 0, 0].map(people),
-  ...[1, 2, 3, 4].map(people),
-  ...[4, 4, 4, 4].map(people),
-];
+  caseBrief: { introductions: [4, 5, 6, 7] },
+}));
 
 test("a line that introduces someone shows the case page, and the sheet's pictures stay on their lines", () => {
   const pictures = introduced.map(

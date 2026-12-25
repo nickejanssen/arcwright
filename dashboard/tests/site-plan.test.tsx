@@ -578,6 +578,37 @@ test("the TV card prints a concept's short name, else its whole label", async ()
   await page.unmount();
 });
 
+// A list of shared cards that is `tall` high in a box 300 high.
+async function inShortBox(
+  tall: (list: Element) => number,
+  run: () => Promise<void>,
+) {
+  const proto = window.HTMLElement.prototype;
+  const before = (["clientHeight", "scrollHeight"] as const).map(
+    (name) => [name, Object.getOwnPropertyDescriptor(proto, name)] as const,
+  );
+  const height = (of: (list: Element) => number) => ({
+    configurable: true,
+    get(this: Element) {
+      return this.classList.contains("tv-shared") ? of(this) : 0;
+    },
+  });
+  Object.defineProperty(
+    proto,
+    "clientHeight",
+    height(() => 300),
+  );
+  Object.defineProperty(proto, "scrollHeight", height(tall));
+  try {
+    await run();
+  } finally {
+    for (const [name, was] of before) {
+      if (was) Object.defineProperty(proto, name, was);
+      else delete (proto as unknown as Record<string, unknown>)[name];
+    }
+  }
+}
+
 test("a card with more finds than fit says how many it left out, and cuts none", async () => {
   const many = card(1, "p1", "butler", null, "Find 1");
   many.found = [1, 2, 3, 4, 5].map((n) => ({
@@ -585,40 +616,45 @@ test("a card with more finds than fit says how many it left out, and cuts none",
     label: `Find ${n}`,
   }));
   // Room for three printed finds: the rest would run past the box.
-  const height = (tall: (list: Element) => number) => ({
-    configurable: true,
-    get(this: Element) {
-      return this.classList.contains("tv-shared") ? tall(this) : 0;
+  await inShortBox(
+    (list) => list.querySelectorAll("strong").length * 100,
+    async () => {
+      const page = await mount(
+        tv({ places: [place("hall", 1, "Hall", 20, 60, [])], cards: [many] }),
+      );
+      const printed = [
+        ...page.container.querySelectorAll(".tv-shared strong"),
+      ].map((find) => find.textContent);
+      assert.deepEqual(printed, ["Find 1", "Find 2", "Find 3"]);
+      assert.equal(
+        page.container.querySelector(".tv-shared-more")?.textContent,
+        "+2 more",
+      );
+      await page.unmount();
     },
-  });
-  const proto = window.HTMLElement.prototype;
-  Object.defineProperty(
-    proto,
-    "clientHeight",
-    height(() => 300),
   );
-  Object.defineProperty(
-    proto,
-    "scrollHeight",
-    height((list) => list.querySelectorAll("strong").length * 100),
+});
+
+test("when two cards cannot both fit, the older steps back and is counted, and the newest stays whole", async () => {
+  await inShortBox(
+    (list) => list.querySelectorAll(".tv-shared-card").length * 200,
+    async () => {
+      const page = await mount(
+        tv({
+          places: [place("hall", 1, "Hall", 20, 60, [])],
+          cards: [
+            card(1, "p1", "hall", 1, "Thing one"),
+            card(2, "p2", "hall", 1, "Thing two"),
+          ],
+        }),
+      );
+      const text = page.text();
+      assert.ok(text.includes("Thing two"));
+      assert.ok(!text.includes("Thing one"));
+      assert.ok(text.includes("and 1 more shown"));
+      await page.unmount();
+    },
   );
-  const page = await mount(
-    tv({ places: [place("hall", 1, "Hall", 20, 60, [])], cards: [many] }),
-  );
-  try {
-    const printed = [
-      ...page.container.querySelectorAll(".tv-shared strong"),
-    ].map((find) => find.textContent);
-    assert.deepEqual(printed, ["Find 1", "Find 2", "Find 3"]);
-    assert.equal(
-      page.container.querySelector(".tv-shared-more")?.textContent,
-      "+2 more",
-    );
-  } finally {
-    await page.unmount();
-    delete (proto as unknown as Record<string, unknown>).clientHeight;
-    delete (proto as unknown as Record<string, unknown>).scrollHeight;
-  }
 });
 
 test("the TV shows the two newest by their number, whatever order they arrive in, and says how many more", async () => {
