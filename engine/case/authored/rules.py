@@ -7,11 +7,10 @@ part of the founder's summary (see ``reports.py``).
 
 from __future__ import annotations
 
-import heapq
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from itertools import count
+from typing import NamedTuple
 
 from engine.case.authored.models import (
     AuthoredAnswer,
@@ -263,20 +262,6 @@ def _answer_needs(slot: AuthoredSlot, answer: AuthoredAnswer) -> set[str]:
     return needs
 
 
-def _route_done(case: AuthoredCase, held: frozenset[str]) -> bool:
-    return all(
-        any(set(route.concepts) <= held for route in truth.routes)
-        for truth in case.essential_truths
-    )
-
-
-def _slots_done(case: AuthoredCase, held: frozenset[str]) -> bool:
-    return all(
-        any(_answer_needs(slot, a) <= held for a in slot.accepted)
-        for slot in case.solution
-    )
-
-
 # --- A2: redundancy ----------------------------------------------------------
 
 
@@ -311,7 +296,7 @@ def _a3_solvable(
     problems: list[str] = []
     if best is None:
         paid = sum(1 for o in case.opportunities if o.cost > 0)
-        needed = _min_paid_choices(case, beat_order, paid)
+        needed = _min_paid_choices(case, beat_order, paid, above=budget)
         detail = (
             "cannot be solved at all"
             if needed is None
@@ -328,10 +313,11 @@ def _a3_solvable(
 
 
 def _min_paid_choices(
-    case: AuthoredCase, beat_order: Sequence[str], budget: int
+    case: AuthoredCase, beat_order: Sequence[str], budget: int, *, above: int = -1
 ) -> int | None:
     """Fewest paid choices one player needs to reach a route to every truth and
-    hold an accepted answer for every slot. Exact search, no model."""
+    hold an accepted answer for every slot. Exact search, no model. ``above`` is
+    a budget already known to be too small."""
     opportunities = case.rule_opportunities()
 
     # A held concept can affect this search only if it satisfies a goal, unlocks
@@ -356,11 +342,17 @@ def _min_paid_choices(
         if len(relevant) == before:
             break
 
+    # Each relevant concept is one bit, so a set of holdings is one number.
+    bits = {concept: 1 << n for n, concept in enumerate(sorted(relevant))}
+
+    def mask(concepts: Iterable[str]) -> int:
+        return sum(bits[c] for c in relevant.intersection(concepts))
+
     # A free opportunity that hides nothing and gives nothing that hides another
     # can only help, so it is always taken at once. Every other opportunity is a
     # branch: taking it may close a door, so the order matters.
     blockers = {concept for opp in opportunities for concept in opp.excludes}
-    by_beat: dict[str, tuple[list[_Step], list[_Step]]] = {}
+    by_beat: list[tuple[list[_Step], list[_Step]]] = []
     for beat in beat_order:
         always: list[_Step] = []
         branching: list[_Step] = []
@@ -370,68 +362,106 @@ def _min_paid_choices(
             if set(opp.requires) & set(opp.excludes):
                 continue
             step = _Step(
-                frozenset(opp.requires),
-                frozenset(opp.excludes),
-                frozenset(relevant.intersection(opp.gives)),
+                mask(opp.requires),
+                mask(opp.excludes),
+                mask(opp.gives),
                 1 if opp.cost > 0 else 0,
             )
             if opp.cost == 0 and not opp.excludes and blockers.isdisjoint(opp.gives):
                 always.append(step)
             else:
                 branching.append(step)
-        by_beat[beat] = (always, branching)
+        by_beat.append((always, branching))
 
-    def close_free(held: frozenset[str], beat: str) -> frozenset[str]:
-        current = set(held)
-        while True:
-            before = len(current)
-            for step in by_beat[beat][0]:
-                if step.needs <= current:
-                    current.update(step.gives)
-            if len(current) == before:
-                return frozenset(current)
+    goals = [
+        [mask(route.concepts) for route in truth.routes]
+        for truth in case.essential_truths
+    ]
+    goals += [
+        [mask(_answer_needs(slot, answer)) for answer in slot.accepted]
+        for slot in case.solution
+    ]
+    opening = mask(case.opening)
+    # With nothing hidden and nothing to pay, a player holds the most they ever
+    # could. If that is not enough, no order of choices is.
+    everything = opening
+    for always, branching in by_beat:
+        everything = _close([*always, *branching], everything)
+    if not _meets(goals, everything):
+        return None
 
-    layer = {frozenset(relevant.intersection(case.opening)): 0}
-    for beat in beat_order:
-        best: dict[frozenset[str], int] = {}
-        heap: list[tuple[int, int, frozenset[str]]] = []
-        tie = count()
+    # The number of holdings to look at grows steeply with the budget, so small
+    # budgets are tried first, one at a time and then in doubling steps.
+    allowed = above
+    while allowed < budget:
+        allowed = min(budget, allowed + 1 if allowed < 6 else allowed * 2)
+        cheapest = _cheapest_within(allowed, opening, by_beat, goals)
+        if cheapest is not None:
+            return cheapest
+    return None
+
+
+def _close(steps: Sequence[_Step], held: int) -> int:
+    """What is held once every step in ``steps`` that can be taken is taken."""
+    while True:
+        before = held
+        for step in steps:
+            if step.needs & ~held == 0:
+                held |= step.gives
+        if held == before:
+            return held
+
+
+def _meets(goals: Sequence[Sequence[int]], held: int) -> bool:
+    return all(any(need & ~held == 0 for need in goal) for goal in goals)
+
+
+def _cheapest_within(
+    budget: int,
+    opening: int,
+    by_beat: Sequence[tuple[Sequence[_Step], Sequence[_Step]]],
+    goals: Sequence[Sequence[int]],
+) -> int | None:
+    """The least any order of choices pays to meet every goal, up to ``budget``."""
+    layer = {opening: 0}
+    for always, branching in by_beat:
+        best: dict[int, int] = {}
         for held, spent in layer.items():
-            closed = close_free(held, beat)
+            closed = _close(always, held)
             if spent < best.get(closed, budget + 1):
                 best[closed] = spent
-                heapq.heappush(heap, (spent, next(tie), closed))
-        while heap:
-            spent, _, held = heapq.heappop(heap)
-            if spent > best[held]:
-                continue
-            for step in by_beat[beat][1]:
-                if (
-                    not step.needs <= held
-                    or not step.blocked.isdisjoint(held)
-                    or step.gives <= held
-                    or spent + step.cost > budget
-                ):
+        # Costs are 0 or 1, so each price has its own pile, cheapest first.
+        piles: list[list[int]] = [[] for _ in range(budget + 1)]
+        for held, spent in best.items():
+            piles[spent].append(held)
+        for spent, pile in enumerate(piles):
+            while pile:
+                held = pile.pop()
+                if spent > best[held]:
                     continue
-                grown = close_free(held | step.gives, beat)
-                if spent + step.cost < best.get(grown, budget + 1):
-                    best[grown] = spent + step.cost
-                    heapq.heappush(heap, (spent + step.cost, next(tie), grown))
+                for needs, blocked, gives, cost in branching:
+                    total = spent + cost
+                    if (
+                        total > budget
+                        or needs & ~held
+                        or blocked & held
+                        or not gives & ~held
+                    ):
+                        continue
+                    grown = _close(always, held | gives)
+                    if total < best.get(grown, budget + 1):
+                        best[grown] = total
+                        piles[total].append(grown)
         layer = best
-
-    done = [
-        spent
-        for held, spent in layer.items()
-        if _route_done(case, held) and _slots_done(case, held)
-    ]
-    return min(done) if done else None
+    return min(
+        (spent for held, spent in layer.items() if _meets(goals, held)), default=None
+    )
 
 
-@dataclass(frozen=True)
-class _Step:
-    needs: frozenset[str]
-    blocked: frozenset[str]
-    gives: frozenset[str]
+class _Step(NamedTuple):
+    needs: int
+    blocked: int
+    gives: int
     cost: int
 
 
