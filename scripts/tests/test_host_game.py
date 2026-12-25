@@ -6,6 +6,7 @@ Every case file here is invented. Nothing needs Docker, Node or the internet.
 import http.client
 import io
 import json
+import os
 import socket
 from pathlib import Path
 from types import SimpleNamespace
@@ -1025,6 +1026,40 @@ def test_a_log_that_cannot_be_moved_does_not_stop_the_launch(
     out = capsys.readouterr().out
     assert "engine.log" in out and "could not" in out.lower()
     assert "1 AI call, 1 used the cache, about $0.02" in out, "not the old night"
+
+
+def test_one_locked_old_log_loses_nothing(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / ".host-game"
+    folder.mkdir()
+    (folder / "engine.log").write_text("last night\n", encoding="utf-8")
+    for n in range(1, 6):
+        (folder / f"engine.{n}.log").write_text(f"older {n}\n", encoding="utf-8")
+    kept = old_logs(tmp_path)
+    replace = os.replace
+
+    def one_locked(source, target):
+        if Path(source).name == "engine.1.log":
+            raise PermissionError("in use")
+        replace(source, target)
+
+    monkeypatch.setattr(host_game.supervisor_module.os, "replace", one_locked)
+    night(tmp_path, monkeypatch, ["tonight\n"])
+
+    kept["engine.log"] = "last night\ntonight\n"
+    assert old_logs(tmp_path) == kept
+    assert "Adding to the old one" in capsys.readouterr().out
+
+
+def test_a_log_left_half_moved_is_never_written_over(tmp_path, monkeypatch):
+    folder = tmp_path / ".host-game"
+    folder.mkdir()
+    (folder / "engine.log.old").write_text("stranded\n", encoding="utf-8")
+    (folder / "engine.log").write_text("last night\n", encoding="utf-8")
+
+    night(tmp_path, monkeypatch, ["tonight\n"])
+
+    assert (folder / "engine.log.old").read_text("utf-8") == "stranded\n"
+    assert old_logs(tmp_path)["engine.1.log"] == "last night\n"
 
 
 def test_stopping_says_what_the_night_cost(tmp_path, monkeypatch, capsys):
