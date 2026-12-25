@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +23,31 @@ SNAPSHOT = ROOT / "team-ai" / "graph" / "last-session-snapshot.json"
 BASELINE = ROOT / "team-ai" / "graph" / "freshness-baseline.json"
 DOMAIN_ID = re.compile(r"^  - id: (.+)$")
 SUBAGENT = re.compile(r"^    subagent: (.+)$")
+STATUS_PAGES = (
+    ROOT / "docs" / "product" / "arcwright-status.md",
+    ROOT / "docs" / "product" / "nightcap-status.md",
+)
+STATUS_MAX_AGE_DAYS = 7
+LAST_UPDATED = re.compile(r"^> Last updated: (\d{4}-\d{2}-\d{2})", re.M)
+
+
+def status_page_warnings(today: date) -> list[str]:
+    """Say when a page that answers "where are we?" can no longer be trusted."""
+    warnings = []
+    for page in STATUS_PAGES:
+        try:
+            match = LAST_UPDATED.search(page.read_text(encoding="utf-8"))
+            updated = date.fromisoformat(match.group(1)) if match else None
+        except (OSError, ValueError):
+            updated = None
+        if updated is None:
+            warnings.append(f"{page.name} is missing or has no readable date.")
+        elif (age := (today - updated).days) > STATUS_MAX_AGE_DAYS:
+            warnings.append(
+                f"{page.name} is {age} days old. Check it against the decisions log "
+                "and correct it before you answer from it."
+            )
+    return warnings
 
 
 def read_json(path: Path) -> dict:
@@ -63,6 +89,9 @@ def main() -> int:
         "Decision gate: before setting a number, adding scope or asking the founder for work, look it up, label it "
         "Decided, Measured or Guess, and name what the player notices and what it costs. Pick the smallest version that "
         "meets the bar. Never alter the founder's creative files without his yes.",
+        "For where things stand, open docs/product/arcwright-status.md (engine) and docs/product/nightcap-status.md "
+        "(game). When your work changes either answer, update the page in the same pull request.",
+        *status_page_warnings(date.today()),
     ]
     try:
         domains = read_domains(MANIFEST.read_text(encoding="utf-8"))

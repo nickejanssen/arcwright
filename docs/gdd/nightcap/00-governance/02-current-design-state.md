@@ -128,7 +128,7 @@ Last Call uses authored dramatic timing constrained by minimum fair solvability.
 
 V1 uses **Structured Reconstruction**: each player chooses the culprit and builds a short causal theory from case concepts legitimately available in their character state. Arcwright validates that structure deterministically against the authored solution graph and accepted equivalent routes. No model grades persuasive writing, and no numerical Case Strength chooses the winner.
 
-One solver wins. Multiple solvers tie on the murder and proceed to the established competitive tie-break direction. If nobody solves it, the murderer/case beats the table and no player receives a fabricated murder victory.
+One solver wins. Multiple solvers play a sudden death for the win (D-212). If nobody solves it, the murderer/case beats the table and nobody is credited with solving the murder; the closest detective with at least two cards right wins the evening, a tie goes to sudden death (D-187), and scores stay hidden (D-219).
 
 The simpler **Culprit + Decisive Facts** interaction is PARKED as a fallback if Structured Reconstruction proves too fiddly. A cinematic detective-style confrontation/proclamation is PARKED as a presentation augmentation after deterministic resolution.
 

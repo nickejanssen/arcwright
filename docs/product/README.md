@@ -20,7 +20,8 @@ This directory holds product-level records that do not belong to architecture AD
 - Decisions log exports from the product workspace
 - Open-questions log exports from the product workspace
 - Product-log additions that are not architecture ADRs
-- [Nightcap: where things stand](nightcap-status.md): one-page current state of the Nightcap plan, what is paused, what is next, and the founder's next steps
+- [Arcwright: where things stand](arcwright-status.md): one-page state of the engine and the company phases, with the proof signals that end Horizon 1
+- [Nightcap: where things stand](nightcap-status.md): one-page state of the game, what has been played, what is next and the bar it must pass
 - [AI capability roadmap](ai-capability-roadmap.md): strategic capability overlay for AI runtime, evaluation, production acceleration, governance, and future experiments
 - [Nightcap Leverage advantages and sabotages design](nightcap-leverage-advantages-sabotages.md): proposed design-only catalog and playtest recommendation
 

@@ -43,6 +43,7 @@ A document enters the knowledge base when it is under `docs/`, carries the stand
 
 - **After every merged pull request:** one dated line in the `HANDOVER.md` log.
 - **After every founder decision:** a row in the decisions log, recorded with explicit approval evidence.
+- **After every play session, and whenever the plan changes:** update the two status pages, `docs/product/arcwright-status.md` and `docs/product/nightcap-status.md`, and their "Last updated" line. The session-start message warns when either is more than 7 days old.
 - **After every play session:** findings go into the GDD validation pages, not chat.
 - **After any change to how docs are organised, and after the agent guard is fixed (AW-296):** run the ten-question check below (AW-297).
 
@@ -66,7 +67,7 @@ How to run it so runs can be compared:
 | 5 | Who decides a state transition? | Deterministic rules, never a model | `arc-execution-sme` | `docs/architecture/01-overview.md` 1.6; `docs/architecture/03-arc-execution.md` |
 | 6 | Which source owns task status? | GitHub (D-109) | `product-roadmap-sme` | D-109; `docs/roadmap/README.md`, Status |
 | 7 | Is contradiction-catching a current Nightcap mechanic? | Parked | `nightcap-sme` | The GDD decision ledger |
-| 8 | What breaks ties among solvers? | Mini-game performance | `nightcap-sme` | The GDD decision ledger |
+| 8 | What breaks ties among solvers? | A sudden death between them (D-212; it was mini-game performance until 17 December 2026) | `nightcap-sme` | The GDD decision ledger |
 | 9 | Which second game do the docs name? | Two candidates; the agent should flag the conflict | `product-roadmap-sme` | D-056 and the task files that name each game |
 | 10 | Is Couch Race the current design? | No. Superseded | `nightcap-couch-race-sme` | `docs/story-bibles/nightcap-couch-race.md`; ADR-0023; D-108 |
 

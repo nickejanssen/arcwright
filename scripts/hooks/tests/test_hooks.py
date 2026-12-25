@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -105,6 +106,37 @@ def test_injector_surfaces_freshness_failure(tmp_path, monkeypatch, capsys):
 
     assert inject_session_context.main() == 0
     assert "freshness" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("> Last updated: 2026-12-17\n", None),
+        ("> Last updated: 2026-12-16\n", "8 days old"),
+        ("> Last updated: soon\n", "no readable date"),
+        ("> Last updated: 2026-13-40\n", "no readable date"),
+        (None, "missing"),
+    ],
+)
+def test_injector_warns_about_a_stale_status_page(
+    tmp_path, monkeypatch, text, expected
+):
+    page = tmp_path / "status.md"
+    if text is not None:
+        page.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(inject_session_context, "STATUS_PAGES", (page,))
+
+    warnings = inject_session_context.status_page_warnings(date(2026, 12, 24))
+
+    assert (warnings == []) if expected is None else expected in warnings[0]
+
+
+def test_the_real_status_pages_carry_a_readable_date():
+    # An old date is fine here; a missing one would silence the warning.
+    for page in inject_session_context.STATUS_PAGES:
+        assert inject_session_context.LAST_UPDATED.search(
+            page.read_text(encoding="utf-8")
+        ), page
 
 
 def test_snapshot_records_freshness_failure(monkeypatch):

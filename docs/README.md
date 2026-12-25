@@ -13,6 +13,8 @@ supersedes: []
 
 # Arcwright Documentation
 
+**"Where are we?"** Read [product/arcwright-status.md](product/arcwright-status.md) for the engine and [product/nightcap-status.md](product/nightcap-status.md) for the game.
+
 This directory is the canonical documentation workspace for Arcwright. It separates active source-of-truth docs from raw exports and historical context.
 
 ## Canonical Reading Order
