@@ -3979,6 +3979,8 @@ html[data-reduce-motion="always"] .tv-playing .tv-play-score {
 }
 .mg-intro {
   background: var(--bg-2);
+  /* On a phone this is also a paper card, whose ink is dark. */
+  color: var(--text);
   box-shadow:
     0 0 0 6px var(--bg),
     0 0 0 10px var(--accent),

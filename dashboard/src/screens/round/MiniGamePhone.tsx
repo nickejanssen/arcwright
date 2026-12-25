@@ -58,8 +58,12 @@ function RunningGame(props: Props) {
   const [stageMessage, setStageMessage] = useState<
     "idle" | "unavailable" | "unauthorized" | "failed" | null
   >(null);
+  // Before its game is first drawn, an empty stage is one about to start.
+  const [drawn, setDrawn] = useState(false);
+  const over = drawn || (round.waitingFor?.length ?? 0) > 0;
   const stageStateChanged = useCallback((state: string) => {
     setLoading(false);
+    if (state.startsWith("active:")) setDrawn(true);
     setStageMessage(
       state === "idle"
         ? "idle"
@@ -81,7 +85,10 @@ function RunningGame(props: Props) {
 
   useEffect(() => () => clearHeldFinding(), []);
 
-  useEffect(() => setLoading(true), [round.phaseEntry]);
+  useEffect(() => {
+    setLoading(true);
+    setDrawn(false);
+  }, [round.phaseEntry]);
 
   useEffect(() => {
     if (!getToken) {
@@ -143,7 +150,9 @@ function RunningGame(props: Props) {
         )}
         {stageMessage === "idle" && (
           <p className="sh-line" role="status">
-            {copy.round.noMiniGameInProgress}
+            {over
+              ? copy.round.noMiniGameInProgress
+              : copy.round.gettingGameReady}
           </p>
         )}
         {stageMessage === "failed" && (
