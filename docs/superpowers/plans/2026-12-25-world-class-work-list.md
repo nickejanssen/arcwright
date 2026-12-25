@@ -140,7 +140,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### N6. Small faults, one sweep
 - **Issues:** #750, #763, #772 items 7, 9 and 11. **Size:** M. **Model:** cheaper builder.
-- **List:** sound off after Try again; player colours differ between a mini-game and the strip; Brief's Map tab does nothing until Keep; unclear message for Move on while paused; two players with the same first letter look alike; tiny pin initials, award name and lobby text; "I'm ready" below the fold; the 50 px blank band above the phone form; "1/19" rule counter; a caption that uses a name the voice doesn't; map pins on a 320 px phone with nine rooms.
+- **List:** sound off after Try again; player colours differ between a mini-game and the strip; Brief's Map tab does nothing until Keep; unclear message for Move on while paused; two players with the same first letter look alike; tiny pin initials, award name and lobby text; "I'm ready" below the fold; the 50 px blank band above the phone form; "1/19" rule counter; an older shared card on the TV can step back before its reading time is up (`useFit` in `ThinkingTv.tsx`); a caption that uses a name the voice doesn't; map pins on a 320 px phone with nine rooms.
 - **Done when:** each has a test or picture, or a reason to leave it that Nico accepts. Words go to Nico first.
 
 ### N7. A case that can't embarrass us
