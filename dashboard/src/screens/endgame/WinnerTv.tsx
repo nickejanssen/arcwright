@@ -97,10 +97,12 @@ export default function WinnerTv({ round }: SlotProps) {
                   .join(" · ")}
               </p>
             )}
-            <p className="tv-m4-status">
-              {caseStatus(result)}
-              {result.solution_sealed && `. ${copy.endgame.rematch}`}
-            </p>
+            {/* The stamp already says whether the case was solved. */}
+            {result.solution_sealed && (
+              <p className="tv-m4-status">
+                {caseStatus(result)}. {copy.endgame.rematch}
+              </p>
+            )}
           </>
         )}
       </section>

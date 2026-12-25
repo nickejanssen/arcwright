@@ -10,6 +10,7 @@ export interface CaseBrief {
   where: string;
   when: string;
   people: Array<{ id: string; name: string; description: string }>;
+  introductions?: number[];
   shared: string[];
   shared_count: number;
   shared_board?: string[];

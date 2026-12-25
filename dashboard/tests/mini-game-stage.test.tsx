@@ -408,7 +408,7 @@ test("a stream that is open but silent does not strand the stage", async () => {
     loadDefinition: async () => definition,
     fetcher,
     perfTransport: "none",
-    retry: { quietStreamMs: 150 },
+    retry: { quietStreamMs: 150, resultWaitMs: 0 },
   });
   try {
     assert.equal(state(), "idle");
@@ -442,6 +442,83 @@ test("a stream that is open but silent does not strand the stage", async () => {
     assert.equal(reads, ended, "a finished game is not read again");
   } finally {
     controller.unmount();
+  }
+});
+
+test("a finished game stays up until its result lands, and not for ever", async () => {
+  for (const lands of [true, false]) {
+    const stream = openStream();
+    let over = false;
+    let ready = false;
+    let shown = 0;
+    let gone = 0;
+    const registry = new RendererRegistry();
+    registry.register(
+      defineRenderer({
+        gameId: "fixture-game",
+        phone: {
+          mount: () => ({
+            update: () => void (shown += 1),
+            handleEvent() {},
+            unmount: () => void (gone += 1),
+          }),
+        },
+      } as Parameters<typeof defineRenderer>[0]),
+    );
+    const fetcher = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/events?since=")) return stream.response();
+      if (url.endsWith("/room")) return Response.json({ phase_entry: 3 });
+      if (url.includes("/result/display")) {
+        const live = (await activeGame().json()) as Record<string, unknown>;
+        return ready
+          ? Response.json({ ...live, phase_entry: 3, standing: [["p"]] })
+          : notFound();
+      }
+      if (!url.includes("/mini-games/active")) return notFound();
+      return over ? notFound() : activeGame();
+    }) as typeof fetch;
+    const stage = happy.document.createElement(
+      "section",
+    ) as unknown as HTMLElement;
+    const state = () => stage.getAttribute("data-mini-game-state");
+    const results: unknown[] = [];
+    stage.addEventListener("mini-game-result", (event) =>
+      results.push((event as CustomEvent).detail),
+    );
+    const controller = await bootMiniGameStage(stage, {
+      registry,
+      baseUrl: "https://arcwright.test",
+      sessionId: "s",
+      surface: "phone",
+      participantId: "p",
+      characterId: "",
+      loadDefinition: async () => definition,
+      fetcher,
+      perfTransport: "none",
+      retry: { resultWaitMs: lands ? 5_000 : 600 },
+    });
+    try {
+      await pause(50);
+      over = true;
+      stream.signal();
+      await pause(300);
+      assert.equal(state(), "active:fixture-game", "no empty screen");
+      assert.equal(gone, 0);
+      ready = lands;
+      const before = shown;
+      await pause(1100);
+      if (lands) {
+        assert.equal(results.length, 1, "nobody had to tell it");
+        assert.ok(shown > before, "the same game shows its result");
+        assert.equal(gone, 0);
+      } else {
+        assert.equal(state(), "idle", "a game with no result is let go");
+        assert.equal(gone, 1);
+      }
+    } finally {
+      controller.unmount();
+    }
   }
 });
 
@@ -515,7 +592,11 @@ test("an older 200 that lands after a newer 404 does not report unavailable", as
       await pause(100);
     });
     assert.equal(reads, 4);
-    assert.equal(states.at(-1), "idle");
+    assert.equal(
+      states.at(-1),
+      "active:fixture-game",
+      "the finished game waits for its result",
+    );
     assert.ok(!states.includes("unavailable"), states.join(", "));
   } finally {
     await act(async () => {

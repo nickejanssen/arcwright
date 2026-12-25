@@ -232,9 +232,28 @@ function Framed({
     );
     return stopVoice;
   }, [voice, landed, recording?.url]);
-  if (shot.caseBrief) {
+  const picture = !expired && at < art.length && (
+    <img
+      className={`tv-shot-image${shaken(n)}`}
+      alt=""
+      src={art[at]}
+      hidden={!loaded}
+      onLoad={() => {
+        seen.add(art[at]);
+        setLoaded(true);
+      }}
+      onError={() => {
+        seen.delete(art[at]);
+        setLoaded(false);
+        setAt(at + 1);
+      }}
+    />
+  );
+  // The page stands in for a picture that is missing or still loading.
+  if (shot.caseBrief && !loaded) {
     return (
       <div className="tv-shot tv-brief-page">
+        {picture}
         <CaseBriefPage page={shot.caseBrief} tv />
         {landed && !captionInHost && <Line shot={shot} />}
       </div>
@@ -363,23 +382,7 @@ function Framed({
     <div
       className={`tv-shot${loaded ? " tv-shot-art" : shot.data.interactive || shot.sceneId === "slots" ? " tv-shot-filled" : ""}`}
     >
-      {!expired && at < art.length && (
-        <img
-          className={`tv-shot-image${shaken(n)}`}
-          alt=""
-          src={art[at]}
-          hidden={!loaded}
-          onLoad={() => {
-            seen.add(art[at]);
-            setLoaded(true);
-          }}
-          onError={() => {
-            seen.delete(art[at]);
-            setLoaded(false);
-            setAt(at + 1);
-          }}
-        />
-      )}
+      {picture}
       {publicResponses.some((response) => response.finding) ? (
         <div className="tv-shot-over tv-shot-over-left tv-practice-shared">
           {publicResponses

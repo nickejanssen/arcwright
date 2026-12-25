@@ -38,8 +38,6 @@ const show = (screen: typeof StoryTv, over: Parameters<typeof round>[0]) =>
   );
 
 for (const [name, screen, over] of [
-  ["a staged tutorial shot", StoryTv, { phase: "scene", lines: staged }],
-  ["a written bridge", StoryTv, { phase: "bridge", lines: told }],
   [
     "the host's ending page",
     StoryTv,
@@ -63,6 +61,42 @@ for (const [name, screen, over] of [
     }
   });
 }
+
+for (const [name, over] of [
+  ["between rounds", { phase: "bridge", lines: told }],
+  ["over a staged scene", { phase: "scene", lines: staged }],
+] as const) {
+  test(`${name} he speaks once, from his own box`, async () => {
+    const tv = await show(StoryTv, over);
+    try {
+      assert.equal(
+        tv.container.querySelector(".tv-host .cf-vesper-line")?.textContent,
+        NARRATION,
+      );
+      assert.equal(tv.text().split(NARRATION).length, 2);
+    } finally {
+      await tv.unmount();
+    }
+  });
+}
+
+test("his name makes way for a line that needs the whole box", async () => {
+  for (const [line, long] of [
+    ["Pens down.", false],
+    ["Pens down. ".repeat(30).trim(), true],
+  ] as const) {
+    const tv = await show(StoryTv, {
+      phase: "bridge",
+      lines: [{ text: line, speaker: "Vesper", hints: {} }],
+    });
+    try {
+      const box = tv.container.querySelector(".cf-vesper-box")!;
+      assert.equal(box.hasAttribute("data-long"), long);
+    } finally {
+      await tv.unmount();
+    }
+  }
+});
 
 test("the host is still told to turn the page", async () => {
   const tv = await show(PostmortemTv, {

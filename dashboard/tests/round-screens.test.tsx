@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 
 import { act, createElement } from "react";
-import { fetchRound } from "../src/api/round.js";
+import { fetchRound, type RoundState } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import EyesUpPhone from "../src/screens/round/EyesUpPhone.js";
 import InvestigatePhone, {
@@ -905,59 +905,76 @@ test("a long story is paged in whole lines", () => {
   assert.equal(splitLong("a".repeat(800)).join(""), "a".repeat(800));
 });
 
-test("a page turns once it has been read, and the pages come round again", async () => {
-  reduceMotion(true);
-  // A box that holds two lines, in a browser that cannot lay out, and page
-  // turns that wait to be called.
-  const proto = (globalThis as unknown as { HTMLElement: typeof HTMLElement })
-    .HTMLElement.prototype;
-  const rect = proto.getBoundingClientRect;
-  const height = Object.getOwnPropertyDescriptor(proto, "clientHeight");
-  proto.getBoundingClientRect = function (this: HTMLElement) {
-    const at = Array.from(this.parentElement?.children ?? []).indexOf(this);
-    return { top: at * 100, bottom: at * 100 + 90 } as DOMRect;
-  };
-  Object.defineProperty(proto, "clientHeight", {
-    configurable: true,
-    get: () => 200,
-  });
-  const real = globalThis.setTimeout;
-  const turns: Array<() => void> = [];
-  globalThis.setTimeout = ((run: () => void, ms?: number) => {
-    if ((ms ?? 0) < 8000) return real(run, ms);
-    turns.push(run);
-    return 0;
-  }) as typeof setTimeout;
-  try {
-    const lines = ["First.", "Second.", "Third."].map((text) => ({
-      text,
-      speaker: null,
-      hints: {},
-    }));
-    const page = await mount(
-      createElement(StoryTv, {
-        sessionId: "g",
-        lobby: lobby(),
-        round: round({ lines, phase: "bridge" }),
-      }),
-    );
-    const turn = async () => {
-      turns.pop()!();
-      await settle();
+for (const [name, over, again] of [
+  ["the pages come round again", { phase: "bridge" }, true],
+  [
+    "the truth is told once, ending on its last page",
+    {
+      phase: "scene",
+      closing: { reveal: { slots: [] } } as unknown as RoundState["closing"],
+    },
+    false,
+  ],
+] as Array<[string, Partial<RoundState>, boolean]>)
+  test(`a page turns once it has been read, and ${name}`, async () => {
+    reduceMotion(true);
+    // A box that holds two lines, in a browser that cannot lay out, and page
+    // turns that wait to be called.
+    const proto = (globalThis as unknown as { HTMLElement: typeof HTMLElement })
+      .HTMLElement.prototype;
+    const rect = proto.getBoundingClientRect;
+    const height = Object.getOwnPropertyDescriptor(proto, "clientHeight");
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const at = Array.from(this.parentElement?.children ?? []).indexOf(this);
+      return { top: at * 100, bottom: at * 100 + 90 } as DOMRect;
     };
-    assert.match(page.text(), /First\.Second\.Page 1 of 2/);
-    assert.doesNotMatch(page.text(), /Third/);
-    await turn();
-    assert.match(page.text(), /Third\.Page 2 of 2/);
-    assert.doesNotMatch(page.text(), /First/);
-    await turn();
-    assert.match(page.text(), /First\.Second\.Page 1 of 2/);
-    await page.unmount();
-  } finally {
-    globalThis.setTimeout = real;
-    proto.getBoundingClientRect = rect;
-    if (height) Object.defineProperty(proto, "clientHeight", height);
-    else delete (proto as unknown as Record<string, unknown>).clientHeight;
-    reduceMotion(false);
-  }
-});
+    Object.defineProperty(proto, "clientHeight", {
+      configurable: true,
+      get: () => 200,
+    });
+    const real = globalThis.setTimeout;
+    const turns: Array<() => void> = [];
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+      if ((ms ?? 0) < 8000) return real(run, ms);
+      turns.push(run);
+      return 0;
+    }) as typeof setTimeout;
+    try {
+      const lines = ["First.", "Second.", "Third."].map((text) => ({
+        text,
+        speaker: null,
+        hints: {},
+      }));
+      const page = await mount(
+        createElement(StoryTv, {
+          sessionId: "g",
+          lobby: lobby(),
+          round: round({ lines, ...over }),
+        }),
+      );
+      const turn = async () => {
+        turns.pop()!();
+        await settle();
+      };
+      assert.match(page.text(), /First\.Second\.Page 1 of 2/);
+      assert.doesNotMatch(page.text(), /Third/);
+      await turn();
+      assert.match(page.text(), /Third\.Page 2 of 2/);
+      assert.doesNotMatch(page.text(), /First/);
+      if (again) {
+        await turn();
+        assert.match(page.text(), /First\.Second\.Page 1 of 2/);
+      } else {
+        turns.splice(0).forEach((run) => run());
+        await settle();
+        assert.match(page.text(), /Third\.Page 2 of 2/);
+      }
+      await page.unmount();
+    } finally {
+      globalThis.setTimeout = real;
+      proto.getBoundingClientRect = rect;
+      if (height) Object.defineProperty(proto, "clientHeight", height);
+      else delete (proto as unknown as Record<string, unknown>).clientHeight;
+      reduceMotion(false);
+    }
+  });

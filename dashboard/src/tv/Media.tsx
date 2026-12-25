@@ -63,12 +63,15 @@ export function Video({ src, loop = false }: { src: string; loop?: boolean }) {
 
 export function Backdrop({
   code,
+  spare,
   video,
   still,
   drawing,
   limit = false,
 }: {
   code: string;
+  // The case picture that stands in until the one asked for has been made.
+  spare?: string;
   video?: string;
   still?: string | null;
   // Shown under the video when there is no still.
@@ -76,7 +79,12 @@ export function Backdrop({
   limit?: boolean;
 }) {
   const image = usePicture(
-    still === undefined ? pictures(code, /^[EBR]-/.test(code)) : [],
+    still === undefined
+      ? [
+          ...pictures(code, /^[EBR]-/.test(code)),
+          ...(spare ? pictures(spare, true) : []),
+        ]
+      : [],
   );
   const [expired, expire] = useState(false);
   useEffect(() => {

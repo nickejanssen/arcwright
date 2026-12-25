@@ -283,6 +283,7 @@ export const copy = {
       `${name} made ${subject} squirm!`,
     tvShows: (name: string) => `${name} shows:`,
     tvMoreShown: (n: number) => `and ${n} more shown`,
+    tvMoreFinds: (n: number) => `+${n} more`,
     tvMoreMarks: (n: number) => `+${n}`,
     lockedNote: "Needs a find first.",
     lockedLabel: (number: number, label: string) =>

@@ -56,6 +56,7 @@ import {
 import type { FixtureItem } from "../helpers/round-fixtures.js";
 
 declare const FIT_CARD: unknown;
+declare const FIT_FONT: string;
 
 const NAMES = [
   "Maximiliana Quil",
@@ -723,9 +724,29 @@ const SCREENS: Screen[] = [
     }),
     // The newest two: the third place's find and the find shown at a person.
     expect: [
-      `${NAMES[2]} shows: ${SHOWN_LONG[2]}`,
-      `${NAMES[0]} shows: ${SHOWN_LONG[0]}`,
+      `${NAMES[2]} shows:`,
+      SHOWN_LONG[2],
+      `${NAMES[0]} shows:`,
+      SHOWN_LONG[0],
     ],
+  },
+  {
+    // Two finds as long as any in a real case, under long names.
+    name: "choices, two long finds",
+    element: active({
+      phase: "choices",
+      plan: {
+        places: PLAN_PLACES,
+        cards: PLAN_CARDS.slice(-2).map((card) => ({
+          ...card,
+          found: [
+            { ...card.found[0], name: null, label: LONG[0].slice(0, 101) },
+          ],
+        })),
+      },
+    }),
+    // The newest always stays, whatever steps back for it.
+    expect: [LONG[0].slice(0, 101)],
   },
   {
     // The plan is up first; then a reaction arrives and fills the side.
@@ -747,6 +768,16 @@ const SCREENS: Screen[] = [
     name: "bridge",
     element: active({ phase: "bridge" }),
     expect: LONG.slice(0, 2),
+  },
+  {
+    // One line of his own: said in his box, at the longest a script line runs.
+    name: "bridge, one line from Vesper",
+    element: active({
+      phase: "bridge",
+      lines: [
+        { ...lines([LONG.join(" ").slice(0, 360)])[0], speaker: "Vesper" },
+      ],
+    }),
   },
   { name: "last call", element: active({ phase: "commit" }) },
   {
@@ -1763,7 +1794,7 @@ async function run() {
   const [width, height] = size.split("x").map(Number);
   const sized = document.createElement("style");
   sized.textContent =
-    `html:has(.tv-root){font-size:calc(${height}px / 67.5)!important}` +
+    `html:has(.tv-root){font-size:${FIT_FONT.replace(/100vh/g, `${height}px`).replace(/100vw/g, `${width}px`)}!important}` +
     `.tv-root{width:${width}px!important;height:${height}px!important}`;
   document.head.append(sized);
   await document.fonts.ready;

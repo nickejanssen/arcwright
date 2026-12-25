@@ -69,6 +69,85 @@ test("each tutorial picture sits on the shot the arc draws there", () => {
   }
 });
 
+// The real briefing: the sheet's eight lines, with four more after the fourth
+// that each introduce one person on the case page.
+// The engine puts the same page on every line (engine/session/phases.py).
+const introduced = Array.from({ length: 12 }, () => ({
+  sceneId: "briefing",
+  caseBrief: { introductions: [4, 5, 6, 7] },
+}));
+
+test("a line that introduces someone shows the case page, and the sheet's pictures stay on their lines", () => {
+  const pictures = introduced.map(
+    (_, i) => shotArt(introduced, i)[0]?.match(/B-0\d/)?.[0] ?? null,
+  );
+  assert.deepEqual(pictures, [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    null,
+    null,
+    null,
+    null,
+    "B-01",
+    "B-05",
+    null,
+    "B-05",
+  ]);
+});
+
+const casePage = {
+  title: "The Pier",
+  summary: "Someone drained the pier.",
+  where: "",
+  when: "",
+  people: [],
+  shared: [],
+  shared_count: 0,
+  pin_open: false,
+  questions_visible: false,
+  tonight: [],
+};
+
+test("a briefing picture takes the stage once it has loaded; the case page stands in until then", async () => {
+  const showing = {
+    index: 0,
+    shot: {
+      text: "The pier is closed.",
+      speaker: "Vesper",
+      sceneId: "briefing",
+      data: {},
+      ms: 4000,
+      caseBrief: casePage,
+    },
+  };
+  const tv = await mount(
+    createElement(TvShot, {
+      showing,
+      art: ["/briefing.jpg"],
+      over: "none",
+      captionInHost: true,
+    }),
+  );
+  try {
+    assert.ok(tv.text().includes("Someone drained the pier."));
+    const image =
+      tv.container.querySelector<HTMLImageElement>("img.tv-shot-image")!;
+    assert.equal(image.hidden, true);
+    await act(async () => {
+      image.dispatchEvent(new Event("load"));
+    });
+    assert.ok(!tv.text().includes("Someone drained the pier."));
+    assert.equal(
+      tv.container.querySelector<HTMLImageElement>("img.tv-shot-image")!.hidden,
+      false,
+    );
+  } finally {
+    await tv.unmount();
+  }
+});
+
 test("case pictures come from the local folder, and only for eight screens", () => {
   assert.equal(shotArt(briefing, 0)[0], "/assets/images/B-01.png");
   assert.equal(shotArt(briefing, 1)[0], "/assets/local-case/B-02.png");
