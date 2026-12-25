@@ -65,8 +65,18 @@ export function startFeed(deps: FeedDeps): () => void {
         again = false;
         try {
           const lobby = await deps.fetchLobby();
-          const round = await deps.fetchRound().catch(() => null);
-          publish({ lobby, round, unreachable: false, gone: false });
+          try {
+            const round = await deps.fetchRound();
+            publish({ lobby, round, unreachable: false, gone: false });
+          } catch {
+            // A failed read is not "no round": the last one stays on screen.
+            publish({
+              lobby,
+              round: state.round,
+              unreachable: true,
+              gone: false,
+            });
+          }
         } catch (error) {
           const missing = error instanceof ApiError && error.status === 404;
           const opening =
