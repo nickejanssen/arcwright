@@ -8,7 +8,7 @@
 // another). Without one it is skipped on a developer's machine and fails in CI.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 import { build } from "esbuild";
 import { createElement } from "react";
@@ -29,7 +30,12 @@ import type { RoundState } from "../src/api/round.js";
 import { TvView } from "../src/screens/DisplayScreen.js";
 import BriefingTv from "../src/screens/briefing/BriefingTv.js";
 import TvLayout from "../src/tv/TvLayout.js";
-import { TV_ZONES, TV_ZONES_WITH_PLAYERS, zoneStyle } from "../src/tv/zones.js";
+import {
+  TV_ZONES,
+  TV_ZONES_PLAY,
+  TV_ZONES_WITH_PLAYERS,
+  zoneStyle,
+} from "../src/tv/zones.js";
 import type { ZoneName } from "../src/tv/zones.js";
 import { mount } from "./helpers/dom.js";
 import type { Mounted } from "./helpers/dom.js";
@@ -46,7 +52,7 @@ const names = Object.keys(TV_ZONES) as ZoneName[];
 // The plan's zones in pixels at 1920 by 1080: left, top, width, height. Vesper's
 // bar and the controls took 45 from the stage, as the plan allowed for, so the
 // longest notice still fits.
-const PLAN: Record<"plain" | "players", Record<string, number[]>> = {
+const PLAN: Record<"plain" | "players" | "play", Record<string, number[]>> = {
   plain: {
     title: [48, 30, 1824, 90],
     stage: [48, 135, 1824, 669],
@@ -60,6 +66,13 @@ const PLAN: Record<"plain" | "players", Record<string, number[]>> = {
     host: [48, 819, 1329, 231],
     controls: [1392, 819, 480, 231],
   },
+  // The approved mini-game layout: the game gets 762 of the 1080.
+  play: {
+    title: [48, 30, 1656, 84],
+    stage: [48, 130, 1824, 762],
+    players: [48, 908, 1824, 142],
+    controls: [1716, 30, 156, 84],
+  },
 };
 
 for (const [width, height, mode] of [
@@ -67,16 +80,21 @@ for (const [width, height, mode] of [
   [1920, 1080, "plain"],
   [1280, 720, "players"],
   [1920, 1080, "players"],
+  [1280, 720, "play"],
+  [1920, 1080, "play"],
 ] as const) {
   test(`the TV zones fit and never overlap at ${width} by ${height}, ${mode}`, () => {
-    const withPlayers = mode === "players";
     const set = Object.keys(
-      withPlayers ? TV_ZONES_WITH_PLAYERS : TV_ZONES,
+      {
+        plain: TV_ZONES,
+        players: TV_ZONES_WITH_PLAYERS,
+        play: TV_ZONES_PLAY,
+      }[mode],
     ) as ZoneName[];
     assert.deepEqual(set, Object.keys(PLAN[mode]));
     const scale = width / 1920;
     const boxes = set.map((name) => {
-      const style = zoneStyle(name, withPlayers);
+      const style = zoneStyle(name, mode);
       const [x, y, w, h] = PLAN[mode][name].map((value) => value * scale);
       const near = (got: number, want: number, what: string) =>
         assert.ok(Math.abs(got - want) < 0.05, `${name} ${what}: ${got}`);
@@ -112,9 +130,13 @@ for (const [width, height, mode] of [
     }
     const place = Object.fromEntries(boxes.map((box) => [box.name, box]));
     assert.ok(place.title.bottom <= place.stage.top, "title band on top");
+    if (mode === "play") {
+      assert.ok(place.players.top >= place.stage.bottom, "strip below stage");
+      return;
+    }
     assert.ok(place.host.top >= place.stage.bottom, "host box below the stage");
     assert.ok(place.host.right <= place.controls.left, "host box to the left");
-    if (withPlayers) {
+    if (mode === "players") {
       assert.ok(place.players.top >= place.stage.bottom, "strip below stage");
       assert.ok(place.players.bottom <= place.host.top, "strip above the host");
     }
@@ -147,7 +169,10 @@ test("a screen that gives a player strip gets the fifth zone; one that does not,
   const zone = (name: string) =>
     page.container.querySelector<HTMLElement>(`[data-zone="${name}"]`);
   assert.equal(zone("players")?.textContent, "Ada, Ben");
-  assert.equal(zone("stage")?.style.height, zoneStyle("stage", true).height);
+  assert.equal(
+    zone("stage")?.style.height,
+    zoneStyle("stage", "players").height,
+  );
   await page.rerender(layout());
   assert.equal(zone("players"), null);
   assert.equal(zone("stage")?.style.height, zoneStyle("stage").height);
@@ -163,12 +188,22 @@ test("the stylesheet places nothing on the TV outside the zones", () => {
     const selector = rule[1].trim();
     if (!selector.includes(".tv-")) continue;
     if (!/position:\s*(absolute|fixed|sticky)/.test(rule[2])) continue;
-    // A shot's picture fills its own shot, not the screen (checked below).
+    // Both picture layers fill their own positioned containers (checked below).
     assert.ok(
-      [".tv-frame", ".tv-zone", ".tv-shot-image"].includes(selector),
+      [".tv-frame", ".tv-zone", ".tv-shot-image", ".tv-backdrop"].includes(
+        selector,
+      ),
       `${selector} is positioned over the zones`,
     );
   }
+  assert.match(
+    css,
+    /\.tv-painted,\s*\.tv-story,\s*\.tv-mg-intro\s*\{[^}]*position:\s*relative[^}]*isolation:\s*isolate/,
+  );
+  assert.match(
+    css,
+    /\.tv-backdrop\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0;[^}]*z-index:\s*-1;[^}]*overflow:\s*hidden/,
+  );
   assert.match(css, /\.tv-shot-art\s*\{[^}]*position:\s*relative/);
   assert.match(css, /\.tv-zone\s*\{[^}]*overflow:\s*hidden/);
 });
@@ -412,10 +447,12 @@ async function fitPage(): Promise<string> {
   return page;
 }
 
-function measure(browser: string, page: string, size: string) {
+const spawned = promisify(execFile);
+
+async function measure(browser: string, page: string, size: string) {
   const profile = mkdtempSync(join(tmpdir(), "tv-fit-"));
   try {
-    const run = spawnSync(
+    const run = await spawned(
       browser,
       [
         "--headless=new",
@@ -431,9 +468,9 @@ function measure(browser: string, page: string, size: string) {
         `${pathToFileURL(page).href}#${size}`,
       ],
       { encoding: "utf8", timeout: 180_000, maxBuffer: 64 * 1024 * 1024 },
-    );
-    const found = /<pre id="fit-report">([^<]*)<\/pre>/.exec(run.stdout ?? "");
-    assert.ok(found, `the browser gave no report: ${run.error ?? run.stderr}`);
+    ).catch((error: Error) => ({ stdout: "", stderr: String(error) }));
+    const found = /<pre id="fit-report">([^<]*)<\/pre>/.exec(run.stdout);
+    assert.ok(found, `the browser gave no report: ${run.stderr}`);
     return JSON.parse(decodeURIComponent(found[1])) as Array<{
       screen: string;
       problems: string[];
@@ -455,8 +492,12 @@ test("in a real browser, no TV words are cut off or overlap at either size", asy
   const page = await fitPage();
   const wrong: string[] = [];
   const paged: string[][] = [];
-  for (const size of ["1920x1080", "1280x720"]) {
-    const report = measure(browser, page, size);
+  const sizes = ["1920x1080", "1280x720"];
+  const reports = await Promise.all(
+    sizes.map((size) => measure(browser, page, size)),
+  );
+  for (const [i, size] of sizes.entries()) {
+    const report = reports[i];
     assert.ok(report.length > 10, "every screen was measured");
     paged.push(report.map((r) => `${r.screen}: ${r.pages}`));
     for (const { screen, problems } of report) {
@@ -477,7 +518,7 @@ test("in a real browser, the site plan's pins are on the map and big enough to t
   const page = await fitPage();
   const wrong: string[] = [];
   for (const width of [360, 375, 390]) {
-    const report = measure(browser, page, `p${width}`);
+    const report = await measure(browser, page, `p${width}`);
     assert.equal(report.length, 1, `the phone at ${width} was measured`);
     wrong.push(...report[0].problems);
   }
@@ -493,7 +534,7 @@ test("the four-card phone report wraps and keeps every card readable at 360px an
   }
   const page = await fitPage();
   for (const width of [360, 390]) {
-    const report = measure(browser, page, `r${width}`);
+    const report = await measure(browser, page, `r${width}`);
     assert.equal(report.length, 1);
     assert.deepEqual(report[0].problems, []);
   }
@@ -506,7 +547,7 @@ test("in a real browser, a refused seal leaves the error and Retry reachable abo
     t.skip("no Chrome or Chromium here; set CHROME_PATH to run this");
     return;
   }
-  const report = measure(browser, await fitPage(), "s375");
+  const report = await measure(browser, await fitPage(), "s375");
   assert.equal(report.length, 1);
   assert.deepEqual(report[0].problems, []);
 });
@@ -521,7 +562,7 @@ test("in a real browser, a conversation on a phone is readable: nothing cut off 
   const page = await fitPage();
   const wrong: string[] = [];
   for (const width of [360, 390]) {
-    const report = measure(browser, page, `c${width}`);
+    const report = await measure(browser, page, `c${width}`);
     assert.equal(report.length, 1, `the conversation at ${width} was measured`);
     wrong.push(...report[0].problems);
   }

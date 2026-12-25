@@ -11,9 +11,11 @@ import SleuthToken from "../../shell/SleuthToken";
 import { TROUBLE_AFTER_MS, useLasted } from "../../shell/useLasted";
 import TvLayout from "../../tv/TvLayout";
 import { playCue, type Cue } from "../../tv/sfx";
+import { EFFECTS } from "../../tv/slots";
 import { miniGameMusic } from "../../tv/music";
 import BriefingTv from "../briefing/BriefingTv";
 import type { LoadBriefing } from "../briefing/cards";
+import { PlayClock, PlayStrip, seatsRef, useGameReports } from "./PlayStrip";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 import { MiniGameIntroTv, useIntro } from "./MiniGameIntro";
 import RoundMiniGameStage from "./RoundMiniGameStage";
@@ -23,6 +25,25 @@ type Props = SlotProps & {
   stageServices?: StageServices;
   loadBriefing?: LoadBriefing;
 };
+
+// The prize waits for the fanfare, then flies to the winner.
+const FANFARE_MS = 1600;
+const FLIGHT_MS = 1100;
+const LANDS_AT = 0.85;
+
+// The last game drawn. Drawn again (a connection lost and regained), it asks
+// for the sounds of everything already on its board, all at once.
+let lastDrawn = "";
+const CATCHING_UP_MS = 500;
+
+// The games that send their scores and clock to the player strip. Any other
+// game, such as the sudden-death lock, draws its own and keeps the usual screen.
+const STRIP_GAMES: ReadonlySet<string> = new Set([
+  "search-and-find",
+  "alibi-hour",
+  "lock-race",
+  "battle-of-wits",
+]);
 
 export default function MiniGameTv(props: Props) {
   // Rules and active play have different phase entries, but the same music.
@@ -64,11 +85,26 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   const [gameTitle, setGameTitle] = useState<string | null>(null);
   const [gameId, setGameId] = useState(props.initialGameId);
   const stage = useRef<HTMLDivElement | null>(null);
-  // A line a game gives the host to say about what just happened.
-  const [said, setSaid] = useState("");
+  const { said, quip, scores, clock } = useGameReports(stage);
   const [result, setResult] = useState<MiniGameState["resultHold"]>();
   const [awardVisible, setAwardVisible] = useState(false);
+  // Before its game is first drawn, an empty stage is one about to start.
+  const [drawn, setDrawn] = useState(false);
   const resultShown = useRef(false);
+  const visit = `${props.sessionId}:${props.round.phaseEntry}`;
+  const catchingUp = useRef<boolean | null>(null);
+  useEffect(() => {
+    catchingUp.current ??= lastDrawn === visit;
+    lastDrawn = visit;
+  }, [visit]);
+  useEffect(() => {
+    if (loading) return undefined;
+    const timer = setTimeout(
+      () => (catchingUp.current = false),
+      CATCHING_UP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [loading]);
   useEffect(() => {
     resultShown.current = Boolean(result);
     if (!result) return;
@@ -88,10 +124,9 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
     const sound = (event: Event) => {
       const cue = (event as CustomEvent<Cue>).detail;
       if (resultShown.current && cue === "winner") setAwardVisible(true);
-      playCue(cue);
+      if (catchingUp.current) return;
+      playCue(cue, cue === "winner" ? visit : undefined);
     };
-    const say = (event: Event) =>
-      setSaid((event as CustomEvent<string>).detail);
     const finish = (event: Event) => {
       const held = (event as CustomEvent<MiniGameState["resultHold"]>).detail;
       setResult((previous) =>
@@ -99,11 +134,9 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
       );
     };
     panel?.addEventListener("mini-game-cue", sound);
-    panel?.addEventListener("mini-game-say", say);
     panel?.addEventListener("mini-game-result", finish);
     return () => {
       panel?.removeEventListener("mini-game-cue", sound);
-      panel?.removeEventListener("mini-game-say", say);
       panel?.removeEventListener("mini-game-result", finish);
     };
   }, []);
@@ -116,6 +149,7 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
         !state.startsWith("active:"),
     );
     if (state.startsWith("active:")) {
+      setDrawn(true);
       const id = state.slice("active:".length);
       setGameId(id);
       setGameTitle(nextGameTitle(id));
@@ -138,26 +172,50 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
           ? copy.miniGameIntro.tie
           : null
       : null;
+  // The result, and a game that cannot be drawn, get the usual screen.
+  // A finished game stays as it was until its result lands, so the TV changes
+  // once and not twice.
+  const playing =
+    gameId !== null &&
+    STRIP_GAMES.has(gameId) &&
+    !result &&
+    !failed &&
+    // Finished, and its result cannot be read: the bar says so.
+    !(over && (idle || loading || stuck));
+  const unreachable = stuck && !over ? copy.vesper.miniGameUnreachable : null;
   return (
     <TvLayout
       round={props.round}
+      celebrating={Boolean(awardVisible && winner)}
+      play={playing ? { quip, trouble: unreachable } : undefined}
       title={<TvTitle title={gameTitle ?? props.round.beatName} />}
       aside={
         awardVisible && result?.rewards && hasLedger ? (
           <SleuthAward result={result} round={props.round} />
-        ) : undefined
+        ) : result ? undefined : (
+          <PlayClock clock={clock} />
+        )
       }
       vesper={
-        stuck && !over
-          ? copy.vesper.miniGameUnreachable
-          : rewardLine || said || (over ? copy.vesper.miniGameOver : null)
+        unreachable ??
+        (rewardLine || said || (over ? copy.vesper.miniGameOver : null))
       }
       tune={miniGameMusic(gameId)}
       players={
-        hasLedger ? <RoundLedger players={props.round.players} /> : undefined
+        playing ? (
+          <PlayStrip players={props.round.players} scores={scores} />
+        ) : hasLedger ? (
+          <RoundLedger players={props.round.players} />
+        ) : undefined
       }
     >
-      <div ref={stage} className="tv-mini-game tv-panel">
+      <div
+        ref={(panel) => {
+          stage.current = panel;
+          seatsRef(props.round.players)(panel);
+        }}
+        className="tv-mini-game tv-panel"
+      >
         {loading && (
           <p className="tv-mini-game-loading" role="status">
             {copy.round.gettingGameReady}
@@ -165,7 +223,9 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
         )}
         {idle && (
           <p className="tv-mini-game-idle" role="status">
-            {copy.round.noMiniGameInProgress}
+            {drawn || over
+              ? copy.round.noMiniGameInProgress
+              : copy.round.gettingGameReady}
           </p>
         )}
         {failed && (
@@ -202,11 +262,30 @@ function SleuthAward({
   );
   const winner = round.players[seat]?.name;
   useEffect(() => {
-    if (seat < 0 || !token.current || prefersReducedMotion(window)) return;
+    if (seat < 0) return undefined;
+    // The catch is heard as the token lands.
+    const flies = !prefersReducedMotion(window);
+    const lands = FANFARE_MS + (flies ? FLIGHT_MS * LANDS_AT : 0);
+    const caught = setTimeout(
+      () => playCue("prize", `${result.phaseEntry}`),
+      lands - (EFFECTS.prize.hitMs ?? 0),
+    );
+    let land: (() => void) | undefined;
+    const leaves = setTimeout(() => {
+      if (flies) land = fly();
+    }, FANFARE_MS);
+    return () => {
+      clearTimeout(caught);
+      clearTimeout(leaves);
+      land?.();
+    };
+  }, [seat]);
+  function fly(): (() => void) | undefined {
+    if (!token.current) return undefined;
     const target = token.current
       .closest(".tv-frame")
       ?.querySelector(`[data-seat="${seat + 1}"].cf-ledger-player`);
-    if (!target) return;
+    if (!target) return undefined;
     const from = token.current.getBoundingClientRect();
     const to = target.getBoundingClientRect();
     const flight = token.current.cloneNode(true) as HTMLElement;
@@ -225,16 +304,16 @@ function SleuthAward({
         {
           transform: `translate(${to.x + to.width / 2 - from.x - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.65)`,
           opacity: 1,
-          offset: 0.85,
+          offset: LANDS_AT,
         },
         { opacity: 0 },
       ],
-      { duration: 1100, easing: "ease-in-out", fill: "forwards" },
+      { duration: FLIGHT_MS, easing: "ease-in-out", fill: "forwards" },
     );
     if (!animation) {
       flight.remove();
       token.current.style.visibility = "visible";
-      return;
+      return undefined;
     }
     animation.onfinish = () => {
       flight.remove();
@@ -245,7 +324,7 @@ function SleuthAward({
       flight.remove();
       if (token.current) token.current.style.visibility = "visible";
     };
-  }, [seat]);
+  }
   if (!award)
     return result.standing[0]?.length > 1 ? (
       <p role="status">{copy.miniGameIntro.tie}</p>

@@ -35,6 +35,8 @@ test("every round TV text rule is at least 40 px (2.5rem at the default size)", 
     ".tv-verdict-winner",
     ".tv-mini-game-loading",
     ".tv-mini-game-idle",
+    ".mg-award",
+    ".mg-award-token .cf-token",
     ".tv-mini-game .mini-game-stage",
   ]) {
     const size = /font-size:\s*([\d.]+)rem/.exec(ruleBody(selector));
@@ -91,7 +93,7 @@ test("nothing on the thinking-time TV is animated", () => {
     for (const selector of rule[1].split(",").map((part) => part.trim())) {
       assert.match(
         selector,
-        /^(?:\.snf-|\.snf\b|(?:\.tv-mini-game )?\.mini-game-stage \.)/,
+        /^(?:\.snf-|\.snf\b|\.tv-playing \.tv-play-score$|(?:\.tv-mini-game )?\.mini-game-stage \.)/,
         `${selector} animates outside a mini-game`,
       );
     }
@@ -116,7 +118,6 @@ test("each Battle of Wits TV text keeps its own size over the mini-game floor", 
   for (const [selector, least] of [
     [".tv-mini-game .mini-game-stage .bow-digit", 10],
     [".tv-mini-game .mini-game-stage .bow-count p", 3],
-    [".tv-mini-game .mini-game-stage .bow-timer", 3],
     [".tv-mini-game .mini-game-stage .bow-prompt", 2.5],
     [".tv-mini-game .mini-game-stage .bow-tv .bow-answer", 2.5],
     [".tv-mini-game .mini-game-stage .bow-result h3", 3],

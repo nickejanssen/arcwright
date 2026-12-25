@@ -18,9 +18,9 @@ import { playCue, playTune, setSound } from "../src/tv/sfx.js";
 import { miniGameMusic } from "../src/tv/music.js";
 import {
   BRIEFING_ART,
+  EFFECTS,
   LOCAL_CARDS,
   MUSIC_FILES,
-  SOUND_FILES,
   TUTORIAL_ART,
   musicFile,
   type MusicSlot,
@@ -47,31 +47,13 @@ const cards = (letter: string, count: number) =>
   Array.from({ length: count }, (_, i) => `${letter}-0${i + 1}`);
 
 test("the manifest names only allowed slots", () => {
-  const drawn = [...cards("T", 8), ...cards("B", 5)];
+  const drawn = [...cards("T", 9), "T-11", ...cards("B", 5)];
   const used = [
     ...Object.values(TUTORIAL_ART).map(([, card]) => card),
     ...Object.values(BRIEFING_ART),
   ];
   assert.deepEqual([...new Set(used)].sort(), drawn.sort());
   assert.deepEqual(LOCAL_CARDS, ["B-02", "B-03", "B-04", "B-05"]);
-  assert.deepEqual(Object.keys(SOUND_FILES), [
-    "flush",
-    "boss",
-    "found",
-    "tutorial",
-    "tick",
-    "question",
-    "lock",
-    "right",
-    "wrong",
-    "urgent",
-    "reveal",
-    "winner",
-    "tension",
-    "hit",
-    "go",
-    "time-up",
-  ]);
 });
 
 test("each tutorial picture sits on the shot the arc draws there", () => {
@@ -79,7 +61,11 @@ test("each tutorial picture sits on the shot the arc draws there", () => {
   for (const [shot, [sceneId, card]] of Object.entries(TUTORIAL_ART)) {
     const index = Number(shot) - 1;
     assert.equal(tutorial[index]?.sceneId, sceneId, `shot ${shot}`);
-    assert.equal(shotArt(tutorial, index)[0], `/assets/images/${card}.png`);
+    const paths = shotArt(tutorial, index);
+    assert.equal(
+      paths[index === 1 ? paths.length - 3 : 0],
+      `/assets/images/${card}.png`,
+    );
   }
 });
 
@@ -174,6 +160,7 @@ const param = () => ({
 const played: string[] = [];
 const musicStarts: Array<{ file: string; loop: boolean }> = [];
 const musicStops: string[] = [];
+const isMusic = (name?: string) => /\/M-\d\d\.flac$/.test(name ?? "");
 const node = () => ({
   buffer: null as { name: string } | null,
   loop: false,
@@ -182,12 +169,12 @@ const node = () => ({
   connect() {},
   start() {
     if (this.buffer?.name) played.push(this.buffer.name);
-    if (this.buffer?.name?.endsWith(".flac"))
-      musicStarts.push({ file: this.buffer.name, loop: this.loop });
+    if (isMusic(this.buffer?.name))
+      musicStarts.push({ file: this.buffer!.name, loop: this.loop });
     started[this.buffer?.name ? "files" : "synth"] += 1;
   },
   stop() {
-    if (this.buffer?.name?.endsWith(".flac")) musicStops.push(this.buffer.name);
+    if (isMusic(this.buffer?.name)) musicStops.push(this.buffer!.name);
   },
 });
 // The first gain made is the one everything goes out through.
@@ -230,17 +217,16 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
     await settle();
     assert.deepEqual(started, { files: 0, synth: 0 });
 
-    playTune("tutorial");
+    playTune("M-03");
     await settle();
-    assert.equal(started.files, 0);
-    assert.ok(started.synth > 0, "the lobby tune stands in");
+    assert.deepEqual(started, { files: 0, synth: 0 });
     playTune(null);
 
     reply = (url) =>
       new Response(url, { headers: { "content-type": "audio/mpeg" } });
     started.synth = 0;
-    playCue("flush");
-    playTune("tutorial");
+    playCue("boss");
+    playTune("M-03");
     await settle();
     assert.equal(started.files, 2);
     assert.equal(started.synth, 0);
@@ -257,8 +243,8 @@ test("a missing sound is silent or synthesised, and a file plays when added", as
 });
 
 // How often a cue's file has been started since `played` was last emptied.
-const heard = (cue: keyof typeof SOUND_FILES) =>
-  played.filter((name) => name === SOUND_FILES[cue]).length;
+const heard = (cue: keyof typeof EFFECTS) =>
+  played.filter((name) => name === EFFECTS[cue].file).length;
 
 async function withSound(run: () => Promise<void>): Promise<void> {
   (window as unknown as Record<string, unknown>).AudioContext = FakeAudio;
@@ -416,6 +402,24 @@ test("the boss stings once for the tutorial and once for the briefing", async ()
       await tv.rerender(story(4, ["briefing", "briefing"]));
       await tv.rerender(story(4, ["briefing", "briefing"]));
       assert.equal(heard("boss"), 2);
+    } finally {
+      await tv.unmount();
+    }
+  });
+});
+
+test("the case briefing plays the founder's M-03", async () => {
+  await withSound(async () => {
+    const tv = await mount(
+      createElement(StoryTv, {
+        sessionId: "g",
+        lobby: lobby(),
+        round: round({ lines: staged(["briefing", "briefing"]) }),
+      }),
+    );
+    try {
+      await settle();
+      assert.ok(played.some((name) => name.endsWith("M-03.flac")));
     } finally {
       await tv.unmount();
     }

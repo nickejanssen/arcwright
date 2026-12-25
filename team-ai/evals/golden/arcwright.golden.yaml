@@ -520,3 +520,14 @@
   source_path: roadmap/operations/nightcap-test-plan-and-report-card.md
   generated_on: "2026-12-24"
   answer_evidence: Required coverage for the next run
+
+- id: eval.nightcap.sound-effect-moments
+  question: Which sound effect plays at which moment in Nightcap, and which are not wired?
+  expect_namespace: nightcap
+  expect_paths: [design/audio/sound-map.md]
+  expect_route: nightcap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/audio/sound-map.md
+  generated_on: "2026-12-24"
+  answer_evidence: "S-07, S-10, S-28, S-34 and S-35 do not, because the TV has no such moment."

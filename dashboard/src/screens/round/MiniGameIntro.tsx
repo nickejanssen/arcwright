@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { RoundState } from "../../api/round";
+import { Backdrop } from "../../tv/Media";
 import { prefersReducedMotion } from "../../mini-game-kit/dom";
 import { copy } from "../../shell/copy";
 import type { SlotProps } from "../../shell/phaseScreens";
@@ -15,6 +16,8 @@ import PhoneRoundFrame from "./PhoneRoundFrame";
 import { nextGameTitle, RoundLedger, TvTitle } from "./TvParts";
 
 export const INTRO_MS = 4000;
+// The game that settles a tie.
+const SUDDEN_DEATH = "pin-precision";
 
 // True for a short while after a mini-game's rules step begins.
 export function useIntro(round: RoundState): boolean {
@@ -55,6 +58,10 @@ function Card({
   }, []);
   return (
     <section ref={box} className={`mg-intro ${className}`} role="status">
+      {className.includes("tv-mg-intro") &&
+        round.briefing?.gameId !== SUDDEN_DEATH && (
+          <Backdrop code="V-02" video="VID-03" limit />
+        )}
       <p className="mg-intro-kicker">{copy.miniGameIntro.kicker}</p>
       <h1 className="mg-intro-title">{headline}</h1>
       {whole?.prize && (
@@ -73,7 +80,10 @@ export function MiniGameIntroTv({
   round: RoundState;
   load?: LoadBriefing;
 }) {
-  useEffect(() => playCue("sting"), []);
+  const sudden = round.briefing?.gameId === SUDDEN_DEATH;
+  useEffect(() => {
+    playCue(sudden ? "sudden" : "sting", `${round.phaseEntry}`);
+  }, []);
   return (
     <TvLayout
       round={round}

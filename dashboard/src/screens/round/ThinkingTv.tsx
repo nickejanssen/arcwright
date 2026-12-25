@@ -186,7 +186,7 @@ function PlanStage({
   useEffect(() => {
     if (latestSeq <= baseline.current) return;
     setFreshSeq(latestSeq);
-    playCue("sting");
+    playCue("squirm");
     const timer = setTimeout(() => setFreshSeq(null), SQUIRM_MS);
     return () => clearTimeout(timer);
   }, [latestSeq]);
@@ -249,7 +249,16 @@ function PlanStage({
             </p>
           </div>
         ) : (
-          <h2 className="tv-plan-heading">On the table</h2>
+          // The count shares the heading's line: under two long cards there is
+          // no room for it. While a reaction is up it waits.
+          <div className="tv-plan-top">
+            <h2 className="tv-plan-heading">On the table</h2>
+            {everUp > shown.length && (
+              <p className="tv-found-line">
+                {copy.round.tvMoreShown(everUp - shown.length)}
+              </p>
+            )}
+          </div>
         )}
         <ul className="tv-shared">
           {shown.map((card) => (
@@ -286,18 +295,29 @@ function PlanStage({
             No finds shared yet. Tap Show everyone on a finding.
           </p>
         )}
-        {everUp > shown.length && (
-          <p className="tv-found-line">
-            {copy.round.tvMoreShown(everUp - shown.length)}
-          </p>
-        )}
       </div>
     </div>
   );
 }
 
+// The engine counts each new place somebody spends a sleuth on.
+function useSpendCue(visits: number | undefined) {
+  const before = useRef(visits);
+  useEffect(() => {
+    if (visits !== undefined && before.current !== undefined) {
+      if (visits !== before.current) playCue("spend");
+    }
+    before.current = visits;
+  }, [visits]);
+}
+
 export default function ThinkingTv({ round, sessionId }: SlotProps) {
   const nudge = useNudge(round);
+  const lastMinute = nudge && Boolean(round.nextGame);
+  useEffect(() => {
+    if (lastMinute) playCue("minute", `${round.phaseEntry}`);
+  }, [lastMinute, round.phaseEntry]);
+  useSpendCue(round.plan?.visitRevision);
   const plan = round.plan ?? null;
   const reaction = useHuntReaction(sessionId, round, nudge);
   const hasLedger =

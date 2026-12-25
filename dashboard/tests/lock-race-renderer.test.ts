@@ -13,6 +13,7 @@ import type {
   MiniGameContext,
   MiniGameDefinition,
 } from "../src/mini-game-kit/index.js";
+import { gameReports } from "./helpers/game-reports.js";
 import type { MiniGameState } from "../src/mini-game-kit/wire-types.js";
 
 function mount(
@@ -98,6 +99,22 @@ for (const racers of [
   });
 }
 
+test("the TV sends pins, a jam and the clock to the score strip", async () => {
+  const tv = mount("shared_display", ["a", "b"], {
+    pins: { a: 1, b: 0 },
+    jam_until: { a: 0, b: 9_999_999 },
+  });
+  const told = gameReports(tv.root);
+  await new Promise((done) => setTimeout(done, 60));
+  assert.deepEqual(told.scores, [
+    { id: "a", score: 1, of: 4, note: undefined, lead: true },
+    { id: "b", score: 0, of: 4, note: "Jammed", lead: false },
+  ]);
+  assert.match(told.clock, /^0:\d\d$/);
+  assert.equal(tv.root.querySelector(".lr-name, .lr-count, .lr-timer"), null);
+  tv.view.unmount();
+});
+
 test("the phone shows one lane, the others as chips, and says the one verb", () => {
   const phone = mount("phone", ["a", "b", "c"]);
   assert.equal(phone.root.querySelectorAll(".lr-lane").length, 1);
@@ -181,6 +198,10 @@ test("the phone tells you what your tap did, and the TV cues and teases", () => 
   );
   phone.view.unmount();
   const tv = mount("shared_display", racers);
+  const cues: unknown[] = [];
+  tv.root.addEventListener("mini-game-cue", (event) =>
+    cues.push((event as unknown as CustomEvent).detail),
+  );
   tv.view.update({
     ...tv.state,
     runtimeState: {
@@ -190,6 +211,7 @@ test("the phone tells you what your tap did, and the TV cues and teases", () => 
   });
   assert.ok(tv.says.some((line) => /Name a/.test(line)));
   assert.match(tv.root.textContent ?? "", /Name a is jammed!/);
+  assert.deepEqual(cues, ["slip"]);
   tv.view.unmount();
 });
 

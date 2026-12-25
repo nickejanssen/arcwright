@@ -172,16 +172,16 @@
   padding: 0.45em 0.7em;
   overflow-wrap: anywhere;
 }
-.ah-seat:nth-child(4n + 1) {
+.ah-seat[data-seat="1"] {
   --seat: var(--player-1, #e0a33a);
 }
-.ah-seat:nth-child(4n + 2) {
+.ah-seat[data-seat="2"] {
   --seat: var(--player-2, #48b89f);
 }
-.ah-seat:nth-child(4n + 3) {
+.ah-seat[data-seat="3"] {
   --seat: var(--player-3, #e86f52);
 }
-.ah-seat:nth-child(4n + 4) {
+.ah-seat[data-seat="4"] {
   --seat: var(--player-4, #9b87f5);
 }
 .ah-seat b {

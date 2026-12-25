@@ -40,11 +40,28 @@ export const TV_ZONES_WITH_PLAYERS: Readonly<Record<ZoneName, Zone>> = {
   controls: TV_ZONES.controls,
 };
 
-export function zoneStyle(name: ZoneName, withPlayers = false) {
-  const zone =
-    withPlayers || name === "players"
-      ? TV_ZONES_WITH_PLAYERS[name]
-      : TV_ZONES[name];
+// While a mini-game is played. People watch their phones and glance up here, so
+// the game and the scores get the room: the host's line sits in the top band,
+// and there is no host zone.
+export const TV_ZONES_PLAY: Readonly<Record<Exclude<ZoneName, "host">, Zone>> =
+  {
+    title: at(48, 30, 1656, 84),
+    stage: at(48, 130, 1824, 762),
+    players: at(48, 908, 1824, 142),
+    controls: at(1716, 30, 156, 84),
+  };
+
+export type ZoneSet = "plain" | "players" | "play";
+
+const SETS: Record<ZoneSet, Readonly<Partial<Record<ZoneName, Zone>>>> = {
+  plain: TV_ZONES,
+  players: TV_ZONES_WITH_PLAYERS,
+  play: TV_ZONES_PLAY,
+};
+
+export function zoneStyle(name: ZoneName, set: ZoneSet = "plain") {
+  const zone = SETS[set][name];
+  if (!zone) throw new Error(`the ${set} screen has no ${name} zone`);
   const percent = (value: number) => `${+(value * 100).toFixed(3)}%`;
   return {
     left: percent(zone.x),

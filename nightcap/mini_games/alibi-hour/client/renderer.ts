@@ -2,13 +2,18 @@ import {
   defineRenderer,
   hostSays,
   phoneFx,
+  seatOf,
+  tvClock,
   tvCue,
+  tvScores,
   type MiniGameContext,
+  type MiniGameCue,
   type SurfaceLifecycle,
 } from "@arcwright/mini-game-kit";
 import "./styles.css";
 
 type State = MiniGameContext["state"];
+const URGENT_SECONDS = 5;
 interface Card {
   id: number;
   text: string;
@@ -42,7 +47,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     draft = "",
     lastTurn = -1,
     scene = "",
-    lastSecond = -1;
+    lastSecond = -1,
+    lowest = Infinity;
   let pending = "",
     accepted = "",
     error = "",
@@ -62,20 +68,28 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     parent.append(node);
     return node;
   }
+  // Whether this moment has a clock. The phone draws it; the TV's band does.
+  let timed = false;
   let timer: HTMLElement | undefined;
   function tick() {
-    if (!timer || !state.deadlineAt || state.status === "paused") return;
-    const now =
-      Date.now() +
-      (state.clock ? state.clock.serverMs - state.clock.localMs : 0);
+    if (!timed || !state.deadlineAt || state.status === "paused") return;
+    // The engine's clock: its time at the last read, and how long ago that was.
+    const now = state.clock
+      ? state.clock.serverMs + view.performance.now() - state.clock.localMs
+      : Date.now();
     const seconds = Math.max(
       0,
       Math.ceil((Date.parse(state.deadlineAt) - now) / 1000),
     );
     if (seconds === lastSecond) return;
     lastSecond = seconds;
-    timer.textContent = String(seconds);
-    if (!phone && seconds) tvCue(root, seconds <= 3 ? "urgent" : "tick");
+    if (timer) timer.textContent = String(seconds);
+    if (!phone) tvClock(root, String(seconds), seconds <= 3);
+    // A clock corrected backwards, or a redraw, does not sound a second twice.
+    if (phone || !seconds || seconds >= lowest) return;
+    lowest = seconds;
+    if (scene.split("/")[1] === "countdown") tvCue(root, "tick");
+    else if (seconds <= URGENT_SECONDS) tvCue(root, "urgent");
   }
   function draw(next: State) {
     if (disposed) return;
@@ -138,6 +152,7 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     frame.classList.remove("ah-finale", "ah-arrival");
     frame.replaceChildren();
     timer = undefined;
+    timed = false;
     const head = add(frame, "header", "ah-head");
     // On the TV the host's title band already names the game.
     if (phone) add(head, "span", "", "Alibi Hour");
@@ -225,29 +240,36 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       previousReady.clear();
       scene = key;
       lastSecond = -1;
+      lowest = Infinity;
       error = "";
-      if (!phone)
-        tvCue(
-          root,
-          s.phase === "result"
+      // The pause before a card is left quiet, so the reveal has room.
+      const picked = Boolean(lastCard?.voters.length);
+      const cue: MiniGameCue | undefined =
+        s.phase === "result"
+          ? s.winners?.length
             ? "winner"
-            : s.phase === "suspense"
-              ? "tension"
-              : s.phase === "reveal"
-                ? lastCard?.truth
-                  ? "right"
-                  : "reveal"
-                : s.phase === "vote"
-                  ? "question"
-                  : "go",
-        );
+            : "wrong"
+          : s.phase === "write"
+            ? "go"
+            : s.phase === "vote"
+              ? "question"
+              : s.phase !== "reveal"
+                ? undefined
+                : lastCard?.truth
+                  ? picked
+                    ? "right"
+                    : "wrong"
+                  : picked
+                    ? "fooled"
+                    : "reveal";
+      if (!phone && cue) tvCue(root, cue);
     }
     const subject = name(s.subject),
       mine = s.private?.[me],
       isSubject = s.subject === me;
     shownSubject = subject;
     const locked = s.ready.includes(me) || accepted === key;
-    const timed = ["write", "vote", "countdown"].includes(s.phase);
+    timed = ["write", "vote", "countdown"].includes(s.phase);
     add(
       head,
       "span",
@@ -255,10 +277,10 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
       "Turn " + (s.turn + 1) + " / " + s.players.length,
     );
     if (timed) {
-      timer = add(head, "strong", "ah-clock", String(lastSecond));
+      if (phone) timer = add(head, "strong", "ah-clock", String(lastSecond));
       lastSecond = -1;
       tick();
-    }
+    } else if (!phone) tvClock(root, "");
     function button(text: string, data: () => Record<string, unknown>) {
       const btn = add(body, "button", "ah-pick", text) as HTMLButtonElement;
       btn.type = "button";
@@ -316,6 +338,9 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
               ? "Type the truth."
               : "Type a believable lie about " + subject + "."
             : "Type your answer on your phone.";
+      const newest = s.ready.some((id) => !previousReady.has(id));
+      if (!phone && newest && s.phase === "write") tvCue(root, "filed");
+      if (!phone && newest && s.phase === "vote") tvCue(root, "vote");
       if (!phone && s.phase === "write") {
         const files = add(body, "div", "ah-files");
         files.setAttribute("aria-live", "polite");
@@ -327,9 +352,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
           file.classList.toggle("ah-filed", ready);
           file.classList.toggle("ah-arrival", ready && !previousReady.has(id));
         }
-        if (s.ready.some((id) => !previousReady.has(id))) tvCue(root, "lock");
-        previousReady = new Set(s.ready);
       }
+      previousReady = new Set(s.ready);
       if (phone && locked) {
         add(
           body,
@@ -431,6 +455,24 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
     drawRail(s, name);
   }
   function drawRail(s: Board, name: (id: string) => string) {
+    if (!phone) {
+      const best = Math.max(0, ...s.players.map((p) => s.scores[p] ?? 0));
+      tvScores(
+        root,
+        s.seats,
+        s.players.map((id) => ({
+          id,
+          score: s.scores[id] ?? 0,
+          // While they write, the files on the stage say who has filed.
+          note:
+            s.phase === "vote" && s.ready.includes(id)
+              ? "✓ Locked in"
+              : undefined,
+          lead: best > 0 && s.scores[id] === best,
+        })),
+      );
+      return;
+    }
     const rail = add(frame, "div", "ah-rail");
     s.players.forEach((p) => {
       const cell = add(
@@ -438,6 +480,8 @@ function mount(root: HTMLElement, ctx: MiniGameContext): SurfaceLifecycle {
         "div",
         "ah-seat" + (s.ready.includes(p) ? " ah-done" : ""),
       );
+      // Seats here are in the engine's order; the colour is the strip's.
+      cell.dataset.seat = String(seatOf(root, s.seats, p, s.players) + 1);
       add(cell, "span", "", (s.ready.includes(p) ? "✓ " : "") + name(p));
       add(cell, "b", "", String(s.scores[p]));
     });

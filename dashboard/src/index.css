@@ -1475,13 +1475,22 @@ html:has(.tv-root) {
 .mg-award {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1.25rem;
+  font-size: 2.8rem;
 }
 .mg-award-token {
   display: inline-flex;
   position: relative;
   z-index: 30;
   flex: none;
+}
+.mg-award-token .cf-token {
+  font-size: 2.5rem;
+}
+/* Fits the TV's top band. */
+.mg-award-token .cf-token-coin {
+  width: 1.75em;
+  height: 1.75em;
 }
 .mg-rule-page {
   font-size: clamp(1.5rem, 3vw, 3.2rem);
@@ -2267,6 +2276,12 @@ html:has(.tv-root) {
   gap: 1rem;
   overflow: hidden;
 }
+.tv-plan-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
 .tv-plan-heading {
   font-size: 2.5rem;
   line-height: 1.2;
@@ -2549,56 +2564,7 @@ html:has(.tv-root) {
   background: var(--surface-2);
   color: var(--text-muted);
 }
-.bow-players {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
-}
-.bow-player {
-  display: flex;
-  min-inline-size: 0;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.25rem 0.5rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 4px solid var(--border);
-  border-radius: 0.75rem;
-}
-.bow-player[data-state="locked"] {
-  border-color: var(--teal);
-}
-.bow-player[data-state="right"] {
-  border-color: var(--gold);
-}
-.bow-player[data-state="wrong"] {
-  border-color: var(--danger);
-}
-/* The floor on one side, the van on the other. */
-.bow-strip {
-  display: grid;
-  align-items: stretch;
-  gap: 1rem;
-}
-.bow-van {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0 0 0 1rem;
-  border-inline-start: 6px dashed var(--teal);
-}
-.bow-van .bow-player {
-  border-style: dashed;
-  border-color: var(--teal);
-}
-/* The race: whoever is in front, and the time draining away. */
-.bow-player.bow-leader {
-  border-width: 8px;
-  border-color: var(--gold);
-}
+/* The time draining away. */
 .bow-place {
   color: var(--gold);
   font-weight: 700;
@@ -2640,16 +2606,6 @@ html:has(.tv-root) {
 .bow-van-best {
   color: var(--gold);
   text-align: center;
-}
-.bow-name {
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bow-meta {
-  color: var(--gold);
-  white-space: nowrap;
 }
 /* The phone's verdict, seen across the room. */
 .bow-flash {
@@ -2924,19 +2880,19 @@ html:has(.tv-root) {
   }
 }
 .snf-p0 .snf-owner {
-  background: var(--gold);
+  background: var(--player-1);
   color: var(--on-accent);
 }
 .snf-p1 .snf-owner {
-  background: var(--teal);
+  background: var(--player-2);
   color: var(--on-accent);
 }
 .snf-p2 .snf-owner {
-  background: var(--red);
+  background: var(--player-3);
   color: var(--on-accent);
 }
 .snf-p3 .snf-owner {
-  background: var(--cream);
+  background: var(--player-4);
   color: var(--on-accent);
 }
 
@@ -3137,18 +3093,6 @@ html:has(.tv-root) {
   border-radius: 0.6rem;
   line-height: 1.2;
 }
-.snf-chip.snf-p1 {
-  background: var(--teal);
-  color: var(--on-accent);
-}
-.snf-chip.snf-p2 {
-  background: var(--red);
-  color: var(--on-accent);
-}
-.snf-chip.snf-p3 {
-  background: var(--cream);
-  color: var(--on-accent);
-}
 .snf-chip.snf-lead {
   border-color: var(--bone);
 }
@@ -3209,17 +3153,16 @@ html:has(.tv-root) {
 .snf-tv {
   gap: 0.75rem;
 }
-.snf-tv .snf-head {
-  block-size: 4.5rem;
-}
 .tv-mini-game .mini-game-stage .snf-tv .snf-kicker {
-  font-size: 3.5rem !important;
+  font-size: 2.75rem !important;
 }
-.tv-mini-game .mini-game-stage .snf-tv .snf-timer {
-  font-size: 4rem !important;
-  line-height: 1.05;
-  padding: 0 1.5rem;
-  border-width: 0.3rem;
+.snf-tv .snf-left {
+  display: none;
+}
+.snf-tv .snf-flash-card {
+  padding: 0.4rem 0.75rem;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 /* Cards lying on the pool floor: taller than wide, filling the frame. */
@@ -3238,7 +3181,7 @@ html:has(.tv-root) {
 }
 
 .tv-mini-game .mini-game-stage .snf-tv .snf-flash-line {
-  font-size: 3rem !important;
+  font-size: 2.75rem !important;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-go-count,
 .tv-mini-game .mini-game-stage .snf-tv .snf-go-num {
@@ -3254,18 +3197,6 @@ html:has(.tv-root) {
   letter-spacing: 0.1em;
   line-height: 1;
   text-transform: uppercase;
-}
-
-.tv-mini-game .mini-game-stage .snf-tv .snf-score {
-  font-size: 3.25rem !important;
-}
-.snf-tv .snf-racer {
-  text-overflow: clip;
-}
-
-.tv-mini-game .mini-game-stage .snf-tv .snf-race-grid .snf-score {
-  font-size: 2.75rem !important;
-  line-height: 1;
 }
 
 /* The board (AW-415): the one map with every lost thing laid on it, and three
@@ -3327,16 +3258,16 @@ html:has(.tv-root) {
   }
 }
 .snf-p0 {
-  --ring: var(--gold);
+  --ring: var(--player-1);
 }
 .snf-p1 {
-  --ring: var(--teal);
+  --ring: var(--player-2);
 }
 .snf-p2 {
-  --ring: var(--red);
+  --ring: var(--player-3);
 }
 .snf-p3 {
-  --ring: var(--cream);
+  --ring: var(--player-4);
 }
 /* The ring at the finger answers before the engine does. */
 .snf-ripple {
@@ -3543,40 +3474,47 @@ html:has(.tv-root) {
 .snf-tv:has(.mgk-result) .mgk-result {
   grid-area: result;
   justify-content: center;
-  gap: 2rem;
+  gap: 1rem;
   min-block-size: 0;
 }
 .tv-mini-game .mini-game-stage .snf-tv .mgk-winner {
-  font-size: 6.5rem !important;
+  font-size: 5rem !important;
   line-height: 1.05;
   text-wrap: balance;
-  padding: 1.25rem 2rem;
+  padding: 0.75rem 2rem;
 }
 .snf-tv .mgk-ranking {
   gap: 1rem 1.5rem;
 }
 .tv-mini-game .mini-game-stage .snf-tv .mgk-row {
-  font-size: 4rem !important;
-  padding: 0.75rem 1.5rem;
+  font-size: 3rem !important;
+  padding: 0.4rem 1.5rem;
 }
 .tv-mini-game .mini-game-stage section.snf-tv {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
-    "head head"
-    "stage list";
-  grid-template-rows: auto 1fr;
-  column-gap: 1.25rem;
+    "stage list"
+    "stage head";
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.75rem 1.25rem;
   align-items: start;
 }
+/* What to do, or what just happened: beside the board, never over it. */
 .snf-tv .snf-head {
   grid-area: head;
+  block-size: 11rem;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 .snf-tv .snf-list {
   grid-area: list;
   align-self: stretch;
   min-block-size: 0;
-  gap: 0.4rem;
+  gap: 0.75rem;
   padding: 0.5rem 1rem;
 }
 .snf-tv .snf-stage {
@@ -3599,8 +3537,11 @@ html:has(.tv-root) {
   font-size: 1.6rem;
 }
 .snf-tv .snf-wanted {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
+  gap: 0.75rem;
+  min-block-size: 0;
 }
 .snf-tv .snf-card {
   flex-direction: row;
@@ -3610,25 +3551,216 @@ html:has(.tv-root) {
 }
 .snf-tv .snf-card-art {
   flex: none;
-  inline-size: 4rem;
-  block-size: 4rem;
+  inline-size: 7.5rem;
+  block-size: 7.5rem;
+  max-block-size: 100%;
 }
 .tv-mini-game .mini-game-stage .snf-tv .snf-card-label {
   font-size: 2.5rem !important;
   text-align: start;
+  line-height: 1.1;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
-.snf-tv .snf-race {
+
+/* While a mini-game is played (TV_ZONES_PLAY): Vesper's quip and the clock in
+   the top band, the game with the most room, and one strip of players. A rem is
+   a 67.5th of the screen's height. */
+.tv-playing .tv-title-band {
+  gap: 1.75rem;
+  padding: 0;
+  background: none;
+  border-color: transparent;
+}
+.tv-playing .tv-heading {
+  flex: none;
+}
+.tv-playing .tv-controls {
+  justify-content: center;
+  padding: 0;
+}
+.tv-playing .tv-buttons {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+}
+.tv-playing .tv-button {
+  min-height: 0;
+  padding: 0.2rem 0.5rem;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.tv-quip {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-width: 0;
+}
+.tv-quip-face {
+  flex: none;
+  width: 4.75rem;
+  height: 4.75rem;
+  border: 0.2rem solid var(--accent);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tv-quip-line {
+  min-width: 0;
+  padding: 0.4rem 1.25rem;
+  background: var(--bg-2);
+  color: var(--text);
+  border: var(--border-w) solid var(--border);
+  border-radius: 0.75rem;
+  font-family: var(--font-vesper);
+  font-size: 2.5rem;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.tv-quip-line[data-long] {
+  padding-block: 0.2rem;
+  font-size: 1.95rem;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+/* Trouble must be read across the room: the game's name makes way for it. */
+.tv-title-band[data-urgent] .tv-heading {
+  display: none;
+}
+.tv-title-band[data-urgent] .tv-quip-line {
+  padding-block: 0;
+  border-color: var(--red);
+  font-size: 2.5rem;
+  line-height: 0.95;
+}
+.tv-play-clock {
+  flex: none;
+  min-width: 9.5rem;
+  padding: 0 1.75rem;
+  background: var(--plum);
+  color: var(--bone);
+  border: 0.25rem solid var(--accent);
+  border-radius: var(--radius-pill);
+  font-size: 3.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 4.6rem;
+  text-align: center;
+}
+.tv-play-clock[data-hurry] {
+  background: var(--oxblood);
+  color: var(--bone);
+}
+.tv-play-strip {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.3rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1.25rem;
+  width: 100%;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.snf-tv .snf-race .snf-chip {
-  block-size: 3.4rem;
+.tv-play-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 1.1rem;
+  background: var(--bg-2);
+  color: var(--text);
+  border: 0.25rem solid var(--seat);
+  border-radius: 1rem;
 }
-.tv-mini-game .mini-game-stage .snf-tv .snf-race .snf-score {
-  font-size: 2.75rem !important;
-  line-height: 1;
+.tv-play-player[data-seat="1"] {
+  --seat: var(--player-1);
+}
+.tv-play-player[data-seat="2"] {
+  --seat: var(--player-2);
+}
+.tv-play-player[data-seat="3"] {
+  --seat: var(--player-3);
+}
+.tv-play-player[data-seat="4"] {
+  --seat: var(--player-4);
+}
+/* Whoever is ahead is filled with their colour, and wears a star. */
+.tv-play-player[data-seat="1"][data-lead] {
+  background: var(--player-1);
+  color: var(--on-accent);
+}
+.tv-play-player[data-seat="2"][data-lead] {
+  background: var(--player-2);
+  color: var(--on-accent);
+}
+.tv-play-player[data-seat="3"][data-lead] {
+  background: var(--player-3);
+  color: var(--on-accent);
+}
+.tv-play-player[data-seat="4"][data-lead] {
+  background: var(--player-4);
+  color: var(--on-accent);
+}
+.tv-play-who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.tv-play-name {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.tv-play-name[data-long] {
+  font-size: 1.9rem;
+}
+.tv-play-note {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.tv-play-tally {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.tv-play-score {
+  font-size: 4.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.tv-play-score small {
+  font-size: 2.5rem;
+}
+.tv-play-sleuths {
+  font-size: 1.75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tv-playing .tv-play-score {
+    animation: tv-play-pop 0.35s ease-out;
+  }
+}
+html[data-reduce-motion="always"] .tv-playing .tv-play-score {
+  animation: none;
+}
+@keyframes tv-play-pop {
+  40% {
+    transform: scale(1.3);
+  }
+}
+.tv-playing .tv-mini-game {
+  padding: 0;
+  overflow: hidden;
 }
 
 /* A game on the TV fills the whole panel, to be read from a sofa. A rem is a
@@ -3647,17 +3779,12 @@ html:has(.tv-root) {
   gap: 0.75rem;
 }
 
-/* The band above already names the round; the room goes to the question. */
-.tv-mini-game .bow-head h2 {
-  display: none;
-}
-.tv-mini-game .mini-game-stage .bow-timer {
-  font-size: 3.5rem !important;
-  line-height: 1;
+.tv-mini-game .bow-tv {
+  padding: 1rem 1.5rem 1.5rem;
 }
 .tv-mini-game .mini-game-stage .bow-prompt {
-  padding-block: 0.25rem;
-  font-size: 2.75rem !important;
+  padding-block: 0.75rem;
+  font-size: 3.5rem !important;
   line-height: 1.15;
 }
 .tv-mini-game .bow-tv .bow-answers {
@@ -3671,7 +3798,7 @@ html:has(.tv-root) {
   align-items: center;
   justify-content: center;
   padding-block: 0.25rem;
-  font-size: 2.5rem !important;
+  font-size: 3.25rem !important;
   line-height: 1.1;
 }
 /* The letter keeps to its side; only the answer wraps. */
@@ -3685,13 +3812,6 @@ html:has(.tv-root) {
 }
 .tv-mini-game .mini-game-stage .bow-digit {
   font-size: 18rem !important;
-}
-.tv-mini-game .bow-players,
-.tv-mini-game .bow-van {
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-}
-.tv-mini-game .mini-game-stage .bow-player > * {
-  line-height: 1.1;
 }
 /* The winner is called out above the standing that counts down to them. */
 .tv-mini-game .bow-result h3 {
@@ -4486,24 +4606,19 @@ html[data-reduce-motion="always"] .lr-plug {
 .lr-payoff-art .lr-plate {
   order: 3;
 }
-.tv-mini-game .mini-game-stage section.lr-tv .lr-timer {
-  font-size: 3.5rem !important;
-  line-height: 1.05;
-  padding: 0 1.5rem;
-  border-width: 0.3rem;
-  margin-block-end: 0.3rem;
-}
 .lr-tv .lr-cells {
   position: relative;
   flex: 1;
   justify-content: center;
-  padding-block: 0.5rem;
+  padding: 0.5rem 0;
 }
+/* Each lock stands over its player's card on the score strip. */
 .lr-tv .lr-lanes {
-  gap: 1rem;
+  flex: 1;
+  gap: 1.25rem;
 }
 .lr-tv .lr-lanes[data-count="2"] {
-  grid-template-columns: repeat(2, minmax(0, 34rem));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .lr-tv .lr-lanes[data-count="3"] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4516,8 +4631,9 @@ html[data-reduce-motion="always"] .lr-plug {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .lr-tv .lr-lane {
-  padding: 0.6rem 0.8rem 0.9rem;
-  gap: 0.4rem;
+  justify-content: center;
+  padding: 0.6rem 1.25rem 0.9rem;
+  gap: 1rem;
 }
 .lr-tv .lr-name {
   font-size: 2.5rem;
@@ -4528,11 +4644,12 @@ html[data-reduce-motion="always"] .lr-plug {
   line-height: 1.15;
 }
 .lr-tv .lr-lockwrap {
-  block-size: 22.5rem;
+  inline-size: min(100%, 27.5rem);
+  block-size: auto;
 }
 .lr-tv .lr-track {
   margin-block-start: 0.6rem;
-  block-size: 3.4rem;
+  block-size: 4.5rem;
   border-width: 0.3rem;
 }
 .lr-tv .lr-needle {
@@ -4544,6 +4661,9 @@ html[data-reduce-motion="always"] .lr-plug {
 }
 .lr-tv.lr-result .lr-result-kicker {
   flex-shrink: 0;
+}
+.tv-mini-game .mini-game-stage .lr-tv .lr-payoff .mgk-winner {
+  font-size: 4rem !important;
 }
 .lr-tv .lr-payoff {
   flex: 1;
@@ -4577,4 +4697,133 @@ html[data-reduce-motion="always"] .lr-plug {
 }
 .lr-payoff[data-tie="1"] .mgk-ranking {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tv-painted,
+.tv-story,
+.tv-mg-intro {
+  position: relative;
+  isolation: isolate;
+}
+.tv-painted {
+  grid-template-columns: 13% 40% 1% 46%;
+  grid-template-rows: 1% 3% 52% 43% 1%;
+  gap: 0;
+}
+.tv-backdrop img,
+.tv-backdrop video,
+.tv-backdrop .tv-office {
+  grid-area: 1/1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.tv-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.tv-backdrop::after {
+  content: "";
+  grid-area: 1/1;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.tv-painted .tv-backdrop::after {
+  display: none;
+}
+.tv-painted .tv-backdrop :is(img, video) {
+  object-position: 50% 34%;
+}
+.tv-painted .tv-join,
+.tv-painted .tv-table {
+  color: var(--paper-ink);
+  background: var(--manila);
+  border: 0.65rem solid var(--brown);
+  border-radius: 0.3rem;
+  box-shadow:
+    0 0.65rem 1rem color-mix(in srgb, var(--bg) 70%, transparent),
+    inset 0 0 1.2rem color-mix(in srgb, var(--brown) 40%, transparent);
+}
+.tv-painted .tv-join {
+  grid-area: 3/2;
+  background: linear-gradient(125deg, var(--paper), var(--manila));
+  display: grid;
+  grid-template-columns: 45% 1fr;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+}
+.tv-painted .tv-qr {
+  grid-column: 1;
+  grid-row: 1/4;
+  width: 100%;
+  height: auto;
+  max-height: 18rem;
+}
+.tv-painted .tv-label,
+.tv-painted .tv-code {
+  color: inherit;
+}
+.tv-painted .tv-code {
+  letter-spacing: 0.05em;
+  font-size: 4rem;
+}
+.tv-painted .tv-table {
+  grid-area: 2/4/5/5;
+  background: radial-gradient(
+    ellipse at top,
+    var(--manila),
+    color-mix(in srgb, var(--manila) 80%, var(--brown))
+  );
+  justify-content: center;
+  gap: 0.55rem;
+}
+.tv-painted .mg-tonight,
+.tv-painted .tv-names {
+  color: var(--paper-ink);
+  width: 100%;
+  padding: 0.55rem 1rem;
+  background: var(--paper);
+  box-shadow: 0 0.2rem 0.45rem color-mix(in srgb, var(--brown) 55%, transparent);
+}
+.tv-painted .mg-tonight h2 {
+  color: var(--brown);
+  background: var(--paper);
+  font-size: 2rem;
+}
+.tv-painted .mg-tonight li > span {
+  white-space: nowrap;
+  flex: none;
+}
+.tv-painted .tv-table .tv-text {
+  white-space: nowrap;
+}
+.tv-painted .tv-table {
+  padding: 0.35rem 0.55rem;
+}
+.tv-painted .mg-tonight ol {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1rem;
+  font-size: 2.1rem;
+}
+.tv-painted .tv-names {
+  gap: 0.125rem;
+}
+.tv-painted .tv-text,
+.tv-painted .tv-label {
+  font-weight: 700;
+}
+.tv-root .cf-vesper-face:not(:has(img)) {
+  visibility: hidden;
+}
+.tv-story:has(.tv-backdrop),
+.tv-mg-intro:has(.tv-backdrop) {
+  text-shadow: 0 0.12em 0.25em var(--bg);
 }

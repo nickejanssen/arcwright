@@ -722,7 +722,18 @@
         "AW-442",
         "AW-448",
         "AW-449",
-        "AW-450"
+        "AW-450",
+        "AW-458",
+        "AW-459",
+        "AW-451",
+        "AW-452",
+        "AW-453",
+        "AW-454",
+        "AW-455",
+        "AW-456",
+        "AW-457",
+        "AW-460",
+        "AW-461"
       ],
       "github": {
         "issue_number": 373,
@@ -4737,6 +4748,160 @@
       "github": {
         "issue_number": 743,
         "url": "https://github.com/nickejanssen/arcwright/issues/743"
+      }
+    },
+    {
+      "id": "AW-458",
+      "title": "Two Solvers Crash The Verdict On Every Screen",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-458-two-solvers-crash-the-verdict.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 757,
+        "url": "https://github.com/nickejanssen/arcwright/issues/757"
+      }
+    },
+    {
+      "id": "AW-459",
+      "title": "Finish Nightcap's Sound After The Effects Are Wired",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-459-finish-nightcap-sound.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 758,
+        "url": "https://github.com/nickejanssen/arcwright/issues/758"
+      }
+    },
+    {
+      "id": "AW-451",
+      "title": "Screens Lose Or Freeze Their Place When The Engine Stumbles",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-451-screens-lose-their-place.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 745,
+        "url": "https://github.com/nickejanssen/arcwright/issues/745"
+      }
+    },
+    {
+      "id": "AW-452",
+      "title": "Alibi Hour's Timer Always Shows Zero",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-452-alibi-hour-timer-zero.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 746,
+        "url": "https://github.com/nickejanssen/arcwright/issues/746"
+      }
+    },
+    {
+      "id": "AW-453",
+      "title": "First Start Of The Night Makes Players Wait For The Case Check",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-453-first-start-waits-for-case-check.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 747,
+        "url": "https://github.com/nickejanssen/arcwright/issues/747"
+      }
+    },
+    {
+      "id": "AW-454",
+      "title": "Story And Ending Screens On The TV Are Bare Text",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-454-story-and-ending-screens-bare-text.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 748,
+        "url": "https://github.com/nickejanssen/arcwright/issues/748"
+      }
+    },
+    {
+      "id": "AW-455",
+      "title": "Case Data Shows Bookkeeping And A Near-Identical Evidence Trap",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-455-case-data-bookkeeping-and-evidence-trap.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 749,
+        "url": "https://github.com/nickejanssen/arcwright/issues/749"
+      }
+    },
+    {
+      "id": "AW-456",
+      "title": "Small Faults From The 24 December Evenings",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-456-small-faults-from-24-december.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 750,
+        "url": "https://github.com/nickejanssen/arcwright/issues/750"
+      }
+    },
+    {
+      "id": "AW-457",
+      "title": "Lock Race Taps Pile Up With Four Phones And Are Judged Late",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-457-lock-race-taps-judged-late.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 754,
+        "url": "https://github.com/nickejanssen/arcwright/issues/754"
+      }
+    },
+    {
+      "id": "AW-460",
+      "title": "Connect The Founder's New Pictures, Videos And Voice Tests For A Live Try-Out",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-460-connect-founder-media.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 759,
+        "url": "https://github.com/nickejanssen/arcwright/issues/759"
+      }
+    },
+    {
+      "id": "AW-461",
+      "title": "Mini-Game Result And Hand-Over Screens Need Polish",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-461-mini-game-result-polish.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 763,
+        "url": "https://github.com/nickejanssen/arcwright/issues/763"
       }
     }
   ],
