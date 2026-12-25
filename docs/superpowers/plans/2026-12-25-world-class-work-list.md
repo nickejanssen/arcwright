@@ -91,10 +91,36 @@ After every two waves, play a whole evening and fill in the report card again. T
 | D2 | Two finds say almost the same thing and only one counts as evidence (#749) | Accept both | N7 |
 | D8 | 37 of the 101 finds have no short name and a label that is cut mid-sentence ("..."), opens a quote and never closes it, or both. 20 more labels are broken the same way but already have a good short name, which the notebook and the winner's proof ignore (N1 fixes that). The full sentences are in the case file, but run up to 333 characters | The orchestrator drafts a short name for the 37, like the 32 that have one; Nico edits | N1, N7 |
 | D3 | Build the approved "save before reply" fix (#712) | Yes. The plan is approved (D-223); it needs a go-ahead | E1 |
-| D4 | The repository is public and holds case 1's solution (#602) | Make it private before any friend plays | Friends |
+| D4 | The repository is public and holds case 1's solution (#602) | **Decided 25 December (D-224):** it stays public for testing | Nothing |
 | D5 | Vesper's voice after the tutorial: when to record (#697, #698) | After W1, in one or two sittings, highest-value lines first | S2 |
 | D6 | The art still missing: the truth, the escape, the final sweep, interview portraits | Nico makes these four sets first | S3 |
 | D7 | D-194 says five tasks must be complete before friends play (#628, #632, #633, #634, #635) | Keep the rule; close each on evidence | Friends |
+
+## Sessions proposed on 25 December (waiting for Nico's yes)
+
+Nico, 25 December 2026: "I want you to fix the weak spots and the 5 tasks you called out. List them out for me, I will approve, then you fire off chd sessions to do the work. Use great skills, connections, and personas." These sessions replace the wave table below for this work. Three chats at most, and one at a time in the dashboard screens.
+
+**The five tasks (D-194), checked on 25 December**
+
+| Task | Built | Left |
+|---|---|---|
+| #628 Notebook full at the start | Yes (#637, #652, #655; one-page brief since L4a) | Two whole games in a row in the real game, nothing carried over |
+| #632 A clear ending | Yes (#651, #736, #740, #773, #775) | Staging (session 7) and a check of both endings |
+| #633 Phone help, map, sharing | Yes (#650, #733; design approved 19 December) | A check on a small phone and the TV, and Nico reading a shared find from the sofa |
+| #634 Mini-game openings, Battle of Wits questions | Openings yes (#653, #735) | Nico's own questions (D-193). The game still has the 14 older ones |
+| #635 Writing pass | First pass in the game (#711, #722) | 12 lines that state old rules, the lines that read like stage directions (D1), a last pass, Nico's yes |
+
+| # | Session | Fixes | Package | Skills and connections | Personas that judge it | Nico does |
+|---|---|---|---|---|---|---|
+| 1 | Evidence picking | Weak spot: the ending | N1 | `nightcap-sme`, design critique, accessibility review, GameGene | Newcomer, Puzzle lover, Easily confused | Nothing |
+| 2 | Words | #635, D1, D8, #750 | W1 | `/review-lines`, humanizer, comedy rule sheet, then the hostile review (D-211) | Story lover, Party game fan, Easily confused | Edits and approves |
+| 3 | Design board: a living TV and a staged ending. Mock-ups only, no game code | Weak spots: quiet screens, the ending | first steps of N2 and N4 | Design canvas, design critique, GameGene, Nico's art as the style | Easily bored, Party game fan, Story lover | Picks a direction for each |
+| 4 | Living TV | Weak spot: quiet screens | N2 | design critique, accessibility review | Easily bored, Competitive, Host | Nothing |
+| 5 | Battle of Wits | #634, #565 | M2 | `arcwright-minigame`, GameGene | Party game fan, Competitive, Game designers | Writes the questions |
+| 6 | Vesper's voice | Weak spot: Vesper goes silent (#697, #698) | S2 | ElevenLabs Voice Changer, three samples first (D-195, D-196) | Story lover, Party game fan | Reads three lines, then the rest |
+| 7 | The truth on your phone, then the ending as theatre | Weak spots: quiet phones, the ending; #632 | N3, N4 | design critique, `nightcap-sme` | Story lover, Competitive, Storytellers | Watches both endings |
+
+**Order:** 1, 2 and 3 together. Then 4, 5 and 6 (4 needs 1 merged and Nico's pick from 3; 6 needs 2 approved). Then 7. The orchestrator runs the live checks for #628, #632 and #633, plays each change, and gives every pull request an independent review.
 
 ## The order of work
 
@@ -245,7 +271,7 @@ About 30 of #700's rows are still open though much of the work has merged. For e
 Follow `docs/roadmap/operations/nightcap-test-plan-and-report-card.md` and write a report card. It must cover what no run has: real phones by QR code, a real TV with sound, reading from 3 m, three and four players, sudden death, a whole second game, Cancel mini-game, and the Save card. Both endings, a mini-game tie, an engine restart, sending the survey and starting a second game were seen on 24 December in browsers only.
 
 ### P4. Friends
-Only after D4, D7 and P3. Watch without helping. The questions are in the three-lane plan, "What comes next".
+Only after D7 and P3. Watch without helping. The questions are in the three-lane plan, "What comes next".
 
 ## Every persona today
 
@@ -265,7 +291,7 @@ Inferred by the orchestrator from the 24 December run. People's answers replace 
 | Game designers (P8, P9) | Good | Battle of Wits proven fun | M2 |
 | Engineers, QA (P15 to P17) | Good | Saves and restarts that lose nothing | E1, E2 |
 | Artists, UI, UX (P24 to P27) | Partly | Finished pictures; motion | S3, N2 |
-| Business (P21 to P23) | Weak | Proof of fun; a known cost; a private case | P3, P4, E3, D4 |
+| Business (P21 to P23) | Weak | Proof of fun; a known cost | P3, P4, E3 |
 
 **Inspirations, and what each still asks of us:** Jackbox, a joke or a surprise every minute (S2, M3). Mario Party, wanting the next mini-game (M2). Knives Out, a reveal you want to retell (N4). Hazelight, nobody a passenger (N2, N3).
 
