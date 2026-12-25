@@ -536,7 +536,13 @@ export async function bootMiniGameStage(
       : {}),
     submit: async (payload, submissionId) => {
       const id = submissionId ?? generateSubmissionId(state, stream, view);
-      return submitAction(state.runId, id, payload);
+      try {
+        return await submitAction(state.runId, id, payload);
+      } finally {
+        // The engine starts the needle again after every tap, so a phone that
+        // does not look again aims at one nobody is judging (AW-457).
+        if (definition.mechanic_type === "lock-race") void refreshFromStream();
+      }
     },
     onEvent: subscribe,
     reportPerf: (name, value) => perf.report(name, value),
@@ -782,7 +788,8 @@ export async function bootMiniGameStage(
 
   const maybeReactToStateTransition = (event: ContentEvent): void => {
     if (event.category !== "state_transition") return;
-    // Phones read their own taps back; only the TV shows everybody's.
+    // A phone reads after its own tap (see submit); only the TV shows
+    // everybody's.
     if (event.event_type === "mini_game_lock_tap") {
       if (opts.surface === "shared_display") void refreshFromStream();
       return;
