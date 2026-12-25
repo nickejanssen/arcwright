@@ -740,21 +740,35 @@ export async function bootMiniGameStage(
   // tap is an event too. A read for each one held a player's own taps back for
   // 16 seconds (AW-457). So one read at a time, and one more after it if
   // anything came meanwhile. A read that never answers is not waited for.
-  let streamRead: { since: number; again: boolean } | null = null;
+  let streamRead: {
+    since: number;
+    again: boolean;
+    overdue?: ReturnType<typeof setTimeout>;
+  } | null = null;
   const refreshFromStream = async (): Promise<void> => {
     // An event or reconnect must not bypass the authorization backoff.
     if (unauthorizedReads) return;
-    if (streamRead && performanceNow(view) - streamRead.since < quietStreamMs) {
-      streamRead.again = true;
+    const open = streamRead;
+    const openFor = open ? performanceNow(view) - open.since : 0;
+    if (open && openFor < quietStreamMs) {
+      open.again = true;
+      // This may be the last event for a while, so the wait ends by itself.
+      open.overdue ??= setTimeout(() => {
+        if (streamRead !== open || stream.cancelled) return;
+        streamRead = null;
+        void refreshFromStream();
+      }, quietStreamMs - openFor);
       return;
     }
-    const mine = { since: 0, again: false };
+    const mine: NonNullable<typeof streamRead> = { since: 0, again: false };
     streamRead = mine;
     try {
       do {
         mine.again = false;
         mine.since = performanceNow(view);
         await refresh();
+        clearTimeout(mine.overdue);
+        mine.overdue = undefined;
       } while (
         mine.again &&
         streamRead === mine &&

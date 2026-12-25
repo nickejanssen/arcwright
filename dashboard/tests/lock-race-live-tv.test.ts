@@ -169,17 +169,17 @@ for (const surface of ["shared_display", "phone"] as const) {
   });
 }
 
-test("a read that never answers does not stop the ones after it", async () => {
+test("an event during a read that never answers is still read, by itself", async () => {
   const phone = await race("phone", { quietStreamMs: 100 });
   try {
     phone.setHang(true);
     phone.start();
     await pause(20);
     phone.setHang(false);
-    const before = phone.reads();
-    await pause(120);
+    // The last event for now comes while the lost read is still waited for.
     phone.start();
-    await pause(60);
+    const before = phone.reads();
+    await pause(200);
     assert.ok(phone.reads() > before);
   } finally {
     await phone.close();
