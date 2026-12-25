@@ -82,6 +82,9 @@ After every two waves, play a whole evening and fill in the report card again. T
 | Screens | Pictures with no words over them are no longer darkened; the sound button fits during mini-games | #775 |
 | Case data | Six bookkeeping notes no longer show as finds or count as evidence (private file, on Nico's PC) | #749 |
 | Knowledge base | One page each for where Arcwright and Nightcap stand | #771 |
+| Mini-games | A mini-game no longer holds taps back for up to 16 s as it opens | #779 |
+| Mini-games | In the Lock Race a phone redraws after its own tap. Before, it drew the first pin all race, so aimed taps missed | #781 |
+| Mini-games | A player's first Lock Race tap is no longer stamped late by the phone starting its sound | #783 |
 
 ## Founder decisions (ask one at a time)
 
@@ -104,8 +107,8 @@ Nico, 25 December 2026: "I want you to fix the weak spots and the 5 tasks you ca
 
 | Task | Built | Left |
 |---|---|---|
-| #628 Notebook full at the start | Yes (#637, #652, #655; one-page brief since L4a) | Two whole games in a row in the real game, nothing carried over |
-| #632 A clear ending | Yes (#651, #736, #740, #773, #775) | Staging (session 7) and a check of both endings |
+| #628 Notebook full at the start | Yes (#637, #652, #655; one-page brief since L4a) | Played 25 December: three games in a row on the same phones, and the two notebooks opened at the start of the third were empty. Left: the one-page brief |
+| #632 A clear ending | Yes (#651, #736, #740, #773, #775) | Staging (session 7), and an evening where somebody gets all four cards right. Played 25 December: an unsolved ending gave nothing away |
 | #633 Phone help, map, sharing | Yes (#650, #733; design approved 19 December) | A check on a small phone and the TV, and Nico reading a shared find from the sofa |
 | #634 Mini-game openings, Battle of Wits questions | Openings yes (#653, #735) | Nico's own questions (D-193). The game still has the 14 older ones |
 | #635 Writing pass | First pass in the game (#711, #722) | 12 lines that state old rules, the lines that read like stage directions (D1), a last pass, Nico's yes |
@@ -206,6 +209,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 
 ### M1. Lock Race taps are always judged fairly
 - **State, 25 December:** a tap is now stamped as it reaches the engine, so the engine's own waiting never moves it. Every tap is logged, and `py scripts/tap_times.py` sums up the last race. Four simulated phones: 120 of 120 taps in time, none moved. Left: the same with four real phones.
+- **Live races, 25 December, three simulated phones:** aimed taps hit 28 of 72 before #781 and 11 of 15 after it, with two phones setting all four pins. The misses left were each phone's first tap (fixed in #783, not yet raced) and one more. All taps arrived in time.
 - **Issue:** #754. **Size:** M. **Model:** strongest builder.
 - **Now:** before #767, taps with four phones arrived up to 31 s late. After it, a load check with simulated phones was fast. Real phones are unmeasured.
 - **Build:** log the time of each tap at the phone, the engine's door and the verdict. Run four real phones at one tap a second for a whole race (the orchestrator runs the game). Fix what the numbers show.
