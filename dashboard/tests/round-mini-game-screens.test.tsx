@@ -96,26 +96,43 @@ test("screen 10 loads a fixture package on the public display address without si
   await page.unmount();
 });
 
-test("screen 10 explains when no mini-game is running", async () => {
-  const services = fixtureServices();
-  const fetcher = services.fetcher!;
-  services.fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (String(input).endsWith("/mini-games/active/display")) {
-      return new Response("not found", { status: 404 });
+for (const [when, waitingFor, says] of [
+  ["about to start", undefined, "Getting the game ready..."],
+  ["over", ["p1"], "No mini-game in progress."],
+] as const) {
+  test(`screen 10 explains an empty stage when the game is ${when}`, async () => {
+    const services = fixtureServices();
+    const fetcher = services.fetcher!;
+    services.fetcher = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
+      if (String(input).endsWith("/mini-games/active/display")) {
+        return new Response("not found", { status: 404 });
+      }
+      return fetcher(input, init);
+    }) as typeof fetch;
+    const page = await mount(
+      createElement(MiniGameTv, {
+        ...base,
+        round: round({
+          phase: "mini_game",
+          phaseEntry: 12,
+          waitingFor: waitingFor && [...waitingFor],
+        }),
+        stageServices: services,
+      }),
+    );
+    try {
+      assert.equal(
+        page.container.querySelector(".tv-mini-game-idle")?.textContent,
+        says,
+      );
+    } finally {
+      await page.unmount();
     }
-    return fetcher(input, init);
-  }) as typeof fetch;
-  const page = await mount(
-    createElement(MiniGameTv, {
-      ...base,
-      round: round({ phase: "mini_game", phaseEntry: 12 }),
-      stageServices: services,
-    }),
-  );
-
-  assert.ok(page.text().includes("No mini-game in progress."));
-  await page.unmount();
-});
+  });
+}
 
 test("a mini-game caption expires when the next phase entry begins", async () => {
   const services = fixtureServices();

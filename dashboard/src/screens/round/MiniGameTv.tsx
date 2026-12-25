@@ -88,6 +88,8 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
   const { said, quip, scores, clock } = useGameReports(stage);
   const [result, setResult] = useState<MiniGameState["resultHold"]>();
   const [awardVisible, setAwardVisible] = useState(false);
+  // Before its game is first drawn, an empty stage is one about to start.
+  const [drawn, setDrawn] = useState(false);
   const resultShown = useRef(false);
   const visit = `${props.sessionId}:${props.round.phaseEntry}`;
   const catchingUp = useRef<boolean | null>(null);
@@ -147,6 +149,7 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
         !state.startsWith("active:"),
     );
     if (state.startsWith("active:")) {
+      setDrawn(true);
       const id = state.slice("active:".length);
       setGameId(id);
       setGameTitle(nextGameTitle(id));
@@ -220,7 +223,9 @@ function RunningGame(props: Props & { initialGameId: string | null }) {
         )}
         {idle && (
           <p className="tv-mini-game-idle" role="status">
-            {copy.round.noMiniGameInProgress}
+            {drawn || over
+              ? copy.round.noMiniGameInProgress
+              : copy.round.gettingGameReady}
           </p>
         )}
         {failed && (
