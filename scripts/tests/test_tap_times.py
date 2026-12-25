@@ -103,3 +103,25 @@ def test_the_newest_game_is_read_unless_one_is_named(
 def test_a_log_with_no_taps_says_so(tmp_path: Path) -> None:
     assert _run(tmp_path, []) == 2
     assert tap_times.main(["--log", str(tmp_path / "none.log")]) == 2
+
+
+def test_the_last_race_is_found_after_the_launcher_started_a_new_log(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(tap_times, "DEFAULT_LOG", tmp_path / "engine.log")
+    (tmp_path / "engine.log").write_text("a new night\n", encoding="utf-8")
+    (tmp_path / "engine.1.log").write_text(_tap(1, 40), encoding="utf-8")
+    (tmp_path / "engine.2.log").write_text(_tap(1, 40, run="run-a"), encoding="utf-8")
+
+    assert tap_times.main([]) == 0
+    assert "run-b: 1 taps" in capsys.readouterr().out
+    assert tap_times.main(["--run", "run-a"]) == 0
+    assert "run-a: 1 taps" in capsys.readouterr().out
+
+
+def test_a_named_log_is_the_only_one_read(tmp_path: Path) -> None:
+    (tmp_path / "engine.1.log").write_text(_tap(1, 40), encoding="utf-8")
+
+    assert _run(tmp_path, []) == 2

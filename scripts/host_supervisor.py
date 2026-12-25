@@ -37,6 +37,7 @@ CRASH_WINDOW_S = 300
 SILENT_S = 30
 DATABASE_REPEAT_S = 60
 ERROR_REPEAT_S = 30
+OLD_LOGS = 5  # engine logs kept from earlier launches
 _DATABASE_LINE = "round tick pass failed"
 _LABELS = {"engine": "engine", "screens": "screens program"}
 
@@ -62,6 +63,44 @@ class _State:
     announce_ready: bool = False
     silent_since: float | None = None
     silence_said: bool = False
+
+
+def old_log(path: Path, number: int) -> Path:
+    """An earlier launch's log: 1 is the last one."""
+    return path.with_name(f"{path.stem}.{number}{path.suffix}")
+
+
+def start_fresh_log(path: Path, say: Callable[[str], None]) -> int:
+    """Give this launch its own log and keep the last few. Returns where this
+    launch's lines start in it: past 0 only if the old log would not move."""
+    if not path.exists() or not path.stat().st_size:
+        return 0
+    numbers = range(1, OLD_LOGS + 1)
+    free = next((n for n in numbers if not old_log(path, n).exists()), None)
+    # Only as far as the first free number, so only a sixth log is ever dropped.
+    moves = [
+        (old_log(path, n), old_log(path, n + 1))
+        for n in range((free or OLD_LOGS) - 1, 0, -1)
+    ]
+    dropped = path.with_name(path.name + ".drop")
+    if free is None:
+        moves.insert(0, (old_log(path, OLD_LOGS), dropped))
+    moves.append((path, old_log(path, 1)))  # last: a failure leaves it in place
+    done: list[tuple[Path, Path]] = []
+    try:
+        for source, target in moves:
+            os.replace(source, target)
+            done.append((source, target))
+    except OSError:
+        with suppress(OSError):  # stops at the first, so nothing is written over
+            for source, target in reversed(done):
+                os.replace(target, source)
+        say(f"[!] Could not start a new {path.name}. Adding to the old one.")
+        return path.stat().st_size
+    if free is None:
+        with suppress(OSError):
+            dropped.unlink()
+    return 0
 
 
 def kill_tree(process: subprocess.Popen[str]) -> None:

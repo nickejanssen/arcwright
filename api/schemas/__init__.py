@@ -41,6 +41,11 @@ class SessionStateResponse(BaseModel):
     cost_consumed_usd: float = 0.0
 
 
+class HostSignInResponse(BaseModel):
+    session_id: UUID
+    host_token: str
+
+
 class AddPlayerResponse(BaseModel):
     participant_id: UUID
     join_token: str

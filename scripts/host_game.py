@@ -27,6 +27,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -35,7 +36,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import host_net  # noqa: E402
+from scripts import host_net, tap_times  # noqa: E402
 from scripts import host_supervisor as supervisor_module  # noqa: E402
 from scripts.rehearsal import REQUIRED_KEYS  # noqa: E402
 
@@ -360,17 +361,54 @@ class Game:
             timeout=90,
         )
         # The sign-in must be taken within an hour of creating the game.
+        refresh_token = self._sign_in(created.get("host_token"))
+        if not created.get("session_id") or not refresh_token:
+            raise HostError("The game was created but the host sign-in was not.")
+        return str(created["session_id"]), refresh_token
+
+    def _sign_in(self, custom_token: object) -> str:
+        """Trade the engine's host token for one that lasts. "" if none came."""
         signed = self._http(
             "POST",
             self._web_url(
                 "https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken"
             ),
-            body={"token": created.get("host_token"), "returnSecureToken": True},
+            body={"token": custom_token, "returnSecureToken": True},
             timeout=30,
         )
-        if not created.get("session_id") or not signed.get("refreshToken"):
-            raise HostError("The game was created but the host sign-in was not.")
-        return str(created["session_id"]), str(signed["refreshToken"])
+        return str(signed.get("refreshToken") or "")
+
+    def _host_headers(self) -> dict[str, str]:
+        token = self._http(
+            "POST",
+            self._web_url("https://securetoken.googleapis.com/v1/token"),
+            form={
+                "grant_type": "refresh_token",
+                "refresh_token": str(self._refresh_token),
+            },
+            timeout=30,
+        ).get("id_token")
+        return {"Authorization": f"Bearer {token}"}
+
+    def follow_retry(self) -> None:
+        """Move to the game Try again made from this one. The engine gives its
+        host sign-in only to the holder of this game's."""
+        seen: set[str] = set()
+        while self.session_id and self.session_id not in seen:
+            seen.add(self.session_id)
+            lobby = self._public(self.session_id, "lobby")
+            if not lobby.get("retry_session_id"):
+                return
+            given = self._http(
+                "POST",
+                f"{API}/v1/sessions/{self.session_id}/retry/host-token",
+                headers=self._host_headers(),
+                timeout=30,
+            )
+            refresh_token = self._sign_in(given.get("host_token"))
+            if not given.get("session_id") or not refresh_token:
+                raise HostError("No host sign-in for the new game.")
+            self.adopt(str(given["session_id"]), refresh_token)
 
     def adopt(self, session_id: str, refresh_token: str) -> None:
         """Save a newly created game only after any guarded replacement succeeds."""
@@ -396,6 +434,31 @@ class Game:
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
+    def _public(self, session_id: str, page: str) -> dict[str, Any]:
+        return self._http("GET", f"{API}/v1/sessions/{session_id}/{page}")
+
+    def newest(self, session_id: str) -> str:
+        """The game Try again made from this one, however many times over."""
+        seen = {session_id}
+        while True:
+            successor = self._public(session_id, "lobby").get("retry_session_id")
+            if not successor or successor in seen:
+                return session_id
+            session_id = str(successor)
+            seen.add(session_id)
+
+    def is_over(self, session_id: str, status: object) -> bool:
+        """Ended, or played to the last page with nobody typing end. The engine
+        lets the host try again on the same rule."""
+        if status in ("completed", "abandoned"):
+            return True
+        if status != "active":
+            return False
+        if self._public(session_id, "lobby").get("is_terminal") is not True:
+            return False
+        now = self._public(session_id, "round")
+        return (now.get("phase"), now.get("status")) == ("recap", "ended")
+
     def state_of(self, session_id: str) -> dict[str, Any]:
         return self._http(
             "GET",
@@ -419,14 +482,18 @@ class Game:
             refresh_token = str(saved["refresh_token"])
         except (OSError, ValueError, KeyError, TypeError):
             raise HostError("There is no saved game to continue.") from None
-        state = self.state_of(session_id)
-        if state.get("status") not in OPEN_STATUSES:
-            raise HostError("The last game is over.")
         self.session_id, self._refresh_token = session_id, refresh_token
+        try:
+            self.follow_retry()
+            if self.state_of(str(self.session_id)).get("status") not in OPEN_STATUSES:
+                raise HostError("The last game is over.")
+        except HostError:
+            self.session_id = self._refresh_token = None
+            raise
 
     def join_code(self) -> str | None:
         try:
-            lobby = self._http("GET", f"{API}/v1/sessions/{self.session_id}/lobby")
+            lobby = self._public(str(self.session_id), "lobby")
         except HostError:
             return None
         code = lobby.get("join_code")
@@ -436,19 +503,12 @@ class Game:
         """Send a host command and return the game's status afterwards."""
         if self.session_id is None or self._refresh_token is None:
             raise HostError("There is no game yet. Type new to create one.")
-        token = self._http(
-            "POST",
-            self._web_url("https://securetoken.googleapis.com/v1/token"),
-            form={
-                "grant_type": "refresh_token",
-                "refresh_token": self._refresh_token,
-            },
-            timeout=30,
-        ).get("id_token")
+        self.follow_retry()
+        headers = self._host_headers()
         result = self._http(
             "POST",
             f"{API}/v1/sessions/{self.session_id}/{COMMANDS[command]}",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=headers,
             timeout=90,
         )
         return str(result.get("status", ""))
@@ -492,20 +552,25 @@ class Host:
     def new_game(self) -> None:
         # A game open here was replaced on purpose: new was typed twice. A game
         # only found in the saved file may still be running, and is closed only
-        # if it never started.
+        # if it never started. One that is over is left as it ended.
         confirmed = self.game.session_id is not None
         previous = self.game.last_session_id()
         saved_room = False
         different_arc = False
         continue_help = "Restart using python scripts/host_game.py --continue."
-        if previous and not confirmed:
+        if previous:
             try:
-                state = self.game.state_of(previous)
+                previous = self.game.newest(previous)
+                if not confirmed:
+                    state = self.game.state_of(previous)
+                    status = state.get("status")
+                    over = self.game.is_over(previous, status)
             except HostError:
-                self._say(f"[X] Could not check the saved game. {continue_help}")
-                return
-            status = state.get("status")
-            if status not in ("created", "completed", "abandoned"):
+                if not confirmed:
+                    self._say(f"[X] Could not check the saved game. {continue_help}")
+                    return
+        if previous and not confirmed:
+            if status != "created" and not over:
                 self._say(f"[X] A game may still be running. {continue_help}")
                 return
             saved_room = status == "created"
@@ -582,6 +647,41 @@ class Host:
     def _help_lines(self) -> list[str]:
         numbered = [f"{n}. {t}" for n, t in enumerate(self.advice.titles(), 1)]
         return ["Type a number to read what to do:", *numbered, COMMAND_HELP]
+
+
+# --- what the night cost -----------------------------------------------------
+
+
+def model_call_totals(log: Path, start: int) -> tuple[int, int, float]:
+    """Calls, calls that used the cache, and estimated cost, from the engine's
+    ``model_call`` lines after ``start``."""
+    calls = cached = 0
+    cost = 0.0
+    with log.open("rb") as lines:
+        lines.seek(start)
+        for raw in lines:
+            if b"model_call" not in raw:
+                continue
+            found = tap_times.fields(raw.decode("utf-8", errors="replace"))
+            if "outcome" not in found:
+                continue
+            calls += 1
+            cached += found.get("cached_tokens", "0") not in ("0", "None")
+            with suppress(KeyError, ValueError):  # None: no price was known
+                cost += float(found["est_cost_usd"])
+    return calls, cached, cost
+
+
+def night_cost(log: Path, start: int) -> str | None:
+    try:
+        calls, cached, cost = model_call_totals(log, start)
+    except OSError:
+        return None
+    money = "under $0.01" if 0 < cost < 0.005 else f"about ${cost:.2f}"
+    return (
+        f"[ok] Since this window opened: {calls} AI call{'' if calls == 1 else 's'}, "
+        f"{cached} used the cache, {money}."
+    )
 
 
 # --- running ------------------------------------------------------------------
@@ -759,6 +859,8 @@ def run(
     env = read_env(root / ".env")
     advice = Advice.load(root / CHEAT_SHEET)
     supervisor: Any = None
+    engine_log = root / STATE_DIR / "engine.log"
+    log_start: int | None = None  # set once this launch has an evening to total
     try:
         keep_awake(True)
         say("[..] Starting the database.")
@@ -772,6 +874,7 @@ def run(
             return 1
         say("[..] Starting the engine and the screens. This can take two minutes.")
         supervisor = build_supervisor(root, env, advice)
+        fresh_from = supervisor_module.start_fresh_log(engine_log, say)
         supervisor.start_all()
         for name, timeout_s in (("engine", 150), ("screens", 90)):
             if not supervisor.wait_ready(name, timeout_s):
@@ -787,6 +890,7 @@ def run(
         host = Host(
             game=game, supervisor=supervisor, advice=advice, address=probes.lan_ip()
         )
+        log_start = fresh_from
         if options.resume_last:
             host.continue_game()
         else:
@@ -802,6 +906,8 @@ def run(
             say("\n[..] Stopping.")
             if supervisor is not None:
                 supervisor.stop()
+            if log_start is not None and (line := night_cost(engine_log, log_start)):
+                say(line)
             if run_command(["docker", "compose", "stop"], cwd=root, env=env):
                 say("[X] The database may still be running: docker compose stop")
             else:

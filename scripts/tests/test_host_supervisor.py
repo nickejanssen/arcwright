@@ -117,6 +117,18 @@ def test_it_says_when_the_part_is_back(make_rig):
     assert "screens program is back" in rig.text()
 
 
+def test_a_restart_keeps_the_log_lines_from_before_it(make_rig, tmp_path):
+    rig = make_rig()
+    log = tmp_path / "logs" / "engine.log"
+    log.write_text("earlier tonight\n", encoding="utf-8")
+
+    kill(rig, "engine")
+    rig.supervisor.check()
+
+    assert rig.supervisor.process("engine").poll() is None
+    assert log.read_text("utf-8").startswith("earlier tonight\n")
+
+
 def test_the_third_crash_in_five_minutes_stops_retrying(make_rig):
     rig = make_rig()
     screens = rig.pid("screens")
