@@ -70,6 +70,17 @@ export interface PlanPlace {
   y: number;
   // Participant IDs who found something here, in order.
   visitors: string[];
+  // Somebody has searched here in this game, this round or an earlier one.
+  searched?: boolean;
+}
+
+// The place on the map a player searched last. Says they went there, never what
+// they found. A visit to anything off the map is not here. `seq` goes up by one
+// with each move.
+export interface PlanWhereabouts {
+  seq: number;
+  participantId: string;
+  subjectId: string;
 }
 
 // One find a player chose to show the room, kept for the whole game. The
@@ -122,7 +133,8 @@ export interface RoundState {
   waitingFor?: string[];
   eligibleToPlay?: string[];
   nextGame?: { gameId: string; prize: number } | null;
-  // The shared site plan; null or absent outside a sleuthing phase.
+  // The shared site plan; null or absent outside a sleuthing phase and Last
+  // Call. In Last Call it holds only the places and where everyone ended up.
   plan?: {
     places: PlanPlace[];
     cards: PlanCard[];
@@ -130,6 +142,7 @@ export interface RoundState {
     activity?: Array<{ seq: number; kind: string }>;
     inactive?: boolean;
     visitRevision?: number;
+    whereabouts?: PlanWhereabouts[];
   } | null;
   closing?: {
     reveal?: {
@@ -197,6 +210,7 @@ interface RoomWire {
       x: number;
       y: number;
       visitors: string[];
+      searched?: boolean;
     }>;
     cards: Array<{
       seq: number;
@@ -221,6 +235,11 @@ interface RoomWire {
     activity?: Array<{ seq: number; kind: string }>;
     inactive?: boolean;
     visit_revision?: number;
+    whereabouts?: Array<{
+      seq: number;
+      participant_id: string;
+      subject_id: string;
+    }>;
   } | null;
   lines?: Array<Record<string, unknown>>;
   closing?: RoundState["closing"];
@@ -284,6 +303,11 @@ export async function fetchRound(
           activity: wire.plan.activity ?? [],
           inactive: wire.plan.inactive ?? false,
           visitRevision: wire.plan.visit_revision,
+          whereabouts: (wire.plan.whereabouts ?? []).map((w) => ({
+            seq: w.seq,
+            participantId: w.participant_id,
+            subjectId: w.subject_id,
+          })),
           places: wire.plan.places.map((p) => ({
             subjectId: p.subject_id,
             number: p.number,
@@ -293,6 +317,7 @@ export async function fetchRound(
             x: p.x,
             y: p.y,
             visitors: p.visitors,
+            searched: p.searched ?? false,
           })),
           cards: wire.plan.cards.map((c) => ({
             seq: c.seq,

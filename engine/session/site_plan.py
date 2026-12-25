@@ -69,6 +69,8 @@ class PlanPlace:
     y: float
     visitors: tuple[str, ...]
     """Participant IDs who found something here this round, in the order they did."""
+    searched: bool = False
+    """Somebody has searched here in this game, this round or an earlier one."""
 
 
 @dataclass(frozen=True)
@@ -162,6 +164,7 @@ async def public_plan(
     last_action: dict[str, datetime] = {}
     first_find = False
     visit_revision = 0
+    searched = _searched(rows)
     placed = {s.subject_id for s in case.subjects if s.plan is not None}
     seq = 0
 
@@ -242,6 +245,7 @@ async def public_plan(
             subject,
             numbers[subject.subject_id],
             tuple(visitors.get(subject.subject_id, ())),
+            subject.subject_id in searched,
         )
         for subject in on_plan
     ]
@@ -286,6 +290,14 @@ async def public_plan(
         inactive=inactive,
         visit_revision=visit_revision,
         whereabouts=_whereabouts(rows, placed),
+    )
+
+
+def _searched(rows: Sequence[Decision]) -> frozenset[str]:
+    return frozenset(
+        str(row.context["subject_id"])
+        for row in rows
+        if row.decision_type == CHOICE_DECISION and row.outcome.get("first_time")
     )
 
 
@@ -342,9 +354,10 @@ async def _closing_plan(
         .scalars()
         .all()
     )
+    searched = _searched(rows)
     return PlanView(
         places=tuple(
-            _place(subject, number, ())
+            _place(subject, number, (), subject.subject_id in searched)
             for number, subject in enumerate(subjects.values(), start=1)
         ),
         cards=(),
@@ -353,7 +366,7 @@ async def _closing_plan(
 
 
 def _place(
-    subject: AuthoredSubject, number: int, visitors: tuple[str, ...]
+    subject: AuthoredSubject, number: int, visitors: tuple[str, ...], searched: bool
 ) -> PlanPlace:
     assert subject.plan is not None
     return PlanPlace(
@@ -365,4 +378,5 @@ def _place(
         x=subject.plan.x,
         y=subject.plan.y,
         visitors=visitors,
+        searched=searched,
     )

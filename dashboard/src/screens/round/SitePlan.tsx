@@ -3,12 +3,18 @@
 // with a pin for each subject the screen passes, at the position the map's
 // manifest gives it. A screen says which subjects and what state they are in;
 // it never says where they are (a pin's x, y and number are not drawn). A phone
-// passes onPick, so its pins are buttons and its plate zooms; the TV's pins are
-// marks and always wear their names. Without a usable map the subjects are a
+// passes onPick, so its pins are buttons and its plate zooms. The TV passes what
+// is happening instead (MapLife.tsx): its picture has no frame around it, and no
+// names on it, because a name a room can read would hide the next place; the
+// screen says the name beside the map. Without a usable map the subjects are a
 // plain list, so the game stays playable.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import type {
+  CSSProperties,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from "react";
 import Art from "../../art/Art";
 import { drawingFor } from "../../art/objects";
 import {
@@ -31,6 +37,8 @@ import type {
 import MapPlate from "../../shell/MapPlate";
 import SleuthToken from "../../shell/SleuthToken";
 import { copy } from "../../shell/copy";
+import MapLifeLayer from "./MapLife";
+import type { MapLife } from "./MapLife";
 
 // A small picture of a found object. An unknown key draws a plain tag.
 export function ObjectDrawing(props: {
@@ -65,12 +73,17 @@ export interface PlanPin {
   selected?: boolean;
   // Phone only: the words a screen reader says for the pin.
   label?: string;
-  // The TV: marks drawn by the pin, such as each visitor's first letter.
+  // The TV's list, when there is no map: the seat numbers of who is there.
   marks?: string[];
   // What the place costs, from priceFor or from public state. Never worked out
   // here; without it the pin shows no token.
   price?: PinPrice | null;
 }
+
+// Given where the map has a subject, if it has it.
+type MapOver = (
+  pointOf: (subject: string) => ManifestPin | undefined,
+) => ReactNode;
 
 // How many drawings a pin holds; the rest are in the list or on the cards.
 const BADGES = 2;
@@ -128,7 +141,7 @@ function KeyMark({ icon }: { icon: KeyIcon }) {
   if (icon === "visitor") {
     return (
       <span className="rd-pin-mark" aria-hidden="true">
-        A
+        1
       </span>
     );
   }
@@ -174,7 +187,13 @@ function Key({ map }: { map: LoadedMap }) {
               {map.manifest.key.map((entry, i) => (
                 <li key={i} data-icon={entry.icon}>
                   <KeyMark icon={entry.icon} />
-                  <span>{entry.label}</span>
+                  <span>
+                    {/* The mark is the TV's own, so a map made before it
+                        changed still explains it right. */}
+                    {entry.icon === "visitor"
+                      ? copy.map.key.agent
+                      : entry.label}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -622,6 +641,8 @@ function Plate(props: {
   pins: PlanPin[];
   onPick?: (id: string) => void;
   disabled?: boolean;
+  life?: MapLife;
+  over?: MapOver;
   onBroken: () => void;
 }) {
   const { manifest } = props.map;
@@ -657,6 +678,68 @@ function Plate(props: {
       <Key map={props.map} />
     </span>
   );
+  const picture = (
+    <div
+      ref={zoom.frame}
+      className="sp-view"
+      data-zoomed={scale > 1 || undefined}
+      {...(phone ? zoom.handlers : {})}
+    >
+      <div
+        className="sp-layer"
+        style={{
+          aspectRatio: `${manifest.image.width} / ${manifest.image.height}`,
+          transform: `translate(${x}px, ${y}px) scale(${scale})`,
+        }}
+      >
+        <img
+          className="sp-image"
+          src={props.map.imageUrl}
+          alt=""
+          draggable={false}
+          onLoad={(event) => {
+            const image = event.currentTarget;
+            if (!ratioFits(manifest, image.naturalWidth, image.naturalHeight)) {
+              console.error(
+                "map manifest is not valid: image.width and image.height do not match the picture",
+              );
+              props.onBroken();
+            }
+          }}
+          onError={props.onBroken}
+        />
+        {props.pins.map((pin) => {
+          const where = at.get(pin.id);
+          return (
+            where && (
+              <Pin
+                key={pin.id}
+                map={props.map}
+                at={where}
+                pin={props.life ? { ...pin, drawings: [], marks: [] } : pin}
+                scale={scale}
+                named={!props.life && (!phone || scale > NAMES_PAST)}
+                onPick={props.onPick}
+                disabled={props.disabled}
+              />
+            )
+          );
+        })}
+        {props.life && <MapLifeLayer life={props.life} manifest={manifest} />}
+        {props.over?.((subject) => at.get(subject))}
+      </div>
+    </div>
+  );
+  if (props.life) {
+    return (
+      <div
+        className="cf-map-frame"
+        style={{ "--cf-aspect": String(aspect) } as CSSProperties}
+      >
+        {picture}
+      </div>
+    );
+  }
   return (
     <MapPlate
       title={manifest.title}
@@ -667,56 +750,7 @@ function Plate(props: {
           : aspect
       }
     >
-      <div
-        ref={zoom.frame}
-        className="sp-view"
-        data-zoomed={scale > 1 || undefined}
-        {...(phone ? zoom.handlers : {})}
-      >
-        <div
-          className="sp-layer"
-          style={{
-            aspectRatio: `${manifest.image.width} / ${manifest.image.height}`,
-            transform: `translate(${x}px, ${y}px) scale(${scale})`,
-          }}
-        >
-          <img
-            className="sp-image"
-            src={props.map.imageUrl}
-            alt=""
-            draggable={false}
-            onLoad={(event) => {
-              const image = event.currentTarget;
-              if (
-                !ratioFits(manifest, image.naturalWidth, image.naturalHeight)
-              ) {
-                console.error(
-                  "map manifest is not valid: image.width and image.height do not match the picture",
-                );
-                props.onBroken();
-              }
-            }}
-            onError={props.onBroken}
-          />
-          {props.pins.map((pin) => {
-            const where = at.get(pin.id);
-            return (
-              where && (
-                <Pin
-                  key={pin.id}
-                  map={props.map}
-                  at={where}
-                  pin={pin}
-                  scale={scale}
-                  named={!phone || scale > NAMES_PAST}
-                  onPick={props.onPick}
-                  disabled={props.disabled}
-                />
-              )
-            );
-          })}
-        </div>
-      </div>
+      {picture}
     </MapPlate>
   );
 }
@@ -726,6 +760,9 @@ export default function SitePlan(props: {
   // A phone passes one; the TV's pins are marks and are given none.
   onPick?: (id: string) => void;
   disabled?: boolean;
+  // The TV: what is happening on the map, and anything drawn on top of it.
+  life?: MapLife;
+  over?: MapOver;
 }) {
   const map = useMap(props.pins.map((pin) => pin.id));
   const [broken, setBroken] = useState<string | null>(null);
@@ -791,6 +828,8 @@ export default function SitePlan(props: {
             pins={props.pins}
             onPick={props.onPick}
             disabled={props.disabled}
+            life={props.life}
+            over={props.over}
             onBroken={() => setBroken(usable.imageUrl)}
           />
           {unpinned.length > 0 && (

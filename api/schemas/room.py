@@ -65,6 +65,7 @@ class PlanPlaceResponse(BaseModel):
     x: float
     y: float
     visitors: list[str]
+    searched: bool = False
 
 
 class PlanSquirmResponse(BaseModel):

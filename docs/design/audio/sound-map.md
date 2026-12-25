@@ -43,7 +43,7 @@ Levels come in four sizes, by how loud 0.4 seconds of the sound is before the TV
 | S-03 Vesper's signature | **Not delivered.** `boss.mp3` stays: once as the practice case opens and once as the briefing opens. | `StoryTv.tsx` | once each | silent |
 | S-04 Tap on a phone | **Phone only**, inside mini-games, on a tap that sends an answer. It replaces the beep there today. Other screens stay silent, as Nico's guide suggests. | `phoneFx().tap` in `mini-game-kit/fx.ts` | none | today's beep |
 | S-05 The screen changes | The TV moves to a new part of the evening, or from a mini-game's title to its rules. | `useTvCues` in `DisplayScreen.tsx`; `BriefingTv.tsx` | 400 ms | the old chime |
-| S-06 A sleuth is spent | Someone spends a sleuth on a place that is new to them. | `ThinkingTv.tsx`: the engine's `visit_revision` rises | 250 ms | silent |
+| S-06 A sleuth is spent | Someone spends a sleuth on a place on the map that is new to them, as the TV shows them walk there. A visit to anything off the map is private, so it is silent. | `ThinkingTv.tsx`: the engine's `whereabouts` moves | 250 ms | silent |
 | S-07 Found something | **Not wired.** The find is private to one phone. On the TV it would give the player away. | none | | |
 | S-08 A finding is shared | **Not delivered.** `found.mp3` stays: a shared card goes up on the TV. | `ThinkingTv.tsx` | none | silent |
 | S-09 A suspect is caught out | The squirm takes over the side of the TV. | `ThinkingTv.tsx`: a new squirm | 1 s | the old sting |
@@ -52,7 +52,7 @@ Levels come in four sizes, by how loud 0.4 seconds of the sound is before the TV
 | S-12 Right answer | Battle of Wits: at least one player was right. Alibi Hour: the truth is shown and someone spotted it. Rules card: once, when the example finishes. | cue `right` | 250 ms | synthesised |
 | S-13 Wrong answer | Battle of Wits: nobody was right. Alibi Hour: nobody believed the truth. Any mini-game that ends in a tie. | cue `wrong` | 250 ms | synthesised |
 | S-14 A heart is lost | Battle of Wits, 0.7 s after the verdict, if anyone lost a heart. | cue `heart` | once a question | silent |
-| S-15 Countdown tick | 3, 2, 1 before a question or a timed game. | cue `tick` | 250 ms | synthesised |
+| S-15 Countdown tick | 3, 2, 1 before a question or a timed game, and the last 10 s of Last Call on the TV. | cue `tick` | 250 ms | synthesised |
 | S-16 Time's up | Search and Find and the lock race end. | cue `time-up` | once a game | synthesised |
 | S-17 An object is claimed | Search and Find: a player gets an object. Two in one update make one sound. | cue `claim` | 90 ms | synthesised `right` |
 | S-18 Frozen for a wrong tap | Search and Find: a player taps junk or bare floor. | cue `freeze` | 250 ms | synthesised `wrong` |

@@ -307,6 +307,7 @@ class TestPublicPlan:
         plan = await public_plan(db, seated.session_id)
         assert plan is not None
         assert {p.subject_id for p in plan.places} == {"s_shed"}
+        assert not any(p.searched for p in plan.places)
         assert all(p.visitors == () for p in plan.places)
         assert plan.cards == ()
 
@@ -483,6 +484,7 @@ class TestWhereabouts:
             (5, "s_cellar"),
         ]
         assert all(p.visitors == () for p in plan.places)
+        assert [p.subject_id for p in plan.places if p.searched] == ["s_shed"]
         assert (plan.cards, plan.squirms, plan.activity) == ((), (), ())
         assert not plan.inactive and plan.visit_revision == 0
         assert await self.where(db, seated) == [(1, 0, "s_shed")]

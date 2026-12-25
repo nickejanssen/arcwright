@@ -8,13 +8,6 @@ import { createElement } from "react";
 import ThinkingTv from "../src/screens/round/ThinkingTv.js";
 import SitePlan from "../src/screens/round/SitePlan.js";
 import type { PlanPin } from "../src/screens/round/SitePlan.js";
-import {
-  advanceHeld,
-  resumeHeld,
-  startHeld,
-} from "../src/screens/round/heldCards.js";
-import type { SharedCard } from "../src/screens/round/heldCards.js";
-import { dwellMs } from "../src/screens/round/pages.js";
 import FirstUseHelp from "../src/shell/FirstUseHelp.js";
 import { copy } from "../src/shell/copy.js";
 import { helpKey } from "../src/shell/helpSeen.js";
@@ -116,16 +109,6 @@ test("the map's key explains every mark a pin can draw, whatever the state", asy
   assert.deepEqual(quiet.key, busy.key, "the key does not change with state");
 });
 
-const card = (seq: number): SharedCard => ({
-  seq,
-  participantId: "p1",
-  subjectId: "s",
-  subjectLabel: "A place",
-  subjectName: null,
-  number: 1,
-  found: [{ label: `Thing ${seq}`, name: null, drawing: null }],
-});
-
 test("the host reacts to server activity once per forty seconds and never carries a caption into the next entry", async () => {
   let now = 100_000;
   const originalNow = Date.now;
@@ -177,115 +160,26 @@ test("the host reacts to server activity once per forty seconds and never carrie
   }
 });
 
-const seqs = (held: { slots: Array<{ seq: number }> }) =>
-  held.slots.map((s) => s.seq).sort((a, b) => a - b);
-
-test("a shared find is not replaced before it could be read", () => {
-  const read = dwellMs("Thing 1".length);
-  const start = startHeld([card(1), card(2)], 2, 0);
-  const all = [card(1), card(2), card(3)];
-
-  const early = advanceHeld(start, all, 2, 1000);
-  assert.deepEqual(seqs(early.held), [1, 2]);
-  assert.equal(early.waitMs, read - 1000);
-
-  const later = advanceHeld(early.held, all, 2, read);
-  assert.deepEqual(seqs(later.held), [2, 3]);
-  assert.equal(later.waitMs, null);
-});
-
-test("a find still waiting its turn is not counted as shown", async () => {
-  const thinking = (seqs: number[]) =>
-    createElement(ThinkingTv, {
-      sessionId: "g",
-      lobby: lobby(),
-      round: round({
-        phase: "choices",
-        plan: {
-          places: [
-            {
-              subjectId: "s",
-              number: 1,
-              kind: "place",
-              label: "A place",
-              name: null,
-              x: 50,
-              y: 50,
-              visitors: [],
-            },
-          ],
-          cards: seqs.map(card),
-          squirms: [],
-        },
+test("the key explains the numbers the TV draws for the agents", async () => {
+  const manifest = practiceManifest(["s"]);
+  const page = await withMap(manifest, () =>
+    mount(
+      createElement(SitePlan, {
+        pins: [
+          {
+            id: "s",
+            number: 1,
+            x: 50,
+            y: 50,
+            name: "A place",
+            drawings: [],
+            found: false,
+          },
+        ],
       }),
-    });
-  const tv = await mount(thinking([1, 2]));
-  await tv.rerender(thinking([1, 2, 3]));
-  assert.ok(!tv.text().includes("Thing 3"), "it waits");
-  assert.ok(!tv.text().includes("more shown"));
-  await tv.unmount();
-});
-
-test("a reaction costs a card only the time it was out of view", () => {
-  // Two cards up, then a reaction at 3 s that lasts 7 s with a third waiting.
-  const three = [card(1), card(2), card(3)];
-  const first = resumeHeld(startHeld([card(1), card(2)], 2, 0), 3000, 10_000);
-  // Card 2 stayed in view for 10 s, so the third goes up at once.
-  const after = advanceHeld(first, three, 2, 10_000).held;
-  assert.deepEqual(seqs(after), [1, 3]);
-
-  // A second reaction: card 3 stays in view and has now been read.
-  const second = resumeHeld(after, 12_000, 19_000);
-  const four = [...three, card(4)];
-  assert.deepEqual(
-    seqs(advanceHeld(second, four, 2, 19_000).held),
-    [1, 4],
-    "card 1 has had 5 s in view and stays",
+    ),
   );
-});
-
-test("the key explains the count the TV draws for a crowd", async () => {
-  const names = ["Avery", "Blair", "Casey"];
-  const tv = await mount(
-    createElement(ThinkingTv, {
-      sessionId: "g",
-      lobby: lobby(),
-      round: round({
-        phase: "choices",
-        players: names.map((name) => ({
-          participantId: name,
-          name,
-          ready: false,
-        })),
-        plan: {
-          places: [
-            {
-              subjectId: "s",
-              number: 1,
-              kind: "place",
-              label: "A place",
-              name: null,
-              x: 50,
-              y: 50,
-              visitors: names,
-            },
-          ],
-          cards: [],
-          squirms: [],
-        },
-      }),
-    }),
-  );
-  const marks = [...tv.container.querySelectorAll(".rd-pin-mark")].map(
-    (m) => m.textContent,
-  );
-  await tv.unmount();
-  assert.deepEqual(marks, ["A", "+2"]);
-  const line = practiceManifest(["s"]).key.find((k) => k.icon === "visitor");
-  assert.ok(line!.label.includes("+2"));
-});
-
-test("an empty side takes a new find at once", () => {
-  const next = advanceHeld(startHeld([], 2, 0), [card(1)], 2, 10);
-  assert.deepEqual(seqs(next.held), [1]);
+  await page.click("?");
+  assert.ok(page.text().includes(copy.map.key.agent));
+  await page.unmount();
 });

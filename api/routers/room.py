@@ -162,6 +162,7 @@ async def get_room(
                         x=p.x,
                         y=p.y,
                         visitors=list(p.visitors),
+                        searched=p.searched,
                     )
                     for p in view.plan.places
                 ],
