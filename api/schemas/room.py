@@ -78,6 +78,14 @@ class PlanSquirmResponse(BaseModel):
     subject_name: Optional[str] = None
 
 
+class PlanWhereaboutsResponse(BaseModel):
+    """The place on the plan a player searched last. Never what they found."""
+
+    seq: int
+    participant_id: str
+    subject_id: str
+
+
 class PlanResponse(BaseModel):
     places: list[PlanPlaceResponse]
     cards: list[PlanCardResponse]
@@ -85,6 +93,7 @@ class PlanResponse(BaseModel):
     activity: list[dict[str, str | int]] = Field(default_factory=list)
     inactive: bool = False
     visit_revision: int = 0
+    whereabouts: list[PlanWhereaboutsResponse] = Field(default_factory=list)
 
 
 class RoomResponse(BaseModel):

@@ -38,6 +38,7 @@ from api.schemas.room import (
     PlanPlaceResponse,
     PlanResponse,
     PlanSquirmResponse,
+    PlanWhereaboutsResponse,
     RetryStartedResponse,
     RetryStateResponse,
     RoomPlayerResponse,
@@ -190,6 +191,14 @@ async def get_room(
                         subject_name=q.subject_name,
                     )
                     for q in view.plan.squirms
+                ],
+                whereabouts=[
+                    PlanWhereaboutsResponse(
+                        seq=w.seq,
+                        participant_id=w.participant_id,
+                        subject_id=w.subject_id,
+                    )
+                    for w in view.plan.whereabouts
                 ],
             )
             if view.plan is not None

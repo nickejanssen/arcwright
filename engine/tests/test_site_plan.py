@@ -45,6 +45,7 @@ from engine.tests.rounds_support import (
     Recorder,
     Seated,
     at,
+    closing_arc,
     phased_arc,
     reach_phase,
     seat_session,
@@ -404,6 +405,88 @@ class TestPublicPlan:
         assert len(to_tv) == 2
         for event in to_tv:
             assert set(event.payload) == {"beat_id"}
+
+
+class TestWhereabouts:
+    """The place on the plan each player searched last (AW-462 N2)."""
+
+    async def where(
+        self, db: AsyncSession, seated: Seated
+    ) -> list[tuple[int, int, str]]:
+        plan = await public_plan(db, seated.session_id)
+        assert plan is not None
+        names = [str(p) for p in seated.participants]
+        return [
+            (w.seq, names.index(w.participant_id), w.subject_id)
+            for w in plan.whereabouts
+        ]
+
+    @pytest.mark.asyncio
+    async def test_each_players_latest_place_in_the_order_they_got_there(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        seated, rec = await open_choices(db, registered)
+        assert await self.where(db, seated) == []
+        await pick(db, seated, 1, "o_shed", rec, now=101)
+        await pick(db, seated, 0, "o_shed", rec, now=102)
+        assert await self.where(db, seated) == [(1, 1, "s_shed"), (2, 0, "s_shed")]
+        await reach_phase(db, seated, "beat_two", "choices", at(200), rec)
+        assert await self.where(db, seated) == [(1, 1, "s_shed"), (2, 0, "s_shed")]
+        await pick(db, seated, 1, "o_bench", rec, now=201)
+        assert await self.where(db, seated) == [(2, 0, "s_shed"), (3, 1, "s_bench")]
+
+    @pytest.mark.asyncio
+    async def test_a_visit_off_the_plan_leaves_no_trace_and_no_gap(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        arc = phased_arc(case_path=WITH_PLAN, public_progress=True)
+        registered(arc)
+        seated = await seat_session(db, arc, players=2)
+        rec = Recorder()
+        await tick(db, seated.session_id, at(0), rec)
+        await reach_phase(db, seated, "beat_one", "choices", at(100), rec)
+        await pick(db, seated, 0, "o_porter", rec, now=101)
+        plan = await public_plan(db, seated.session_id, now=at(102))
+        assert plan is not None
+        assert plan.whereabouts == () and plan.activity == ()
+        await pick(db, seated, 1, "o_shed", rec, now=103)
+        await pick(db, seated, 1, "o_ledger", rec, now=104)
+        assert await self.where(db, seated) == [(1, 1, "s_shed")]
+        plan = await public_plan(db, seated.session_id, now=at(105))
+        assert plan is not None
+        assert plan.activity == ({"seq": 1, "kind": "first_find"},)
+        assert "s_porter" not in repr(plan) and "s_ledger" not in repr(plan)
+
+    @pytest.mark.asyncio
+    async def test_the_commit_phase_has_the_places_and_whereabouts_and_nothing_more(
+        self, db: AsyncSession, registered: Callable[[ArcDefinition], None]
+    ) -> None:
+        arc = closing_arc(case_path=WITH_PLAN)
+        registered(arc)
+        seated = await seat_session(db, arc, players=2)
+        rec = Recorder()
+        await tick(db, seated.session_id, at(0), rec)
+        await reach_phase(db, seated, "beat_one", "choices", at(100), rec)
+        await pick(db, seated, 0, "o_shed", rec)
+        await share_finding(
+            db, seated.session_id, seated.participants[0], "o_shed", at(102), rec
+        )
+        await pick(db, seated, 1, "o_porter", rec, now=103)
+        await reach_phase(db, seated, "finale", "commit", at(300), rec)
+        plan = await public_plan(db, seated.session_id, now=at(301))
+        assert plan is not None
+        assert [(p.number, p.subject_id) for p in plan.places] == [
+            (1, "s_shed"),
+            (2, "s_bench"),
+            (3, "s_gate"),
+            (4, "s_attic"),
+            (5, "s_cellar"),
+        ]
+        assert all(p.visitors == () for p in plan.places)
+        assert (plan.cards, plan.squirms, plan.activity) == ((), (), ())
+        assert not plan.inactive and plan.visit_revision == 0
+        assert await self.where(db, seated) == [(1, 0, "s_shed")]
+        assert "s_porter" not in repr(plan)
 
 
 class TestOffPlanShares:
