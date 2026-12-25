@@ -3704,9 +3704,10 @@ html:has(.tv-root) {
 }
 .tv-playing .tv-button {
   min-height: 0;
+  max-inline-size: 100%;
   padding: 0.2rem 0.5rem;
   font-size: 1.1rem;
-  white-space: nowrap;
+  line-height: 1.1;
 }
 .tv-quip {
   flex: 1;
@@ -4851,7 +4852,9 @@ html[data-reduce-motion="always"] .lr-plug {
   grid-area: 1/1;
   background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
-.tv-painted .tv-backdrop::after {
+/* Dimmed only for the words set over it. */
+.tv-painted .tv-backdrop::after,
+.tv-story > .tv-backdrop:only-child::after {
   display: none;
 }
 .tv-painted .tv-backdrop :is(img, video) {

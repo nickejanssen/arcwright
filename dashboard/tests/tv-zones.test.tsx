@@ -204,6 +204,11 @@ test("the stylesheet places nothing on the TV outside the zones", () => {
     css,
     /\.tv-backdrop\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0;[^}]*z-index:\s*-1;[^}]*overflow:\s*hidden/,
   );
+  // A picture with no words over it keeps its light.
+  assert.match(
+    css,
+    /\.tv-story > \.tv-backdrop:only-child::after\s*\{\s*display:\s*none/,
+  );
   assert.match(css, /\.tv-shot-art\s*\{[^}]*position:\s*relative/);
   assert.match(css, /\.tv-zone\s*\{[^}]*overflow:\s*hidden/);
 });
