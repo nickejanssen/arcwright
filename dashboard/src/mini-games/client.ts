@@ -536,12 +536,18 @@ export async function bootMiniGameStage(
       : {}),
     submit: async (payload, submissionId) => {
       const id = submissionId ?? generateSubmissionId(state, stream, view);
+      if (definition.mechanic_type !== "lock-race")
+        return submitAction(state.runId, id, payload);
+      // The engine starts the needle again after every tap, so a phone that
+      // does not look again aims at one nobody is judging (AW-457).
       try {
-        return await submitAction(state.runId, id, payload);
-      } finally {
-        // The engine starts the needle again after every tap, so a phone that
-        // does not look again aims at one nobody is judging (AW-457).
-        if (definition.mechanic_type === "lock-race") void refreshFromStream();
+        const result = await submitAction(state.runId, id, payload);
+        void readMyTap(state.runId, result.submissionId);
+        return result;
+      } catch (error) {
+        // Refused: the phone was behind.
+        void refreshFromStream();
+        throw error;
       }
     },
     onEvent: subscribe,
@@ -753,7 +759,7 @@ export async function bootMiniGameStage(
   } | null = null;
   const refreshFromStream = async (): Promise<void> => {
     // An event or reconnect must not bypass the authorization backoff.
-    if (unauthorizedReads) return;
+    if (unauthorizedReads || stream.cancelled) return;
     const open = streamRead;
     const openFor = open ? performanceNow(view) - open.since : 0;
     if (open && openFor < quietStreamMs) {
@@ -783,6 +789,19 @@ export async function bootMiniGameStage(
       );
     } finally {
       if (streamRead === mine) streamRead = null;
+    }
+  };
+
+  // The engine can answer a tap a moment before it is saved, so a read that
+  // does not list the tap yet is made again.
+  const readMyTap = async (runId: string, tapId: string): Promise<void> => {
+    await refreshFromStream();
+    for (const wait of [100, 200, 400, 800]) {
+      await new Promise((done) => setTimeout(done, wait));
+      if (lastState?.runId !== runId || lastState.resultHold) return;
+      if (lastState.mySubmissions.some((tap) => tap.submissionId === tapId))
+        return;
+      await refreshFromStream();
     }
   };
 

@@ -49,6 +49,8 @@ async function race(
   let mostOpen = 0;
   let hang = false;
   let refuse = false;
+  let saveMs = 0;
+  const saved: string[] = [];
   let context!: MiniGameContext;
   const shown: number[] = [];
   const registry = new RendererRegistry();
@@ -80,7 +82,7 @@ async function race(
     ...(options.quietStreamMs
       ? { retry: { quietStreamMs: options.quietStreamMs } }
       : {}),
-    fetcher: (async (input: RequestInfo | URL) => {
+    fetcher: (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/events?since="))
         return new Response(
@@ -95,11 +97,19 @@ async function race(
         );
       if (url.endsWith("/submissions")) {
         if (refuse) return new Response("{}", { status: 409 });
-        pins += 1;
+        const { submission_id } = JSON.parse(String(init?.body)) as {
+          submission_id: string;
+        };
+        const save = () => {
+          pins += 1;
+          saved.push(submission_id);
+        };
+        if (saveMs) setTimeout(save, saveMs);
+        else save();
         // Somebody's tap is always being said, so the feed is never quiet.
         send(tap);
         return new Response(
-          JSON.stringify({ submission_id: "s-1", is_accepted: true }),
+          JSON.stringify({ submission_id, is_accepted: true }),
           { status: 200 },
         );
       }
@@ -116,7 +126,10 @@ async function race(
         status: "active",
         deadline_at: null,
         runtime_state: { pins },
-        my_submissions: [],
+        my_submissions: saved.map((submission_id) => ({
+          submission_id,
+          is_accepted: true,
+        })),
       };
       await pause(20);
       open -= 1;
@@ -133,6 +146,9 @@ async function race(
     start: () => send(earlier),
     setHang(now: boolean) {
       hang = now;
+    },
+    setSaveMs(ms: number) {
+      saveMs = ms;
     },
     setRefuse(now: boolean) {
       refuse = now;
@@ -196,6 +212,24 @@ test("a player's own tap shows on their phone at once, accepted or not", async (
     await assert.rejects(phone.tapMine());
     await pause(60);
     assert.equal(phone.reads(), 4);
+  } finally {
+    await phone.close();
+  }
+});
+
+test("a tap answered before it is saved still reaches the player's phone", async () => {
+  const phone = await race("phone");
+  try {
+    phone.setSaveMs(200);
+    await phone.tapMine();
+    await pause(80);
+    assert.equal(phone.shown.at(-1), 0);
+    await pause(600);
+    assert.equal(phone.shown.at(-1), 1);
+    // Once it has seen the tap it stops asking.
+    const reads = phone.reads();
+    await pause(500);
+    assert.equal(phone.reads(), reads);
   } finally {
     await phone.close();
   }
