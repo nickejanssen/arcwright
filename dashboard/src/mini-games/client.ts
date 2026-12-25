@@ -31,6 +31,8 @@ import type { RendererRegistry } from "./registry.js";
 export interface RetryPolicy {
   maxRetries?: number;
   initialDelayMs?: number;
+  // How long the stream may say nothing before the stage reads for itself.
+  quietStreamMs?: number;
 }
 
 export interface StageBootOptions {
@@ -92,6 +94,7 @@ type ReadResult =
 const DEFAULT_RECONNECT_MAX_RETRIES = 3;
 const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 250;
 const BROKEN_STREAM_RETRY_MS = 1000;
+const DEFAULT_QUIET_STREAM_MS = 5000;
 const MAX_READ_RETRY_MS = 10_000;
 
 // State-transition event types that drive a stage refresh.
@@ -154,6 +157,7 @@ export async function bootMiniGameStage(
   const maxRetries = opts.retry?.maxRetries ?? DEFAULT_RECONNECT_MAX_RETRIES;
   const initialDelayMs =
     opts.retry?.initialDelayMs ?? DEFAULT_RECONNECT_INITIAL_DELAY_MS;
+  const quietStreamMs = opts.retry?.quietStreamMs ?? DEFAULT_QUIET_STREAM_MS;
   const stream: StreamState = {
     cancelled: false,
     lastSequence: 0,
@@ -173,6 +177,10 @@ export async function bootMiniGameStage(
   let namesRetry: ReturnType<typeof setTimeout> | undefined;
   let namesAbort: AbortController | undefined;
   let resultPoll: ReturnType<typeof setTimeout> | undefined;
+  // When the stream last brought an event, and whether a game was ever read.
+  let lastEventAt = 0;
+  let sawGame = false;
+  let lastSeen = "";
   let unauthorizedReads = 0;
   let streamRunning = false;
   // Both reads answered 404: no run is live and no result is held. Nothing to
@@ -612,7 +620,7 @@ export async function bootMiniGameStage(
   // A held result belongs to a game that is over, so its poll reads the
   // result route alone and asks for the active game again only once the
   // result is gone. Stream events always take the full read.
-  const refresh = async (resultOnly = false): Promise<void> => {
+  const refresh = async (resultOnly = false, quiet = false): Promise<void> => {
     const mySeq = ++refreshSequence;
     // A poll still waiting must not overtake this read.
     if (resultPoll !== undefined) clearTimeout(resultPoll);
@@ -644,6 +652,17 @@ export async function bootMiniGameStage(
       // The stream gives up after a few tries, so an outage may have ended it.
       if (!streamRunning) startStream();
     }
+    const seen = JSON.stringify({
+      ...state,
+      clock: undefined,
+      playerNames: undefined,
+    });
+    // Drawing the same thing again would replay its animations.
+    if (quiet && active && seen === lastSeen) {
+      resultPoll = setTimeout(readIfQuiet, quietStreamMs);
+      return;
+    }
+    lastSeen = seen;
     if (lastState?.runId !== state?.runId) {
       playerNames = {};
       participantIds = {};
@@ -654,9 +673,14 @@ export async function bootMiniGameStage(
     if (!state) {
       unmountActive();
       setStageState(stage, StageStates.Idle);
+      // Nothing to read again once a game has been and gone.
+      if (!sawGame) resultPoll = setTimeout(readIfQuiet, quietStreamMs);
       return;
     }
-    if (state.resultHold) {
+    sawGame = true;
+    if (!state.resultHold) {
+      resultPoll = setTimeout(readIfQuiet, quietStreamMs);
+    } else {
       stage.dispatchEvent(
         new CustomEvent("mini-game-result", {
           bubbles: true,
@@ -682,6 +706,14 @@ export async function bootMiniGameStage(
     if (isStale(mySeq)) return;
     await mountRenderer(state, mySeq);
   };
+
+  // After an engine restart the stream can be open and say nothing. A stream
+  // that is speaking already asks for its own reads, so this adds none.
+  function readIfQuiet(): void {
+    const quietFor = performanceNow(view) - lastEventAt;
+    if (quietFor >= quietStreamMs) void refresh(false, true);
+    else resultPoll = setTimeout(readIfQuiet, quietStreamMs - quietFor);
+  }
 
   const refreshFromStream = async (): Promise<void> => {
     // An event or reconnect must not bypass the authorization backoff.
@@ -757,6 +789,7 @@ export async function bootMiniGameStage(
               if (!json) continue;
               try {
                 const event = JSON.parse(json) as ContentEvent;
+                lastEventAt = performanceNow(view);
                 dispatchEvent(event);
                 maybeReactToStateTransition(event);
               } catch {

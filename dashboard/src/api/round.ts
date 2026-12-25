@@ -4,6 +4,8 @@
 // lines and each seated player's ready flag. The screens show this; they never
 // work it out.
 
+import { ApiError } from "./lobby";
+
 export interface RoundPlayer {
   // Used to tell which seat is this phone's. It is never shown.
   participantId: string;
@@ -239,7 +241,8 @@ export async function fetchRound(
   fetcher: typeof fetch = fetch,
 ): Promise<RoundState | null> {
   const res = await fetcher(`/v1/sessions/${sessionId}/room`);
-  if (!res.ok) return null;
+  if (res.status === 404) return null;
+  if (!res.ok) throw new ApiError("room read failed", res.status);
   const wire = (await res.json()) as RoomWire;
   return {
     sessionStatus: wire.session_status,
