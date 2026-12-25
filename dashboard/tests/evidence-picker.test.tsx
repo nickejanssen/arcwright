@@ -185,8 +185,18 @@ test("the chosen find is read in full before the report is sealed", async () => 
       await tap(row(page.container, "Name b"));
       assert.ok(page.text().includes("Whole words of b."));
       assert.equal(engine.saved.length, 0, "reading is not choosing");
-      await tap(page.container.querySelector('[aria-label="Choose Name b"]'));
+      const scrolled: string[] = [];
+      const plain = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this.className);
+      };
+      try {
+        await tap(page.container.querySelector('[aria-label="Choose Name b"]'));
+      } finally {
+        HTMLElement.prototype.scrollIntoView = plain;
+      }
       assert.equal(engine.saved.at(-1)?.card3, "b");
+      assert.deepEqual(scrolled, ["report-chosen"], "the choice is in view");
       const chosen = page.container.querySelector(".report-chosen")!;
       assert.match(chosen.textContent!, /Name b.*Whole words of b\./s);
       assert.equal(
@@ -294,6 +304,47 @@ test("a star set in the notebook survives a reload and leads the evidence", asyn
         .textContent?.includes("Name e"),
     );
     await report.unmount();
+  });
+});
+
+test("a star set on the Notebook tab reaches the evidence without a reload", async () => {
+  window.localStorage.clear();
+  await withFetch(room(), async () => {
+    const page = await mount(phone());
+    try {
+      await settle();
+      await page.click("Notebook");
+      await settle();
+      await tap(page.container.querySelector('[aria-label="Star Name e"]'));
+      await page.click("Now");
+      await settle();
+      await openEvidence(page.container);
+      assert.equal(headings(page.container)[0], "Starred");
+    } finally {
+      await page.unmount();
+    }
+  });
+});
+
+test("starring keeps the row under the finger; it moves on the next visit", async () => {
+  window.localStorage.clear();
+  await withFetch(room(), async () => {
+    const page = await mount(notebook());
+    try {
+      await settle();
+      const star = () =>
+        page.container.querySelector<HTMLButtonElement>(
+          '[aria-label="Star Name e"]',
+        )!;
+      const button = star();
+      button.focus();
+      await tap(button);
+      assert.ok(star() === button, "the same button, not a new one higher up");
+      assert.ok(document.activeElement === button, "focus is not lost");
+      assert.equal(button.getAttribute("aria-pressed"), "true");
+    } finally {
+      await page.unmount();
+    }
   });
 });
 

@@ -51,6 +51,8 @@ export default function Notebook({
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [stars, toggleStar] = useStars(sessionId, participantId);
+  // The stars there were when the notebook was opened.
+  const [onTop] = useState(stars);
   const { page } = usePrivateCaseBrief(
     sessionId,
     hideCaseBrief ? undefined : getToken,
@@ -148,10 +150,11 @@ export default function Notebook({
       </section>
     );
 
-  // Starred finds move to the top, so each is still listed once.
-  const starred = held.filter((item) => stars.has(item.conceptId));
+  // Starred finds sit at the top, so each is still listed once. A star tapped
+  // now moves its row on the next visit, not from under the finger.
+  const starred = held.filter((item) => onTop.has(item.conceptId));
   const unstarred = (finds: Holding[]) =>
-    finds.filter((find) => !stars.has(find.conceptId));
+    finds.filter((find) => !onTop.has(find.conceptId));
   const openingFacts = brief ? unstarred(brief.items) : [];
 
   return (

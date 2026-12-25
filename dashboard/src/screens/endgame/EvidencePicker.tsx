@@ -2,13 +2,21 @@
 // then short names under plain headings. A tap opens a find's whole text where
 // it sits, and only the button under that text chooses it.
 
+import { useEffect, useRef } from "react";
+import type { Ref } from "react";
 import type { TheoryOption } from "../../api/endgame";
 import { copy } from "../../shell/copy";
 import type { FindGroup } from "./evidenceGroups";
 
-export function ChosenFind({ option }: { option: TheoryOption }) {
+export function ChosenFind({
+  option,
+  boxRef,
+}: {
+  option: TheoryOption;
+  boxRef?: Ref<HTMLDivElement>;
+}) {
   return (
-    <div className="report-chosen">
+    <div className="report-chosen" ref={boxRef}>
       <p className="report-chosen-name">
         <span aria-hidden="true">✓ </span>
         {option.label}
@@ -36,9 +44,18 @@ export default function EvidencePicker({
   const chosen = groups
     .flatMap((group) => group.options)
     .find((option) => option.value === picked);
+  // The chosen box appears above the row that was tapped, and iPhone Safari
+  // does not hold the page still for that: bring the box into view.
+  const box = useRef<HTMLDivElement>(null);
+  const justChose = useRef<string | null>(null);
+  useEffect(() => {
+    if (!picked || justChose.current !== picked) return;
+    justChose.current = null;
+    box.current?.scrollIntoView?.({ block: "nearest" });
+  }, [picked]);
   return (
     <>
-      {chosen && <ChosenFind option={chosen} />}
+      {chosen && <ChosenFind option={chosen} boxRef={box} />}
       {groups.map((group) => (
         <div className="report-group" data-find-group key={group.key}>
           {group.title && <h3 className="rd-subject">{group.title}</h3>}
@@ -73,6 +90,7 @@ export default function EvidencePicker({
                           .closest(".report-find")
                           ?.querySelector("button")
                           ?.focus({ preventScroll: true });
+                        justChose.current = option.value;
                         onChoose(option.value);
                         setOpen(null);
                       }}
