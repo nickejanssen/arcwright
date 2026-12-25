@@ -209,7 +209,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** a restart in each of the four games costs no player any time.
 
 ### E3. Know what a night costs, and read tonight's log
-- **Issues:** #713; design section 7. **Size:** S. **Model:** cheaper builder.
+- **Issues:** #713, #777 (the AI safety check failed on both models on Nico's PC on 24 December; find the cause before friends play); design section 7. **Size:** S. **Model:** cheaper builder.
 - **Build:** a fresh engine log per launch with a few old ones kept (`scripts/host_game.py`, `scripts/host_supervisor.py`). One line at the end of the evening: model calls, cache hits, estimated cost. `api/routers/costs.py` and `engine/routing/router.py` already hold the numbers.
 
 ### E4. Move on and a tap must not collide

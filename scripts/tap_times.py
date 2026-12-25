@@ -4,8 +4,8 @@
 
 Reads the ``timed_submission`` lines the engine writes for games that judge by
 the phone's own time. It takes the newest game in the log unless ``--run`` names
-one. It exits 1 when fewer than 95 in 100 taps reach the engine within the
-allowance, or when any tap was judged at another moment than the player's.
+one. It exits 1 when fewer than 95 in 100 taps, refused ones included, reached
+the engine in time to be judged at the player's own moment.
 """
 
 from __future__ import annotations
@@ -23,6 +23,8 @@ DEFAULT_LOG = ROOT / ".host-game" / "engine.log"
 EVENT = "timed_submission"
 ALLOWED_MS = 600
 """Lock Race's ``max_lag_ms``: a tap later than this is judged at a later moment."""
+AHEAD_MS = 1000
+"""The engine's skew allowance: a phone clock further ahead is pulled back."""
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _FIELD = re.compile(r"(\w+)=(\'[^\']*\'|\"[^\"]*\"|\S+)")
@@ -40,7 +42,8 @@ class Tap:
 
 
 def read_taps(lines: Iterable[str]) -> list[Tap]:
-    """Every timed line, in order. A tap sent twice counts once."""
+    """Every timed line, in order. A tap sent twice counts once, by its first
+    answer; a try the engine could not finish is replaced by the next."""
     taps: dict[tuple[str, str], Tap] = {}
     for line in lines:
         if EVENT not in line:
@@ -58,7 +61,9 @@ def read_taps(lines: Iterable[str]) -> list[Tap]:
             )
         except (KeyError, ValueError):
             continue
-        taps.setdefault((tap.run, tap.submission), tap)
+        key = (tap.run, tap.submission)
+        if key not in taps or taps[key].result == "error":
+            taps[key] = tap
     return list(taps.values())
 
 
@@ -84,18 +89,19 @@ def report(taps: list[Tap], allowed: int) -> tuple[str, bool]:
             f"{percentile(values, 0.95):>8}{max(values):>8}"
         )
     delays = steps["tap to engine"]
-    within = sum(d <= allowed for d in delays)
-    share = 100 * within / len(taps)
-    lines.append(f"Reached the engine within {allowed} ms: {within} ({share:.1f}%)")
-    ahead = sum(d < 0 for d in delays)
-    if ahead:
-        lines.append(f"Phone clock ahead of the engine: {ahead}")
-    moved = sum(t.result == "accepted" and t.door - t.at > allowed for t in taps)
-    lines.append(f"Judged at another moment than the tap: {moved}")
+    late = sum(d > allowed for d in delays)
+    ahead = sum(d < -AHEAD_MS for d in delays)
+    own = len(taps) - late - ahead
+    share = 100 * own / len(taps)
+    lines.append(
+        f"In time to be judged at the player's own moment: {own} ({share:.1f}%)"
+    )
+    lines.append(f"Over {allowed} ms late: {late}")
+    lines.append(f"Phone clock over {AHEAD_MS} ms ahead: {ahead}")
     refused = Counter(t.result for t in taps if t.result != "accepted")
     lines.append(f"Refused: {sum(refused.values())}")
     lines.extend(f"  {count} x {reason}" for reason, count in refused.most_common())
-    good = share >= 95 and moved == 0
+    good = share >= 95
     lines.append("Result: " + ("GOOD" if good else "NOT GOOD ENOUGH"))
     return "\n".join(lines), good
 

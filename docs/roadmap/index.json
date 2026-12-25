@@ -751,7 +751,8 @@
         "AW-365",
         "AW-366",
         "AW-367",
-        "AW-368"
+        "AW-368",
+        "AW-463"
       ],
       "github": {
         "issue_number": 374,
@@ -4917,6 +4918,20 @@
       "github": {
         "issue_number": 772,
         "url": "https://github.com/nickejanssen/arcwright/issues/772"
+      }
+    },
+    {
+      "id": "AW-463",
+      "title": "The AI Safety Check Failed On Both Models On The Playtest PC",
+      "milestone": "M7",
+      "epic": "M7-C",
+      "size": "S",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-463-ai-safety-check-failed-on-both-models.md",
+      "epic_id": "M7-C",
+      "github": {
+        "issue_number": 777,
+        "url": "https://github.com/nickejanssen/arcwright/issues/777"
       }
     }
   ],

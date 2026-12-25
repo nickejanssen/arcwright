@@ -564,8 +564,11 @@ class MiniGameRuntime:
           increment still refuses a write from a stale read.
         - Duplicate submission_id returns the existing record unchanged.
         """
-        received_at = received_at or self._clock()
-        times: dict[str, datetime] = {"door": received_at}
+        times: dict[str, datetime] = {}
+        if received_at is None:
+            received_at = self._clock()
+        else:
+            times["door"] = received_at
         result = "error"
         try:
             submission = await self._record_submission(
@@ -596,10 +599,13 @@ class MiniGameRuntime:
         """One log line for a submission that carries its own time (``at_ms``):
         when the player acted, when the request reached the engine, when it held
         the run and when it was decided, in ms from the start of the game. No
-        player and no content is named. ``scripts/tap_times.py`` reads it."""
+        player and no content is named. A caller that gave no ``received_at``
+        has no door to time, so simulated games write nothing.
+        ``scripts/tap_times.py`` reads the lines."""
         try:
             started = times.get("started")
-            if started is None or type(payload.get("at_ms")) is not int:
+            door = times.get("door")
+            if started is None or door is None or type(payload.get("at_ms")) is not int:
                 return
             now = self._clock()
 
@@ -611,7 +617,7 @@ class MiniGameRuntime:
                 run=str(run_id),
                 submission=submission_id,
                 at_ms=payload["at_ms"],
-                door_ms=since(times["door"]),
+                door_ms=since(door),
                 held_ms=since(times["held"]),
                 decided_ms=since(now),
                 result=result,

@@ -504,6 +504,32 @@ async def test_a_burst_from_four_racers_is_judged_by_the_tap_not_by_a_busy_engin
     assert set(state["misses"].values()) == {0}
 
 
+async def test_a_stall_at_the_finish_does_not_shut_out_a_dead_heat(db):  # noqa: F811
+    """Two racers open the lock with the same tap while the engine is stalled.
+    The race stays open long enough to hear the second, and nobody is paid."""
+    runtime, run_id, names, chars, clock = await _started_race(db, 2)
+    snap = snapshot()
+    at = 3000
+    for pin in range(4):
+        state = runtime._mechanic_state(await runtime._load_run(run_id))
+        at = find_hit(snap, state, names[0], at)
+        assert find_hit(snap, state, names[1], at) == at
+        stall = (1000, 1700) if pin == 3 else (80, 80)
+        for who in (0, 1):
+            clock["now"] = START + timedelta(milliseconds=at + stall[who])
+            await runtime.submit_action(
+                run_id,
+                f"pin{pin}-{who}",
+                chars[who],
+                {"tap": True, "at_ms": at},
+                received_at=START + timedelta(milliseconds=at + 80),
+            )
+        at += snap.rules["snap_ms"] + 5
+    state = runtime._mechanic_state(await runtime._load_run(run_id))
+    assert state["finish"][names[0]] == state["finish"][names[1]]
+    assert standing_of(snap, state) == []
+
+
 async def test_each_timed_tap_writes_one_log_line_and_so_does_a_refused_one(db):  # noqa: F811
     import structlog
 
@@ -526,6 +552,10 @@ async def test_each_timed_tap_writes_one_log_line_and_so_does_a_refused_one(db):
                 {"tap": True, "at_ms": at + 1},
                 received_at=door,
             )
+        clock["now"] += timedelta(milliseconds=5000)
+        # No arrival time given, as when pretend players call the engine.
+        late = {"tap": True, "at_ms": at + 5000}
+        await runtime.submit_action(run_id, "three", chars[1], late)
     timed = [line for line in logs if line["event"] == "timed_submission"]
     assert [line["result"] for line in timed] == ["accepted", "your pick is jammed"]
     first = timed[0]

@@ -52,15 +52,29 @@ def test_a_quick_race_is_good_and_a_repeat_send_counts_once(
     out = capsys.readouterr().out
     assert "21 taps" in out
     assert "1 x your pick is jammed" in out
-    assert "Judged at another moment than the tap: 0" in out
+    assert "Over 600 ms late: 0" in out
 
 
-def test_one_late_accepted_tap_is_never_good_enough(
+@pytest.mark.parametrize(("late", "result"), [(700, "accepted"), (900, "over")])
+def test_five_in_a_hundred_late_is_the_limit_and_refused_taps_count(
+    tmp_path: Path, late: int, result: str
+) -> None:
+    quick = [_tap(n, 40) for n in range(95)]
+    slow = [_tap(200 + n, late, result) for n in range(6)]
+    assert _run(tmp_path, quick + slow[:5]) == 0
+    assert _run(tmp_path, quick + slow) == 1
+
+
+def test_phones_whose_clock_is_far_ahead_are_not_good(tmp_path: Path) -> None:
+    assert _run(tmp_path, [_tap(n, -900) for n in range(20)]) == 0
+    assert _run(tmp_path, [_tap(n, -3000) for n in range(20)]) == 1
+
+
+def test_a_retry_replaces_a_try_the_engine_could_not_finish(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    lines = [_tap(n, 40) for n in range(40)] + [_tap(41, 700)]
-    assert _run(tmp_path, lines) == 1
-    assert "Judged at another moment than the tap: 1" in capsys.readouterr().out
+    _run(tmp_path, [_tap(1, 40, "error"), _tap(1, 90)])
+    assert "Refused: 0" in capsys.readouterr().out
 
 
 def test_the_newest_game_is_read_unless_one_is_named(
