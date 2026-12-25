@@ -83,7 +83,11 @@ export default function PostmortemTv({ round }: SlotProps) {
     >
       <div className="tv-thinking tv-panel">
         {awards.length > 0 && (
-          <div className="tv-awards" aria-label="Awards">
+          <div
+            className="tv-awards"
+            aria-label="Awards"
+            data-alone={rows.length === 0 || undefined}
+          >
             {awards.map((award, i) => (
               <p
                 className="tv-award"
@@ -96,7 +100,7 @@ export default function PostmortemTv({ round }: SlotProps) {
             ))}
           </div>
         )}
-        {round.hostPaced ? (
+        {rows.length === 0 ? null : round.hostPaced ? (
           <TurnedLines round={round} />
         ) : (
           <PagedLines
