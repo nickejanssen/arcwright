@@ -2,7 +2,9 @@
 
 > Read `AGENTS.md` first, then this file, before touching code. It is the short start-of-session brief for every agent (Claude, Codex, Copilot) and for the founder. If it disagrees with a current source, investigate before acting, then fix this file. Keep it short and link to the owner of each detail.
 
-Last updated: 2026-12-16. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
+**Where are we?** Read `docs/product/arcwright-status.md` (engine and company phases) and `docs/product/nightcap-status.md` (the game) first.
+
+Last updated: 2026-12-24. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
 
 ## System map
 
@@ -420,3 +422,4 @@ Add one dated entry per merged pull request: what changed, why, which checks cov
 - **2026-12-17** AW-442 (#705, #707): sleuth economy simulation and report. The founder approved the five numbers ("Yes, approve the five numbers."), recorded as D-212 to D-214. The engine changes (sudden death between solvers, a tied mini-game pays nobody) are a separate task and have not started.
 - **2026-12-17** L3a MG-1 Search and Find ported (#657): rules on the server (tap, dead heat, freeze, double last 15 s, tie pays nobody), the one map, painted props, no web fonts, TV and phone fit checked at 1920, 1280 and 375. Open for review; MG-3 and MG-2 follow.
 - **2026-12-20** L4c part 1, the ending (AW-409, [#736](https://github.com/nickejanssen/arcwright/pull/736)), merged as `22b6552c`. The founder approved the four Vesper card lines in chat on 20 December, with a Claude D-211 review. A Codex writing review has not happened. No live game or physical phone check was done.
+- **2026-12-24** AW-299 (#351), one roadmap answer: a new Arcwright status page, the Nightcap status page rewritten (it had been wrong for a month), out-of-date text in the GDD, M6, M7 and the knowledge-base check corrected, both SMEs told where the answer lives, and a session-start warning when either page is more than 7 days old. The M5 and M6 exit gates still need the founder's wording. This line is in the same pull request as its change.

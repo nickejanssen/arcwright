@@ -57,8 +57,8 @@ A cinematic detective-style gathering, proclamation, or confrontation may later 
 The result should normally be **obvious from the solve condition**, not defended through a subjective scoring explanation.
 
 - One player solves the murder → that player wins.
-- Multiple players solve the murder → they are tied on the murder; use the established competitive tie-break direction.
-- Nobody solves the murder → no player is crowned the murder winner; the murderer/case beats the table.
+- Multiple players solve the murder → they are tied on the murder; use the established competitive tie-break direction. **Superseded by D-212: they play a sudden death for the win.**
+- Nobody solves the murder → no player is crowned the murder winner; the murderer/case beats the table. **Superseded in part by D-187 and D-219: the closest detective with at least two cards right wins the evening, a tie goes to sudden death, and scores stay hidden.**
 
 The Verdict should therefore be concise.
 

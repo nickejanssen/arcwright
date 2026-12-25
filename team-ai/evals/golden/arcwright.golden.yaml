@@ -531,3 +531,25 @@
   source_path: design/audio/sound-map.md
   generated_on: "2026-12-24"
   answer_evidence: "S-07, S-10, S-28, S-34 and S-35 do not, because the TV has no such moment."
+
+- id: eval.product-roadmap.horizon-proof-signals
+  question: Which product and business proof signals end Horizon 1 for Arcwright?
+  expect_namespace: product-roadmap
+  expect_paths: [product/arcwright-status.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: product/arcwright-status.md
+  generated_on: "2026-12-24"
+  answer_evidence: Five or more finished sessions with real groups, not friends and family
+
+- id: eval.product-roadmap.nightcap-where-things-stand
+  question: Where do things stand on Nightcap and what happens before the friend playtest?
+  expect_namespace: product-roadmap
+  expect_paths: [product/nightcap-status.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: product/nightcap-status.md
+  generated_on: "2026-12-24"
+  answer_evidence: The founder's comparison play of the mini-games

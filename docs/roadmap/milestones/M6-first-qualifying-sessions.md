@@ -19,7 +19,9 @@ supersedes: []
 
 This is the measurement milestone where the product proves itself with real outside groups.
 
-The current Nightcap dependency is the Couch Race launch target: a six-beat,
+> **Note, 24 December 2026:** the Couch Race wording on this page is history. Couch Race was superseded by the Master GDD (ADR-0023, D-108), and M7 runs before this milestone finishes (D-112). For the current state read [nightcap-status.md](../../product/nightcap-status.md). The exit gate below still needs the founder's approved rewording (AW-299).
+
+The Nightcap dependency, as written for Couch Race, was: a six-beat,
 20–40 minute session for 2–8 players. M6 does not begin from a generic
 four-player or eight-beat assumption. Its Nightcap entry gate is the completed
 integrated Couch Race rehearsal, including the Mini-game Platform and Nightcap

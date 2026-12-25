@@ -752,7 +752,7 @@ Before asking, check the issue and the child session: he often approves there di
   - days left to 1, 5 and 15 December;
   - the top risk;
   - the one decision you need from him next.
-- Once a week (Mondays), update the critical-path table in `docs/product/nightcap-status.md` and the "Where things stand" section above, in the bookkeeping pull request.
+- Once a week (Mondays), update `docs/product/arcwright-status.md`, `docs/product/nightcap-status.md` and the "Where things stand" section above, in the bookkeeping pull request.
 - Label claims verified, inferred or unknown. Say plainly what went wrong and what you changed.
 - Warn before anything that will use a lot of usage, with the cheaper path.
 

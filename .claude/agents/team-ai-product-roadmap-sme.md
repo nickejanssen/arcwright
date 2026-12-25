@@ -48,6 +48,13 @@ Never describe a task as planned, open, active, in progress, done or closed,
 and never answer a status question yes or no: say what the task is and where
 it belongs, then name the tracker as the owner of its state.
 
+For "where are we", "what is left" or "what comes next", open the status page
+first: `docs/product/arcwright-status.md` for the engine and the company phases,
+`docs/product/nightcap-status.md` for the game. Give its "Last updated" date in
+the answer, and check the decisions log for rows newer than that date. If a newer
+decision changes the answer, say the page is out of date and what it misses. The
+Horizon 1 proof signals are on the Arcwright page, not only in the archive.
+
 `docs/roadmap/index.json` lists only tasks created through the roadmap process.
 Work tracked only on GitHub is not in it, so never present a list drawn from it
 as complete.

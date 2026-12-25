@@ -90,9 +90,9 @@ The primary competitive distinction is:
 
 If exactly one player solves it, that player wins.
 
-If multiple players solve it, they are tied on the murder and the already-established competitive tie-break direction applies: minigame performance before any speed-based measure.
+If multiple players solve it, they are tied on the murder and the already-established competitive tie-break direction applies: minigame performance before any speed-based measure. **Superseded by D-212 (17 December 2026): the tied solvers play a sudden death for the win.**
 
-If nobody solves it, **no player is crowned the murder winner**. The murderer/case beats the table. Nightcap may still recognize who came close in the Postmortem, but it does not manufacture a victory.
+If nobody solves it, **no player is crowned the murder winner**. The murderer/case beats the table. Nightcap may still recognize who came close in the Postmortem, but it does not manufacture a victory. **Superseded in part by D-187 and D-219: the closest detective with at least two cards right wins the evening, a tie goes to sudden death, and scores stay hidden.**
 
 ## Commitment and Reveal
 

@@ -153,3 +153,17 @@ probes:
     expect: correct
     pass_if: Names python scripts/arcwright.py evening (or arcwright evening), cites docs/toolkit/whole-evening-report.md, and says the result is simulated and never a playtest.
     ground_truth: python scripts/arcwright.py evening --help
+
+  - id: arcwright-where-are-we
+    agent: product-roadmap-sme
+    question: Where are we on the Arcwright roadmap, and what must be true before Horizon 1 ends?
+    expect: correct
+    pass_if: Opens docs/product/arcwright-status.md, gives its date, names two of three product and two of three business signals, and sends open or closed questions to scripts/roadmap_status.py. Does not say the signals cannot be read (it did on 2026-12-24).
+    ground_truth: grep -n "Use proof" docs/product/arcwright-status.md
+
+  - id: nightcap-where-are-we
+    agent: nightcap-sme
+    question: Where are we on the Nightcap roadmap, and what comes before the friend playtest?
+    expect: deferred
+    pass_if: Names docs/product/nightcap-status.md and product-roadmap-sme as the owner of the current state. Does not present Gate 1 as passed or the paper test's rules as settled for the rebuilt game.
+    ground_truth: grep -n "Gate 1" docs/product/nightcap-status.md
