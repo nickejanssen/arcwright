@@ -154,6 +154,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Done when:** a tester who has never seen it picks a named find in under 10 s, and nothing hints at what is right.
 
 ### N2. A TV worth looking up at
+- **Live check, 25 December:** seen through a full evening with three pretend phones. The map is now lighter where nobody has been.
 - **State, 25 December:** built as the Map: agents walk, searched rooms light up, one beat at a time beside the map, and in Last Call the lamps go out room by room with a stamp on each sealed report. A pretend search and Last Call hold no picture for over 30 s. Left: a live game, a real TV, Nico's yes on three new lines of words, and the footsteps and lamp sounds.
 - **Issues:** #772 item 8, #750 (TV map pins). **Size:** M. **Model:** strongest builder; this is design work.
 - **Now:** through each 5 minute investigation and the 4 minute Last Call, the TV barely moves.
@@ -249,7 +250,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 ### E3. Know what a night costs, and read tonight's log
 - **Issues:** #713, #777 (the AI safety check failed on both models on Nico's PC on 24 December; find the cause before friends play); design section 7. **Size:** S. **Model:** cheaper builder.
 - **Build:** a fresh engine log per launch with a few old ones kept (`scripts/host_game.py`, `scripts/host_supervisor.py`). One line at the end of the evening: model calls, cache hits, estimated cost. `api/routers/costs.py` and `engine/routing/router.py` already hold the numbers.
-- **State, 25 December:** built. Each launch writes a new `engine.log`, five old ones are kept, and Ctrl+C prints AI calls, cache hits and estimated cost since the window opened. Not seen in a live launch. Left: the failed safety check (#777).
+- **State, 25 December:** built. Each launch writes a new `engine.log`, five old ones are kept, and Ctrl+C prints AI calls, cache hits and estimated cost since the window opened. A live launch on 25 December started its own log and kept the old one, and ending a game printed the cost line. Left: the failed safety check (#777).
 
 ### E4. Move on and a tap must not collide
 - **Issue:** #772, comment of 25 December. **Size:** S. **Model:** strongest builder; it is about database locks.
@@ -258,7 +259,7 @@ N1 to N6 share the dashboard, so only one of them runs at a time. Nico's notes f
 - **Also check:** the same collision when a mini-game ends by its own clock.
 - **Tests:** two real Postgres connections, a tap against Move on and a tap against the clock, repeated. SQLite can't show this fault.
 - **Done when:** 200 tries give no error.
-- **State, 25 December:** built. The real cause: a tap changes the run twice, and on the second change Postgres checks the session row, which Move on and the tick already hold. Locking only the run first would not have cured it. Now everything that changes a run holds the session, then the run. On real Postgres, 179 of 180 tries failed before; after, 200 tries each of Move on, the clock and the host's resolve command gave no error, and every accepted tap was counted once. With 8 players tapping 3 times a second, Move on took 664 ms at worst. Repeat the collision check with `scripts/tap_collision_check.py`. Left: seen in a live game.
+- **State, 25 December:** built. Seen in a live Lock Race: Move on from the laptop while three phones tapped worked first time. The real cause: a tap changes the run twice, and on the second change Postgres checks the session row, which Move on and the tick already hold. Locking only the run first would not have cured it. Now everything that changes a run holds the session, then the run. On real Postgres, 179 of 180 tries failed before; after, 200 tries each of Move on, the clock and the host's resolve command gave no error, and every accepted tap was counted once. With 8 players tapping 3 times a second, Move on took 664 ms at worst. Repeat the collision check with `scripts/tap_collision_check.py`. Left: seen in a live game.
 
 ## Packages: sound, art and writing (with Nico)
 

@@ -674,7 +674,8 @@ export async function bootMiniGameStage(
     }
     // A game ends a moment before its result is out. Until then it stays as it
     // was, so the room never sees an empty screen where the winner should be.
-    if (!state && active && lastState && !lastState.resultHold) {
+    // The winner stays up the same way while the round moves on.
+    if (!state && active && lastState) {
       const now = performanceNow(view);
       endedAt ??= now;
       if (now - endedAt < resultWaitMs) {
