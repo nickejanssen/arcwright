@@ -14,7 +14,7 @@ import { pictures, take } from "../../tv/takes";
 import { currentPage, hostPages } from "./pageSplit";
 import PagedLines from "./PagedLines";
 import { splitLong } from "./pages";
-import { isPracticeMapShot, readShots, useShot } from "./shots";
+import { readShots, useShot } from "./shots";
 import { preloadArt, TvShot } from "./ShotStage";
 import { readLines, useStagedLines } from "./staging";
 import TurnedLines from "./TurnedLines";
@@ -161,9 +161,7 @@ export default function StoryTv({ round, sessionId }: SlotProps) {
   const hostCaption =
     showing &&
     showing.shot.sceneId !== "flush" &&
-    (isPracticeMapShot(showing.shot) ||
-      story !== null ||
-      showing.shot.speaker === "Vesper")
+    (story !== null || showing.shot.speaker === "Vesper")
       ? (showing.shot.caption ?? showing.shot.text)
       : null;
   // Between rounds he has one line. It goes in his box, over the case's place.

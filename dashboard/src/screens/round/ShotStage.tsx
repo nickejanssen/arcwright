@@ -8,11 +8,7 @@ import { playCue, playVoice, stopVoice } from "../../tv/sfx";
 import { fits } from "../../tv/takes";
 import type { Overlay } from "../../tv/slots";
 import type { SceneData, Shot, Showing } from "./shots";
-import TimedResponsePanel from "./TimedResponsePanel";
 import { CaseBriefPage, PrivateCaseBrief } from "../briefing/CaseBriefPage";
-import SitePlan from "./SitePlan";
-import Folder from "../../shell/Folder";
-import SleuthToken from "../../shell/SleuthToken";
 
 // How far apart the flushes land.
 const FLUSH_MS = 560;
@@ -259,142 +255,18 @@ function Framed({
       </div>
     );
   }
-  if (shot.sceneId === "map" && shot.data.interactive) {
-    return (
-      <div className="tv-shot tv-practice-map">
-        <div className="tv-plan-wrap">
-          <SitePlan
-            pins={[
-              {
-                id: "practice_bathroom",
-                number: 1,
-                x: 0,
-                y: 0,
-                name: "Bathroom",
-                drawings: [],
-                found: false,
-                price: { kind: "price", cost: 1 },
-              },
-            ]}
-          />
-        </div>
-      </div>
-    );
-  }
   const drawn =
     of > 0 ? (
       <Door label={copy.round.flush(n, of)} flush={n} painted={loaded} />
     ) : (
       <Scene sceneId={shot.sceneId} data={shot.data} painted={loaded} />
     );
-  const stage = shot.data.teaching_stage;
-  const publicResponses =
-    shot.publicResponses?.filter((response) => {
-      if (stage === 14 || stage === 15) return Boolean(response.finding);
-      if (stage === 16) return response.kind === "single";
-      if (stage === 17) return response.kind === "repeat";
-      return false;
-    }) ?? [];
-  if (stage === 16 && publicResponses.length) {
-    const accusation = publicResponses.find((response) => response.picks);
-    const hunches = shot.publicResponses?.find(
-      (response) => response.kind === "summary",
-    );
-    return (
-      <div className="tv-shot tv-brief-page">
-        <Folder
-          tab="Practice reveal"
-          title={accusation?.label ?? "Your first hunches"}
-        >
-          {accusation?.picks && (
-            <div className="cf-practice-picks">
-              {accusation.picks.map((pick, index) => (
-                <div key={`${pick.name}:${index}`}>
-                  <strong>{pick.name}</strong>
-                  <p>
-                    {pick.option === null
-                      ? "No pick"
-                      : accusation.options?.[pick.option]}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-          {accusation?.correct_option && (
-            <p>
-              <strong>Answer:</strong>{" "}
-              {accusation.options?.[accusation.correct_option]}
-            </p>
-          )}
-          {hunches && (
-            <p>
-              First hunches · {hunches.correct_count} of{" "}
-              {hunches.response_count} right
-            </p>
-          )}
-          {accusation?.reaction && (
-            <p>
-              <strong>Vesper:</strong> {accusation.reaction}
-            </p>
-          )}
-        </Folder>
-        {landed && !captionInHost && <Line shot={shot} />}
-      </div>
-    );
-  }
-  const raceResult =
-    stage === 17
-      ? publicResponses.find((response) => response.kind === "repeat")
-      : undefined;
-  if (raceResult) {
-    return (
-      <div className="tv-shot tv-brief-page">
-        <Folder
-          tab="Practice race"
-          title={
-            raceResult.winners?.length
-              ? raceResult.winners.join(", ")
-              : "Race complete"
-          }
-        >
-          {raceResult.winners?.length ? (
-            <div className="rd-practice-reward">
-              <SleuthToken
-                count={raceResult.reward ?? 0}
-                kind="prize"
-                label="Practice sleuth earned"
-                size="l"
-              />
-            </div>
-          ) : (
-            <p>
-              {raceResult.tied
-                ? "Tied. No prize awarded."
-                : "No practice prize awarded."}
-            </p>
-          )}
-        </Folder>
-        {landed && !captionInHost && <Line shot={shot} />}
-      </div>
-    );
-  }
   return (
     <div
-      className={`tv-shot${loaded ? " tv-shot-art" : shot.data.interactive || shot.sceneId === "slots" ? " tv-shot-filled" : ""}`}
+      className={`tv-shot${loaded ? " tv-shot-art" : shot.data.tv_only || shot.sceneId === "slots" ? " tv-shot-filled" : ""}`}
     >
       {picture}
-      {publicResponses.some((response) => response.finding) ? (
-        <div className="tv-shot-over tv-shot-over-left tv-practice-shared">
-          {publicResponses
-            .filter((response) => response.finding)
-            .map((response) => (
-              <section key={response.label} className="tv-paper">
-                <span>On the table</span>
-                <strong>{response.finding}</strong>
-              </section>
-            ))}
-        </div>
-      ) : !loaded ? (
+      {!loaded ? (
         drawn
       ) : over === "none" ||
         (shot.sceneId === "card" && !shot.data.body) ? null : (
@@ -437,12 +309,10 @@ export function TvShot({
 export function PhoneShot({
   showing,
   sessionId,
-  phaseEntry,
   getToken,
 }: {
   showing: Showing;
   sessionId?: string;
-  phaseEntry?: number | null;
   getToken?: () => Promise<string>;
 }) {
   const { sleuths, phone } = showing.shot.data;
@@ -450,41 +320,21 @@ export function PhoneShot({
     return <PrivateCaseBrief sessionId={sessionId} getToken={getToken} />;
   return (
     <div className="rd-shot">
-      {!showing.shot.data.interactive && sleuths !== undefined && (
+      {sleuths !== undefined && (
         <p className="rd-shot-sleuths">{copy.round.sleuths(sleuths)}</p>
       )}
-      {phone && !showing.shot.data.interactive ? (
+      {phone ? (
         <div className="rd-shot-panel">
           {phone.note && <span>{phone.note}</span>}
           <strong>{phone.title}</strong>
           {phone.text && <span>{phone.text}</span>}
-          {phone.action && !showing.shot.data.interactive && (
+          {phone.action && (
             <span className="rd-shot-action">{phone.action}</span>
           )}
         </div>
       ) : (
-        <p className="sh-title">
-          {showing.shot.data.interactive
-            ? (showing.shot.data.label ?? "Practice case")
-            : copy.round.eyesUp}
-        </p>
+        <p className="sh-title">{copy.round.eyesUp}</p>
       )}
-      {showing.shot.data.interactive &&
-        sessionId &&
-        phaseEntry != null &&
-        getToken && (
-          <>
-            {showing.shot.data.body && (
-              <p className="sh-line">{showing.shot.data.body}</p>
-            )}
-            <TimedResponsePanel
-              key={`${sessionId}:${phaseEntry}`}
-              sessionId={sessionId}
-              phaseEntry={phaseEntry}
-              getToken={getToken}
-            />
-          </>
-        )}
     </div>
   );
 }

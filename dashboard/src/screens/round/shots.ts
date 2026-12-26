@@ -22,25 +22,9 @@ export interface SceneData {
   slots?: string[];
   sleuths?: number;
   phone?: PhonePanel;
-  interactive?: boolean;
-  teaching_stage?: number;
+  // Told on the TV alone: every phone shows one still line (D-229).
+  tv_only?: boolean;
   mute_old_voice?: boolean;
-}
-
-export interface PublicResponse {
-  label: string;
-  finding?: string;
-  options?: Record<string, string>;
-  picks?: Array<{ name: string; option: string | null }>;
-  correct_option?: string | null;
-  kind?: "single" | "repeat" | "summary";
-  winners?: string[];
-  tied?: boolean;
-  reward?: number;
-  count?: number;
-  correct_count?: number;
-  response_count?: number;
-  reaction?: string | null;
 }
 
 export interface Shot {
@@ -52,7 +36,6 @@ export interface Shot {
   // How long the line's recorded voice lasts, if it has one.
   voiceMs?: number | null;
   voiceRate?: number;
-  publicResponses?: PublicResponse[];
   caseBrief?: CaseBrief | null;
   caption?: string;
 }
@@ -83,7 +66,6 @@ export function readShots(raw: Array<Record<string, unknown>>): Shot[] {
       ms: hints.duration_ms,
       voiceMs: typeof hints.voice_ms === "number" ? hints.voice_ms : null,
       voiceRate: typeof hints.voice_rate === "number" ? hints.voice_rate : 1,
-      publicResponses: (line.public_responses ?? []) as PublicResponse[],
       caseBrief: (line.case_brief ?? null) as CaseBrief | null,
       caption: typeof line.caption === "string" ? line.caption : undefined,
     });
@@ -97,10 +79,6 @@ export interface Showing {
   // When this shot began by the phase's clock, so a screen that joins part-way
   // knows how much of it has gone.
   startedAt?: number;
-}
-
-export function isPracticeMapShot(shot: Shot | undefined): boolean {
-  return Boolean(shot?.sceneId === "map" && shot.data.interactive);
 }
 
 // How far into the story the phase's clock already is, in milliseconds.

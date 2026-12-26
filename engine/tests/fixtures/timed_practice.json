@@ -1,0 +1,128 @@
+{
+  "response_budget": 2,
+  "timed_responses": [
+    {
+      "response_id": "hunch_nancy",
+      "label": "Your first hunch: Nancy",
+      "start_line": 4,
+      "start_ms": 0,
+      "duration_ms": 16000,
+      "options": {
+        "suspicious": "Suspicious",
+        "not_them": "Not them"
+      },
+      "public_after_line": 19,
+      "public_after_ms": 0,
+      "correct_option": "not_them",
+      "answer_delay_ms": 1500
+    },
+    {
+      "response_id": "hunch_nigel",
+      "label": "Your first hunch: Nigel",
+      "start_line": 6,
+      "start_ms": 0,
+      "duration_ms": 16000,
+      "options": {
+        "suspicious": "Suspicious",
+        "not_them": "Not them"
+      },
+      "public_after_line": 19,
+      "public_after_ms": 0,
+      "correct_option": "not_them",
+      "answer_delay_ms": 1500
+    },
+    {
+      "response_id": "hunch_lula",
+      "label": "Your first hunch: Lula",
+      "start_line": 8,
+      "start_ms": 0,
+      "duration_ms": 16000,
+      "options": {
+        "suspicious": "Suspicious",
+        "not_them": "Not them"
+      },
+      "public_after_line": 19,
+      "public_after_ms": 0,
+      "correct_option": "not_them",
+      "answer_delay_ms": 1500
+    },
+    {
+      "response_id": "hunch_freddy",
+      "label": "Your first hunch: Freddy",
+      "start_line": 9,
+      "start_ms": 0,
+      "duration_ms": 16000,
+      "options": {
+        "suspicious": "Suspicious",
+        "not_them": "Not them"
+      },
+      "public_after_line": 19,
+      "public_after_ms": 0,
+      "correct_option": "not_them",
+      "answer_delay_ms": 1500
+    },
+    {
+      "response_id": "investigate",
+      "label": "Sleuth one place",
+      "start_line": 13,
+      "start_ms": 0,
+      "duration_ms": 16000,
+      "options": {
+        "practice_bathroom": "Bathroom"
+      },
+      "cost": 1,
+      "finding": "The cleaning team account: they flushed five times after finding the stains.",
+      "retry_start_line": 14,
+      "retry_duration_ms": 16000
+    },
+    {
+      "response_id": "share",
+      "label": "Keep or Show everyone",
+      "start_line": 15,
+      "start_ms": 2500,
+      "duration_ms": 20000,
+      "options": {
+        "keep": "Keep",
+        "show": "Show everyone"
+      },
+      "requires": "investigate",
+      "publish_option": "show"
+    },
+    {
+      "response_id": "accuse",
+      "label": "Who flushed five times?",
+      "start_line": 18,
+      "start_ms": 0,
+      "duration_ms": 10000,
+      "options": {
+        "nancy": "Nancy",
+        "nigel": "Nigel",
+        "lula": "Lula",
+        "freddy": "Freddy",
+        "cleaning_team": "Cleaning team"
+      },
+      "public_after_line": 19,
+      "public_after_ms": 0,
+      "correct_option": "cleaning_team",
+      "show_picks": true,
+      "answer_delay_ms": 1500,
+      "success_line": "Most of you got it. That is more or less the whole job.",
+      "other_line": "That’s quite all right. You know how it works now, which was rather the point."
+    },
+    {
+      "response_id": "race",
+      "label": "Practice flush race",
+      "start_line": 21,
+      "start_ms": 0,
+      "duration_ms": 10000,
+      "options": {
+        "flush": "Flush!"
+      },
+      "kind": "repeat",
+      "reward": 1,
+      "public_after_line": 22,
+      "public_after_ms": 0,
+      "max_count": 80
+    }
+  ]
+}

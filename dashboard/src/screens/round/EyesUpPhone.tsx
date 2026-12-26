@@ -3,7 +3,8 @@
 // which is listed only in the Notebook (AW-406). A finding that
 // was on screen when thinking time ended is shown here first, with the time's-up
 // words, until the player taps OK. During a staged story the phone instead
-// follows the TV's shot.
+// follows the TV's shot, except a story told on the TV alone, such as the
+// tutorial: the phone then shows one still line and nothing to tap (D-229).
 
 import { useEffect, useMemo, useState } from "react";
 import { usePlayerApi } from "../../api/usePlayerApi";
@@ -82,6 +83,14 @@ export default function EyesUpPhone(props: SlotProps) {
   // Whatever happens, a held finding is shown here once.
   useEffect(() => () => clearHeldFinding(), []);
 
+  if (shots.some((shot) => shot.data.tv_only)) {
+    return (
+      <div className="rd-tv-only">
+        <p className="sh-title">{copy.round.tutorialOnTv}</p>
+      </div>
+    );
+  }
+
   // A held finding never blocks a ready tap when the room is waiting.
   const waitingForReady =
     round.waitingFor === undefined || round.waitingFor.length > 0;
@@ -118,7 +127,6 @@ export default function EyesUpPhone(props: SlotProps) {
         <PhoneShot
           showing={showing}
           sessionId={sessionId}
-          phaseEntry={round.phaseEntry}
           getToken={getToken}
         />
       ) : (
