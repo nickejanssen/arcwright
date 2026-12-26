@@ -44,6 +44,24 @@ def _dump(case: dict) -> bytes:
     return (json.dumps(case, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def _filled(case: dict) -> dict:
+    """Add the lists a valid case may leave out (engine/case/authored/models.py),
+    because the page reads every one of them."""
+    case.setdefault("briefing", [])
+    for member in case.get("cast", []):
+        member.setdefault("knows", [])
+    for subject in case.get("subjects", []):
+        if subject.get("confrontation"):
+            subject["confrontation"].setdefault("catches", [])
+    for opportunity in case.get("opportunities", []):
+        opportunity.setdefault("requires", [])
+        opportunity.setdefault("excludes", [])
+    for slot in case.get("solution", []):
+        for answer in slot.get("accepted", []):
+            answer.setdefault("needs", [])
+    return case
+
+
 class Creator:
     def __init__(
         self,
@@ -177,7 +195,7 @@ class Creator:
         scratch, draft = self._scratch(path), self._draft(path)
         source = draft if draft.exists() else path
         if revision == self._revision(path):
-            if case == json.loads(source.read_text(encoding="utf-8")):
+            if case == _filled(json.loads(source.read_text(encoding="utf-8"))):
                 scratch.unlink(missing_ok=True)
                 return
         scratch.parent.mkdir(parents=True, exist_ok=True)
@@ -192,7 +210,7 @@ class Creator:
             draft = self._draft(path).exists()
             source = self._draft(path) if draft else path
             try:
-                case = json.loads(source.read_text(encoding="utf-8"))
+                case = _filled(json.loads(source.read_text(encoding="utf-8")))
             except ValueError as exc:
                 raise ValueError(
                     "This case is damaged and can't be opened. Earlier copies are "

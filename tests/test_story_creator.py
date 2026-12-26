@@ -377,6 +377,25 @@ def test_a_change_made_while_saving_is_not_written_over(creator, monkeypatch):
     assert loaded["unsaved"]["title"] == "Mine"
 
 
+def test_a_case_that_leaves_out_optional_lists_opens_with_them(creator):
+    made = creator.new(ANSWERS)
+    path = creator.folder / f"{made['key']}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for item in data["opportunities"]:
+        item.pop("requires", None), item.pop("excludes", None)
+    for member in data["cast"]:
+        member.pop("knows", None)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    loaded = creator.load(made["key"])
+    assert loaded["fair"]
+    assert all(
+        {"requires", "excludes"} <= set(o) for o in loaded["case"]["opportunities"]
+    )
+    assert all("knows" in member for member in loaded["case"]["cast"])
+    creator.check(made["key"], loaded["revision"], loaded["case"])
+    assert creator.load(made["key"])["unsaved"] is None
+
+
 def test_unsaved_words_survive_a_change_from_outside(creator):
     made = creator.new(ANSWERS)
     creator.check(made["key"], made["revision"], _retitled(made, "Mine"))

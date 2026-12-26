@@ -185,7 +185,7 @@ function cards(){
   /* Surest matches first: the same ways, then the same ending, then what is left in order. */
   for(const fits of [setEq,(t,s)=>tail(s.slot_id)===tail(t.truth_id),()=>true])
     truths.forEach((t,i)=>{if(pair[i])return;const s=slots.find(s=>!used.has(s)&&fits(t,s));if(s){pair[i]=s;used.add(s)}});
-  const out=truths.map((t,i)=>{const s=pair[i];return {id:t.truth_id,truth:t,slot:s,title:s?.label||`Thing to work out ${i+1}`,synced:!!s&&setEq(t,s)}});
+  const out=truths.map((t,i)=>{const s=pair[i];return {id:t.truth_id,truth:t,slot:s,title:s?.label||`Thing to work out ${i+1}`,synced:!!s&&(!t.routes.length||setEq(t,s))}});
   for(const s of slots)if(!used.has(s))out.push({id:s.slot_id,truth:null,slot:s,title:s.label,synced:false});
   return out;
 }
