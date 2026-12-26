@@ -7,7 +7,7 @@ status: draft
 review_by: "2027-01-31"
 sensitivity: internal
 source: authored
-x-scope-evidence: none
+x-scope-evidence: D-231
 tags: [m7, authoring, story-creator]
 supersedes: []
 ---
@@ -36,7 +36,7 @@ Nico, 26 December 2026 (D-231). Today a case is a large data file edited by hand
 **Interaction profile:** Decision interview and creative collaboration. Step 0 is independent and read-only. Nico clicks a mock-up and chooses the route at Gate 1. Nothing is built before that.
 
 ## Acceptance Criteria
-- [ ] Step 0 page: how a case is edited today with a measured time, what the best tools do with links, and both routes tried on one invented case.
+- [ ] Step 0 page: how a case is edited today with a measured time, what the best tools do with links, and both routes tried or read up on, as the plan says.
 - [ ] Gate 1 answered by Nico and recorded in his words.
 - [ ] Nico changes a line in a case and sees it in the game without opening a file or a terminal after the page opens.
 - [ ] A whole small case is made in the creator, passes the fairness check and is played by robots.

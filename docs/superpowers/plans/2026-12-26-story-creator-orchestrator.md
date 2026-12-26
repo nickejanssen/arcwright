@@ -62,7 +62,7 @@ This is the outgoing orchestrator's view (*Inferred*, not approved). Test it; do
 
 | Step | What Nico gets | Done when |
 | --- | --- | --- |
-| **0. Learn** (read-only, one session) | One page: how a case is made today and where the time goes, what the best tools do, and what we should copy | Every claim is linked, and both routes in Gate 1 have been tried with the same small invented case |
+| **0. Learn** (one session, no product code) | One page: how a case is made today and where the time goes, what the best tools do, and what we should copy | Every claim is linked, and both routes in Gate 1 have been tried or read up on, as [step 0](#step-0-in-detail) says |
 | **Gate 1** | A clickable mock-up of the loop, plus one question | He has clicked it and answered |
 | **1. One line, end to end** | Open a case, change words, see the check, play it | Nico changes a line and sees it in the game, unaided |
 | **2. See the story** | A map of scenes, clue routes to each truth, and who knows what when | He finds a weak clue route by looking, not by being told |
@@ -71,6 +71,15 @@ This is the outgoing orchestrator's view (*Inferred*, not approved). Test it; do
 | **5. Learn from play** | What players found, missed and enjoyed, shown on the case itself | He makes one change because of it |
 | **6. A stranger writes** (D-129) | A writer who can't code makes a case from the guide alone | They finish, and say whether it was fun |
 
+### Step 0 in detail
+
+- **The invented case:** `engine/tests/fixtures/authored_case/`. Safe to show anywhere.
+- **The real case:** `nightcap/cases/local/agency-race-1a.json`. It is private, so it is only in the main folder and never in a worktree. Count and time with it; don't quote it.
+- **Timing:** walk through one word change and one new clue, step by step, and record each file, command and wait. Label it an AI's walk-through, not a writer's time. Ask Nico for his own only if Gate 1 depends on it.
+- **The adopt route:** Twine runs in the browser with no account ([its reference](https://twinery.org/reference/en), checked 26 December), so try that one. articy needs an install and Arcweave an account, so read their own documentation unless Nico says yes to trying them.
+- **The build route:** the mock-up is the trial.
+- **Where things go:** the page is `docs/design/authoring/story-creator-research.md`, by pull request. The mock-up is a private artifact page made with the invented case, sent to Nico as a link.
+
 **Targets to test, all *Guess*:** from change to playing it, under 5 minutes; first useful edit by a newcomer, under 10 minutes; no file or terminal at any point after the page opens. Time today's way in step 0, so there is a real number to beat.
 
 ## Gate 1: the question for Nico
@@ -78,12 +87,13 @@ This is the outgoing orchestrator's view (*Inferred*, not approved). Test it; do
 **Adopt a writing tool, or build Arcwright's own?**
 
 - In November he chose to adopt first, to save time (D-122). The shortlist was Twine, articy:draft X FREE and Arcweave. Their facts are in `docs/product/2026-11-15-competitor-and-prior-art.md`, section 4, and need checking again.
+- **Building our own would change earlier decisions.** D-114 says adopt what exists and build only what makes Arcwright unique. D-117 has case 2 written in an adopted tool and compared with case 1. AW-306 says Arcwright should not build a writing tool, and AW-317 rules out a general editor. Tell him so, and record at Gate 1 exactly which of these his answer replaces.
 - On 26 December he asked for "Arcwright's no code story and narrative creator and manager".
 - **Starting view (*Inferred*):** build a small one of our own on the question editor's pattern, and borrow the best ideas. The November comparison found that none of those tools knows who knows what, or whether a mystery is fair, and that is the hard part here. If step 0 shows an adopted tool plus an importer closes the loop faster, recommend that instead.
 
 Bring one recommendation, the panel's split and the mock-up. Don't bring a list of options.
 
-Also tell him that `docs/prd/03-scope.md` says Arcwright is "not a no-code platform" and puts the visual editor in later phases. D-231 brings the creator forward for Nightcap cases. Ask whether that sentence should change; don't change it yourself.
+Also tell him that `docs/prd/03-scope.md` says Arcwright is "not a no-code platform" and puts the visual editor and AI-assisted authoring in later phases. D-231 brings the creator forward for Nightcap cases. Ask whether that sentence should change; don't change it yourself.
 
 ## Who to use, and for what
 
@@ -121,7 +131,7 @@ Ask only when a step needs the answer, and check it at the source (D-199).
 
 **Merging:** Nico's standing yes covers pull requests that are reviewed on the exact commit, have every comment resolved, are safe, and don't conflict or lose work. Never turn on auto-merge.
 
-**Usage:** on 26 December the weekly limit was 33% used and resets on 30 December. Stop at 40% unless Nico raises it. One builder at a time to begin with, on Sonnet, with one job per chat. Start a fresh orchestrator chat at about 200,000 tokens.
+**Usage:** on 26 December the weekly limit was 33% used and resets on 30 December. Stop at 40% unless Nico raises it, and ask him for a new limit after the reset. Read it with the app's usage tool (`get_usage`) at the start and before each build. If step 0 won't fit, finish the page first and leave the mock-up until after the reset. One builder at a time to begin with, on Sonnet, with one job per chat. Start a fresh orchestrator chat at about 200,000 tokens.
 
 ## What the last run learned
 
@@ -157,13 +167,13 @@ You are the orchestrator for the Arcwright engine. Your one goal: make it easy, 
 
 Your plan, the facts already checked, the rules and the reading list are in docs/superpowers/plans/2026-12-26-story-creator-orchestrator.md. Read that page first, then only what it lists under "Read first". The task is AW-466.
 
-Do step 0 (Learn) now. It is read-only: change no product code. Time how a case is edited today, look at how the best story and level tools do it (cite links), and try both routes in Gate 1 with one small invented case. Don't install or sign up for anything without my yes.
+Do step 0 (Learn) now. Change no product code. Time how a case is edited today, look at how the best story and level tools do it (cite links), and try both routes in Gate 1 the way "Step 0 in detail" says. Don't install or sign up for anything without my yes.
 
 Then stop at Gate 1. Show me a mock-up I can click, one recommendation, how the panel split, and one question.
 
 Plan and check the work yourself. Use the knowledge base and the SMEs before you write, and fix any gap you find in them. Give builds to Sonnet sessions, one job each, with an independent review before merge. If you need a child session started, ask me.
 
-Talk to me in plain words, conclusion first, one question at a time, always with your recommendation. Say what you checked and what you didn't. Don't waste my time, money or usage. Never put case solutions, suspect names or clue wording anywhere that leaves this PC.
+Talk to me in plain words, conclusion first, one question at a time, always with your recommendation. Say what you checked and what you didn't. Don't waste my time, money or usage: check the weekly limit first and stop at 40% unless I raise it. Never put case solutions, suspect names or clue wording anywhere that leaves this PC.
 
 If I report something that stops me playing Nightcap, fix that first.
 ```
