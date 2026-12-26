@@ -266,11 +266,19 @@ function newLook(subjectId,give){
 }
 const add={
   person(){change(()=>{const id=uid("p");C.cast.push({cast_id:id,display_name:"New person",knows:[],nameable:true});
-    C.brief_page?.people.push({cast_id:id,description:`${SAMPLE} What they do.`,line:Math.max(0,Math.min(1,C.briefing.length-1))});sel={kind:"person",id}});show()},
+    C.brief_page?.people.push({cast_id:id,description:`${SAMPLE} What they do.`,line:Math.max(0,Math.min(1,C.briefing.length-1))});offer(id,true);sel={kind:"person",id}});show()},
   place(){change(()=>{const id=uid("s");C.subjects.push({subject_id:id,kind:"place",label:"New place"});newLook(id,newClue("true"));sel={kind:"place",id}});show()},
   clue(){change(()=>{const at=sel?.kind==="place"?looksAt(sel.id)[0]:null;const id=newClue("true");if(at)at.gives.push(id);sel={kind:"clue",id}});show()},
   lie(){change(()=>{const id=newClue("misleading");C.opening.push(id);C.deceptions.push({concept_id:id,exposed_by:[]});sel={kind:"clue",id}});show()},
 };
+
+/* A card with set choices holds six at most. */
+function offer(id,on){
+  for(const s of C.solution)if(s.kind==="cast"&&s.options){
+    if(!on)s.options=without(s.options,id);
+    else if(!s.options.includes(id)&&s.options.length<6)s.options.push(id);
+  }
+}
 
 /* ---------- drawing ---------- */
 function show(){if(matchMedia("(max-width:900px)").matches)tab("side");$("side").scrollTop=0}
@@ -447,7 +455,7 @@ const forms={
     const brief=C.brief_page?.people.find(x=>x.cast_id===id);
     return [head("Person",personName(id)),
       text("Name",p.display_name,v=>p.display_name=v),
-      tick("Players can accuse them",!!p.nameable,on=>{p.nameable=on;
+      tick("Players can accuse them",!!p.nameable,on=>{p.nameable=on;offer(id,on);
         if(C.brief_page){C.brief_page.people=C.brief_page.people.filter(x=>x.cast_id!==id);if(on)C.brief_page.people.push({cast_id:id,description:`${SAMPLE} What they do.`,line:Math.max(0,Math.min(1,C.briefing.length-1))})}}),
       brief&&text("What the table is told about them",brief.description,v=>brief.description=v),
       picker("What they already know",p.knows||[],clueOptions(),v=>p.knows=v),
@@ -461,7 +469,7 @@ const forms={
         change(()=>s.plan={x:fit((e.clientX-r.left)/r.width*100,15),y:fit((e.clientY-r.top)/r.height*100,10)})}},
         C.subjects.filter(o=>o.plan).map(o=>h("i",{class:o===s?"me":"",style:`left:${o.plan.x}%;top:${o.plan.y}%`},clean(o.name||o.label)))));
     return [head("Place",placeName(id)),
-      text("Name",s.label,v=>{s.label=v;if(s.name!==undefined&&s.name!==null&&v.length<=16)s.name=v}),
+      text("Name",s.label,v=>{s.label=v;if(s.name!==undefined&&s.name!==null)s.name=v.slice(0,16).trim()}),
       (s.plan&&(s.label.length>16||s.name))&&text("Short name on the map (16 letters)",s.name,v=>{if(v)s.name=v;else delete s.name}),
       h("h3",{},"What a player can do here"),
       looksAt(id).map(o=>h("div",{class:"block"},
@@ -486,7 +494,7 @@ const forms={
     const lie=c.standing==="misleading", d=deception(id);
     const truths=cards().filter(x=>x.truth);
     return [head(lie?"Lie":"Clue",clueName(id)),
-      text("Short name",c.label,v=>{c.label=v;if(c.name)c.name=v}),
+      text("Short name",c.label,v=>{c.label=v;if(c.name)c.name=v.slice(0,40).trim()}),
       text(lie?"What people say":"What the player learns",c.text,v=>c.text=v,{area:true}),
       h("div",{class:"row tog"},[["true","True clue"],["misleading","Lie"]].map(([v,l])=>h("button",{"aria-pressed":String(c.standing===v),onclick:()=>{if(c.standing!==v)change(()=>{c.standing=v;
         if(v==="true")C.deceptions=C.deceptions.filter(x=>x.concept_id!==id);else C.deceptions.push({concept_id:id,exposed_by:[]})})}},l))),
@@ -514,6 +522,9 @@ const forms={
           s.accepted=s.accepted.filter(a=>a.value===old).map(a=>({...a,value}));
           if(s.options&&!s.options.includes(value))s.options=s.options.map(v=>v===old?value:v);
         })},answers.map(([v,n])=>h("option",{value:v,selected:v===values[0]},n)))),
+      s?.options&&picker("The choices players see",s.options,s.kind==="cast"?answers:clueOptions(),v=>s.options=v,
+        {hint:"Three to six, with the right answer among them. A wrong one is a lie that some true clue proves wrong.",none:"Add a choice…"}),
+      s?.options&&s.kind==="concept"&&h("button",{class:"small",onclick:()=>{change(()=>{const c=newClue("misleading");C.deceptions.push({concept_id:c,exposed_by:[]});s.options.push(c);sel={kind:"clue",id:c}});show()}},"+ Write a new wrong choice"),
       x.truth&&h("h3",{},"Ways to work it out"),
       x.truth&&h("p",{class:"hint"},"A table needs two, so one missed clue doesn't sink them."),
       x.truth?.routes.map((r,i)=>h("div",{class:"block"},
@@ -620,12 +631,12 @@ function newCase(){
   const questions=[
     ["What is your case called?","A short name, like the title of an episode.",()=>field("title",false,"The Missing Trophy"),()=>a.title.trim()?"":"Give it a name."],
     ["What happened?","Two sentences the table hears first. Don't give the answer away.",()=>field("happened",true,"The club trophy vanished during the Friday quiz."),()=>a.happened.trim()?"":"Say what happened."],
-    ["Who is there?","Three to eight people. One of them did it.",()=>h("div",{class:"f"},a.people.map((p,i)=>h("input",{type:"text",value:p,placeholder:`Person ${i+1}`,"aria-label":`Person ${i+1}`,oninput:e=>a.people[i]=e.target.value})),
-        a.people.length<8&&h("button",{type:"button",class:"small",onclick:()=>{a.people.push("");draw()}},"+ Another person")),
+    ["Who is there?","Three to six people. One of them did it.",()=>h("div",{class:"f"},a.people.map((p,i)=>h("input",{type:"text",value:p,placeholder:`Person ${i+1}`,"aria-label":`Person ${i+1}`,oninput:e=>a.people[i]=e.target.value})),
+        a.people.length<6&&h("button",{type:"button",class:"small",onclick:()=>{a.people.push("");draw()}},"+ Another person")),
       ()=>named().length<3?"Name at least three people.":new Set(named().map(n=>n.toLowerCase())).size<named().length?"Give each person a different name.":""],
     ["Who did it?","Only you will know until the table works it out.",()=>h("div",{class:"f",role:"radiogroup"},named().map((p,i)=>h("label",{class:"pick"},h("input",{type:"radio",name:"culprit",checked:a.culprit===i,onchange:()=>a.culprit=i}),p))),
       ()=>a.culprit>=0&&a.culprit<named().length?"":"Choose one."],
-    ["How did they do it?","One sentence. This becomes the clue that shows how.",()=>field("how",true,"Slipped it into the laundry bag and walked out with the towels."),()=>a.how.trim()?"":"Say how it was done."],
+    ["How did they do it?","One sentence. This becomes the clue that shows how. You can write the reason why afterwards.",()=>field("how",true,"Slipped it into the laundry bag and walked out with the towels."),()=>a.how.trim()?"":"Say how it was done."],
     ["What lie does everyone believe?","The easy explanation that is wrong. Players hear it at the start.",()=>field("lie",true,"It was taken through the broken window."),()=>a.lie.trim()?"":"Write the lie."],
   ];
   const draw=(error="")=>{

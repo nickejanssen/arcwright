@@ -52,7 +52,22 @@ def test_new_case_passes_every_check_and_holds_the_answers():
 
 def test_new_case_passes_with_the_fewest_and_most_people():
     assert check(new_case(people=["A", "B", "C"], culprit=2)).passed
-    assert check(new_case(people=list("ABCDEFGH"), culprit=7)).passed
+    assert check(new_case(people=list("ABCDEF"), culprit=5)).passed
+
+
+def test_new_case_has_what_the_screens_draw():
+    case = parse_authored_case(new_case())
+    assert case.four_card_report
+    assert [s.label for s in case.solution] == [
+        "Suspect",
+        "Motive",
+        "Method",
+        "Evidence",
+    ]
+    assert all(s.name and s.plan for s in case.subjects)
+    assert all(c.name and c.drawing for c in case.concepts)
+    with pytest.raises(ValueError, match="three and six"):
+        new_case(people=list("ABCDEFG"))
 
 
 def test_robots_finish_an_evening_on_a_new_case(tmp_path):
@@ -286,6 +301,22 @@ def test_play_starts_the_saved_case_from_a_round(creator):
     links = creator.play(made["key"], made["revision"], 3)
     assert links == {"tv_url": "http://tv", "phone_url": "http://phone"}
     assert creator.played == [(next(creator.folder.glob("*.json")), 3)]
+
+
+def test_closing_stops_a_game_only_if_one_was_started(tmp_path):
+    stopped = []
+    made = Creator(
+        tmp_path / "local",
+        play=lambda path, n=1: {"tv_url": "t", "phone_url": "p"},
+        stop=lambda: stopped.append(True),
+    )
+    case = made.new(ANSWERS)
+    made.close()
+    assert stopped == []
+    made.play(case["key"], case["revision"], 1)
+    made.close()
+    made.close()
+    assert stopped == [True]
 
 
 def test_saving_the_example_makes_a_copy(creator):

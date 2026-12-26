@@ -115,7 +115,8 @@ python scripts/arcwright.py story --cases "C:\path\to\your\cases"
 ## What it does not do yet
 
 - It cannot add a new report card or a new question to work out. A new case has
-  two: who did it, and how.
+  the game's four: Suspect, Motive, Method and Evidence. The motive starts as
+  sample words, so write yours.
 - It cannot start a new conversation with a person. It can change the words of
   one that already exists.
 - The check proves the logic, not that the story makes sense. Play it with people.

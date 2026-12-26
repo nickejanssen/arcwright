@@ -32,11 +32,12 @@ EXAMPLE = "example"
 MAX_REQUEST = 4_000_000
 
 
-def find_play() -> Callable[..., dict] | None:
-    """``start`` from ``story_play.py``, or None while that script is missing."""
+def find_play() -> tuple[Callable[..., dict] | None, Callable[[], Any] | None]:
+    """``start`` and ``stop`` from ``story_play.py``; Nones while it is missing."""
     if importlib.util.find_spec("scripts.story_play") is None:
-        return None
-    return importlib.import_module("scripts.story_play").start
+        return None, None
+    module = importlib.import_module("scripts.story_play")
+    return module.start, getattr(module, "stop", None)
 
 
 def _dump(case: dict) -> bytes:
@@ -44,9 +45,16 @@ def _dump(case: dict) -> bytes:
 
 
 class Creator:
-    def __init__(self, folder: Path, play: Callable[..., dict] | None = None):
+    def __init__(
+        self,
+        folder: Path,
+        play: Callable[..., dict] | None = None,
+        stop: Callable[[], Any] | None = None,
+    ):
         self.folder = Path(folder).resolve()
         self.play_case = play
+        self.stop_game = stop
+        self.playing = False
         arc = load_arc_definition(ARC_ID)
         if arc is None:
             raise ValueError("The Nightcap game settings are missing.")
@@ -264,7 +272,15 @@ class Creator:
             raise ValueError("Save the case with nothing left to fix, then play.")
         if not 1 <= round_number <= len(self.rounds):
             raise ValueError("Choose a round to start from.")
-        return self.play_case(path, round_number)
+        links = self.play_case(path, round_number)
+        self.playing = True
+        return links
+
+    def close(self) -> None:
+        """Stop the game this creator started, if it started one."""
+        if self.playing and self.stop_game is not None:
+            self.stop_game()
+        self.playing = False
 
 
 class CreatorServer(ThreadingHTTPServer):
@@ -389,7 +405,7 @@ class CreatorHandler(BaseHTTPRequestHandler):
 
 
 def launch(folder: Path, port: int = 0, browser: bool = True) -> None:
-    creator = Creator(folder, play=find_play())
+    creator = Creator(folder, *find_play())
     # A token kept in the address after "#" never leaves the browser.
     with CreatorServer(creator, port) as server:
         url = f"{server.origin}/#{server.launch_token}"
@@ -401,6 +417,8 @@ def launch(folder: Path, port: int = 0, browser: bool = True) -> None:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            creator.close()
 
 
 def main(argv: list[str] | None = None) -> int:

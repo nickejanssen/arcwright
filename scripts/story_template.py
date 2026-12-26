@@ -35,8 +35,8 @@ def build_case(
     people = [name.strip() for name in people if name.strip()]
     if not all((title, happened, how, lie)):
         raise ValueError("Please answer every question.")
-    if not 3 <= len(people) <= 8:
-        raise ValueError("Name between three and eight people.")
+    if not 3 <= len(people) <= 6:
+        raise ValueError("Name between three and six people.")
     if len({name.casefold() for name in people}) != len(people):
         raise ValueError("Give each person a different name.")
     if not 0 <= culprit < len(people):
@@ -45,41 +45,68 @@ def build_case(
     cast_ids = [f"p{n}" for n in range(1, len(people) + 1)]
     guilty, name = cast_ids[culprit], people[culprit]
 
-    def clue(key: str, label: str, text: str, standing: str = "true") -> dict:
+    def clue(key, label, text, drawing, standing="true") -> dict:
         return {
             "concept_id": key,
             "label": label,
+            "name": label,
             "text": text,
+            "drawing": drawing,
             "standing": standing,
         }
 
+    def wrong(key, label, text) -> dict:
+        return clue(key, label, f"{SAMPLE}{text}", "speech", "misleading")
+
     clues = [
-        clue("c_lie", _short(lie), lie, "misleading"),
+        clue("c_lie", _short(lie), lie, "speech", "misleading"),
         clue(
             "c_seen",
             "Seen nearby",
             f"{SAMPLE}Someone saw {name} close by, just before it happened.",
+            "speech",
         ),
         clue(
             "c_left",
             "Something left behind",
             f"{SAMPLE}Something belonging to {name} turns up where it should not be.",
+            "tag",
         ),
         clue(
             "c_book",
             "A name in the book",
             f"{SAMPLE}A written record shows {name} stayed behind alone.",
+            "ledger",
         ),
-        clue("c_how", "How it was done", how),
+        clue("c_how", "How it was done", how, "tool"),
         clue(
             "c_trace",
             "A telltale trace",
             f"{SAMPLE}Marks and traces that only make sense one way. Say what they are.",
+            "shoe",
         ),
         clue(
             "c_wrong",
             "Proof it is untrue",
             f"{SAMPLE}Something that shows the story everyone tells cannot be right.",
+            "photo",
+        ),
+        clue(
+            "c_why",
+            "The real reason",
+            f"{SAMPLE}Say why {name} did it, and how a player finds out.",
+            "letter",
+        ),
+        clue(
+            "c_why_too",
+            "A second sign of why",
+            f"{SAMPLE}Something else that points to the same reason.",
+            "receipt",
+        ),
+        wrong("w_how", "Another way it looks", "A second wrong explanation of how."),
+        wrong("w_why_1", "A money worry", "A reason that sounds right and is not."),
+        wrong(
+            "w_why_2", "An old grudge", "Another reason that sounds right and is not."
         ),
     ]
     places = [
@@ -118,6 +145,8 @@ def build_case(
             "c_wrong",
             ["c_left"],
         ),
+        look("o7", "s3", "Open the post tray", "You leaf through it.", 2, "c_why"),
+        look("o8", "s4", "Check the bin", "You tip it out.", 3, "c_why_too"),
     ]
     who_ways = [["c_seen"], ["c_left", "c_book"]]
     return {
@@ -130,7 +159,13 @@ def build_case(
             for key, who in zip(cast_ids, people, strict=True)
         ],
         "subjects": [
-            {"subject_id": key, "kind": kind, "label": label, "plan": {"x": x, "y": y}}
+            {
+                "subject_id": key,
+                "kind": kind,
+                "label": label,
+                "name": label,
+                "plan": {"x": x, "y": y},
+            }
             for key, kind, label, x, y in places
         ],
         "concepts": clues,
@@ -139,28 +174,60 @@ def build_case(
         "essential_truths": [
             {"truth_id": "t_who", "routes": [{"concepts": w} for w in who_ways]},
             {
+                "truth_id": "t_why",
+                "routes": [{"concepts": ["c_why"]}, {"concepts": ["c_why_too"]}],
+            },
+            {
                 "truth_id": "t_how",
                 "routes": [{"concepts": ["c_how"]}, {"concepts": ["c_trace"]}],
             },
         ],
-        "deceptions": [{"concept_id": "c_lie", "exposed_by": ["c_wrong"]}],
+        "deceptions": [
+            {"concept_id": "c_lie", "exposed_by": ["c_wrong"]},
+            {"concept_id": "w_how", "exposed_by": ["c_trace"]},
+            {"concept_id": "w_why_1", "exposed_by": ["c_why_too"]},
+            {"concept_id": "w_why_2", "exposed_by": ["c_why_too"]},
+        ],
         "solution": [
             {
                 "slot_id": "slot_who",
-                "label": "Who did it?",
+                "label": "Suspect",
                 "kind": "cast",
                 "shown_first": True,
+                "options": list(cast_ids),
                 "accepted": [{"value": guilty, "needs": w} for w in who_ways],
             },
             {
-                "slot_id": "slot_how",
-                "label": "How was it done?",
+                "slot_id": "slot_why",
+                "label": "Motive",
                 "kind": "concept",
                 "shown_first": False,
+                "options": ["w_why_1", "c_why", "w_why_2"],
+                "accepted": [{"value": "c_why", "needs": []}],
+            },
+            {
+                "slot_id": "slot_how",
+                "label": "Method",
+                "kind": "concept",
+                "shown_first": False,
+                "options": ["c_lie", "w_how", "c_how"],
                 "accepted": [{"value": "c_how", "needs": []}],
             },
+            {
+                "slot_id": "slot_proof",
+                "label": "Evidence",
+                "kind": "concept",
+                "shown_first": False,
+                "accepted": [
+                    {"value": "c_left", "needs": []},
+                    {"value": "c_book", "needs": []},
+                ],
+            },
         ],
-        "account": "It was {slot_who}. What gives it away: {slot_how}.",
+        "account": (
+            "It was {slot_who}. Why: {slot_why}. How: {slot_how}. "
+            "What gives it away: {slot_proof}."
+        ),
         "closing": [f"It was {name} all along.", how],
         "briefing": [
             happened,
