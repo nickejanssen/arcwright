@@ -46,7 +46,7 @@ This applies to every AI, every game and every platform change. It covers advice
 
 **Before you set a number, add scope, or ask the founder to make or redo something:**
 
-1. **Look it up.** Search the knowledge base and the decisions log, and ask the specialist that owns the subject. Say so if you found nothing.
+1. **Look it up.** Search the knowledge base and the decisions log, and ask the specialist that owns the subject. Say so if you found nothing. Then check how the best in the field solve it ("Look Outside First, Then Decide" in `AGENTS.md`).
 2. **Label it.** *Decided* (name the decision), *Measured* (say what you measured) or *Guess* (say what would prove it). Never present a guess as advice.
 3. **Name what the player would notice,** and the cost in money, usage, file size, load time and the founder's time. If the player would notice nothing, don't do it.
 4. **Choose the smallest version that meets the bar.** Bigger, longer and more are not better by default.

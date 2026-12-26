@@ -33,6 +33,7 @@ A scheduled session is not a passed session. Only real players can say whether t
 - [AW-368: Close Two Ways A Live Game Can Get Stuck: Half-Made Seats And Resume](../tasks/AW-368-close-two-ways-a-live-game-can-get-stuck.md)
 - [AW-463: The AI Safety Check Failed On Both Models On The Playtest PC](../tasks/AW-463-ai-safety-check-failed-on-both-models.md)
 - [AW-464: The Mini-Game Room Cannot Play The Lock Race](../tasks/AW-464-mini-game-room-cannot-play-lock-race.md)
+- [AW-465: One Shared Frame For Every Phone Screen](../tasks/AW-465-one-shared-frame-for-every-phone-screen.md)
 - AW-240 (existing task; see `docs/roadmap/index.json`)
 - AW-241 (existing task; see `docs/roadmap/index.json`)
 - AW-242 (existing task; see `docs/roadmap/index.json`)
