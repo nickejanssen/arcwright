@@ -119,6 +119,7 @@ class Creator:
             if "round_3" in beats:
                 beats.append("round_4")
             look["beats"] = beats
+        case["title"] = "The Quiet Lantern"
         return case
 
     def beats_of(self) -> list[str]:

@@ -76,29 +76,34 @@ def truth_names(data: dict) -> dict[str, str]:
     same ways, else the card with the matching ending, else the same position.
     """
     slots = [s for s in data.get("solution") or [] if isinstance(s, dict)]
-    names = {}
-    for index, truth in enumerate(data.get("essential_truths") or []):
-        if not isinstance(truth, dict):
-            continue
-        ways = {frozenset(r.get("concepts", [])) for r in truth.get("routes") or []}
-        ending = str(truth.get("truth_id", "")).split("_", 1)[-1]
-        match = next(
-            (
-                s
-                for s in slots
-                if ways
-                and ways
-                == {frozenset(a.get("needs") or []) for a in s.get("accepted") or []}
-            ),
-            None,
-        ) or next(
-            (s for s in slots if str(s.get("slot_id", "")).split("_", 1)[-1] == ending),
-            slots[index] if index < len(slots) else None,
+    truths = [t for t in data.get("essential_truths") or [] if isinstance(t, dict)]
+
+    def ways(truth: dict, slot: dict) -> bool:
+        routes = {frozenset(r.get("concepts", [])) for r in truth.get("routes") or []}
+        needs = {frozenset(a.get("needs") or []) for a in slot.get("accepted") or []}
+        return bool(routes) and routes == needs
+
+    def ending(truth: dict, slot: dict) -> bool:
+        return (
+            str(slot.get("slot_id", "")).split("_", 1)[-1]
+            == str(truth.get("truth_id", "")).split("_", 1)[-1]
         )
-        names[truth.get("truth_id")] = str(
-            (match or {}).get("label") or f"Thing to work out {index + 1}"
+
+    # Surest matches first: the same ways, then the same ending, then in order.
+    pair: dict[int, dict] = {}
+    for fits in (ways, ending, lambda _truth, _slot: True):
+        for index, truth in enumerate(truths):
+            if index in pair:
+                continue
+            free = [s for s in slots if s not in pair.values()]
+            if match := next((s for s in free if fits(truth, s)), None):
+                pair[index] = match
+    return {
+        truth.get("truth_id"): str(
+            pair.get(index, {}).get("label") or f"Thing to work out {index + 1}"
         )
-    return names
+        for index, truth in enumerate(truths)
+    }
 
 
 def _round(beat: str) -> str:
@@ -440,15 +445,21 @@ def _unreadable(data: dict, problem: str) -> dict:
 
 
 def _unfound(case, names: _Names, beats: Sequence[str]) -> list[dict]:
+    """Clues a player should be able to find and can't. Answer choices on a card
+    and things a character simply knows are not found at places, so are left
+    out."""
     held, _ = _reach(case, beats)
+    elsewhere = {v for slot in case.solution for v in slot.options or ()}
+    elsewhere.update(v for person in case.cast for v in person.knows)
     return [
         _note(
             f"Nobody can find “{names.clue(c.concept_id)}”",
             "No place gives it in any round. Choose where players find it.",
             go("clue", c.concept_id),
+            "tip",
         )
         for c in case.concepts
-        if not c.hidden and c.concept_id not in held
+        if not c.hidden and c.concept_id not in held | elsewhere
     ]
 
 

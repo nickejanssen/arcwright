@@ -11,6 +11,7 @@ import pytest
 from engine.arc.registry import load_arc_definition
 from engine.case.authored.loader import parse_authored_case
 from engine.case.authored.rules import check_case
+from scripts import arcwright
 from scripts.story_creator import Creator, CreatorServer
 from scripts.story_notes import notes_for
 from scripts.story_template import build_case
@@ -189,8 +190,8 @@ def test_a_clue_nobody_can_find_is_noted_though_the_check_passes():
     )
     assert check(case).passed
     report = notes_for(case, BEATS)
-    [note] = [n for n in report["notes"] if n["level"] == "fix"]
-    assert "A ticket" in note["title"]
+    [note] = report["notes"]
+    assert "Nobody can find “A ticket”" == note["title"]
     assert note["go"] == {"kind": "clue", "id": "c_lost"}
 
 
@@ -201,6 +202,13 @@ def test_a_half_written_case_gets_a_note_not_a_crash():
     assert not report["fair"]
     assert report["notes"][0]["go"] == {"kind": "clue", "id": "c_left"}
     assert not FORBIDDEN.search(words_of(report["notes"][0]))
+
+
+def test_the_story_command_opens_the_creator(capsys):
+    with pytest.raises(SystemExit) as stopped:
+        arcwright.main(["story", "--help"])
+    assert stopped.value.code == 0
+    assert "Nightcap cases" in capsys.readouterr().out
 
 
 # --- the local server ---------------------------------------------------------

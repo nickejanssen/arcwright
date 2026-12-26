@@ -1,1 +1,683 @@
-<!DOCTYPE html><title>Story creator</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story creator</title>
+<style>
+@font-face{font-family:Cinzel;src:url(/cinzel.ttf) format("truetype");font-display:swap}
+:root{color-scheme:dark;--bg:#150a19;--pan:#231128;--pan2:#2d1733;--line:#4c2d4a;--edge:#6d4a35;--gold:#e8a93e;--ink:#fbf1dc;--dim:#c6b1bb;--paper:#efdcA4;--cream:#fff7e0;--pi:#2a1630;--bad:#ff9d8a;--red:#a5372b;--ok:#a9e0a0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "DM Sans","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.2;font-weight:700}
+h2{font-size:19px}h3{font-size:15px;letter-spacing:.02em}p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:38px;padding:6px 13px;border-radius:8px;border:1px solid var(--edge);background:transparent;cursor:pointer;font-weight:700}
+button:hover:not(:disabled){border-color:var(--gold)}
+button.go{background:var(--gold);border-color:var(--gold);color:#1d0f12}
+button.quiet{border-color:transparent;color:var(--dim);font-weight:500}
+button.small{min-height:30px;padding:2px 9px;font-size:13px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+input[type=text],input[type=search],textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+textarea{resize:vertical;min-height:78px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--gold);margin:0;flex:none}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--pan);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.mark{width:30px;height:30px;border-radius:7px;background:var(--gold);color:#1d0f12;display:grid;place-items:center;font:800 17px Cinzel,Georgia,serif;flex:none}
+#name{border:0;padding:2px 6px;text-align:left;font:700 20px Cinzel,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pill{border-radius:99px;padding:3px 11px;font-size:13px;font-weight:700;border:1px solid currentColor;white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.wait{color:var(--dim)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.playbox{display:flex}.playbox[hidden]{display:none}.playbox select{width:auto;border-radius:0 8px 8px 0;background:var(--gold);color:#1d0f12;border-color:var(--gold);font-weight:700;padding:4px 4px;min-height:38px}.playbox button{border-radius:8px 0 0 8px;border-right-color:#8a5a10}
+#banner{display:none;background:var(--gold);color:#1d0f12;padding:7px 16px;font-weight:700;gap:12px;align-items:center;flex-wrap:wrap}
+#banner button{border-color:#1d0f12;min-height:32px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr) 352px}
+main>section{overflow:auto;min-height:0}
+#list{background:var(--pan);border-right:1px solid var(--line);padding:12px}
+#board{padding:14px;scroll-behavior:smooth}
+#side{background:var(--pan);border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:14px}
+.grp{margin-top:14px}.grp>header{background:none;border:0;padding:0 0 4px;justify-content:space-between;flex-wrap:nowrap}
+.grp h3{color:var(--gold)}
+.item{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:5px 8px;min-height:32px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item:hover{background:var(--pan2)}.item.on{background:var(--gold);color:#1d0f12;font-weight:700}
+.item small{opacity:.7;margin-left:6px}
+.canvas{position:relative}
+#lines{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px;position:relative;z-index:1}
+.strip b{color:var(--gold);margin-right:4px}
+.strip.loose{border:2px dashed var(--bad);margin-top:14px}
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;align-items:start;position:relative;z-index:1}
+.round{display:grid;gap:10px;align-content:start}
+.round>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--edge);padding-bottom:5px}
+.card{background:var(--paper);color:var(--pi);border-radius:10px;padding:9px;box-shadow:0 4px 0 #0008;display:grid;gap:6px;border:2px solid transparent}
+.card.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.card>button{border:0;padding:0;min-height:24px;text-align:left;font:700 15px Cinzel,Georgia,serif;overflow-wrap:anywhere}
+.look{font-size:12.5px;line-height:1.35;border-top:1px solid #b99a5766;padding-top:5px}
+.look em{display:block;font-style:normal;font-weight:700;color:#6b3f12}
+.chip{display:inline-block;text-align:left;background:var(--cream);color:var(--pi);border:1.5px solid #b99a57;border-radius:7px;padding:4px 8px;min-height:28px;font-size:13px;font-weight:600;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
+.card .chip{display:block;width:100%}
+.chip.lie{border:2px dashed var(--red);color:#6c1d16}
+.chip.on{background:var(--gold);border-color:#7a4b00}
+.chip.lit{box-shadow:0 0 0 3px var(--gold)}
+.tags{display:none;font-size:11px;color:#7a4b00;font-weight:700}
+.sample{display:inline-block;background:var(--red);color:#fff;border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+.truths{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:54px;position:relative;z-index:1}
+.truth{background:var(--pan2);border:1px solid var(--edge);border-top:4px solid var(--gold);border-radius:10px;padding:12px;text-align:left;display:grid;gap:6px;align-content:start;font-weight:500}
+.truth.on{box-shadow:0 0 0 3px var(--gold)}
+.truth b{font:700 16px Cinzel,Georgia,serif}.truth span{font-size:13px;color:var(--dim)}
+.note{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:9px 11px;display:grid;gap:4px;background:var(--bg)}
+.note.tip{border-left-color:var(--gold)}.note p{font-size:13.5px;color:var(--dim)}.note button{justify-self:start}
+#notes{display:grid;gap:8px;flex:none}
+details>summary{cursor:pointer;color:var(--dim);font-weight:700;padding:4px 0}details>.note{margin-top:8px}
+.good{color:var(--ok);font-weight:700}
+#form{display:grid;gap:12px;align-content:start;border-top:1px solid var(--line);padding-top:14px}
+.f{display:grid;gap:4px}.f>label,.lab{font-weight:700;font-size:13.5px}.hint{color:var(--dim);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.opt{display:flex;gap:8px;align-items:center;min-height:30px}
+.picked{display:flex;flex-wrap:wrap;gap:6px}
+.picked button{background:var(--cream);color:var(--pi);border:0;min-height:30px;padding:3px 10px;font-weight:600;text-align:left}
+.block{border:1px solid var(--line);border-radius:10px;padding:11px;display:grid;gap:10px;background:#1b0d20}
+.tog button{min-height:34px}.tog button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d0f12}
+.map{position:relative;aspect-ratio:16/10;background:var(--bg);border:1px solid var(--line);border-radius:8px;cursor:crosshair;overflow:hidden}
+.map i{position:absolute;width:30%;height:20%;transform:translate(-50%,-50%);border-radius:5px;background:var(--pan2);border:1px solid var(--edge);font:normal 10px/1.1 sans-serif;display:grid;place-items:center;text-align:center;overflow:hidden;color:var(--dim)}
+.map i.me{background:var(--gold);color:#1d0f12;z-index:1}
+dialog{background:var(--pan);color:var(--ink);border:1px solid var(--edge);border-radius:14px;width:min(560px,calc(100vw - 20px));max-height:92dvh;overflow:auto;padding:24px}
+dialog::backdrop{background:#000b}
+dialog form{display:grid;gap:14px}dialog h2{font-size:23px}
+.dots{display:flex;gap:6px}.dots i{width:26px;height:5px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--gold)}
+.pick{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer}
+.pick:has(:checked){border-color:var(--gold);background:var(--pan2)}
+.caselist{display:grid;gap:8px}.caselist button{display:flex;justify-content:space-between;gap:10px;text-align:left;align-items:center;min-height:52px}
+.err{color:var(--bad);font-weight:700;min-height:1.4em}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#1d0f12;border-radius:9px;padding:10px 16px;font-weight:700;display:none;width:max-content;max-width:calc(100vw - 24px);z-index:9}
+#tabs{display:none}
+#welcome{display:none;flex:1;place-items:center;padding:24px;text-align:center;overflow:auto}
+#welcome div{display:grid;gap:14px;justify-items:center;max-width:460px}
+@media(max-width:1100px){main{grid-template-columns:190px minmax(0,1fr) 312px}}
+@media(max-width:900px){
+ main{display:block;overflow:hidden}main>section{display:none;height:100%;border:0}
+ main[data-tab=list]>#list,main[data-tab=board]>#board{display:block}main[data-tab=side]>#side{display:flex}
+ #tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--pan);border-top:1px solid var(--line)}
+ #tabs button{border:0;border-radius:0;min-height:50px}#tabs button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 3px var(--gold)}
+ #lines{display:none}.tags{display:block}.rounds{grid-template-columns:minmax(0,1fr)}.truths{margin-top:16px}
+}
+@media(max-width:600px){header{padding:8px 10px;gap:8px}.brand{flex-basis:100%}#name{font-size:17px}.tools{width:100%}.tools>button,.tools .playbox{flex:1 1 auto}.playbox button{flex:1}dialog{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">A</span><button id="name" title="Your cases">Story creator</button><span id="pill" class="pill wait" hidden></span></div>
+  <div class="tools">
+    <button id="bNew">New case</button>
+    <button id="bUndo" disabled>Undo</button>
+    <button id="bSave" disabled>Save</button>
+    <span class="playbox" id="playbox" hidden><button id="bPlay" class="go">Play</button><select id="from" aria-label="Which round to start from"></select></span>
+  </div>
+</header>
+<div id="banner"></div>
+<div id="welcome"><div><h2>Write a new mystery</h2><p>Answer six short questions. You get a small case that is already fair and ready to play, then you make it yours.</p><button class="go" id="wNew">Start a new case</button><button id="wOld">Open a case</button></div></div>
+<main data-tab="board">
+  <section id="list" aria-label="Everything in the story"></section>
+  <section id="board" aria-label="The story board"></section>
+  <section id="side" aria-label="Notes and the chosen card"><div id="notes" aria-live="polite"></div><div id="form"></div></section>
+</main>
+<nav id="tabs"><button data-tab="list">List</button><button data-tab="board" aria-pressed="true">Board</button><button data-tab="side">Card &amp; notes</button></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";{
+const $=id=>document.getElementById(id);
+const SAMPLE="[Sample]";
+let token=sessionStorage.getItem("story-token")||"", rounds=[], canPlay=false, cases=[];
+let C=null, key="", revision="", savedText="", history=[], notes=[], fair=true, draft=false, sel=null, find="", seq=0, checkTimer, checking=false;
+
+/* ---------- small helpers ---------- */
+function h(tag,props,...kids){
+  const node=document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){
+    if(v===undefined||v===null||v===false)continue;
+    if(k.startsWith("on"))node.addEventListener(k.slice(2),v);
+    else if(k==="class")node.className=v;
+    else if(k in node&&k!=="list")node[k]=v;
+    else node.setAttribute(k,v);
+  }
+  for(const kid of kids.flat())if(kid!==undefined&&kid!==null&&kid!==false)node.append(kid);
+  return node;
+}
+const clean=s=>String(s||"").replace(SAMPLE,"").trim();
+const isSample=(...s)=>s.some(x=>String(x||"").includes(SAMPLE));
+const badge=()=>h("span",{class:"sample",title:"Sample words. Write your own."},"sample");
+const uid=p=>p+"_"+Math.random().toString(36).slice(2,8);
+function toast(text){const t=$("toast");t.textContent=text;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",4200)}
+async function api(path,body){
+  const res=await fetch(path,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body||{})})
+    .catch(()=>{throw new Error("The story creator has stopped. Start it again; your work is kept.")});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||"That didn't work.");
+  return data;
+}
+
+/* ---------- reading the case ---------- */
+const clue=id=>C.concepts.find(c=>c.concept_id===id);
+const person=id=>C.cast.find(c=>c.cast_id===id);
+const place=id=>C.subjects.find(s=>s.subject_id===id);
+const clueName=id=>{const c=clue(id);return c?clean(c.name||c.label)||"A clue with no name":"a clue"};
+const personName=id=>clean(person(id)?.display_name)||"someone";
+const placeName=id=>clean(place(id)?.label||place(id)?.name)||"A place with no name";
+const shown=()=>C.concepts.filter(c=>!c.hidden);
+const looksAt=id=>C.opportunities.filter(o=>o.subject_id===id);
+const givers=id=>C.opportunities.filter(o=>o.gives.includes(id));
+const lookName=o=>`${placeName(o.subject_id)}: ${clean(o.label)||"a look"}`;
+const deception=id=>C.deceptions.find(d=>d.concept_id===id);
+const roundLabel=id=>rounds.find(r=>r.id===id)?.label||"";
+const firstRound=o=>rounds.find(r=>o.beats.includes(r.id))?.id;
+
+/* Pair each thing to work out with the answer card it feeds. */
+function cards(){
+  const slots=C.solution||[], used=new Set();
+  const same=(a,b)=>{const f=x=>[...x].sort().join("|");return f(new Set(a))===f(new Set(b))};
+  const setEq=(t,s)=>{const a=t.routes.map(r=>[...r.concepts].sort().join("+")),b=s.accepted.map(x=>[...(x.needs||[])].sort().join("+"));return a.length>0&&same(a,b)};
+  const tail=x=>x.slice(x.indexOf("_")+1);
+  const truths=C.essential_truths||[], pair=new Array(truths.length).fill(null);
+  /* Surest matches first: the same ways, then the same ending, then what is left in order. */
+  for(const fits of [setEq,(t,s)=>tail(s.slot_id)===tail(t.truth_id),()=>true])
+    truths.forEach((t,i)=>{if(pair[i])return;const s=slots.find(s=>!used.has(s)&&fits(t,s));if(s){pair[i]=s;used.add(s)}});
+  const out=truths.map((t,i)=>{const s=pair[i];return {id:t.truth_id,truth:t,slot:s,title:s?.label||`Thing to work out ${i+1}`,synced:!!s&&setEq(t,s)}});
+  for(const s of slots)if(!used.has(s))out.push({id:s.slot_id,truth:null,slot:s,title:s.label,synced:false});
+  return out;
+}
+const answerText=slot=>{
+  if(!slot)return "";
+  const values=[...new Set(slot.accepted.map(a=>a.value))];
+  return values.map(v=>slot.kind==="cast"?personName(v):clueName(v)).join(" or ");
+};
+
+/* ---------- changing the case ---------- */
+function snapshot(){history.push(JSON.stringify(C));if(history.length>200)history.shift()}
+/* Every change goes through here: remember, change, tidy, redraw, recheck. */
+function change(fn,keepForm){snapshot();fn();tidy();after(keepForm)}
+function after(keepForm){
+  drawChrome();drawList();drawBoard();if(!keepForm)drawForm();
+  clearTimeout(checkTimer);checking=true;drawChrome();checkTimer=setTimeout(check,500);
+}
+/* A way of looking must give something. One with no clue yet gets an unseen marker. */
+function tidy(){
+  for(const o of C.opportunities){
+    const real=o.gives.filter(g=>!g.startsWith("k_empty"));
+    if(real.length)o.gives=real;
+    else if(!o.gives.length){const id=uid("k_empty");C.concepts.push({concept_id:id,label:"nothing",text:"Nothing here.",standing:"true",hidden:true});o.gives=[id]}
+  }
+  const given=new Set(C.opportunities.flatMap(o=>o.gives));
+  C.concepts=C.concepts.filter(c=>!c.concept_id.startsWith("k_empty")||given.has(c.concept_id));
+}
+const without=(list,id)=>(list||[]).filter(x=>x!==id);
+function removeClue(id){
+  const name=clueName(id);
+  for(const s of C.solution){
+    if(s.kind==="concept"&&s.accepted.every(a=>a.value===id))return toast(`“${name}” is the right answer to “${s.label}” Choose another right answer first.`);
+    if(s.kind==="cast"&&s.accepted.every(a=>a.needs.every(n=>n===id)))return toast(`“${name}” is the only thing that proves “${s.label}” Add another way first.`);
+  }
+  change(()=>{
+    C.concepts=C.concepts.filter(c=>c.concept_id!==id);
+    C.opening=without(C.opening,id);
+    C.cast.forEach(p=>p.knows&&(p.knows=without(p.knows,id)));
+    C.opportunities.forEach(o=>{o.requires=without(o.requires,id);o.excludes&&(o.excludes=without(o.excludes,id));o.gives=without(o.gives,id)});
+    C.essential_truths.forEach(t=>{t.routes.forEach(r=>r.concepts=without(r.concepts,id));t.routes=t.routes.filter(r=>r.concepts.length)});
+    C.deceptions=C.deceptions.filter(d=>d.concept_id!==id);
+    C.deceptions.forEach(d=>d.exposed_by=without(d.exposed_by,id));
+    C.solution.forEach(s=>{
+      if(s.kind==="concept")s.accepted=s.accepted.filter(a=>a.value!==id);
+      s.accepted=s.accepted.filter(a=>!(s.kind==="cast"&&a.needs.every(n=>n===id)));
+      s.accepted.forEach(a=>a.needs&&(a.needs=without(a.needs,id)));
+      if(s.options)s.options=without(s.options,id);
+    });
+    C.subjects.forEach(sub=>{const t=sub.confrontation;if(!t)return;
+      t.catches=(t.catches||[]).filter(k=>k.concept_id!==id);t.catches.forEach(k=>k.gives=without(k.gives,id));t.catches=t.catches.filter(k=>k.gives.length)});
+    sel=null;
+  });
+}
+function removePerson(id){
+  if(C.solution.some(s=>s.kind==="cast"&&s.accepted.some(a=>a.value===id)))return toast(`${personName(id)} is the one who did it. Choose someone else first.`);
+  change(()=>{
+    C.cast=C.cast.filter(p=>p.cast_id!==id);
+    C.solution.forEach(s=>s.options&&(s.options=without(s.options,id)));
+    if(C.brief_page)C.brief_page.people=C.brief_page.people.filter(p=>p.cast_id!==id);
+    sel=null;
+  });
+}
+function dropLooks(ids){
+  C.opportunities=C.opportunities.filter(o=>!ids.includes(o.opportunity_id));
+  for(const s of C.subjects){const t=s.confrontation;if(!t)continue;t.openers=t.openers.filter(o=>!ids.includes(o));if(!t.openers.length)delete s.confrontation}
+}
+function removePlace(id){
+  change(()=>{dropLooks(looksAt(id).map(o=>o.opportunity_id));C.subjects=C.subjects.filter(s=>s.subject_id!==id);sel=null});
+}
+function newClue(standing){
+  const id=uid("c");
+  C.concepts.push({concept_id:id,label:standing==="misleading"?"New lie":"New clue",text:`${SAMPLE} ${standing==="misleading"?"What people say that isn't so.":"What the player learns."}`,standing});
+  return id;
+}
+function newLook(subjectId,give){
+  const o={opportunity_id:uid("o"),subject_id:subjectId,label:"Have a look",content:`${SAMPLE} What the player reads when they look.`,beats:rounds.map(r=>r.id),requires:[],excludes:[],cost:1,gives:give?[give]:[]};
+  C.opportunities.push(o);return o;
+}
+const add={
+  person(){change(()=>{const id=uid("p");C.cast.push({cast_id:id,display_name:"New person",knows:[],nameable:true});
+    C.brief_page?.people.push({cast_id:id,description:`${SAMPLE} What they do.`,line:Math.max(0,Math.min(1,C.briefing.length-1))});sel={kind:"person",id}});show()},
+  place(){change(()=>{const id=uid("s");C.subjects.push({subject_id:id,kind:"place",label:"New place"});newLook(id,newClue("true"));sel={kind:"place",id}});show()},
+  clue(){change(()=>{const at=sel?.kind==="place"?looksAt(sel.id)[0]:null;const id=newClue("true");if(at)at.gives.push(id);sel={kind:"clue",id}});show()},
+  lie(){change(()=>{const id=newClue("misleading");C.opening.push(id);C.deceptions.push({concept_id:id,exposed_by:[]});sel={kind:"clue",id}});show()},
+};
+
+/* ---------- drawing ---------- */
+function show(){if(matchMedia("(max-width:900px)").matches)tab("side");$("side").scrollTop=0}
+function pick(kind,id){sel={kind,id};drawList();drawBoard();drawForm();
+  const f=$("form");if(matchMedia("(max-width:900px)").matches){tab("side")}
+  requestAnimationFrame(()=>f.scrollIntoView({block:"nearest",behavior:"smooth"}))}
+const dirty=()=>C&&JSON.stringify(C)!==savedText;
+function drawChrome(){
+  const has=!!C;
+  $("welcome").style.display=has?"none":"grid";
+  document.querySelector("main").style.display=has?"":"none";
+  $("tabs").style.visibility=has?"":"hidden";
+  $("name").textContent=has?clean(C.title)||"A case with no name":"Story creator";
+  $("bUndo").disabled=!history.length;
+  $("bSave").disabled=!has||!(dirty()||key==="example");
+  $("bSave").textContent=key==="example"?"Save my copy":dirty()?"Save":"Saved";
+  $("playbox").hidden=!has||!canPlay;
+  $("bPlay").disabled=!fair||checking||key==="example";
+  $("bPlay").title=fair?"Open this case as a real game":"Fix the red notes first";
+  const pill=$("pill"),fixes=notes.filter(n=>n.level==="fix").length;
+  pill.hidden=!has;
+  pill.className="pill "+(checking?"wait":fair?"ok":"bad");
+  pill.textContent=checking?"Checking…":fair?(draft&&!dirty()?"Fair":"Fair to play"):`${fixes||1} to fix`;
+}
+function chip(id){
+  const c=clue(id);if(!c||c.hidden)return null;
+  const lie=c.standing==="misleading", on=sel?.kind==="clue"&&sel.id===id;
+  const card=sel?.kind==="truth"&&cards().find(x=>x.id===sel.id);
+  const lit=card&&card.truth?.routes.some(r=>r.concepts.includes(id));
+  const proves=cards().filter(x=>x.truth?.routes.some(r=>r.concepts.includes(id))).map(x=>x.title);
+  return h("button",{class:`chip${lie?" lie":""}${on?" on":""}${lit?" lit":""}`,"data-clue":id,onclick:e=>{e.stopPropagation();pick("clue",id)}},
+    lie?"Lie: ":"",clueName(id)," ",isSample(c.text,c.label)&&badge(),
+    proves.length?h("span",{class:"tags"},"Helps: "+proves.join(", ")):null);
+}
+function drawList(){
+  const box=$("list"),top=box.scrollTop;
+  const hit=t=>t.toLowerCase().includes(find.toLowerCase());
+  const group=(title,adder,kind,items)=>h("div",{class:"grp"},
+    h("header",{},h("h3",{},title),adder&&h("button",{class:"small",title:"Add","aria-label":"Add to "+title,onclick:adder},"+ Add")),
+    items.filter(i=>hit(i[1])).map(([id,text,extra])=>h("button",{class:`item${sel?.kind===kind&&sel.id===id?" on":""}`,title:text,onclick:()=>pick(kind,id)},text,extra&&h("small",{},extra))));
+  const search=h("input",{type:"search",placeholder:"Find…","aria-label":"Find in this case",value:find,oninput:e=>{find=e.target.value;drawList();const s=$("list").querySelector("input");s.focus();s.setSelectionRange(find.length,find.length)}});
+  box.replaceChildren(search,
+    group("People",add.person,"person",C.cast.map(p=>[p.cast_id,personName(p.cast_id)])),
+    group("Places",add.place,"place",C.subjects.map(s=>[s.subject_id,placeName(s.subject_id)])),
+    group("Clues",add.clue,"clue",shown().filter(c=>c.standing==="true").map(c=>[c.concept_id,clueName(c.concept_id)])),
+    group("Lies",add.lie,"clue",shown().filter(c=>c.standing==="misleading").map(c=>[c.concept_id,clueName(c.concept_id)])),
+    group("The truth",null,"truth",cards().map(x=>[x.id,x.title])),
+    group("The story",null,"story",[["story","Opening and ending"]]));
+  box.scrollTop=top;
+}
+function placeCard(subject,looks,round){
+  const s=place(subject), last=rounds[rounds.length-1].id;
+  return h("div",{class:`card${sel?.kind==="place"&&sel.id===subject?" on":""}`,onclick:()=>pick("place",subject)},
+    h("button",{},placeName(subject)),
+    looks.map(o=>{
+      const until=[...rounds].reverse().find(r=>o.beats.includes(r.id));
+      const need=o.requires.filter(id=>clue(id)&&!clue(id).hidden);
+      return h("div",{class:"look"},clean(o.label)," ",isSample(o.content)&&badge(),
+        need.length?h("em",{},"Opens after: "+need.map(clueName).join(", ")):null,
+        until&&until.id!==last?h("em",{},until.id===round?"This round only":"Until "+until.label):null,
+        o.gives.map(chip));
+    }));
+}
+function drawBoard(){
+  const box=$("board"),top=box.scrollTop;
+  const opening=C.opening.filter(id=>clue(id)&&!clue(id).hidden);
+  const held=new Set([...C.opening,...C.opportunities.flatMap(o=>o.gives),...C.cast.flatMap(p=>p.knows||[]),...C.solution.flatMap(s=>s.options||[]),...C.subjects.flatMap(s=>(s.confrontation?.catches||[]).flatMap(k=>k.gives))]);
+  const loose=shown().filter(c=>!held.has(c.concept_id));
+  const empty=C.subjects.filter(s=>!looksAt(s.subject_id).some(o=>firstRound(o)));
+  const canvas=h("div",{class:"canvas"},
+    h("div",{class:"strip"},h("b",{},"Everyone knows at the start"),opening.length?opening.map(chip):h("span",{class:"hint"},"Nothing yet.")),
+    h("div",{class:"rounds"},rounds.map((r,n)=>{
+      const here=C.opportunities.filter(o=>firstRound(o)===r.id);
+      const subjects=[...new Set(here.map(o=>o.subject_id))];
+      return h("div",{class:"round"},
+        h("div",{},h("h3",{},r.label),canPlay&&key!=="example"&&h("button",{class:"small quiet",disabled:!fair,onclick:()=>play(n+1)},"▶ Play from here")),
+        subjects.map(id=>placeCard(id,here.filter(o=>o.subject_id===id),r.id)),
+        subjects.length?null:h("p",{class:"hint"},"Nothing new opens."));
+    })),
+    loose.length||empty.length?h("div",{class:"strip loose"},h("b",{},"Not placed yet"),loose.map(c=>chip(c.concept_id)),
+      empty.map(s=>h("button",{class:"chip",onclick:()=>pick("place",s.subject_id)},"Place: "+placeName(s.subject_id)))):null,
+    h("div",{class:"truths"},cards().map(x=>h("button",{class:`truth${sel?.kind==="truth"&&sel.id===x.id?" on":""}`,"data-truth":x.id,onclick:()=>pick("truth",x.id)},
+      h("b",{},x.title),x.slot?h("span",{},"The truth: "+answerText(x.slot)):null,
+      (x.truth?.routes||[]).map((r,i)=>h("span",{},`Way ${i+1}: ${r.concepts.map(clueName).join(" + ")}`))))));
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.id="lines";
+  canvas.prepend(svg);box.replaceChildren(canvas);box.scrollTop=top;requestAnimationFrame(drawLines);
+}
+function drawLines(){
+  const svg=$("lines");if(!svg||!C)return;
+  const canvas=svg.parentNode, base=canvas.getBoundingClientRect();
+  svg.setAttribute("width",canvas.scrollWidth);svg.setAttribute("height",canvas.offsetHeight);svg.replaceChildren();
+  const point=(el,low)=>{const r=el.getBoundingClientRect();return [r.left-base.left+r.width/2,(low?r.bottom:r.top)-base.top]};
+  const chipOf=id=>canvas.querySelector(`[data-clue="${CSS.escape(id)}"]`);
+  const all=cards(), crowded=shown().length>24;
+  for(const card of all){
+    const target=canvas.querySelector(`[data-truth="${CSS.escape(card.id)}"]`);if(!target||!card.truth)continue;
+    for(const id of new Set(card.truth.routes.flatMap(r=>r.concepts))){
+      const from=chipOf(id);if(!from)continue;
+      const lit=(sel?.kind==="truth"&&sel.id===card.id)||(sel?.kind==="clue"&&sel.id===id);
+      if(crowded&&!lit)continue;
+      const [x1,y1]=point(from,true),[x2,y2]=point(target,false);
+      const path=document.createElementNS(svg.namespaceURI,"path");
+      path.setAttribute("d",`M${x1},${y1} C${x1},${y1+60} ${x2},${y2-60} ${x2},${y2}`);
+      path.setAttribute("fill","none");path.setAttribute("stroke","#e8a93e");
+      path.setAttribute("stroke-width",lit?3:1.3);path.setAttribute("opacity",lit?1:.35);
+      svg.append(path);
+    }
+  }
+}
+addEventListener("resize",drawLines);
+
+/* ---------- notes ---------- */
+function goto(target){
+  if(target.kind==="story"||!target.id)return pick("story","story");
+  if(target.kind==="truth")return pick("truth",cards().find(x=>x.id===target.id)?.id||cards()[0].id);
+  pick(target.kind,target.id);
+  requestAnimationFrame(()=>document.querySelector(`#board [data-clue="${CSS.escape(target.id)}"],#board .card.on`)?.scrollIntoView({block:"center",behavior:"smooth"}));
+}
+function sampleSpots(){
+  const out=[];
+  for(const c of shown())if(isSample(c.text,c.label))out.push({kind:"clue",id:c.concept_id});
+  for(const o of C.opportunities)if(isSample(o.content,o.label))out.push({kind:"place",id:o.subject_id});
+  const b=C.brief_page;
+  if(b){if(isSample(b.where,b.when,b.summary))out.push({kind:"story",id:"story"});for(const p of b.people)if(isSample(p.description))out.push({kind:"person",id:p.cast_id})}
+  return out;
+}
+function drawNotes(){
+  const card=n=>h("div",{class:"note "+(n.level==="tip"?"tip":"")},h("strong",{},n.title),h("p",{},n.why),h("button",{class:"small",onclick:()=>goto(n.go)},"Show me"));
+  const fixes=notes.filter(n=>n.level==="fix"),tips=notes.filter(n=>n.level!=="fix"),samples=sampleSpots();
+  $("notes").replaceChildren(h("h2",{},"Your editor says"),
+    ...fixes.slice(0,5).map(card),
+    fixes.length>5?h("details",{},h("summary",{},`${fixes.length-5} more to fix`),fixes.slice(5).map(card)):"",
+    fixes.length?"":h("p",{class:"good"},fair?"Nothing is broken. A table can solve this.":""),
+    samples.length?h("div",{class:"note tip"},h("strong",{},`${samples.length} sample ${samples.length===1?"line":"lines"} to make your own`),h("p",{},"The case plays as it is. Your words make it good."),
+      h("button",{class:"small",onclick:()=>{const at=samples.findIndex(s=>sel&&s.kind===sel.kind&&s.id===sel.id);const next=samples[(at+1)%samples.length];goto(next)}},"Show me the next")):"",
+    tips.length?h("details",{},h("summary",{},`${tips.length} smaller ${tips.length===1?"thing":"things"} to look at`),tips.map(card)):"");
+}
+async function check(){
+  const mine=++seq;
+  try{
+    const result=await api("/check",{key,revision,case:C});
+    if(mine!==seq)return;
+    notes=result.notes;fair=result.fair;checking=false;drawChrome();drawNotes();drawBoard();
+  }catch(error){if(mine===seq){checking=false;toast(error.message);drawChrome()}}
+}
+
+/* ---------- the form for the chosen card ---------- */
+/* A text field. The whole burst of typing is one step of Undo. */
+function text(label,value,set,{area,hint}={}){
+  let remembered=false;
+  const input=h(area?"textarea":"input",{type:area?undefined:"text",value:value||"",
+    onfocus:e=>{remembered=false;if(e.target.value.includes(SAMPLE))requestAnimationFrame(()=>e.target.select())},
+    oninput:e=>{if(!remembered){snapshot();remembered=true}set(e.target.value);after(true)}});
+  input.id=uid("f");
+  return h("div",{class:"f"},h("label",{htmlFor:input.id},label,isSample(value)?[" ",badge()]:null),hint&&h("span",{class:"hint"},hint),input);
+}
+function tick(label,on,set){return h("label",{class:"opt"},h("input",{type:"checkbox",checked:on,onchange:e=>change(()=>set(e.target.checked))}),label)}
+/* Chosen things as buttons that take themselves off, and a list to add from. */
+function picker(label,chosen,options,set,{hint,none="Add…"}={}){
+  const name=Object.fromEntries(options);
+  const visible=chosen.filter(id=>id in name), rest=chosen.filter(id=>!(id in name));
+  return h("div",{class:"f"},h("span",{class:"lab"},label),hint&&h("span",{class:"hint"},hint),
+    h("div",{class:"picked"},visible.map(id=>h("button",{title:"Take off",onclick:()=>change(()=>set([...rest,...visible.filter(x=>x!==id)]))},name[id]+"  ✕"))),
+    h("select",{"aria-label":label,onchange:e=>{const id=e.target.value;change(()=>set([...chosen,id]))}},h("option",{value:""},none),
+      options.filter(([id])=>!chosen.includes(id)).map(([id,n])=>h("option",{value:id},n))));
+}
+const clueOptions=filter=>shown().filter(filter||(()=>true)).map(c=>[c.concept_id,(c.standing==="misleading"?"Lie: ":"")+clueName(c.concept_id)]);
+const head=(kind,title)=>h("div",{},h("p",{class:"hint"},kind),h("h2",{},title));
+const takeOut=(label,fn)=>h("button",{class:"quiet",onclick:fn},label);
+
+const forms={
+  person(id){
+    const p=person(id);if(!p)return null;
+    const brief=C.brief_page?.people.find(x=>x.cast_id===id);
+    return [head("Person",personName(id)),
+      text("Name",p.display_name,v=>p.display_name=v),
+      tick("Players can accuse them",!!p.nameable,on=>{p.nameable=on;
+        if(C.brief_page){C.brief_page.people=C.brief_page.people.filter(x=>x.cast_id!==id);if(on)C.brief_page.people.push({cast_id:id,description:`${SAMPLE} What they do.`,line:Math.max(0,Math.min(1,C.briefing.length-1))})}}),
+      brief&&text("What the table is told about them",brief.description,v=>brief.description=v),
+      picker("What they already know",p.knows||[],clueOptions(),v=>p.knows=v),
+      takeOut("Take this person out",()=>removePerson(id))];
+  },
+  place(id){
+    const s=place(id);if(!s)return null;
+    const talk=s.confrontation;
+    const map=s.plan&&h("div",{class:"f"},h("span",{class:"lab"},"Where it is pinned on the map"),h("span",{class:"hint"},"Click to move it."),
+      h("div",{class:"map",onclick:e=>{const r=e.currentTarget.getBoundingClientRect();const fit=(v,lo)=>Math.round(Math.min(100-lo,Math.max(lo,v)));
+        change(()=>s.plan={x:fit((e.clientX-r.left)/r.width*100,15),y:fit((e.clientY-r.top)/r.height*100,10)})}},
+        C.subjects.filter(o=>o.plan).map(o=>h("i",{class:o===s?"me":"",style:`left:${o.plan.x}%;top:${o.plan.y}%`},clean(o.name||o.label)))));
+    return [head("Place",placeName(id)),
+      text("Name",s.label,v=>{s.label=v;if(s.name!==undefined&&s.name!==null&&v.length<=16)s.name=v}),
+      (s.plan&&(s.label.length>16||s.name))&&text("Short name on the map (16 letters)",s.name,v=>{if(v)s.name=v;else delete s.name}),
+      h("h3",{},"What a player can do here"),
+      looksAt(id).map(o=>h("div",{class:"block"},
+        text("What the button says",o.label,v=>o.label=v),
+        text("What the player reads",o.content,v=>o.content=v,{area:true}),
+        picker("What they find",o.gives,clueOptions(),v=>o.gives=v,{none:"Add a clue…"}),
+        h("button",{class:"small",onclick:()=>{change(()=>{const c=newClue("true");o.gives.push(c);sel={kind:"clue",id:c}});show()}},"+ Write a new clue here"),
+        h("div",{class:"f"},h("span",{class:"lab"},"Open in"),h("div",{class:"row tog"},rounds.map(r=>h("button",{class:"small","aria-pressed":String(o.beats.includes(r.id)),
+          onclick:()=>{if(o.beats.includes(r.id)&&o.beats.length===1)return toast("It has to be open in at least one round.");change(()=>o.beats=rounds.map(x=>x.id).filter(x=>x===r.id?!o.beats.includes(x):o.beats.includes(x)))}},r.label)))),
+        picker("Opens only after they have found",o.requires,clueOptions(),v=>o.requires=v,{hint:"Leave empty to have it open to everyone."}),
+        tick("Uses one of the player's turns",o.cost>0,on=>o.cost=on?1:0),
+        takeOut("Take this out",()=>change(()=>dropLooks([o.opportunity_id]))))),
+      h("button",{onclick:()=>change(()=>newLook(id))},"+ Something else to do here"),
+      talk&&h("div",{class:"block"},h("h3",{},"When a player talks to them"),
+        text("If shown something that means nothing",talk.shrug,v=>talk.shrug=v,{area:true}),
+        (talk.catches||[]).map(k=>text(`When shown “${clueName(k.concept_id)}”`,k.reaction,v=>k.reaction=v,{area:true}))),
+      map,
+      takeOut("Take this place out",()=>removePlace(id))];
+  },
+  clue(id){
+    const c=clue(id);if(!c)return null;
+    const lie=c.standing==="misleading", d=deception(id);
+    const truths=cards().filter(x=>x.truth);
+    return [head(lie?"Lie":"Clue",clueName(id)),
+      text("Short name",c.label,v=>{c.label=v;if(c.name)c.name=v}),
+      text(lie?"What people say":"What the player learns",c.text,v=>c.text=v,{area:true}),
+      h("div",{class:"row tog"},[["true","True clue"],["misleading","Lie"]].map(([v,l])=>h("button",{"aria-pressed":String(c.standing===v),onclick:()=>{if(c.standing!==v)change(()=>{c.standing=v;
+        if(v==="true")C.deceptions=C.deceptions.filter(x=>x.concept_id!==id);else C.deceptions.push({concept_id:id,exposed_by:[]})})}},l))),
+      tick("Everyone knows it from the start",C.opening.includes(id),on=>C.opening=on?[...C.opening,id]:without(C.opening,id)),
+      picker("Where players find it",givers(id).map(o=>o.opportunity_id),C.opportunities.map(o=>[o.opportunity_id,lookName(o)]),
+        v=>C.opportunities.forEach(o=>{const has=o.gives.includes(id),want=v.includes(o.opportunity_id);if(want&&!has)o.gives.push(id);if(!want&&has)o.gives=without(o.gives,id)}),{none:"Add a place…"}),
+      lie?picker("What proves it wrong",d?.exposed_by||[],clueOptions(x=>x.standing==="true"),v=>{const found=deception(id);if(found)found.exposed_by=v;else C.deceptions.push({concept_id:id,exposed_by:v})},{none:"Add a clue…"})
+         :h("div",{class:"f"},h("span",{class:"lab"},"Helps work out"),truths.map(x=>{
+            const routes=x.truth.routes;
+            return h("div",{},routes.map((r,i)=>tick(`${x.title} way ${i+1}`,r.concepts.includes(id),on=>setWays(x,()=>{
+              r.concepts=on?[...r.concepts,id]:without(r.concepts,id);x.truth.routes=routes.filter(w=>w.concepts.length)}))),
+              h("button",{class:"small quiet",onclick:()=>change(()=>setWays(x,()=>x.truth.routes.push({concepts:[id]})))},`+ A new way to “${x.title}”`));
+          })),
+      takeOut(lie?"Take this lie out":"Take this clue out",()=>removeClue(id))];
+  },
+  truth(id){
+    const x=cards().find(c=>c.id===id);if(!x)return null;
+    const s=x.slot;
+    const values=s?[...new Set(s.accepted.map(a=>a.value))]:[];
+    const answers=!s?[]:s.kind==="cast"?C.cast.filter(p=>p.nameable).map(p=>[p.cast_id,personName(p.cast_id)]):clueOptions();
+    return [head("The truth",x.title),
+      s&&text("The question players answer",s.label,v=>s.label=v),
+      s&&h("div",{class:"f"},h("label",{htmlFor:"answer"},"The right answer"),h("select",{id:"answer",onchange:e=>change(()=>{
+          const value=e.target.value, old=values[0];
+          s.accepted=s.accepted.filter(a=>a.value===old).map(a=>({...a,value}));
+          if(s.options&&!s.options.includes(value))s.options=s.options.map(v=>v===old?value:v);
+        })},answers.map(([v,n])=>h("option",{value:v,selected:v===values[0]},n)))),
+      x.truth&&h("h3",{},"Ways to work it out"),
+      x.truth&&h("p",{class:"hint"},"A table needs two, so one missed clue doesn't sink them."),
+      x.truth?.routes.map((r,i)=>h("div",{class:"block"},
+        picker(`Way ${i+1}: a player needs all of`,r.concepts,clueOptions(c=>c.standing==="true"),v=>setWays(x,()=>{r.concepts=v;x.truth.routes=x.truth.routes.filter(w=>w.concepts.length)}),{none:"Add a clue…"}),
+        takeOut("Take this way out",()=>change(()=>setWays(x,()=>x.truth.routes.splice(i,1)))))),
+      x.truth&&h("div",{class:"f"},h("label",{htmlFor:"newway"},"Another way"),h("select",{id:"newway",onchange:e=>{const v=e.target.value;change(()=>setWays(x,()=>x.truth.routes.push({concepts:[v]})))}},
+        h("option",{value:""},"Start it with a clue…"),clueOptions(c=>c.standing==="true").map(([v,n])=>h("option",{value:v},n))))];
+  },
+  story(){
+    const b=C.brief_page;
+    const dropLine=i=>change(()=>{C.briefing.splice(i,1);C.briefing_voice_ms?.splice(i,1);
+      if(!b)return;const move=n=>n===null||n===undefined?n:Math.max(0,Math.min(n>i?n-1:n,C.briefing.length-1));
+      for(const k of ["summary_line","where_line","when_line","questions_line","tonight_line"])if(b[k]!==undefined)b[k]=move(b[k]);
+      b.people.forEach(p=>p.line=move(p.line))});
+    return [head("The story","Opening and ending"),
+      text("Name of the case",C.title,v=>C.title=v),
+      h("h3",{},"Read aloud at the start"),
+      (C.briefing||[]).map((line,i)=>h("div",{},text(`Line ${i+1}`,line,v=>C.briefing[i]=v,{area:true}),C.briefing.length>1&&takeOut("Take this line out",()=>dropLine(i)))),
+      h("button",{class:"small",onclick:()=>change(()=>(C.briefing=C.briefing||[]).push(`${SAMPLE} Another line to read out.`))},"+ Another line"),
+      b&&h("h3",{},"Shown on screen"),
+      b&&text("What happened",b.summary,v=>b.summary=v,{area:true}),
+      b&&text("Where",b.where,v=>b.where=v),
+      b&&text("When",b.when,v=>b.when=v),
+      h("h3",{},"Read aloud at the end"),
+      C.closing.map((line,i)=>text(`Line ${i+1}`,line,v=>C.closing[i]=v,{area:true})),
+      h("button",{class:"small",onclick:()=>change(()=>C.closing.push(`${SAMPLE} One more line.`))},"+ Another line")];
+  },
+};
+/* Changing the ways also changes what the answer card asks a player to hold. */
+function setWays(card,fn){
+  const synced=card.synced&&card.slot.kind==="cast", value=card.slot?.accepted[0]?.value;
+  fn();
+  if(synced&&card.truth.routes.length)card.slot.accepted=card.truth.routes.map(r=>({value,needs:[...r.concepts]}));
+}
+function drawForm(){
+  const side=$("side"),top=side.scrollTop;
+  const made=sel&&forms[sel.kind]?.(sel.id);
+  $("form").replaceChildren(...(made||[h("p",{class:"hint"},"Pick a card on the board or in the list to change it.")]).flat(3).filter(Boolean));
+  drawNotes();side.scrollTop=top;
+}
+
+/* ---------- cases ---------- */
+function open(data){
+  C=data.case;key=data.key;revision=data.revision;notes=data.notes;fair=data.fair;draft=data.draft;
+  savedText=JSON.stringify(C);history=[];sel=null;find="";checking=false;
+  const banner=$("banner");banner.style.display="none";
+  const say=(...kids)=>{banner.replaceChildren(...kids);banner.style.display="flex"};
+  if(data.unsaved)say("You have changes you hadn't saved.",
+    h("button",{onclick:()=>{banner.style.display="none";change(()=>C=data.unsaved)}},"Bring them back"),
+    h("button",{onclick:()=>banner.style.display="none"},"Leave them"));
+  else if(data.example)say("This is the made-up example. Change anything; saving makes your own copy.");
+  else if(data.draft)say("This is a draft with something to fix. The game still uses your last fair version.");
+  drawChrome();drawList();drawBoard();drawForm();
+}
+async function load(which){
+  try{open(await api("/load",{key:which}));$("dlg").close()}catch(e){toast(e.message)}
+}
+async function save(){
+  clearTimeout(checkTimer);seq++;
+  const kept=history, chosen=sel, was=key;
+  try{
+    const data=await api("/save",{key,revision,case:C});
+    open(data);history=kept;sel=chosen;if(was!==data.key)history=[];
+    drawChrome();drawList();drawBoard();drawForm();
+    toast(data.draft?"Saved as a draft. Fix the red notes to play it.":"Saved. The older version is kept.");
+    return true;
+  }catch(e){checking=false;drawChrome();toast(e.message);return false}
+}
+async function undo(){
+  if(!history.length)return;
+  C=JSON.parse(history.pop());after(false);
+}
+async function play(round){
+  if(dirty()&&!await save())return;
+  if(!fair)return toast("Fix the red notes first.");
+  toast("Starting the game…");
+  try{
+    const links=await api("/play",{key,revision,round});
+    dialog(h("h2",{},"Your game is ready"),h("p",{},round>1?`Starting at round ${round}.`:"Starting from the beginning."),
+      h("p",{},"On the TV or a big screen:"),h("a",{href:links.tv_url,target:"_blank",rel:"noreferrer",style:"color:var(--gold);overflow-wrap:anywhere"},links.tv_url),
+      h("p",{},"On each phone:"),h("a",{href:links.phone_url,target:"_blank",rel:"noreferrer",style:"color:var(--gold);overflow-wrap:anywhere"},links.phone_url),
+      h("button",{value:"close"},"Back to writing"));
+  }catch(e){toast(e.message)}
+}
+function dialog(...kids){
+  const d=$("dlg");
+  d.replaceChildren(h("form",{method:"dialog",onsubmit:e=>e.preventDefault()},kids));
+  d.querySelectorAll('button[value="close"]').forEach(b=>b.addEventListener("click",()=>d.close()));
+  if(!d.open)d.showModal();
+}
+async function chooseCase(){
+  try{({cases}=await api("/cases"))}catch(e){return toast(e.message)}
+  dialog(h("h2",{},"Your cases"),h("div",{class:"caselist"},cases.map(c=>h("button",{type:"button",class:c.key===key?"go":"",onclick:()=>{if(dirty()&&c.key!==key&&!confirm("Open another case? Your unsaved changes are kept for next time."))return;load(c.key)}},
+      h("span",{},c.title),h("small",{},c.example?"Example":c.draft?"Draft":"")))),
+    h("div",{class:"row"},h("button",{type:"button",class:"go",onclick:newCase},"Start a new case"),h("button",{type:"button",value:"close"},"Close")));
+}
+
+/* ---------- new case: one question at a time ---------- */
+function newCase(){
+  const a={title:"",happened:"",people:["","","",""],culprit:-1,how:"",lie:""};
+  let step=0;
+  const named=()=>a.people.map(p=>p.trim()).filter(Boolean);
+  const field=(k,area,placeholder)=>h(area?"textarea":"input",{type:area?undefined:"text",value:a[k],placeholder,"aria-label":questions[step][0],oninput:e=>a[k]=e.target.value});
+  const questions=[
+    ["What is your case called?","A short name, like the title of an episode.",()=>field("title",false,"The Missing Trophy"),()=>a.title.trim()?"":"Give it a name."],
+    ["What happened?","Two sentences the table hears first. Don't give the answer away.",()=>field("happened",true,"The club trophy vanished during the Friday quiz."),()=>a.happened.trim()?"":"Say what happened."],
+    ["Who is there?","Three to eight people. One of them did it.",()=>h("div",{class:"f"},a.people.map((p,i)=>h("input",{type:"text",value:p,placeholder:`Person ${i+1}`,"aria-label":`Person ${i+1}`,oninput:e=>a.people[i]=e.target.value})),
+        a.people.length<8&&h("button",{type:"button",class:"small",onclick:()=>{a.people.push("");draw()}},"+ Another person")),
+      ()=>named().length<3?"Name at least three people.":new Set(named().map(n=>n.toLowerCase())).size<named().length?"Give each person a different name.":""],
+    ["Who did it?","Only you will know until the table works it out.",()=>h("div",{class:"f",role:"radiogroup"},named().map((p,i)=>h("label",{class:"pick"},h("input",{type:"radio",name:"culprit",checked:a.culprit===i,onchange:()=>a.culprit=i}),p))),
+      ()=>a.culprit>=0&&a.culprit<named().length?"":"Choose one."],
+    ["How did they do it?","One sentence. This becomes the clue that shows how.",()=>field("how",true,"Slipped it into the laundry bag and walked out with the towels."),()=>a.how.trim()?"":"Say how it was done."],
+    ["What lie does everyone believe?","The easy explanation that is wrong. Players hear it at the start.",()=>field("lie",true,"It was taken through the broken window."),()=>a.lie.trim()?"":"Write the lie."],
+  ];
+  const draw=(error="")=>{
+    const [title,hint,body]=questions[step], last=step===questions.length-1;
+    const next=async()=>{
+      const problem=questions[step][3]();
+      if(problem)return draw(problem);
+      if(!last){step++;return draw()}
+      try{const data=await api("/new",{answers:{...a,people:named()}});$("dlg").close();open(data);tab("board");toast("Your case is ready. It is fair and can be played as it is.")}
+      catch(e){draw(e.message)}
+    };
+    dialog(h("div",{class:"dots","aria-label":`Question ${step+1} of ${questions.length}`},questions.map((_,i)=>h("i",{class:i<=step?"on":""}))),
+      h("h2",{},title),h("p",{class:"hint"},hint),body(),h("p",{class:"err",role:"alert"},error),
+      h("div",{class:"row"},step?h("button",{type:"button",onclick:()=>{step--;draw()}},"Back"):h("button",{type:"button",value:"close"},"Cancel"),
+        h("button",{type:"button",class:"go",id:"next",style:"margin-left:auto",onclick:next},last?"Make my case":"Next")));
+    $("dlg").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName!=="TEXTAREA"&&e.target.tagName!=="BUTTON"&&$("next")){e.preventDefault();next()}};
+    $("dlg").querySelector("input,textarea")?.focus();
+  };
+  draw();
+}
+
+/* ---------- wiring ---------- */
+function tab(name){document.querySelector("main").dataset.tab=name;for(const b of $("tabs").children)b.setAttribute("aria-pressed",String(b.dataset.tab===name));if(name==="board")requestAnimationFrame(drawLines)}
+for(const b of $("tabs").children)b.onclick=()=>tab(b.dataset.tab);
+$("bNew").onclick=$("wNew").onclick=newCase;
+$("name").onclick=$("wOld").onclick=chooseCase;
+$("bUndo").onclick=undo;$("bSave").onclick=save;
+$("bPlay").onclick=()=>play(+$("from").value);
+addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey)||$("dlg").open||!C)return;
+  if(e.key==="s"){e.preventDefault();if(!$("bSave").disabled)save()}
+  if(e.key==="z"&&!e.shiftKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}
+});
+addEventListener("beforeunload",e=>{if(dirty())e.preventDefault()});
+(async()=>{
+  const launch=location.hash.slice(1);
+  window.history.replaceState(null,"",location.pathname);
+  try{
+    let start;
+    if(launch){token=launch;start=await api("/open");token=start.token;sessionStorage.setItem("story-token",token)}
+    else start=await api("/cases");
+    ({cases,rounds,play:canPlay}=start);
+    $("from").replaceChildren(...rounds.map((r,i)=>h("option",{value:i+1},i?"from "+r.label.toLowerCase():"from the start")));
+    const mine=cases.find(c=>!c.example);
+    drawChrome();
+    if(mine)await load(mine.key);
+  }catch(e){
+    $("welcome").style.display="grid";document.querySelector("main").style.display="none";
+    $("welcome").replaceChildren(h("div",{},h("h2",{},"Start the story creator again"),h("p",{},e.message)));
+  }
+})();
+}
+</script>
+</body>
+</html>
