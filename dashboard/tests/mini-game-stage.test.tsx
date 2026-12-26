@@ -512,6 +512,12 @@ test("a finished game stays up until its result lands, and not for ever", async 
         assert.equal(results.length, 1, "nobody had to tell it");
         assert.ok(shown > before, "the same game shows its result");
         assert.equal(gone, 0);
+        // The engine puts the result away a moment before the round moves on.
+        ready = false;
+        stream.signal();
+        await pause(300);
+        assert.equal(state(), "active:fixture-game", "the winner stays up");
+        assert.equal(gone, 0);
       } else {
         assert.equal(state(), "idle", "a game with no result is let go");
         assert.equal(gone, 1);
