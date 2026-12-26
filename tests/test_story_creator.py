@@ -337,6 +337,68 @@ def test_unsaved_work_is_offered_back(creator):
     assert creator.load(made["key"])["unsaved"] is None
 
 
+def _retitled(made, title):
+    case = copy.deepcopy(made["case"])
+    case["title"] = title
+    return case
+
+
+def _change_outside(creator, key):
+    path = creator.folder / f"{key}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["title"] = "Changed outside"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_a_refused_save_keeps_the_words_and_offers_them_back(creator):
+    made = creator.new(ANSWERS)
+    _change_outside(creator, made["key"])
+    with pytest.raises(ValueError, match="offered back"):
+        creator.save(made["key"], made["revision"], _retitled(made, "Mine"))
+    loaded = creator.load(made["key"])
+    assert loaded["case"]["title"] == "Changed outside"
+    assert loaded["unsaved"]["title"] == "Mine" and loaded["outside"]
+
+
+def test_unsaved_words_survive_a_change_from_outside(creator):
+    made = creator.new(ANSWERS)
+    creator.check(made["key"], made["revision"], _retitled(made, "Mine"))
+    _change_outside(creator, made["key"])
+    assert creator.load(made["key"])["unsaved"]["title"] == "Mine"
+
+
+def test_offered_words_are_copied_before_they_can_be_replaced(creator):
+    made = creator.new(ANSWERS)
+    creator.check(made["key"], made["revision"], _retitled(made, "First words"))
+    assert not creator.load(made["key"])["outside"]
+    creator.check(made["key"], made["revision"], _retitled(made, "Second words"))
+    creator.save(made["key"], made["revision"], _retitled(made, "Second words"))
+    copies = (creator.folder / "versions").glob("*.unsaved.*.json")
+    titles = [json.loads(p.read_text(encoding="utf-8"))["title"] for p in copies]
+    assert "First words" in titles
+
+
+def test_a_new_case_never_takes_over_leftover_words(creator):
+    made = creator.new(ANSWERS)
+    creator.check(made["key"], made["revision"], _retitled(made, "Mine"))
+    (creator.folder / f"{made['key']}.json").unlink()
+    again = creator.new(ANSWERS)
+    assert again["key"] != made["key"] and again["unsaved"] is None
+
+
+@pytest.mark.parametrize("then", ["save", "undo"])
+def test_nothing_is_offered_when_nothing_was_unsaved(creator, then):
+    made = creator.new(ANSWERS)
+    case = _retitled(made, "Mine")
+    creator.check(made["key"], made["revision"], case)
+    if then == "save":
+        creator.save(made["key"], made["revision"], case)
+    else:
+        creator.check(made["key"], made["revision"], made["case"])
+    _change_outside(creator, made["key"])
+    assert creator.load(made["key"])["unsaved"] is None
+
+
 @pytest.fixture
 def server(creator):
     with CreatorServer(creator) as running:

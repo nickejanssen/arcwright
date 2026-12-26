@@ -576,7 +576,7 @@ function drawForm(){
 function showBanner(data){
   const banner=$("banner");banner.style.display="none";
   const say=(...kids)=>{banner.replaceChildren(...kids);banner.style.display="flex"};
-  if(data.unsaved)say("You have changes you hadn't saved.",
+  if(data.unsaved)say(data.outside?"This case changed somewhere else since your unsaved changes. Bringing yours back replaces the newer words; saving then keeps a copy of them.":"You have changes you hadn't saved.",
     h("button",{onclick:()=>{banner.style.display="none";change(()=>C=data.unsaved)}},"Bring them back"),
     h("button",{onclick:()=>banner.style.display="none"},"Leave them"));
   else if(data.example)say("This is the made-up example. Change anything; saving makes your own copy.");

@@ -168,14 +168,23 @@ class Creator:
     def check(self, key: str, revision: str, case: dict) -> dict:
         result = notes_for(case, self.beats)
         if key != EXAMPLE:
-            path = self._path(key)
-            scratch = self._scratch(path)
-            scratch.parent.mkdir(parents=True, exist_ok=True)
-            self._write(scratch, _dump({"base": revision, "case": case}))
+            self._remember(self._path(key), revision, case)
         return result
 
+    def _remember(self, path: Path, revision: str, case: dict) -> None:
+        """Keep words that are not in the case file. Nothing is kept when they
+        are, so a later outside change is never mistaken for the writer's words."""
+        scratch, draft = self._scratch(path), self._draft(path)
+        source = draft if draft.exists() else path
+        if revision == self._revision(path):
+            if case == json.loads(source.read_text(encoding="utf-8")):
+                scratch.unlink(missing_ok=True)
+                return
+        scratch.parent.mkdir(parents=True, exist_ok=True)
+        self._write(scratch, _dump({"base": revision, "case": case}))
+
     def load(self, key: str) -> dict:
-        unsaved = None
+        unsaved, outside = None, False
         if key == EXAMPLE:
             case, revision, draft = self._example(), EXAMPLE, False
         else:
@@ -193,8 +202,11 @@ class Creator:
             scratch = self._scratch(path)
             if scratch.exists():
                 kept = json.loads(scratch.read_text(encoding="utf-8"))
-                if kept["base"] == revision and kept["case"] != case:
-                    unsaved = kept["case"]
+                if kept["case"] != case:
+                    unsaved, outside = kept["case"], kept["base"] != revision
+                    # Whatever is typed next, the offered words have a copy.
+                    spare = self._new_version_path(path, ".unsaved")
+                    spare.write_bytes(_dump(unsaved))
         return {
             "key": key,
             "title": str(case.get("title", "")),
@@ -203,6 +215,7 @@ class Creator:
             "draft": draft,
             "example": key == EXAMPLE,
             "unsaved": unsaved,
+            "outside": outside,
             **notes_for(case, self.beats),
         }
 
@@ -210,7 +223,7 @@ class Creator:
         self.folder.mkdir(parents=True, exist_ok=True)
         slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "case"
         path, number = self.folder / f"{slug}.json", 2
-        while path.exists() or path.stem == EXAMPLE:
+        while path.exists() or path.stem == EXAMPLE or self._scratch(path).exists():
             path, number = self.folder / f"{slug}-{number}.json", number + 1
         return path
 
@@ -241,9 +254,10 @@ class Creator:
             return self.load(path.stem)
         path = self._path(key)
         if revision != self._revision(path):
+            self._remember(path, revision, case)
             raise ValueError(
-                "This case changed somewhere else, so it was not saved over. "
-                "Open it again to see the newer words."
+                "This case changed somewhere else, so it was not saved over. Open it "
+                "again to see the newer words. Yours are kept and offered back."
             )
         fair = notes_for(case, self.beats)["fair"]
         draft, data = self._draft(path), _dump(case)
@@ -257,9 +271,7 @@ class Creator:
             if draft.exists():
                 self._keep(draft)
             self._write(draft, data)
-        scratch = self._scratch(path)
-        if scratch.exists():
-            self._write(scratch, _dump({"base": self._revision(path), "case": case}))
+        self._scratch(path).unlink(missing_ok=True)  # the words are saved now
         return self.load(key)
 
     def play(self, key: str, revision: str, round_number: int) -> dict:
