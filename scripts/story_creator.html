@@ -450,6 +450,11 @@ const clueOptions=filter=>shown().filter(filter||(()=>true)).map(c=>[c.concept_i
 const head=(kind,title)=>h("div",{},h("p",{class:"hint"},kind),h("h2",{},title));
 const takeOut=(label,fn)=>h("button",{class:"quiet",onclick:fn},label);
 
+function shortName(c){
+  const had=!!c.name, both=!had||c.name===String(c.label).slice(0,40).trim();
+  return text("Short name",both?c.label:c.name,v=>{const t=v.trim();if(both)c.label=v;
+    if(t&&(had||t.length<=40))c.name=t.slice(0,40).trim();else delete c.name});
+}
 const forms={
   person(id){
     const p=person(id);if(!p)return null;
@@ -495,7 +500,7 @@ const forms={
     const lie=c.standing==="misleading", d=deception(id);
     const truths=cards().filter(x=>x.truth);
     return [head(lie?"Lie":"Clue",clueName(id)),
-      text("Short name",c.label,v=>{c.label=v;if(c.name)c.name=v.slice(0,40).trim()}),
+      shortName(c),
       text(lie?"What people say":"What the player learns",c.text,v=>c.text=v,{area:true}),
       h("div",{class:"row tog"},[["true","True clue"],["misleading","Lie"]].map(([v,l])=>h("button",{"aria-pressed":String(c.standing===v),onclick:()=>{if(c.standing!==v)change(()=>{c.standing=v;
         if(v==="true")C.deceptions=C.deceptions.filter(x=>x.concept_id!==id);else C.deceptions.push({concept_id:id,exposed_by:[]})})}},l))),
@@ -536,14 +541,14 @@ const forms={
   },
   story(){
     const b=C.brief_page;
-    const dropLine=i=>change(()=>{C.briefing.splice(i,1);C.briefing_voice_ms?.splice(i,1);
+    const dropLine=i=>change(()=>{C.briefing.splice(i,1);C.briefing_voice_ms?.splice(i);
       if(!b)return;const move=n=>n===null||n===undefined?n:Math.max(0,Math.min(n>i?n-1:n,C.briefing.length-1));
       for(const k of ["summary_line","where_line","when_line","questions_line","tonight_line"])if(b[k]!==undefined)b[k]=move(b[k]);
       b.people.forEach(p=>p.line=move(p.line))});
     return [head("The story","Opening and ending"),
       text("Name of the case",C.title,v=>C.title=v),
       h("h3",{},"Read aloud at the start"),
-      (C.briefing||[]).map((line,i)=>h("div",{},text(`Line ${i+1}`,line,v=>C.briefing[i]=v,{area:true}),C.briefing.length>1&&takeOut("Take this line out",()=>dropLine(i)))),
+      (C.briefing||[]).map((line,i)=>h("div",{},text(`Line ${i+1}`,line,v=>{C.briefing[i]=v;if(C.briefing_voice_ms?.[i])C.briefing_voice_ms[i]=null},{area:true,hint:C.briefing_voice_ms?.[i]&&"Recorded. Changing these words, or taking out an earlier line, turns the recording off, so the TV never says the old ones."}),C.briefing.length>1&&takeOut("Take this line out",()=>dropLine(i)))),
       h("button",{class:"small",onclick:()=>change(()=>(C.briefing=C.briefing||[]).push(`${SAMPLE} Another line to read out.`))},"+ Another line"),
       b&&h("h3",{},"Shown on screen"),
       b&&text("What happened",b.summary,v=>b.summary=v,{area:true}),
