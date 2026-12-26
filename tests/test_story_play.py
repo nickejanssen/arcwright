@@ -6,20 +6,29 @@ signs in, and the database is in memory.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shutil
 import urllib.request
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
 from sqlalchemy import select
 
+from api.main import app
 from api.routers.events import _get_or_create_session_state
-from engine.db.orm import Decision
+from api.routers.mini_games import require_valid_participant
+from api.tick_loop import _publisher_for
+from engine.db.orm import Decision, MiniGameRun, MiniGameSubmission
+from engine.mini_games.runtime import MiniGameRuntime
 from engine.session import choices
-from engine.session.phases import current_phase, tick
+from engine.session.phases import current_phase, tick, tick_active_sessions
 from scripts import story_play
 from scripts.evening_driver import invented_case, utc
 from scripts.host_net import port_busy
@@ -187,3 +196,113 @@ def test_one_call_serves_the_case_and_stop_leaves_nothing(
         process is not None and process.poll() is not None for process in running
     )
     assert not any(port_busy(port) for port in ports)
+
+
+async def test_a_phone_request_and_the_tick_never_wait_on_each_other(
+    tmp_path: Path,
+) -> None:
+    """The tick takes the delivery lock and then the database. A request takes
+    the database first. With two separate locks both would wait for ever."""
+    async with story_play.built_game(invented_case(tmp_path), 2) as game:
+        player = game.robots.seats[0].participant
+        who = SimpleNamespace(claims=SimpleNamespace(player_id=player))
+        async with game.factory() as db:
+            state = await current_phase(db, game.session_id)
+        assert state is not None
+
+        holding = asyncio.Event()
+        opened = 0
+
+        @asynccontextmanager
+        async def slow_factory() -> AsyncIterator[Any]:
+            nonlocal opened
+            opened += 1
+            if opened == 2:  # the tick now holds the delivery lock
+                holding.set()
+                await asyncio.sleep(0.3)
+            async with game.factory() as db:
+                yield db
+
+        app.dependency_overrides[require_valid_participant] = lambda: who
+        try:
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as phone:
+                ticking = asyncio.create_task(
+                    tick_active_sessions(
+                        slow_factory,  # type: ignore[arg-type]
+                        datetime.now(timezone.utc),
+                        _publisher_for,
+                    )
+                )
+                await holding.wait()
+                asked = asyncio.create_task(
+                    phone.post(
+                        f"/v1/sessions/{game.session_id}/me/ready",
+                        json={"phase_entry": state.entry},
+                    )
+                )
+                ticked, reply = await asyncio.wait_for(
+                    asyncio.gather(ticking, asked), timeout=10
+                )
+        finally:
+            app.dependency_overrides.pop(require_valid_participant)
+
+    assert ticked == 1
+    assert reply.status_code in (200, 409), reply.text
+
+
+@pytest.mark.parametrize("round_number", [1, 2, 3, 4])
+async def test_robots_play_each_live_mini_game(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, round_number: int
+) -> None:
+    """One look a second, as in a real game. Every robot move must be one the
+    engine takes, at the time it is made."""
+    began = datetime.now(timezone.utc)
+    clock = [began]
+    monkeypatch.setattr(story_play, "now", lambda: clock[0])
+
+    async with story_play.built_game(invented_case(tmp_path), round_number) as game:
+        publish = _get_or_create_session_state(game.session_id)[0].publish
+        seen: dict[str, Any] = {}
+        run = None
+        for _ in range(600):
+            async with game.factory() as db:
+                state = await current_phase(db, game.session_id)
+                run = await db.scalar(
+                    select(MiniGameRun)
+                    .where(MiniGameRun.started_at >= began)
+                    .order_by(MiniGameRun.started_at.desc())
+                )
+            assert state is not None
+            if run is not None and run.status in ("completed", "timed_out"):
+                break
+            playing = state.phase == "mini_game" and not (
+                state.briefing or state.result_run_id
+            )
+            clock[0] += timedelta(seconds=1 if playing else 10)
+            await game.robots_look(seen)
+            async with game.factory() as db:
+                await tick(db, game.session_id, clock[0], publish)
+                await db.commit()
+
+        assert run is not None, "the round's mini-game never started"
+        async with game.factory() as db:
+            moves = (
+                await db.scalars(
+                    select(MiniGameSubmission).where(
+                        MiniGameSubmission.run_id == run.run_id
+                    )
+                )
+            ).all()
+        board = MiniGameRuntime._mechanic_state(run)
+
+    assert moves, "no robot made a move"
+    assert [m.rejection_reason for m in moves if not m.is_accepted] == []
+    if "wanted" not in board and "jam_until" not in board:
+        return
+    # A race: nobody before your head start is over.
+    head_start = utc(run.started_at) + timedelta(seconds=story_play.RACE_HEAD_START)
+    assert min(utc(m.submitted_at) for m in moves) >= head_start
+    if "jam_until" in board:
+        assert board["finish"], "no robot opened its lock"

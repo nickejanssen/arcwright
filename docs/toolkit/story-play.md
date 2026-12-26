@@ -13,7 +13,7 @@ supersedes: []
 
 # Play any case from any round
 
-Version 1.0. Updated 2026-12-26. Canonical path `docs/toolkit/story-play.md`.
+Version 1.1. Updated 2026-12-26. Canonical path `docs/toolkit/story-play.md`.
 
 One command opens your case file as a real Nightcap game, at the round you
 pick. You play one seat. Three robots play the others, up to that round and on
@@ -91,7 +91,7 @@ is gone when you stop it.
 
 They search and share, file their reports, and say they are ready, a few
 seconds after each step opens. In a mini-game that the first finisher ends,
-they wait 60 seconds so you can win it. On a page only the host can turn, they
+they wait 30 seconds so you can win it, then play at a middling pace. On a page only the host can turn, they
 turn it if you have not after 90 seconds. These waits are guesses to tune by
 use.
 

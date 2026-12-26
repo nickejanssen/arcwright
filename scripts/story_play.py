@@ -53,7 +53,8 @@ from engine.case.authored import (  # noqa: E402
 )
 from engine.db.testing import make_sqlite_session_factory  # noqa: E402
 from engine.mini_games.plugins import default_registry  # noqa: E402
-from engine.mini_games.runtime import MiniGameRuntime  # noqa: E402
+from engine.mini_games.plugins._lock_race import is_hit  # noqa: E402
+from engine.mini_games.runtime import MiniGameRuntime, RunStateError  # noqa: E402
 from engine.session import phases  # noqa: E402
 from engine.session.case_seating import (  # noqa: E402
     CaseRefusedAtStartError,
@@ -68,6 +69,7 @@ from scripts.evening_driver import (  # noqa: E402
     evening_arc,
     invented_case,
     registered_arc,
+    utc,
 )
 from scripts.host_game import read_env  # noqa: E402
 from scripts.host_net import port_busy  # noqa: E402
@@ -95,7 +97,8 @@ ROBOTS = ("Robo Ada", "Robo Bea", "Robo Cal")
 LINEUP = ("shares", "hides", "gamer", "shares")
 # Robot pacing in the live game, in seconds. All are guesses to tune by use.
 ROBOT_PAUSE = 4  # before looking around, voting or saying ready
-RACE_HEAD_START = 60  # yours, in a mini-game that the first finisher ends
+ROBOT_SKILL = 0.4  # how quick a robot is, from 0 to 1
+RACE_HEAD_START = 30  # yours, in a mini-game that the first finisher ends
 MOVE_ON_AFTER = 90  # on a page only the host can turn, if you do not
 RACES = ("evidence-search-race", "lock-race")
 
@@ -444,16 +447,96 @@ class Robots(Evening):
         movers = [
             s for s in self.seats if not eligible or str(s.participant) in eligible
         ]
-        skill = {s.number: 0.4 for s in movers}
-        await self._act(
-            runtime,
-            run,
-            runtime._mechanic_state(run),
-            movers,
-            skill,
-            seen["since"],  # their moves are timed from when the game began
-            seen["done"],
-        )
+        # The races are judged by when a tap arrives, so they are played in real
+        # time. The driver's own moves are timed from the start of the game.
+        kind = runtime._decode_snapshot(run).mechanic_type
+        if kind == "lock-race":
+            await self._tap_lock(runtime, run, movers, waited - RACE_HEAD_START)
+        elif kind == "evidence-search-race":
+            await self._tap_search(runtime, run, movers, waited - RACE_HEAD_START)
+        else:
+            await self._act(
+                runtime,
+                run,
+                runtime._mechanic_state(run),
+                movers,
+                {s.number: ROBOT_SKILL for s in movers},
+                seen["since"],  # their moves are timed from when the game began
+                seen["done"],
+            )
+
+    async def _tap_lock(
+        self, runtime: MiniGameRuntime, run: Any, movers: list[Any], racing: float
+    ) -> None:
+        """At most one tap a seat each look: the latest moment just gone when
+        the gold was under its marker. If there was none, the next look tries."""
+        rules = runtime._decode_snapshot(run).rules
+        for seat in movers:
+            board = runtime._mechanic_state(run)
+            who = str(seat.character)
+            if run.status != "active" or who not in board["pins"]:
+                return
+            pin = board["pins"][who]
+            if who in board["finish"] or pin >= board["total"]:
+                continue
+            began = utc(datetime.fromisoformat(board["started_at"]))
+            arrived = round((self.clock.now - began).total_seconds() * 1000)
+            ready = max(
+                rules["lead_ms"],
+                board["since"][who] + int((1 - ROBOT_SKILL) * 6000),
+                board["jam_until"][who],
+                board["lock_until"][who],
+            )
+            earliest = max(ready, arrived - rules["max_lag_ms"])
+            hit = next(
+                (
+                    at
+                    for at in range(arrived, earliest - 1, -5)
+                    if is_hit(rules, board["seed"], pin, board["since"][who], at)
+                ),
+                None,
+            )
+            if hit is not None:
+                move = {"tap": True, "at_ms": hit}
+                await self._send(runtime, run, seat, f"pin-{pin}-{arrived}", move)
+
+    async def _tap_search(
+        self, runtime: MiniGameRuntime, run: Any, movers: list[Any], racing: float
+    ) -> None:
+        """Each seat finds its next item, a few seconds after its last."""
+        for seat in movers:
+            board = runtime._mechanic_state(run)
+            if run.status != "active":
+                return
+            claims = board.get("claims", {})
+            left = [
+                item
+                for item in board["wanted"]
+                if str(seat.character) not in claims.get(item, [])
+            ]
+            found = len(board["wanted"]) - len(left)
+            if not left or racing < found * (1 - ROBOT_SKILL) * 8:
+                continue
+            x, y = board["spots"][left[0]][0][:2]
+            move = {"action": "tap", "x": x, "y": y}
+            await self._send(runtime, run, seat, f"find-{left[0]}", move)
+
+    async def _send(
+        self,
+        runtime: MiniGameRuntime,
+        run: Any,
+        seat: Any,
+        key: str,
+        move: dict[str, Any],
+    ) -> None:
+        with suppress(RunStateError):  # somebody was quicker, or the game ended
+            await runtime.submit_action(
+                run.run_id,
+                f"{seat.number}-{key}",
+                seat.character,
+                move,
+                participant_id=seat.participant,
+            )
 
     async def _file(self, db: Any) -> None:
         session_id = self.clock.session_id
@@ -499,21 +582,58 @@ async def _checked_case(arc: ArcDefinition, path: Path) -> AuthoredCase:
     return case
 
 
-class _OneAtATime(AsyncSession):
-    """One database session at a time. The database is in memory with a single
-    connection, so two open at once would share one transaction."""
+class _Turn:
+    """Whose turn it is to touch the game.
 
-    gate: asyncio.Lock
+    The database is in memory with a single connection, so two sessions open at
+    once would share one transaction. The engine also has a delivery lock, which
+    its tick takes before the database and a request takes after it; as two
+    locks they can wait on each other for ever. So here they are one lock, which
+    the task that holds it may take again.
+    """
+
+    def __init__(self) -> None:
+        self.lock = asyncio.Lock()
+        self.owner: asyncio.Task[Any] | None = None
+        self.depth = 0
+
+    async def take(self) -> None:
+        task = asyncio.current_task()
+        if self.owner is not task:
+            await self.lock.acquire()
+            self.owner = task
+        self.depth += 1
+
+    def give_back(self) -> None:
+        self.depth -= 1
+        if not self.depth:
+            self.owner = None
+            self.lock.release()
+
+    @asynccontextmanager
+    async def delivery(self, session_id: UUID) -> AsyncIterator[None]:
+        """Stands in for ``phases.delivery_lock``."""
+        await self.take()
+        try:
+            yield
+        finally:
+            self.give_back()
+
+
+class _OneAtATime(AsyncSession):
+    """One database session at a time."""
+
+    turn: _Turn
 
     async def __aenter__(self) -> _OneAtATime:
-        await self.gate.acquire()
+        await self.turn.take()
         return self
 
     async def __aexit__(self, *exc: Any) -> None:
         try:
             await self.close()
         finally:
-            self.gate.release()
+            self.turn.give_back()
 
 
 @dataclass
@@ -540,10 +660,12 @@ async def built_game(case_path: Path, round_number: int) -> AsyncIterator[Built]
     from engine.session.service import _session_service
 
     store, _ = await make_sqlite_session_factory()
-    _OneAtATime.gate = asyncio.Lock()
+    turn = _OneAtATime.turn = _Turn()
     factory = async_sessionmaker(store, class_=_OneAtATime, expire_on_commit=False)
     before = database._engine, database._session_factory
     database._engine, database._session_factory = store, factory
+    delivery_lock = phases.delivery_lock
+    phases.delivery_lock = turn.delivery  # this process only
     try:
         arc = evening_arc(case_path)
         with registered_arc(arc):
@@ -578,6 +700,7 @@ async def built_game(case_path: Path, round_number: int) -> AsyncIterator[Built]
             yield Built(factory, robots, session_id, created.join_code, attempt_key)
     finally:
         database._engine, database._session_factory = before
+        phases.delivery_lock = delivery_lock
         await store.dispose()
 
 
