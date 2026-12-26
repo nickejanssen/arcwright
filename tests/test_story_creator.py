@@ -327,6 +327,20 @@ def test_saving_the_example_makes_a_copy(creator):
     assert list(creator.folder.glob("*.json"))
 
 
+def test_an_unfair_copy_of_the_example_is_saved_as_a_draft(creator):
+    example = creator.load("example")
+    case = copy.deepcopy(example["case"])
+    for lie in case["deceptions"]:
+        lie["exposed_by"] = []
+    saved = creator.save("example", example["revision"], case)
+    assert saved["draft"] and not saved["fair"]
+    assert saved["case"]["deceptions"][0]["exposed_by"] == []
+    path = creator.folder / f"{saved['key']}.json"
+    playable = json.loads(path.read_text(encoding="utf-8"))
+    assert notes_for(playable, creator.beats)["fair"]
+    assert playable["case_id"] == saved["case"]["case_id"]
+
+
 def test_unsaved_work_is_offered_back(creator):
     made = creator.new(ANSWERS)
     case = copy.deepcopy(made["case"])

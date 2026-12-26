@@ -266,9 +266,14 @@ class Creator:
             raise ValueError("There is nothing to save.")
         if key == EXAMPLE:
             path = self._unused_path(f"{case.get('title') or 'case'} copy")
-            case = {**case, "case_id": f"story-{secrets.token_hex(4)}"}
+            own = f"story-{secrets.token_hex(4)}"
+            case = {**case, "case_id": own}
+            fair = notes_for(case, self.beats)["fair"]
+            # An unfair copy is a draft over the untouched example, which plays.
             with path.open("xb") as made:
-                made.write(_dump(case))
+                made.write(_dump(case if fair else {**self._example(), "case_id": own}))
+            if not fair:
+                self._write(self._draft(path), _dump(case))
             return self.load(path.stem)
         path = self._path(key)
         # Checking takes a moment: look for an outside change after it, not before.
