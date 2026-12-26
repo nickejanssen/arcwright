@@ -734,7 +734,8 @@
         "AW-457",
         "AW-460",
         "AW-461",
-        "AW-462"
+        "AW-462",
+        "AW-466"
       ],
       "github": {
         "issue_number": 373,
@@ -4962,6 +4963,20 @@
       "github": {
         "issue_number": 791,
         "url": "https://github.com/nickejanssen/arcwright/issues/791"
+      }
+    },
+    {
+      "id": "AW-466",
+      "title": "The Story Creator: Make And Replay A Case Without Code",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "L",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-466-story-creator.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 796,
+        "url": "https://github.com/nickejanssen/arcwright/issues/796"
       }
     }
   ],
