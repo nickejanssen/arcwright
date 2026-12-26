@@ -253,13 +253,14 @@ class Creator:
                 made.write(_dump(case))
             return self.load(path.stem)
         path = self._path(key)
+        # Checking takes a moment: look for an outside change after it, not before.
+        fair = notes_for(case, self.beats)["fair"]
         if revision != self._revision(path):
             self._remember(path, revision, case)
             raise ValueError(
                 "This case changed somewhere else, so it was not saved over. Open it "
                 "again to see the newer words. Yours are kept and offered back."
             )
-        fair = notes_for(case, self.beats)["fair"]
         draft, data = self._draft(path), _dump(case)
         if fair:
             if path.read_bytes() != data:

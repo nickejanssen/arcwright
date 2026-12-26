@@ -11,7 +11,7 @@ import pytest
 from engine.arc.registry import load_arc_definition
 from engine.case.authored.loader import parse_authored_case
 from engine.case.authored.rules import check_case
-from scripts import arcwright
+from scripts import arcwright, story_creator
 from scripts.story_creator import Creator, CreatorServer
 from scripts.story_notes import notes_for
 from scripts.story_template import build_case
@@ -358,6 +358,23 @@ def test_a_refused_save_keeps_the_words_and_offers_them_back(creator):
     loaded = creator.load(made["key"])
     assert loaded["case"]["title"] == "Changed outside"
     assert loaded["unsaved"]["title"] == "Mine" and loaded["outside"]
+
+
+def test_a_change_made_while_saving_is_not_written_over(creator, monkeypatch):
+    made = creator.new(ANSWERS)
+    checked = story_creator.notes_for
+
+    def checked_slowly(*args):
+        _change_outside(creator, made["key"])
+        return checked(*args)
+
+    monkeypatch.setattr(story_creator, "notes_for", checked_slowly)
+    with pytest.raises(ValueError, match="offered back"):
+        creator.save(made["key"], made["revision"], _retitled(made, "Mine"))
+    monkeypatch.undo()
+    loaded = creator.load(made["key"])
+    assert loaded["case"]["title"] == "Changed outside"
+    assert loaded["unsaved"]["title"] == "Mine"
 
 
 def test_unsaved_words_survive_a_change_from_outside(creator):
