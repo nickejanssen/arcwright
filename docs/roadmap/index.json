@@ -735,7 +735,9 @@
         "AW-460",
         "AW-461",
         "AW-462",
-        "AW-466"
+        "AW-466",
+        "AW-467",
+        "AW-468"
       ],
       "github": {
         "issue_number": 373,
@@ -4977,6 +4979,34 @@
       "github": {
         "issue_number": 796,
         "url": "https://github.com/nickejanssen/arcwright/issues/796"
+      }
+    },
+    {
+      "id": "AW-467",
+      "title": "Story Creator, First Working Version",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-467-story-creator-first-version.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 799,
+        "url": "https://github.com/nickejanssen/arcwright/issues/799"
+      }
+    },
+    {
+      "id": "AW-468",
+      "title": "Play Any Case From Any Round",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [],
+      "path": "docs/roadmap/tasks/AW-468-play-any-case-from-any-round.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 800,
+        "url": "https://github.com/nickejanssen/arcwright/issues/800"
       }
     }
   ],

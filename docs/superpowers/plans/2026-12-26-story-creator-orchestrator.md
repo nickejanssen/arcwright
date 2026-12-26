@@ -60,7 +60,7 @@ This is the outgoing orchestrator's view (*Inferred*, not approved). Test it; do
 
 ## The order of work
 
-**Step 0 is done (26 December).** The steps, sizes, files and the brief for the first build are now in [the build plan](2026-12-26-story-creator-build-plan.md), which replaces the table that was here. The evidence is in [the research page](../../design/authoring/story-creator-research.md). Gate 1 is waiting for Nico.
+**Step 0 is done (26 December).** The steps, sizes, files and the brief for the first build are now in [the build plan](2026-12-26-story-creator-build-plan.md), which replaces the table that was here. The evidence is in [the research page](../../design/authoring/story-creator-research.md). Gate 1 was answered the same day (D-232): a first version is being built as AW-467 and AW-468.
 
 ### Step 0 in detail
 

@@ -15,7 +15,7 @@ supersedes: []
 # Story Creator Build Plan
 
 > Last updated: 2026-12-26
-> Status: Draft. **Nothing here may be built until Nico answers Gate 1.**
+> Status: Active. Gate 1 answered on 26 December 2026 (D-232): build a first working version now.
 > Canonical path: docs/superpowers/plans/2026-12-26-story-creator-build-plan.md
 > Task: [AW-466](../../roadmap/tasks/AW-466-story-creator.md). Evidence: [the research page](../../design/authoring/story-creator-research.md). Rules and roles: [the orchestrator page](2026-12-26-story-creator-orchestrator.md).
 
@@ -23,24 +23,24 @@ supersedes: []
 
 | You are | Do this |
 | --- | --- |
-| Nico | Click the [mock-up](https://claude.ai/artifact/4wNPMuA3m6bBL4AqgvmcAQ), then answer the question below |
-| The orchestrator | Record his answer with `/scribe`, open a task for step 1, then hand over [its brief](#the-brief-for-step-1) |
-| A builder | Read only the brief for your step and the files it names |
+| Nico | Wait for the first version, then make a case in it |
+| The orchestrator | Check both builds, join them, and put the page in front of Nico before any merge |
+| A builder | Read your task: [AW-467](../../roadmap/tasks/AW-467-story-creator-first-version.md) (the page) or [AW-468](../../roadmap/tasks/AW-468-play-any-case-from-any-round.md) (playing a case) |
 
-## Gate 1: the one question
+## What Nico decided, and what is still open
 
-**Shall we build Arcwright's own small story creator, instead of adopting Twine, articy or Arcweave?** Recommended: yes.
+He asked for a first version he will love, that looks like comparable products, works with Arcwright and Nightcap, and makes a new case easy (D-232). He left build or adapt open. **The choice made: build, on our own question editor's pattern.** Nothing we looked at checks whether a mystery is fair.
 
-A yes would replace these earlier decisions, and he should be told so:
+**The first version takes the core of steps 1, 2, 5 and 6 below,** in two builds that share no files:
 
-- **D-122:** adopt first. His requirement that he can read and change a story graphically stays.
-- **D-117:** write case 2 in an adopted tool and compare it with case 1. Case 2 would be written in ours.
-- **D-114:** still the rule. This would use its exception, building our own version for a strong purpose.
-- **AW-306** (importer) would close as not needed. **AW-317** would lose its "no general editor" rule and join step 3.
+| Build | What it gives | Task |
+| --- | --- | --- |
+| The creator | New case, board, forms, live notes, save and undo | AW-467 |
+| Play it | Any case opens as a real game at any round, with robots in the other seats | AW-468 |
 
-**Ask separately, later:** whether `docs/prd/03-scope.md` should still say Arcwright is "not a no-code platform".
+They meet at one agreed call, `start(case_path, round_number)`, so both can go at once. Steps 3, 4, 7 and 8 come after he has tried it.
 
-**If he says adopt:** start with Twine and an importer (AW-306). Steps 2, 4 and 7 still apply, because no adopted tool gives us those.
+**Still open, to ask him after he has tried it:** whether case 2 is written in this creator (D-117), whether AW-306 and AW-317 close, and whether `docs/prd/03-scope.md` should still say "not a no-code platform".
 
 ## The steps
 
@@ -57,7 +57,7 @@ Sizes: **S** is one chat and one pull request. **M** is two or three. All sizes 
 | **7. Learn from play** | What real players found, missed and enjoyed, on each clue | Quick | Quick: the next edit is obvious | He changes one thing because of it | S, Sonnet | A reader for playtest records | 6, and a real playtest |
 | **8. A stranger writes** | A writer who can't code makes a case from the guide alone | No code, intuitive | No code: D-129 is proved | They finish and say it was fun | No build. Nico invites them | The guide | 6 |
 
-**Order:** 1, 2, then 3 and 4 in either order, 5, 6, 7, 8. One builder at a time.
+**Order:** 1, 2, then 3 and 4 in either order, 5, 6, 7, 8. The first version runs two builders at once, on separate files (D-232); after that, one at a time.
 
 **Stop rule:** after step 2, Nico makes one real change to case 1a. If it isn't quicker and more enjoyable than today, stop and rethink before step 3.
 
@@ -74,7 +74,7 @@ Sizes: **S** is one chat and one pull request. **M** is two or three. All sizes 
 
 | Left out | Why |
 | --- | --- |
-| A canvas of boxes and arrows | The case is about which clue proves what. Rounds and truths show that better |
+| A free canvas where scenes are joined by hand | He wants it to look like comparable products (D-232), so the board has cards and lines. The lines show what proves what, and are drawn for the writer |
 | AI that writes or suggests story | People write (principle 2). An AI "find me a hole" button would need his yes and a spending limit. The rules and robots come first, and cost nothing |
 | Accounts, sharing, writing with others, a hosted website | One writer, on one PC, until a stranger needs it (step 8) |
 | Writing from a phone | The page will fit a phone, but it runs on the PC. Opening it to the network needs a sign-in decision |
@@ -82,60 +82,12 @@ Sizes: **S** is one chat and one pull request. **M** is two or three. All sizes 
 | Other kinds of game | The engine stays neutral, but nothing extra is built for a second game yet |
 | A new case file format | One file, one truth. No copies to drift |
 
-## The brief for step 1
+## The hard part of playing a case
 
-Paste this into a new Sonnet chat **after** Gate 1 is answered yes, with its task number filled in.
-
-```text
-Build step 1 of the Arcwright story creator: a local page where a writer who can't code opens a case, changes its words, sees at once what broke, saves and undoes. Task: AW-NNN (issue #NNN), under AW-466. One pull request.
-
-Read first, and nothing else until you need it:
-- AGENTS.md
-- docs/superpowers/plans/2026-12-26-story-creator-build-plan.md
-- docs/design/authoring/story-creator-research.md, "How a case is changed today"
-- scripts/toolkit_question_editor.py, scripts/question_editor.html and tests/test_toolkit_question_editor.py. Copy this pattern: local server, token, host check, saved revision, review, undo
-- engine/case/authored/models.py, rules.py and loader.py
-- The mock-up, for layout and feel: https://claude.ai/artifact/4wNPMuA3m6bBL4AqgvmcAQ
-
-What it does:
-1. `python scripts/arcwright.py story` opens the page in the browser on case 1a. `--sample` opens a scratch copy of the invented case, made with invented_case() in scripts/evening_driver.py, which fits it to case 1a's rounds. `--case <path>` opens another file.
-2. It shows rounds, the places and people in each, and the clues each one gives. It names lies as lies. Hidden bookkeeping facts never appear as clues.
-3. Tapping a card opens its words: name, what players read, what they see on arrival, a person's replies. Only words change in this step. IDs, links and rounds are read-only.
-4. The engine's own check (check_authored_case_file) runs shortly after typing stops, on the unsaved text. scripts/story_notes.py turns each result into plain words that say what is wrong, why it matters and which card to open. No rule name or ID ever reaches the page.
-5. One extra note the engine does not give: a visible clue that no place, reply or opening gives. Do this in scripts/story_notes.py. Do not change engine rules.
-6. Save writes the same case file. First it copies the old file to a `versions` folder beside it, with the date and time in the name. Never delete a version. If the copy fails, do not save. If the file changed outside the page, refuse and say so.
-7. A save that would make the case unfair is refused, and the notes say why. Undo restores the last save.
-8. Changing a line that has a recorded voice (briefing_voice_ms) warns that the recording will no longer match.
-9. After saving, the page says how to see it: type `new` in the launcher window. The Play button is step 2; do not add a dead one.
-
-Never:
-- Put case names, clue words or solutions in git, logs, errors, test output, screenshots or the pull request. Tests and pictures use the invented case only.
-- Commit anything under nightcap/cases/local/, or open the real case in a test.
-- Start or stop Nico's game, database or launcher.
-- Add a dependency, change engine/, or write logic for the arc in the page.
-- Send the case anywhere. The server listens on 127.0.0.1 only.
-
-Done when:
-- [ ] The page opens the sample, a word is changed and saved, and the file differs only in that word
-- [ ] The old file is in `versions`, byte for byte, and Undo brings it back
-- [ ] For each check A1 to A10, a test shows the broken sample gives a plain note with no ID or rule name
-- [ ] A clue nobody can find gets a note
-- [ ] A file changed outside the page is not overwritten
-- [ ] A wrong token and a wrong host are refused
-- [ ] Notes appear within 3 seconds of typing stopping, on the real case, timed without printing any of it (the check alone took about 1.4 s)
-- [ ] Seen in a browser at 1280 and 375 px wide, with nothing cut off, using the sample
-- [ ] docs/toolkit/story-creator.md: where to start, what you need, which window each command runs in, what "it worked" looks like, and common failures. Followed once from the top
-- [ ] Ruff, the new tests and tests/test_toolkit_question_editor.py pass
-
-Every label and note on the page is new wording for Nico. Show him the page before merge. Then an independent review on the exact commit. Do not merge it yourself.
-```
-
-### The design question in step 2, so it isn't found late
-
-The robots play on a database held in memory, with a clock the program moves (`scripts/evening_driver.py`). The game's screens talk to a running server. Step 2 has to let a real phone screen join a room the robots prepared. **Try that first, on its own, with the invented case.** If it needs a change across engine modules, stop for a design review (a hard rule in `AGENTS.md`).
+The robots play on a database held in memory, with a clock the program moves (`scripts/evening_driver.py`). The game's screens talk to a running server. AW-468 has to let a real phone screen join a room the robots prepared. **Try that first, on its own, with the invented case.** If it needs a change across engine modules, stop for a design review (a hard rule in `AGENTS.md`).
 
 ## Cost and care
 
 - No spending, new accounts or new dependencies in any step.
-- One builder chat at a time. Check the weekly limit before each one.
+- Check the weekly limit before each build. Stop at 40% unless Nico raises it.
 - Each step ends with Nico using it. "Works" means seen in the real page and, from step 2, the real game.
