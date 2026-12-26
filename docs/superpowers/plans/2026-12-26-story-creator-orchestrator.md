@@ -45,7 +45,7 @@ In practice: a writer who has never seen code opens a page, sees a case as a sto
 | Editing a case without opening the file | Not built | AW-306 |
 | Starting a new case or game from a template | Not built | AW-385 (toolkit M7) |
 
-**What a writer faces now.** Case 1a is one 112 KB data file with 139 concepts, 76 places to search or question, 14 deceptions and 15 opening entries, plus a 34 KB file for the evening. Changing one line means editing data by hand, running a terminal command and restarting the game.
+**What a writer faces now.** Case 1a is one 112 KB data file with 139 concepts, 76 places to search or question, 14 deceptions and 15 opening entries, plus a 34 KB file for the evening. Changing one line means editing data by hand, running a terminal command and making a new room. The engine does not need a restart; the first version of this page said it did.
 
 ## The shape to test first
 
@@ -60,16 +60,7 @@ This is the outgoing orchestrator's view (*Inferred*, not approved). Test it; do
 
 ## The order of work
 
-| Step | What Nico gets | Done when |
-| --- | --- | --- |
-| **0. Learn** (one session, no product code) | One page: how a case is made today and where the time goes, what the best tools do, and what we should copy | Every claim is linked, and both routes in Gate 1 have been tried or read up on, as [step 0](#step-0-in-detail) says |
-| **Gate 1** | A clickable mock-up of the loop, plus one question | He has clicked it and answered |
-| **1. One line, end to end** | Open a case, change words, see the check, play it | Nico changes a line and sees it in the game, unaided |
-| **2. See the story** | A map of scenes, clue routes to each truth, and who knows what when | He finds a weak clue route by looking, not by being told |
-| **3. Change the story** | Add and edit people, clues, lies and scenes; undo; saved versions side by side | A whole small case is built without opening a file |
-| **4. Case 2** | Start from a template. Nico writes it (D-153) | Case 2 passes the check and is played by robots, then by people |
-| **5. Learn from play** | What players found, missed and enjoyed, shown on the case itself | He makes one change because of it |
-| **6. A stranger writes** (D-129) | A writer who can't code makes a case from the guide alone | They finish, and say whether it was fun |
+**Step 0 is done (26 December).** The steps, sizes, files and the brief for the first build are now in [the build plan](2026-12-26-story-creator-build-plan.md), which replaces the table that was here. The evidence is in [the research page](../../design/authoring/story-creator-research.md). Gate 1 is waiting for Nico.
 
 ### Step 0 in detail
 
