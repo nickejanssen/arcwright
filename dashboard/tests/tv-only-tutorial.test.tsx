@@ -83,7 +83,7 @@ for (const [name, raw] of [
         assert.equal(phone.container.querySelector("img"), null);
         assert.deepEqual(
           phone.buttons().map((b) => b.getAttribute("aria-label")),
-          ["Menu"],
+          ["Pause", "Menu"],
           `line ${i + 1}`,
         );
         seen.add(phone.container.innerHTML);

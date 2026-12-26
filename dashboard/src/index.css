@@ -83,6 +83,10 @@ html[data-reduce-motion="always"] *::after {
   padding-bottom: 0.625rem;
   border-bottom: var(--border-w) solid var(--border);
 }
+.sh-phone-tools {
+  display: flex;
+  gap: min(0.75rem, 2.4vw);
+}
 .sh-brand {
   color: var(--accent);
   font-family: var(--font-disp);
@@ -3943,10 +3947,12 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
   order: 2;
   margin-inline-start: auto;
 }
-/* The menu shares the clock's row, at its end. */
+/* Pause and the menu share the clock's row, at its end. */
 .snf-phone .snf-head {
   gap: min(0.75rem, 2.4vw);
-  padding-inline-end: calc(clamp(44px, 2.75rem, 52px) + min(0.75rem, 2.4vw));
+  padding-inline-end: calc(
+    2 * (clamp(44px, 2.75rem, 52px) + min(0.75rem, 2.4vw))
+  );
 }
 .snf-phone .snf-timer {
   font-size: min(1.6rem, 8vw);
@@ -3955,6 +3961,23 @@ html[data-text-size="xlarge"] .rd-mini-game .snf-phone .snf-feedback {
   order: 1;
   padding-inline: 0.5rem;
   font-size: min(1rem, 4.2vw);
+}
+/* On the narrowest phones the row closes up so all five still fit a thumb. */
+@media (max-width: 360px) {
+  .snf-phone .snf-head {
+    gap: 0.2rem;
+    padding-inline-end: calc(2 * (clamp(44px, 2.75rem, 52px) + 0.2rem));
+  }
+  .sh-phone:has(.snf-phone .snf-board) .sh-phone-tools {
+    gap: 0.2rem;
+  }
+  .snf-phone .snf-timer {
+    font-size: 6vw;
+  }
+  .snf-phone .snf-double-badge {
+    padding-inline: 0.3rem;
+    font-size: 4vw;
+  }
 }
 /* A short phone gives the picture the second row of scores. */
 @media (max-height: 740px) and (min-width: 360px) {

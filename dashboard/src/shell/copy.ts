@@ -188,10 +188,6 @@ export const copy = {
     roomClosed: "This room has closed. The new code is on the TV.",
   },
 
-  paused: {
-    phone: "Paused. Tap Menu, then Resume, when everyone is back.",
-  },
-
   menu: {
     button: "Menu",
     title: "Menu",

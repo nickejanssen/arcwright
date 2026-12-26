@@ -345,7 +345,7 @@ export function PhoneView(props: PhoneViewProps) {
         </>
       );
     } else if (resolved.kind === "paused") {
-      body = <p className="sh-title">{copy.paused.phone}</p>;
+      body = <p className="sh-title">{copy.tv.paused}</p>;
     } else if (resolved.kind === "ended") {
       body = <p className="sh-title">{copy.seated.gameOver}</p>;
     } else if (resolved.kind === "phase" && round) {
