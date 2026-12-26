@@ -202,7 +202,7 @@ function useFit(counts: number[], cards: string) {
 
 const FULL = 1;
 // How dark the map is where nobody has been this round.
-const DIM = 0.55;
+const DIM = 0.35;
 
 // The number and colour an agent wears here, on the map and in the ledger.
 function Seat({ seat }: { seat: number }) {
@@ -457,38 +457,39 @@ function Table({
           )}
         </div>
       )}
-      <ul className="tv-shared" ref={list}>
-        {shown.map((card, i) => {
-          if (printed[i] === AWAY) return null;
-          const by = who(card.participantId);
-          return (
-            <li
-              key={card.seq}
-              className="tv-shared-card"
-              data-short={
-                card.found.map((f) => f.name ?? f.label).join().length <=
-                  SHORT || undefined
-              }
-            >
-              <p className="tv-shared-top">
-                {by.seat !== null && <Seat seat={by.seat} />}{" "}
-                <span>{copy.round.tvShows(by.name)}</span>{" "}
-              </p>
-              <Finds card={card} printed={printed[i]} />{" "}
-              {/* The map rings a place it has; anything else is named. */}
-              {!places.has(card.subjectId) && (
-                <p className="tv-shared-who">
-                  {card.subjectName ?? card.subjectLabel}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {cards.length === 0 && (
+      {cards.length === 0 ? (
         <p className="tv-found-line">
           No finds shared yet. Tap Show everyone on a finding.
         </p>
+      ) : (
+        <ul className="tv-shared" ref={list}>
+          {shown.map((card, i) => {
+            if (printed[i] === AWAY) return null;
+            const by = who(card.participantId);
+            return (
+              <li
+                key={card.seq}
+                className="tv-shared-card"
+                data-short={
+                  card.found.map((f) => f.name ?? f.label).join().length <=
+                    SHORT || undefined
+                }
+              >
+                <p className="tv-shared-top">
+                  {by.seat !== null && <Seat seat={by.seat} />}{" "}
+                  <span>{copy.round.tvShows(by.name)}</span>{" "}
+                </p>
+                <Finds card={card} printed={printed[i]} />{" "}
+                {/* The map rings a place it has; anything else is named. */}
+                {!places.has(card.subjectId) && (
+                  <p className="tv-shared-who">
+                    {card.subjectName ?? card.subjectLabel}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </>
   );
