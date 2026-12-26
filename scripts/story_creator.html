@@ -417,6 +417,7 @@ function drawNotes(){
     tips.length?h("details",{},h("summary",{},`${tips.length} smaller ${tips.length===1?"thing":"things"} to look at`),tips.map(card)):"");
 }
 async function check(){
+  await saving;
   const mine=++seq;
   try{
     const result=await api("/check",{key,revision,case:C});
@@ -567,9 +568,7 @@ function drawForm(){
 }
 
 /* ---------- cases ---------- */
-function open(data){
-  C=data.case;key=data.key;revision=data.revision;notes=data.notes;fair=data.fair;draft=data.draft;
-  savedText=JSON.stringify(C);history=[];sel=null;find="";checking=false;
+function showBanner(data){
   const banner=$("banner");banner.style.display="none";
   const say=(...kids)=>{banner.replaceChildren(...kids);banner.style.display="flex"};
   if(data.unsaved)say("You have changes you hadn't saved.",
@@ -577,27 +576,47 @@ function open(data){
     h("button",{onclick:()=>banner.style.display="none"},"Leave them"));
   else if(data.example)say("This is the made-up example. Change anything; saving makes your own copy.");
   else if(data.draft)say("This is a draft with something to fix. The game still uses your last fair version.");
+}
+function open(data){
+  clearTimeout(checkTimer);seq++;
+  C=data.case;key=data.key;revision=data.revision;notes=data.notes;fair=data.fair;draft=data.draft;
+  savedText=JSON.stringify(C);history=[];sel=null;find="";checking=false;
+  showBanner(data);
   drawChrome();drawList();drawBoard();drawForm();
 }
-async function load(which){
-  try{open(await api("/load",{key:which}));$("dlg").close()}catch(e){toast(e.message)}
+/* Before another case takes this one's place: let a save finish, then put words
+   still waiting for their check into this case's recovery file. */
+async function keep(){
+  await saving;
+  if(C&&key!=="example"&&(dirty()||checking))await api("/check",{key,revision,case:C});
 }
-async function save(){
-  clearTimeout(checkTimer);seq++;
-  const kept=history, chosen=sel, was=key;
+/* The example has no recovery file, so leaving it really does drop changes. */
+const mayLeave=()=>key!=="example"||!dirty()||confirm("Your changes to the example will be lost. Go on anyway? To keep them, press Cancel, then Save my copy.");
+async function load(which){
+  try{await keep();open(await api("/load",{key:which}));$("dlg").close()}catch(e){toast(e.message)}
+}
+let saving=null;
+function save(){return saving||=write().finally(()=>saving=null)}
+/* Saving never replaces the case on screen: it may hold words typed meanwhile. */
+async function write(){
+  const was=key;
   try{
     const data=await api("/save",{key,revision,case:C});
-    open(data);history=kept;sel=chosen;if(was!==data.key)history=[];
-    drawChrome();drawList();drawBoard();drawForm();
+    key=data.key;revision=data.revision;draft=data.draft;notes=data.notes;fair=data.fair;
+    if(was!==key){history=[];C.case_id=data.case.case_id}
+    savedText=JSON.stringify(data.case);
+    if(!dirty()){clearTimeout(checkTimer);seq++;checking=false}
+    showBanner(data);drawChrome();drawList();drawBoard();drawNotes();
     toast(data.draft?"Saved as a draft. Fix the red notes to play it.":"Saved. The older version is kept.");
     return true;
-  }catch(e){checking=false;drawChrome();toast(e.message);return false}
+  }catch(e){after(true);toast(e.message);return false}
 }
 async function undo(){
   if(!history.length)return;
   C=JSON.parse(history.pop());after(false);
 }
 async function play(round){
+  await saving;
   if(dirty()&&!await save())return;
   if(!fair)return toast("Fix the red notes first.");
   toast("Starting the game…");
@@ -617,13 +636,14 @@ function dialog(...kids){
 }
 async function chooseCase(){
   try{({cases}=await api("/cases"))}catch(e){return toast(e.message)}
-  dialog(h("h2",{},"Your cases"),h("div",{class:"caselist"},cases.map(c=>h("button",{type:"button",class:c.key===key?"go":"",onclick:()=>{if(dirty()&&c.key!==key&&!confirm("Open another case? Your unsaved changes are kept for next time."))return;load(c.key)}},
+  dialog(h("h2",{},"Your cases"),h("div",{class:"caselist"},cases.map(c=>h("button",{type:"button",class:c.key===key?"go":"",onclick:()=>{if(!mayLeave())return;if(key!=="example"&&c.key!==key&&dirty()&&!confirm("Open another case? Your unsaved changes are kept for next time."))return;load(c.key)}},
       h("span",{},c.title),h("small",{},c.example?"Example":c.draft?"Draft":"")))),
     h("div",{class:"row"},h("button",{type:"button",class:"go",onclick:newCase},"Start a new case"),h("button",{type:"button",value:"close"},"Close")));
 }
 
 /* ---------- new case: one question at a time ---------- */
 function newCase(){
+  if(!mayLeave())return;
   const a={title:"",happened:"",people:["","","",""],culprit:-1,how:"",lie:""};
   let step=0;
   const named=()=>a.people.map(p=>p.trim()).filter(Boolean);
@@ -645,7 +665,7 @@ function newCase(){
       const problem=questions[step][3]();
       if(problem)return draw(problem);
       if(!last){step++;return draw()}
-      try{const data=await api("/new",{answers:{...a,people:named()}});$("dlg").close();open(data);tab("board");toast("Your case is ready. It is fair and can be played as it is.")}
+      try{await keep();const data=await api("/new",{answers:{...a,people:named()}});$("dlg").close();open(data);tab("board");toast("Your case is ready. It is fair and can be played as it is.")}
       catch(e){draw(e.message)}
     };
     dialog(h("div",{class:"dots","aria-label":`Question ${step+1} of ${questions.length}`},questions.map((_,i)=>h("i",{class:i<=step?"on":""}))),

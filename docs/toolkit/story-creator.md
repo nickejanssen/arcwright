@@ -109,6 +109,7 @@ python scripts/arcwright.py story --cases "C:\path\to\your\cases"
 | "The story creator has stopped" | The window from step 1 was closed. Run step 1 again |
 | "This case changed somewhere else" | It was edited outside the page. Open it again from the case name, then redo your change |
 | "You have changes you hadn't saved" | **Bring them back** restores them |
+| "Your changes to the example will be lost" | The example keeps nothing unsaved. Press **Cancel**, then **Save my copy** |
 | No Play button | Expected until AW-468 is in your copy of the project |
 | `ModuleNotFoundError` | You are not in the project folder, or the packages are not installed: `pip install -r requirements.txt` |
 
