@@ -168,7 +168,9 @@ These were learned the hard way and used to live only in one tool's private note
 
 ## Next safe action
 
-Orchestrators: start from [the 15 December handoff](docs/roadmap/operations/orchestrator-handoff.md#claude-orchestrator-handoff-15-december-2026); the run order below is historical (2026-11-16). Builders: open the task you were given on GitHub. Confirm its prerequisites against main. Write a plan and stop for founder approval, unless the task says it is a break-fix or documentation-only.
+**Engine orchestrator (26 December, D-231):** start from [the story creator handoff](docs/superpowers/plans/2026-12-26-story-creator-orchestrator.md). Nightcap work stays in the [world-class work list](docs/superpowers/plans/2026-12-25-world-class-work-list.md).
+
+Older: orchestrators started from [the 15 December handoff](docs/roadmap/operations/orchestrator-handoff.md#claude-orchestrator-handoff-15-december-2026); the run order below is historical (2026-11-16). Builders: open the task you were given on GitHub. Confirm its prerequisites against main. Write a plan and stop for founder approval, unless the task says it is a break-fix or documentation-only.
 
 ### Run order from 2026-11-16
 
@@ -441,3 +443,4 @@ Add one dated entry per merged pull request: what changed, why, which checks cov
 - **2026-12-25** AW-462, package E4 (#772): the host's Move on, or a mini-game's own clock, no longer collides with a player's tap. Anything that changes a mini-game run must hold the session row before the run row: load it with `_load_run(to_change=True)` in `engine/mini_games/runtime.py`. That hold must not be a shared one (`KEY SHARE`), or steady tapping keeps Move on and the tick waiting. SQLite can't show this fault; `scripts/tap_collision_check.py` checks it on real Postgres in its own temporary database (about a minute). Not yet seen in a live game. This line is in the same pull request as its change.
 - **2026-12-26** D-229 (AW-420, #679): the founder's playtest stopped at the tutorial, because phones ran practice taps and pictures beside the TV. The tutorial is now on the TV only; each phone shows "The tutorial is on the TV." and nothing to tap but the menu. Do not bring practice taps back. The engine's timed responses (`engine/session/timed_responses.py`) stay, but no arc uses them now.
 - **2026-12-26** D-230: every phone has a pause button beside the menu while a game runs, and the paused screen has a Resume button (`dashboard/src/shell/PhoneFrame.tsx`). Any player may use them, as D-133 decided. Anything added to the phone bar must still fit the Search and Find row at 320 px (`tv-zones` checks it).
+- **2026-12-26** D-231 (AW-466, #796): the next orchestrator works on the engine, on a no-code story creator first used for new Nightcap cases. The handoff, plan and prompt are in `docs/superpowers/plans/2026-12-26-story-creator-orchestrator.md`. No creator exists yet (AW-306 was never started). Nothing is approved to build until its Gate 1.

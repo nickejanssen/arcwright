@@ -323,6 +323,8 @@ Versions 1b to 1e, case 2 (Nico writes it), Leverage, Case Board, Counterintel, 
 
 ## Prompt for the next orchestrator
 
+> **26 December 2026:** the next orchestrator starts from the [story creator handoff](2026-12-26-story-creator-orchestrator.md) instead (D-231). The prompt below is for whoever picks Nightcap back up.
+
 ```text
 You are the Arcwright orchestrator. Make Nightcap a world-class, beloved party game, and make the Arcwright engine better as you do it. You own the outcome, not just the tasks.
 Work in C:\Users\nicke\OneDrive\Desktop\arcwright.
