@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 
 import { act, createElement } from "react";
+import type { Controls } from "../src/api/controls";
 import type { LobbyState } from "../src/api/lobby.js";
 import type { RoundState } from "../src/api/round.js";
 import { PhoneView } from "../src/screens/WaitingScreen.js";
@@ -82,15 +83,22 @@ function tv(l: LobbyState | null, r: RoundState | null, extra = {}) {
   });
 }
 
-function phone(l: LobbyState | null, r: RoundState | null, extra = {}) {
+function phone(
+  l: LobbyState | null,
+  r: RoundState | null,
+  {
+    controls: used = controls,
+    ...feed
+  }: { controls?: Controls; gone?: true } = {},
+) {
   return createElement(PhoneView, {
     sessionId: "game-uuid-1111",
     displayName: "Jordan",
     joinCode: "K7QP",
     joinUrl: "https://app.test/join?code=K7QP",
-    feed: { lobby: l, round: r, unreachable: false, gone: false, ...extra },
+    feed: { lobby: l, round: r, unreachable: false, gone: false, ...feed },
     role: "player",
-    controls,
+    controls: used,
     settings: DEFAULT_SETTINGS,
     onSettingsChange: () => undefined,
     slots: {},
@@ -224,18 +232,47 @@ test("screen 3, the phone seated: greeting, waiting words, who is at the table, 
   await page.unmount();
 });
 
-test("screen 23 on the phone: paused words, and Resume is in the menu", async () => {
-  const page = await mount(
-    phone(lobby({ status: "paused" }), round({ status: "paused" })),
+test("any player can pause from the phone's own bar, and resume from the paused screen", async () => {
+  const calls: string[] = [];
+  const asked = {
+    ...controls,
+    pause: async () => void calls.push("pause"),
+    resume: async () => void calls.push("resume"),
+  };
+  const view = (status: string) =>
+    phone(lobby({ status }), round(), { controls: asked });
+  const page = await mount(view("active"));
+  const pause = page.container.querySelector<HTMLButtonElement>(
+    '[aria-label="Pause"]',
   );
-  assert.ok(
-    page
-      .text()
-      .includes("Paused. Tap Menu, then Resume, when everyone is back."),
-  );
+  assert.ok(pause, "a player who is not the host sees Pause without a menu");
+  pause.click();
+  assert.deepEqual(calls, ["pause"]);
+
+  await page.rerender(view("paused"));
+  assert.ok(page.text().includes("Paused"));
+  assert.equal(page.container.querySelector('[aria-label="Pause"]'), null);
+  await page.click("Resume");
+  assert.deepEqual(calls, ["pause", "resume"]);
   await page.click("Menu");
-  assert.ok(page.button("Resume"));
+  assert.ok(page.button("Resume"), "it is still in the menu too");
   assertNoSecrets(page.text(), page.container.innerHTML);
+  await page.unmount();
+});
+
+test("a pause that fails says so, and the game goes on", async () => {
+  const page = await mount(
+    phone(lobby({ status: "active" }), round(), {
+      controls: {
+        ...controls,
+        pause: async () => {
+          throw new Error("offline");
+        },
+      },
+    }),
+  );
+  await page.click("Pause");
+  assert.ok(page.text().includes("That did not work. Try again."));
   await page.unmount();
 });
 
