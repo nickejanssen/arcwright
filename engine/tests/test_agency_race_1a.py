@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.arc.models import ArcDefinition, PhaseDefinition, PhaseLine, reading_ms
 from engine.arc.registry import load_arc_definition
-from engine.db.orm import Decision
 from engine.db.testing import make_sqlite_session_factory
 from engine.events.bus import SessionEventBus
 from engine.mini_games.loader import load_mini_game_package
@@ -216,6 +215,16 @@ def test_the_tutorial_is_24_shots_each_with_a_staging_hint():
     (phase,) = beat.phases or []
     assert len(phase.lines) == 24
     assert all(line.hints.scene_id and line.hints.scene_data for line in phase.lines)
+
+
+def test_the_tutorial_is_told_on_the_tv_and_asks_nothing_of_a_phone():
+    """The founder, 26 December 2026 (D-229): the TV is where the tutorial is."""
+    (phase,) = agency_arc().beats[0].phases or []
+    assert not phase.timed_responses and phase.response_budget is None
+    for line in [*phase.lines, *phase.alternate_opening_lines]:
+        assert line.hints.scene_data["tv_only"] is True
+        assert "phone" not in line.hints.scene_data
+        assert "your phone" not in json.dumps(line.hints.scene_data).lower()
 
 
 def test_reading_time_is_never_under_the_floor_and_grows_with_words():
@@ -516,13 +525,22 @@ def briefing_arc(tmp_path: Path, briefing: list[str]) -> ArcDefinition:
     )
 
 
+def practice_arc(tmp_path: Path) -> ArcDefinition:
+    """The opening with taps on it, for the engine's timed responses: no arc
+    uses them now."""
+    arc = briefing_arc(tmp_path, []).model_dump(mode="json")
+    fixture = Path(__file__).parent / "fixtures" / "timed_practice.json"
+    arc["beats"][0]["phases"][0].update(json.loads(fixture.read_text("utf-8")))
+    return ArcDefinition.model_validate(arc)
+
+
 @pytest.mark.asyncio
 async def test_resume_mid_tutorial_replays_it_with_its_whole_time(
     db: AsyncSession,
     registered: Callable[[ArcDefinition], None],
     tmp_path: Path,
 ):
-    arc = briefing_arc(tmp_path, [])
+    arc = practice_arc(tmp_path)
     registered(arc)
     seated = await seat_session(db, arc, players=2)
     rec = Recorder()
@@ -572,94 +590,20 @@ async def test_returning_players_get_twenty_second_alternate_opening(
 
 
 @pytest.mark.asyncio
-async def test_practice_has_a_phone_job_even_when_every_tap_is_missed(
-    db, registered, tmp_path
-):
-    arc = briefing_arc(tmp_path, [])
-    registered(arc)
-    seated = await seat_session(db, arc, players=2)
-    session_id, player = seated.session_id, seated.participants[0]
-    rec = Recorder()
-    await tick(db, session_id, at(0), rec)
-    state = await current_phase(db, session_id)
-    assert state is not None and state.deadline_at is not None
-    definition = timed_responses._resolve_windows(arc.beats[0].phases[0])
-    lines = (await round_view(db, session_id, at(0))).lines
-    starts = [0]
-    for line in lines:
-        starts.append(starts[-1] + line["hints"]["duration_ms"])
-    responses = {
-        response.response_id: response for response in definition.timed_responses
-    }
-    investigation = responses["investigate"]
-    sharing = responses["share"]
-    assert investigation.retry_duration_ms is not None
-    assert sharing.start_ms + sharing.duration_ms >= (
-        investigation.retry_start_ms + investigation.retry_duration_ms + 10_000
-    )
-    for taps in (False, True):
-        records = []
-        last_job = 0
-        last_open_action = None
-        previous = None
-        for elapsed in range(0, starts[-1], 1000):
-            index = next(i for i in range(len(lines)) if elapsed < starts[i + 1])
-            data = lines[index]["hints"]["scene_data"]
-            panel = (data.get("label", "Practice case"), data.get("body"))
-            view = timed_responses._view(definition, records, player, elapsed, True)
-            open_actions = [action for action in view["responses"] if action["open"]]
-            if not taps:
-                if open_actions:
-                    last_open_action = elapsed
-                if last_open_action is None:
-                    # The opening narration has an approved initial grace period.
-                    assert elapsed <= 40_000
-                else:
-                    assert elapsed - last_open_action <= 20_000, elapsed
-            if (
-                panel != previous
-                or open_actions
-                or view["completed"]
-                or view["findings"]
-            ):
-                last_job = elapsed
-            assert elapsed - last_job <= 20_000, (taps, elapsed)
-            previous = panel
-            if taps:
-                for action in open_actions:
-                    if any(r.context["response_id"] == action["id"] for r in records):
-                        continue
-                    records.append(
-                        Decision(
-                            context={
-                                "participant_id": str(player),
-                                "response_id": action["id"],
-                            },
-                            outcome={"option": next(iter(action["options"]))},
-                        )
-                    )
-    retry = await timed_responses.read(db, session_id, player, at(135))
-    assert any(
-        action["id"] == "investigate" and action["open"]
-        for action in retry["responses"]
-    )
-    await tick(db, session_id, aware(state.deadline_at), rec)
-    assert (await current_phase(db, session_id)).beat_id == "briefing_room"
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("players", [2, 4])
 async def test_practice_actions_are_private_until_the_authored_reveal(
     db: AsyncSession,
     registered: Callable[[ArcDefinition], None],
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     players: int,
 ):
-    arc = briefing_arc(tmp_path, []).model_copy(deep=True)
+    arc = practice_arc(tmp_path)
     for response in arc.beats[0].phases[0].timed_responses:
         if response.kind == "repeat":
             response.max_count = 2
     registered(arc)
+    monkeypatch.setattr(timed_responses, "load_arc_definition", lambda _: arc)
     seated = await seat_session(db, arc, players=players)
     session_id = seated.session_id
     rec = Recorder()

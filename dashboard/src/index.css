@@ -622,6 +622,13 @@ html:has(.tv-root) {
   border-color: var(--gold);
   color: var(--gold);
 }
+.rd-tv-only {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  min-height: 60vh;
+  text-align: center;
+}
 .rd-shot,
 .rd-shot-panel {
   display: flex;

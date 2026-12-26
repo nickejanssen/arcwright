@@ -706,18 +706,6 @@ button.cf-brief-person[aria-pressed="true"] {
   grid-column: 2;
   font-size: inherit;
 }
-.cf-practice-picks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.65rem;
-}
-.cf-practice-picks > div {
-  border: 1px solid var(--paper-ink);
-  border-radius: 0.25rem;
-  padding: 0.7rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
 .tv-brief-page .cf-brief-questions {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -739,17 +727,6 @@ button.cf-brief-person[aria-pressed="true"] {
 .tv-brief-page .cf-brief-lineup .cf-token {
   font-size: 2.5rem;
 }
-.tv-practice-map .tv-plan-wrap {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  height: auto;
-  justify-content: center;
-}
-.tv-practice-map .rd-pin-price {
-  top: calc(var(--sp-mark) * -0.25);
-}
-
 .tv-round-card {
   position: relative;
   isolation: isolate;
@@ -911,11 +888,6 @@ button.cf-brief-person[aria-pressed="true"] {
   place-content: center;
   font-size: 2.5rem;
 }
-.tv-practice-shared > .tv-paper {
-  max-width: min(42rem, 100%);
-  font-size: 2.5rem;
-  padding: 0.65rem 1rem;
-}
 .sh-start-menu {
   display: flex;
   flex-direction: column;
@@ -948,52 +920,6 @@ button.cf-brief-person[aria-pressed="true"] {
   width: 1.25rem;
   height: 1.25rem;
   flex: none;
-}
-.rd-practice-action {
-  display: grid;
-  gap: 0.45rem;
-}
-.rd-practice-action-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.rd-practice-action-head > span {
-  color: var(--gold);
-  background: var(--surface);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.rd-practice-reward {
-  display: flex;
-  justify-content: center;
-  animation: rd-practice-prize 0.65s ease-out both;
-}
-@keyframes rd-practice-prize {
-  from {
-    transform: translateY(1rem) scale(0.8);
-  }
-  to {
-    transform: translateY(0) scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rd-practice-reward {
-    animation: none;
-  }
-}
-[data-reduce-motion="always"] .rd-practice-reward {
-  animation: none;
-}
-.rd-practice-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.rd-practice-options > button:only-child {
-  grid-column: 1 / -1;
-  min-height: 4rem;
 }
 .tv-root .cf-stamp-s {
   font-size: 1.75rem;

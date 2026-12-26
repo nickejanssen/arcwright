@@ -336,6 +336,8 @@ If Steady Hands stays (your comparison decides), its result is shown as "how clo
 
 ## Onboarding that plays (#679, #680, D-200)
 
+> **Changed by D-229 (26 December 2026).** The tutorial is on the TV only. The "Phone (new)" column below is no longer built: every phone shows one still line, "The tutorial is on the TV."
+
 Your answer was clear on four things. Your script stays. It should read like a mini brief. Players who have seen it can skip it. And the teaching should be easier and faster. So the story stays on the TV, word for word, and the phones change from "Eyes on the TV" to taking part.
 
 | Your shots | TV (your script, voiced) | Phone (new) |
