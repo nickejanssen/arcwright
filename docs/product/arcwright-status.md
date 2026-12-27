@@ -49,7 +49,7 @@ The gate is two of the three product signals and two of the three business signa
 | Cost per session | Costs are tracked. Profit per session is not worked out | AW-234 |
 | Adversarial safety playtest | Not started | AW-232 |
 | Second game | Early design documents only. Which game is an open choice | AW-235; `docs/product/open-questions-log.csv` |
-| Story-writing tool for a creator who cannot code | Not started. **Next for the engine** (D-231); starts with a read-only look, then the founder picks the route | AW-466, D-122, D-129, AW-306 |
+| Story-writing tool for a creator who cannot code | First version of the page is in review and not yet tried by Nico ([guide](../toolkit/story-creator.md)); opening a case as a game is separate (D-232, AW-467 and AW-468); the look is done ([research](../design/authoring/story-creator-research.md), [build plan](../superpowers/plans/2026-12-26-story-creator-build-plan.md)) | AW-466, D-122, D-129, AW-306 |
 | Viewer of the story and the live session | Not started | AW-317 |
 | Online hosting | Not done. Needed before friends play without the founder | AW-269 |
 
