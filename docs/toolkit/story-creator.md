@@ -86,8 +86,8 @@ It takes about 10 seconds. Then press **Open the TV** and **Open my phone**: eac
 opens as a window on this PC, and robots play the other three seats. A real phone
 can't join, because the game listens on this PC only. To try a change, edit and
 press **Play** again: it saves, restarts at the same round and reloads those
-windows. The Play buttons appear only once `scripts/story_play.py` is on your PC
-(task AW-468).
+windows. More about playing, including what it needs, is in
+[Playing a case](story-play.md).
 
 ## Where your cases are
 
@@ -115,7 +115,7 @@ python scripts/arcwright.py story --cases "C:\path\to\your\cases"
 | "This case changed somewhere else" | It was edited outside the page. Open it again from the case name: you see the newer words, and **Bring them back** restores yours in their place |
 | "You have changes you hadn't saved" | **Bring them back** restores them. A copy is also in the `versions` folder, as `<case>.unsaved.<date>.json` |
 | "Your changes to the example will be lost" | The example keeps nothing unsaved. Press **Cancel**, then **Save my copy** |
-| No Play button | Expected until AW-468 is in your copy of the project |
+| No Play button | Your copy of the project is older than 26 December 2026. In the project folder, run `git pull` and do step 1 again |
 | `ModuleNotFoundError` | You are not in the project folder, or the packages are not installed: `pip install -r requirements.txt` |
 
 ## What it does not do yet
