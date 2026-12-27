@@ -29,6 +29,7 @@ from engine.db.orm import Decision, MiniGameRun, MiniGameSubmission
 from engine.mini_games.runtime import MiniGameRuntime
 from engine.session import choices
 from engine.session.phases import current_phase, tick, tick_active_sessions
+from engine.session.service import SessionService
 from scripts import story_play
 from scripts.evening_driver import invented_case, utc
 from scripts.host_net import port_busy
@@ -133,6 +134,24 @@ async def test_robots_play_up_to_the_chosen_round(
     assert bool(looked) == (round_number > 1)
 
 
+async def test_the_key_in_the_phone_link_opens_your_seat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(story_play.SEAT_KEY_VARIABLE, "a" * 64)
+
+    async with story_play.built_game(invented_case(tmp_path), 2) as game:
+        async with game.factory() as db:
+            seat = await SessionService().lobby_join(
+                db,
+                join_code=game.join_code,
+                display_name=story_play.YOU,
+                join_attempt_key="a" * 64,
+            )
+
+    assert seat.display_name == "The Writer"
+    assert seat.participant_id not in [s.participant for s in game.robots.seats]
+
+
 async def test_robots_carry_the_game_to_the_ending(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -192,7 +211,13 @@ def test_one_call_serves_the_case_and_stop_leaves_nothing(
         assert ports is not None
         assert not {8000, 5173}.intersection(ports)
         assert "Summary one" in opening_of(first)
+        # The seat's key travels only in the phone link. Any web page open in
+        # the browser can read what this game serves.
+        base, _, key = first["phone_url"].partition("/v1/story/phone#")
+        assert len(key) == 64
         assert "joinLobby" in get(first["phone_url"])
+        assert key not in get(first["phone_url"].partition("#")[0])
+        assert key not in get(f"{base}/v1/story/seat")
 
         second = story_play.start(_with_brief(tmp_path, "Summary two"), 2)
         assert "Summary two" in opening_of(second)

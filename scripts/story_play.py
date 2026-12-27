@@ -90,6 +90,8 @@ ENV_KEYS = (
     "GOOGLE_APPLICATION_CREDENTIALS",
 )
 ENV_FILE_VARIABLE = "ARCWRIGHT_ENV_FILE"
+# Hands the game process the key that opens your seat.
+SEAT_KEY_VARIABLE = "ARCWRIGHT_STORY_SEAT_KEY"
 # Your seat's name. The screens write it into sentences such as "... accuses Sam".
 YOU = "The Writer"
 ROBOTS = ("Robo Ada", "Robo Bea", "Robo Cal")
@@ -140,6 +142,7 @@ def start(case_path: Path, round_number: int = 1) -> dict:
         STATE.mkdir(parents=True, exist_ok=True)
         ready = STATE / f"ready-{os.getpid()}.json"
         ready.unlink(missing_ok=True)
+        seat_key = token_hex(32)
         try:
             _game = _spawn(
                 [
@@ -156,7 +159,7 @@ def start(case_path: Path, round_number: int = 1) -> dict:
                     str(ready),
                 ],
                 cwd=ROOT,
-                env=env,
+                env={**env, SEAT_KEY_VARIABLE: seat_key},
                 log=STATE / "game.log",
             )
             if _screens is None:
@@ -171,7 +174,9 @@ def start(case_path: Path, round_number: int = 1) -> dict:
     web = f"http://127.0.0.1:{web_port}"
     return {
         "tv_url": f"{web}/display/{session_id}?join_base_url={web}",
-        "phone_url": f"{web}/v1/story/phone",
+        # The part after "#" never leaves the browser, so only whoever has
+        # this link can open your seat.
+        "phone_url": f"{web}/v1/story/phone#{seat_key}",
     }
 
 
@@ -674,7 +679,7 @@ async def built_game(case_path: Path, round_number: int) -> AsyncIterator[Built]
         arc = evening_arc(case_path)
         with registered_arc(arc):
             case = await _checked_case(arc, case_path)
-            attempt_key = token_hex(32)
+            attempt_key = os.environ.get(SEAT_KEY_VARIABLE) or token_hex(32)
             async with factory() as db:
                 created, _ = await _session_service.create_session(
                     db, arc_id=arc.arc_id, host_account_id=uuid4()
@@ -723,10 +728,8 @@ async def _run_game(
     api.main.load_model_library = no_model_library
 
     async with built_game(case_path, round_number) as game:
-        app.add_api_route(
-            "/v1/story/seat",
-            lambda: {"join_code": game.join_code, "attempt_key": game.attempt_key},
-        )
+        # The API answers any web page (CORS "*"), so no secret is served.
+        app.add_api_route("/v1/story/seat", lambda: {"join_code": game.join_code})
         app.add_api_route(
             "/v1/story/phone", lambda: HTMLResponse(PHONE_PAGE), methods=["GET"]
         )
@@ -758,8 +761,10 @@ PHONE_PAGE = """<!doctype html>
   import { exchangePlayerToken } from "/src/api/auth.ts";
   import { seatStore } from "/src/api/seatStore.ts";
   try {
+    const key = location.hash.slice(1);
+    if (!key) throw new Error("Open the whole phone link, with the part after #.");
     const game = await (await fetch("/v1/story/seat")).json();
-    const seat = await joinLobby("__SEAT_NAME__", game.join_code, fetch, game.attempt_key);
+    const seat = await joinLobby("__SEAT_NAME__", game.join_code, fetch, key);
     const saved = seatStore.save({
       gameId: seat.session_id,
       joinCode: game.join_code,

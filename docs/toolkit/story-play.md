@@ -149,6 +149,7 @@ evening, so a case cannot change them.
 | "The screen packages are not installed" | Run the three `npm` commands above in this folder. |
 | "The case fails the check" | The lines under it say what to fix. Run the check command above for the full report. |
 | The phone says "Could not open your seat" | Check the internet, then run `gcloud auth application-default login` and start again. |
+| "Open the whole phone link" | Copy all of the printed phone link. The part after `#` is the key to your seat. |
 | The phone shows an older game | Open the phone link that was printed last, not an old tab. |
 | The TV is silent | Press "Sound: off" on the TV page. |
 | "The game did not start" or "The game stopped" | Read `dashboard/node_modules/.story-play/game.log`; the screens' log is `screens.log` beside it. |
