@@ -53,6 +53,7 @@ The playable build is the superseded Couch Race design. The founder chose a thin
 - [AW-466: The Story Creator: Make And Replay A Case Without Code](../tasks/AW-466-story-creator.md)
 - [AW-467: Story Creator, First Working Version](../tasks/AW-467-story-creator-first-version.md)
 - [AW-468: Play Any Case From Any Round](../tasks/AW-468-play-any-case-from-any-round.md)
+- [AW-469: A New Case Should Not Borrow From Case 1a](../tasks/AW-469-new-case-own-look.md)
 - AW-291 (existing task; see `docs/roadmap/index.json`)
 - AW-274 (existing task; see `docs/roadmap/index.json`)
 

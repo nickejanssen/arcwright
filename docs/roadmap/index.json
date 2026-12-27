@@ -737,7 +737,8 @@
         "AW-462",
         "AW-466",
         "AW-467",
-        "AW-468"
+        "AW-468",
+        "AW-469"
       ],
       "github": {
         "issue_number": 373,
@@ -5007,6 +5008,23 @@
       "github": {
         "issue_number": 800,
         "url": "https://github.com/nickejanssen/arcwright/issues/800"
+      }
+    },
+    {
+      "id": "AW-469",
+      "title": "A New Case Should Not Borrow From Case 1a",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-467",
+        "AW-468"
+      ],
+      "path": "docs/roadmap/tasks/AW-469-new-case-own-look.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 803,
+        "url": "https://github.com/nickejanssen/arcwright/issues/803"
       }
     }
   ],
