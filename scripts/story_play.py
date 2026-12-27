@@ -313,8 +313,11 @@ def _log_tail(name: str, lines: int = 15) -> str:
 def _wait_for_game(process: subprocess.Popen[str], ready: Path) -> str:
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
-        with suppress(OSError, ValueError):
+        answer = None
+        with suppress(OSError, ValueError):  # not written yet
             answer = json.loads(ready.read_text(encoding="utf-8"))
+        # Outside the suppress: a StoryPlayError is a ValueError too.
+        if answer is not None:
             if "refused" in answer:
                 raise StoryPlayError(answer["refused"])
             return str(answer["session_id"])

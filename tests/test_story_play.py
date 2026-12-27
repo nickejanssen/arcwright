@@ -68,6 +68,15 @@ async def test_a_case_that_fails_the_check_says_why(tmp_path: Path) -> None:
     assert "no_such_clue" in str(refused.value)
 
 
+def test_the_reason_a_case_was_refused_reaches_the_caller(tmp_path: Path) -> None:
+    ready = tmp_path / "ready.json"
+    ready.write_text('{"refused": "The case fails the check"}', encoding="utf-8")
+    ended = SimpleNamespace(poll=lambda: 2)  # the game process, after refusing
+
+    with pytest.raises(story_play.StoryPlayError, match="fails the check"):
+        story_play._wait_for_game(ended, ready)
+
+
 def test_a_missing_file_or_round_is_refused_before_anything_starts(
     tmp_path: Path,
 ) -> None:
