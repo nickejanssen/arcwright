@@ -72,8 +72,9 @@ python scripts/story_play.py --case "C:\path\to\case.json" --round 2
 
 **It worked when:** the window prints a TV page and a phone page, and your
 browser opens both. The TV shows "Round 2". The phone shows "Opening your
-seat..." for a moment, then "You", "Round 2", and after the round's opening
-line, the places you can search. Tap one and read the clue.
+seat..." for a moment, then "The Writer" (your seat's name) and "Round 2",
+and after the round's opening line, the places you can search. Tap one and
+read the clue.
 
 - The phone page is a browser window on this PC. Make it narrow to see it as a
   phone would. A real phone cannot reach it: the game listens on this PC only.

@@ -90,7 +90,8 @@ ENV_KEYS = (
     "GOOGLE_APPLICATION_CREDENTIALS",
 )
 ENV_FILE_VARIABLE = "ARCWRIGHT_ENV_FILE"
-YOU = "You"
+# Your seat's name. The screens write it into sentences such as "... accuses Sam".
+YOU = "The Writer"
 ROBOTS = ("Robo Ada", "Robo Bea", "Robo Cal")
 # How the four seats play up to the chosen round. The first is yours, so you
 # arrive holding findings.
@@ -755,7 +756,7 @@ PHONE_PAGE = """<!doctype html>
   import { seatStore } from "/src/api/seatStore.ts";
   try {
     const game = await (await fetch("/v1/story/seat")).json();
-    const seat = await joinLobby("You", game.join_code, fetch, game.attempt_key);
+    const seat = await joinLobby("__SEAT_NAME__", game.join_code, fetch, game.attempt_key);
     const saved = seatStore.save({
       gameId: seat.session_id,
       joinCode: game.join_code,
@@ -772,7 +773,7 @@ PHONE_PAGE = """<!doctype html>
       "Could not open your seat: " + error.message;
   }
 </script>
-"""
+""".replace("__SEAT_NAME__", YOU)
 
 
 def _tell(ready_file: Path, answer: dict[str, str]) -> None:
