@@ -48,7 +48,8 @@ write. Press Ctrl+C in it when you are done.
 ## Step 2: answer six questions
 
 Press **Start a new case**. You are asked the name, what happened, who is there,
-who did it, how, and the lie everyone believes. Enter moves to the next one.
+who did it, how, and the lie everyone believes. Enter moves to the next one, and Shift+Enter
+adds a line in the bigger boxes.
 
 **It worked when** a board appears with **Fair to play** at the top. The case can
 be played as it stands.
@@ -80,9 +81,13 @@ fair version stays as it was, so the game can still play it.
 
 ## Step 5: play it
 
-**Play**, or **Play from here** above a round, starts the case as a real game and
-gives you one link for the TV and one for the phones. These buttons appear only
-once `scripts/story_play.py` is on your PC (task AW-468).
+**Play**, or **Play from here** above a round, starts the case as a real game.
+It takes about 10 seconds. Then press **Open the TV** and **Open my phone**: each
+opens as a window on this PC, and robots play the other three seats. A real phone
+can't join, because the game listens on this PC only. To try a change, edit and
+press **Play** again: it saves, restarts at the same round and reloads those
+windows. The Play buttons appear only once `scripts/story_play.py` is on your PC
+(task AW-468).
 
 ## Where your cases are
 

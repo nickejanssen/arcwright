@@ -86,6 +86,7 @@ details>summary{cursor:pointer;color:var(--dim);font-weight:700;padding:4px 0}de
 .map i.me{background:var(--gold);color:#1d0f12;z-index:1}
 dialog{background:var(--pan);color:var(--ink);border:1px solid var(--edge);border-radius:14px;width:min(560px,calc(100vw - 20px));max-height:92dvh;overflow:auto;padding:24px}
 dialog::backdrop{background:#000b}
+.busy{height:8px;border-radius:99px;background:var(--edge);overflow:hidden}.busy::after{content:"";display:block;height:100%;width:40%;background:var(--gold);animation:busy 1.2s ease-in-out infinite}@keyframes busy{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 dialog form{display:grid;gap:14px}dialog h2{font-size:23px}
 .dots{display:flex;gap:6px}.dots i{width:26px;height:5px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--gold)}
 .pick{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer}
@@ -296,7 +297,7 @@ function drawChrome(){
   $("bSave").disabled=!has||!(dirty()||key==="example");
   $("bSave").textContent=key==="example"?"Save my copy":dirty()?"Save":"Saved";
   $("playbox").hidden=!has||!canPlay;
-  $("bPlay").disabled=!fair||checking||key==="example";
+  $("bPlay").disabled=!fair||key==="example"; // not while checking: a click would be lost
   $("bPlay").title=fair?"Open this case as a real game":"Fix the red notes first";
   const pill=$("pill"),fixes=notes.filter(n=>n.level==="fix").length;
   pill.hidden=!has;
@@ -620,18 +621,44 @@ async function undo(){
   if(!history.length)return;
   C=JSON.parse(history.pop());after(false);
 }
+/* The game runs on this PC only, so the TV and the phone open as windows here. */
+const gameWindows={}, windowSize={tv:"popup,width=1280,height=720",phone:"popup,width=390,height=844"};
+const showWindow=(which,url)=>gameWindows[which]=window.open(url,"story-"+which,windowSize[which]);
+const copyButton=(label,url)=>h("button",{type:"button",class:"small quiet",onclick:e=>{const b=e.currentTarget;
+  navigator.clipboard.writeText(url).then(()=>b.textContent=label+" copied",()=>b.textContent=url)}},"Copy "+label+" address");
+let starting=false, played="";
 async function play(round){
+  if(starting)return;
+  starting=true;
   await saving;
-  if(dirty()&&!await save())return;
-  if(!fair)return toast("Fix the red notes first.");
-  toast("Starting the game…");
+  const changed=dirty();
+  const saveFailed=changed&&!await save();
+  if(saveFailed||!fair){starting=false;if(!saveFailed)toast("Fix the red notes first.");return}
+  $("from").value=round; // the Play button then repeats the round just played
+  const again=played===key, saved=changed?"Your changes are saved. ":"";
+  const where=round>1?`at round ${round}`:"from the beginning";
+  const back=()=>h("button",{value:"close"},"Back to writing");
+  const busy=h("div",{class:"busy"});
+  /* If they closed this and opened another box, leave that one alone. */
+  const show=(toastInstead,...kids)=>$("dlg").open&&!busy.isConnected?toast(toastInstead):dialog(...kids);
+  dialog(h("h2",{},again?"Restarting your game…":"Starting your game…"),
+    h("p",{role:"status"},`${saved}Starting ${where}. This takes about 10 seconds.`),busy);
   try{
     const links=await api("/play",{key,revision,round});
-    dialog(h("h2",{},"Your game is ready"),h("p",{},round>1?`Starting at round ${round}.`:"Starting from the beginning."),
-      h("p",{},"On the TV or a big screen:"),h("a",{href:links.tv_url,target:"_blank",rel:"noreferrer",style:"color:var(--gold);overflow-wrap:anywhere"},links.tv_url),
-      h("p",{},"On each phone:"),h("a",{href:links.phone_url,target:"_blank",rel:"noreferrer",style:"color:var(--gold);overflow-wrap:anywhere"},links.phone_url),
-      h("button",{value:"close"},"Back to writing"));
-  }catch(e){toast(e.message)}
+    played=key;
+    let refreshed=false;
+    for(const which of ["tv","phone"]){const w=gameWindows[which];
+      if(w&&!w.closed){w.location.replace(links[which+"_url"]);refreshed=true}}
+    show("Your game is ready. Press Play to open it.",h("h2",{},again?"Your game has restarted":"Your game is ready"),
+      h("p",{},`${saved}${again?"Restarted":"Starts"} ${where}.${refreshed?" Your open windows now show the new game.":""}`),
+      h("p",{},"The TV and your phone open as two windows on this PC. Robots play the other three seats."),
+      h("div",{class:"row"},
+        h("button",{type:"button",class:"go",onclick:()=>showWindow("tv",links.tv_url)},"Open the TV"),
+        h("button",{type:"button",class:"go",onclick:()=>showWindow("phone",links.phone_url)},"Open my phone")),
+      h("div",{class:"row"},copyButton("TV",links.tv_url),copyButton("phone",links.phone_url)),
+      back());
+  }catch(e){show(e.message,h("h2",{},"The game didn't start"),h("p",{role:"alert"},e.message),back())}
+  starting=false;
 }
 function dialog(...kids){
   const d=$("dlg");
@@ -677,7 +704,7 @@ function newCase(){
       h("h2",{},title),h("p",{class:"hint"},hint),body(),h("p",{class:"err",role:"alert"},error),
       h("div",{class:"row"},step?h("button",{type:"button",onclick:()=>{step--;draw()}},"Back"):h("button",{type:"button",value:"close"},"Cancel"),
         h("button",{type:"button",class:"go",id:"next",style:"margin-left:auto",onclick:next},last?"Make my case":"Next")));
-    $("dlg").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName!=="TEXTAREA"&&e.target.tagName!=="BUTTON"&&$("next")){e.preventDefault();next()}};
+    $("dlg").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!e.repeat&&e.target.tagName!=="BUTTON"&&$("next")){e.preventDefault();next()}};
     $("dlg").querySelector("input,textarea")?.focus();
   };
   draw();
