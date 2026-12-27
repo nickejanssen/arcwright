@@ -67,7 +67,14 @@ MINIGAME_VERBS = (
     "preview",
     *READINESS_VERBS,
 )
-COMMAND_AREAS = ("start", "minigame", "playtest", "evening", *TOOLKIT_COMMANDS)
+COMMAND_AREAS = (
+    "start",
+    "minigame",
+    "playtest",
+    "evening",
+    "story",
+    *TOOLKIT_COMMANDS,
+)
 
 
 def command_hint(word: str, choices: tuple[str, ...]) -> str:
@@ -1019,6 +1026,16 @@ def evening(args: list[str]) -> int:
     return error.status if error else 0
 
 
+def story(args: list[str]) -> int:
+    """Open the story creator. Its own options and help pass through."""
+    source_root = str(Path(__file__).resolve().parents[1])
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
+    from scripts.story_creator import main as story_main
+
+    return story_main(args)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = build_parser()
@@ -1026,6 +1043,8 @@ def main(argv: list[str] | None = None) -> int:
     action = argv[words[0]] if words else None
     if action == "evening":  # pretend players; it has its own options and help
         return evening(argv[: words[0]] + argv[words[0] + 1 :])
+    if action == "story":  # make and change cases in a local page
+        return story(argv[: words[0]] + argv[words[0] + 1 :])
     if action in TOOLKIT_COMMANDS or (
         action == "playtest" and len(words) > 1 and argv[words[1]] in PAGE_COMMANDS
     ):

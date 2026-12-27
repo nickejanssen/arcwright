@@ -127,3 +127,4 @@ founder's approval under D-166. See [Safe rooms and publishing](safe-rooms-and-p
 Exit code `3` means review a preview and copy the exact apply command when
 ready. Codes `0`, `1`, `2`, and `4` mean success, failed operation or check,
 bad input, and missing setup, respectively.
+[Make a Nightcap case in the story creator](story-creator.md) (`arcwright story`).
