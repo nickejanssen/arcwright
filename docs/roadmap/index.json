@@ -738,7 +738,11 @@
         "AW-466",
         "AW-467",
         "AW-468",
-        "AW-469"
+        "AW-469",
+        "AW-470",
+        "AW-471",
+        "AW-472",
+        "AW-473"
       ],
       "github": {
         "issue_number": 373,
@@ -5025,6 +5029,74 @@
       "github": {
         "issue_number": 803,
         "url": "https://github.com/nickejanssen/arcwright/issues/803"
+      }
+    },
+    {
+      "id": "AW-470",
+      "title": "Drag And Drop In The Story Creator",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-467"
+      ],
+      "path": "docs/roadmap/tasks/AW-470-drag-and-drop-board.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 804,
+        "url": "https://github.com/nickejanssen/arcwright/issues/804"
+      }
+    },
+    {
+      "id": "AW-471",
+      "title": "A Case Brings Its Own Map, Pictures And Voices",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-469",
+        "AW-470"
+      ],
+      "path": "docs/roadmap/tasks/AW-471-case-own-map-pictures-voices.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 805,
+        "url": "https://github.com/nickejanssen/arcwright/issues/805"
+      }
+    },
+    {
+      "id": "AW-472",
+      "title": "A Case Chooses Its Mini-Games And Quiz Questions",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "M",
+      "depends_on": [
+        "AW-470"
+      ],
+      "path": "docs/roadmap/tasks/AW-472-case-chooses-games-and-quiz.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 806,
+        "url": "https://github.com/nickejanssen/arcwright/issues/806"
+      }
+    },
+    {
+      "id": "AW-473",
+      "title": "Expert Review Of The Finished Creator",
+      "milestone": "M7",
+      "epic": "M7-B",
+      "size": "S",
+      "depends_on": [
+        "AW-469",
+        "AW-470",
+        "AW-471",
+        "AW-472"
+      ],
+      "path": "docs/roadmap/tasks/AW-473-expert-review-of-the-creator.md",
+      "epic_id": "M7-B",
+      "github": {
+        "issue_number": 807,
+        "url": "https://github.com/nickejanssen/arcwright/issues/807"
       }
     }
   ],
