@@ -11,7 +11,7 @@ tags: []
 supersedes: []
 ---
 
-> Current version: v3.2
+> Current version: v3.3
 > Last updated: 2026-12-29
 > Status: Current
 > Canonical path: docs/product/nightcap-status.md
@@ -23,6 +23,14 @@ Start here for "where are we on Nightcap?". For the engine and the company phase
 ## In one paragraph
 
 Case 1, version 1a, plays start to finish for two to four players on a TV and phones. The founder has played it and it is not yet proven fun. The next steps are one full rehearsal, the founder's own play of the mini-games, fixes, then friends (D-204, D-205). The December target dates (D-149) have passed and no new dates are recorded.
+
+## What Nightcap promises, and who it is for
+
+- **The product promise to players:** "A cinematic competitive murder mystery where everyone gets to be the detective" (`docs/gdd/nightcap/00-governance/00-decision-ledger.md`).
+- **What comes first:** a striking story, then Mario Party-style variety in the mini-games. It is like Jackbox, but deeper (D-093).
+- **The key feature is the whole evening:** watch, hunt, think, play and react, then prove your case. Questioning suspects is one part of investigating (D-169). AI interrogation is not the key feature or the value proposition: the founder said so on 29 December 2026, and case 1a starts with lines written by people (D-170).
+- **The first customer, and what they pay:** the host of a game night pays per session. The working price is above the roughly $30 a mystery kit costs (D-057). It is not yet tested.
+- **What comes after the first version:** a night that remembers the group (D-051, D-055).
 
 ## What is built and what is not
 

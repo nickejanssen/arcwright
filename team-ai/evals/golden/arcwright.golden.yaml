@@ -586,3 +586,36 @@
   source_path: design/authoring/story-creator-research.md
   generated_on: "2026-12-29"
   answer_evidence: "articy is not adopted, not bought and not installed"
+
+- id: eval.product-roadmap.nightcap-promise
+  question: "What is Nightcap's core promise, value proposition and key feature for players?"
+  expect_namespace: product-roadmap
+  expect_paths: [product/nightcap-status.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: product/nightcap-status.md
+  generated_on: "2026-12-29"
+  answer_evidence: "cinematic competitive murder mystery where everyone gets to be the detective"
+
+- id: eval.product-roadmap.nightcap-buyer
+  question: "Who is Nightcap's first customer and what do they pay?"
+  expect_namespace: product-roadmap
+  expect_paths: [product/nightcap-status.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: product/nightcap-status.md
+  generated_on: "2026-12-29"
+  answer_evidence: "the host of a game night pays per session"
+
+- id: eval.product-roadmap.arcwright-fit
+  question: "Where does Arcwright fit, and what is its wedge and moat?"
+  expect_namespace: product-roadmap
+  expect_paths: [product/arcwright-status.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: product/arcwright-status.md
+  generated_on: "2026-12-29"
+  answer_evidence: "narrative runtime middleware, between the game engine and the AI models"

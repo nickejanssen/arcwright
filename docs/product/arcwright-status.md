@@ -12,7 +12,7 @@ tags: [status, roadmap, horizon, proof-signals]
 supersedes: []
 ---
 
-> Current version: v1.2
+> Current version: v1.3
 > Last updated: 2026-12-29
 > Status: Current
 > Canonical path: docs/product/arcwright-status.md
@@ -24,6 +24,17 @@ Start here for "where are we on the Arcwright roadmap?". For the game, read [Nig
 ## In one paragraph
 
 Arcwright is in Horizon 1 of 3: prove the engine by shipping Nightcap. The core engine is built and most of the toolkit is built. What is missing is proof: real groups finishing a game and wanting more, a known profit per session, an adversarial safety test and a second game.
+
+## What Arcwright is and where it fits
+
+- **What it is:** the dungeon master for any game built on it. People write the story; Arcwright runs it for the players in the room (`docs/prd/01-overview.md`; `docs/architecture/01-overview.md`, section 1.6).
+- **Where it sits:** narrative runtime middleware, between the game engine (Unity, Unreal, Godot or the web) and the AI models. The game engine draws, plays sound and takes input. Arcwright runs the story, the characters and who knows what (decision of 7 May 2026, "Stack positioning").
+- **What makes it valuable, its wedge:** it remembers the story state from one session to the next, built on the knowledge graph (D-034).
+- **Its moat, or lasting advantage:** how well it knows the group: their history, preferences and relationships. Writing tools are not the moat (decision of 4 May 2026).
+- **Who it is for, in order:** its own games prove it first. The first outside creator is a writer who cannot code (D-129). Company team events are a draft idea for later (D-047).
+- **What it is not:** an AI author, or a tool for building one talking character. AI never writes the story or decides what happened.
+
+The fuller argument is in [the vision narrative](vision-narrative.md) and [the frontier vision](frontier-vision.md). Both are drafts.
 
 ## How Horizon 1 ends
 
