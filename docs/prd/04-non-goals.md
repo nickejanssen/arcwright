@@ -38,5 +38,5 @@ supersedes: []
 
 **Medium:** Monster RPG arc design (Chat 8). H2-to-H3 transition signal thresholds. Mission-aligned pricing tier structure (H3+). Full telemetry schema design (Chat 6 deliverable).
 
-**Parked:** Adaptive individual learning as future vertical. No-code arc builder for non-developer creators.
+**Parked:** Adaptive individual learning as future vertical. No-code arc builder for non-developer creators (*no longer parked:* D-122, D-129, D-231 and D-232 brought it forward for new Nightcap cases).
 

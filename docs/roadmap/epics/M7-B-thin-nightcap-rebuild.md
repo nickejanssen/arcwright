@@ -58,6 +58,7 @@ The playable build is the superseded Couch Race design. The founder chose a thin
 - [AW-471: A Case Brings Its Own Map, Pictures And Voices](../tasks/AW-471-case-own-map-pictures-voices.md)
 - [AW-472: A Case Chooses Its Mini-Games And Quiz Questions](../tasks/AW-472-case-chooses-games-and-quiz.md)
 - [AW-473: Expert Review Of The Finished Creator](../tasks/AW-473-expert-review-of-the-creator.md)
+- [AW-474: Read The 144 Documents Whose Review Date Has Passed](../tasks/AW-474-overdue-document-reviews.md)
 - AW-291 (existing task; see `docs/roadmap/index.json`)
 - AW-274 (existing task; see `docs/roadmap/index.json`)
 

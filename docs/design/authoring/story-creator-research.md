@@ -14,11 +14,19 @@ supersedes: []
 
 # Story Creator: What Good Looks Like And What Beats It
 
-> Current version: v1.0
-> Last updated: 2026-12-26
+> Current version: v1.1
+> Last updated: 2026-12-29
 > Status: Draft, step 0 of [AW-466](../../roadmap/tasks/AW-466-story-creator.md). Approves nothing.
 > Canonical path: docs/design/authoring/story-creator-research.md
 > Next: [the build plan](../../superpowers/plans/2026-12-26-story-creator-build-plan.md)
+
+## Correction, 29 December 2026
+
+This research missed decisions we already had, so do not use its answer on its own.
+
+- **The graphical tool for reading and changing stories without code was decided long before this.** It is called Visual Storyworld ([scope](../../prd/03-scope.md#visual-storyworld-roadmap)). D-122 says viewing, editing and building are one graphical tool, and to adopt one first. D-114 says to build only what makes Arcwright unique. D-232 later left building and adapting both open.
+- **The earlier comparison of story tools** is in [section 4 of the competitor document](../../product/2026-11-15-competitor-and-prior-art.md). It has articy:draft X, Arcweave and Twine passing D-122.
+- **Where it stands:** Nico rejected the first drag-and-drop mock-up. articy is not adopted, not bought and not installed. He agreed to try it on a private copy of a case, then put that [on hold](https://github.com/nickejanssen/arcwright/issues/359#issuecomment-8170545370) on 28 December. Build or adopt is still his open choice.
 
 ## The answer
 

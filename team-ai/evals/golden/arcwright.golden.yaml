@@ -553,3 +553,36 @@
   source_path: product/nightcap-status.md
   generated_on: "2026-12-24"
   answer_evidence: The founder's comparison play of the mini-games
+
+- id: eval.product-roadmap.closest-rival
+  question: Which competitor is the closest product to Nightcap, with friends on phones and AI suspects?
+  expect_namespace: product-roadmap
+  expect_paths: [product/2026-11-15-competitor-and-prior-art.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: product/2026-11-15-competitor-and-prior-art.md
+  generated_on: "2026-12-29"
+  answer_evidence: "Closest product to Nightcap found so far"
+
+- id: eval.engineering-practice.graphical-story-tool
+  question: Has Nico already decided on a graphical tool to read and change stories without code?
+  expect_namespace: engineering-practice
+  expect_paths: [design/authoring/story-creator-research.md]
+  expect_route: engineering-practice-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/authoring/story-creator-research.md
+  generated_on: "2026-12-29"
+  answer_evidence: "D-122 says viewing, editing and building are one graphical tool"
+
+- id: eval.engineering-practice.articy-status
+  question: Is articy adopted or installed as our story tool?
+  expect_namespace: engineering-practice
+  expect_paths: [design/authoring/story-creator-research.md]
+  expect_route: engineering-practice-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/authoring/story-creator-research.md
+  generated_on: "2026-12-29"
+  answer_evidence: "articy is not adopted, not bought and not installed"

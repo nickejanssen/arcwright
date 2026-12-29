@@ -4,7 +4,7 @@
 
 **Where are we?** Read `docs/product/arcwright-status.md` (engine and company phases) and `docs/product/nightcap-status.md` (the game) first.
 
-Last updated: 2026-12-24. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
+Last updated: 2026-12-29. The latest playtest work and Claude handoff are at the top of "Where things stand". Use the dates on older entries as their evidence scope.
 
 ## System map
 
@@ -36,6 +36,7 @@ Every session, agent and build brief works to this. If a task's result would not
 
 ## Where things stand
 
+- **2026-12-29 Knowledge base brought up to date (AW-466, #808).** The closest rival found, Culprit, was missing and is now in the [competitor document](docs/product/2026-11-15-competitor-and-prior-art.md). The story-creator research missed D-114, D-122 and Visual Storyworld and now carries a correction. The first drag-and-drop plan and mock-up were rejected: do not build from them. Nico asked on 28 December for a review of the whole plan before more story-tool work; no new direction is decided yet.
 - **2026-12-24 Merged: pretend players for the mini-games (#751, AW-450).** `python scripts/arcwright.py minigame play <package> --simulate 4` plays a mini-game with robots and scores it against `docs/design/fun-redesign/mini-game-bar.md`. Simulated evidence only, never a playtest. Nico to the orchestrator, 24 December 2026: "Merge PRs when they have been reviewed well, addressed all comments, are safe to merge, do not conflict with anything else, and do not result in loss of work anywhere." This replaces only the "every merge" line in the three-lane prompt; the rest of its "ask me first" list still stands.
 - **2026-12-24 New mini-game TV layout (#755, AW-399, D-221).** While Search and Find, Alibi Hour, Lock Race or Battle of Wits is played, the TV has one top band, a bigger game and one strip of live scores. A game reports its scores and clock with `tvScores` and `tvClock` and draws neither; a new game that does so is added to `STRIP_GAMES` in `MiniGameTv.tsx`. Sudden death keeps the usual screen. Known and open: Lock Race taps pile up with four phones (#754).
 - **2026-12-25 Start here: the [world-class work list](docs/superpowers/plans/2026-12-25-world-class-work-list.md).** Every job left before Nightcap is world class, ranked, with a brief ready to paste into a child session. The founder decisions come first.

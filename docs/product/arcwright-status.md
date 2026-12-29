@@ -12,8 +12,8 @@ tags: [status, roadmap, horizon, proof-signals]
 supersedes: []
 ---
 
-> Current version: v1.1
-> Last updated: 2026-12-26
+> Current version: v1.2
+> Last updated: 2026-12-29
 > Status: Current
 > Canonical path: docs/product/arcwright-status.md
 
@@ -49,12 +49,13 @@ The gate is two of the three product signals and two of the three business signa
 | Cost per session | Costs are tracked. Profit per session is not worked out | AW-234 |
 | Adversarial safety playtest | Not started | AW-232 |
 | Second game | Early design documents only. Which game is an open choice | AW-235; `docs/product/open-questions-log.csv` |
-| Story-writing tool for a creator who cannot code | First version works on the founder's PC: make a Nightcap case, change it, and play it from any round on the real TV and phone screens, with robots in the other seats ([guide](../toolkit/story-creator.md), [playing a case](../toolkit/story-play.md)). Not yet used by anyone outside the project, or on a real phone. A new case still borrows some of case 1a's look (AW-469). Next: drag and drop, and a case's own map, pictures, games and quiz ([plan](../superpowers/plans/2026-12-26-story-creator-drag-and-drop-plan.md), draft). Background: [research](../design/authoring/story-creator-research.md), [build plan](../superpowers/plans/2026-12-26-story-creator-build-plan.md) | AW-466, AW-467, AW-468, AW-470 to AW-473, D-122, D-129, D-232, D-233, AW-306 |
+| Story-writing tool for a creator who cannot code | First version works on the founder's PC: make a Nightcap case, change it, and play it from any round on the real TV and phone screens, with robots in the other seats ([guide](../toolkit/story-creator.md), [playing a case](../toolkit/story-play.md)). Not yet used by anyone outside the project, or on a real phone. A new case still borrows some of case 1a's look (AW-469). Nico wants drag and drop (D-233), but the first plan and mock-up were rejected, so AW-469 to AW-473 wait. Trying articy:draft X on a private copy of a case is on hold; it is not adopted or installed. Background: [research, with a correction](../design/authoring/story-creator-research.md), [build plan](../superpowers/plans/2026-12-26-story-creator-build-plan.md) | AW-466, AW-467, AW-468, AW-470 to AW-473, D-122, D-129, D-232, D-233, AW-306 |
 | Viewer of the story and the live session | Not started | AW-317 |
 | Online hosting | Not done. Needed before friends play without the founder | AW-269 |
 
 ## What decides the order of work
 
+- **On 28 December Nico asked for an independent review of the whole plan before more story-tool work.** No change of direction is decided. Until one is recorded in the decisions log, the decisions below stand.
 - D-231: the engine's next focus is a no-code story creator, first used for new Nightcap cases. Plan and prompt: `docs/superpowers/plans/2026-12-26-story-creator-orchestrator.md`.
 - D-112: a thin Nightcap comes first, played with friends.
 - D-156: get to playtesting, then improve the story technologies, then polish story.

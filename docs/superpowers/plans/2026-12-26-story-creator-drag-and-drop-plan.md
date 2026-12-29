@@ -14,12 +14,12 @@ supersedes: []
 
 # Story Creator Drag And Drop Plan
 
-**Status:** waiting for Nico's yes. Nothing here is built yet. **Decision:** D-233. **Tasks:** AW-469 to AW-473.
+**Status:** rejected as presented, and not a build plan. Nico turned down this plan's mock-up, partly because the research behind it was too thin. See the [correction](../../design/authoring/story-creator-research.md#correction-29-december-2026). The table of what is fixed outside a case file is still accurate for 26 December. Nothing here is built. D-233, his wish for no-code drag and drop, still stands. **Decision:** D-233. **Tasks:** AW-469 to AW-473.
 
 ## Start here
 
-- **Nico:** try [the mock-up](https://claude.ai/artifact/HkVgrFx8dcqn1GEfPMnRhQ) (private to you), then read "The answer" and "Your steps".
-- **A builder:** read your task file, then "The steps" and "Rules for every builder".
+- **Nico:** nothing to do here.
+- **A builder:** do not build from this plan. AW-469 to AW-473 wait for a new plan with his yes.
 - **A reviewer:** read "The expert reviews".
 
 ## The answer

@@ -11,8 +11,8 @@ tags: []
 supersedes: []
 ---
 
-> Current version: v3.1
-> Last updated: 2026-12-25
+> Current version: v3.2
+> Last updated: 2026-12-29
 > Status: Current
 > Canonical path: docs/product/nightcap-status.md
 
@@ -98,7 +98,7 @@ The approved order, from "After the layers" in the [build plan](../design/fun-re
 3. Fixes for what both find.
 4. The friend playtest.
 
-**Before friends play,** D-194 also requires AW-406 to AW-412 to be complete. On 24 December 2026 five were still open on GitHub: AW-406 (#628), AW-409 (#632), AW-410 (#633), AW-411 (#634) and AW-412 (#635). Some of that work is merged and waits for a live check. Only the founder can change this.
+**Before friends play,** D-194 also requires AW-406 to AW-412 to be complete. On 29 December 2026 five were still open on GitHub: AW-406 (#628), AW-409 (#632), AW-410 (#633), AW-411 (#634) and AW-412 (#635). Some of that work is merged and waits for a live check. Only the founder can change this.
 
 The working list is #700. After friends come session 2 (a second case written in a story tool, D-117) and session 3 (friends play without the founder, which needs hosting, AW-269).
 
