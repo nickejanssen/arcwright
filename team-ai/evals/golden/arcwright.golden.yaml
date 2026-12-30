@@ -630,3 +630,23 @@
   source_path: design/fun-redesign/market-and-trends.md
   generated_on: "2026-12-29"
   answer_evidence: "Closest to Nightcap's competitive detective race"
+- id: eval.engineering-practice.detective-team-staging-tools
+  question: "How do small detective game teams build their writing and scene staging tools?"
+  expect_namespace: engineering-practice
+  expect_paths: [design/authoring/story-creator-research.md]
+  expect_route: engineering-practice-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/authoring/story-creator-research.md
+  generated_on: "2026-12-29"
+  answer_evidence: "The team built its own scene tool to place and time characters"
+- id: eval.engineering-practice.author-arcs-ai-fills-gaps
+  question: "Can an author write the main arc and side arcs and let AI fill the gaps like a dungeon master?"
+  expect_namespace: engineering-practice
+  expect_paths: [design/authoring/story-creator-research.md]
+  expect_route: engineering-practice-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/authoring/story-creator-research.md
+  generated_on: "2026-12-29"
+  answer_evidence: "there is no side arc in"

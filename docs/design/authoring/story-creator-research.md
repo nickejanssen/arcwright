@@ -14,7 +14,7 @@ supersedes: []
 
 # Story Creator: What Good Looks Like And What Beats It
 
-> Current version: v1.1
+> Current version: v1.2
 > Last updated: 2026-12-29
 > Status: Draft, step 0 of [AW-466](../../roadmap/tasks/AW-466-story-creator.md). Approves nothing.
 > Canonical path: docs/design/authoring/story-creator-research.md
@@ -167,6 +167,26 @@ All views are **Inferred**: our reading, not anything these people said.
 | A canvas of boxes and arrows | It shows the order of scenes. A Nightcap case is mostly about which clues prove what |
 | Rules written as code | It fails "no code" |
 | AI that writes the case | Architecture principle 2: people write |
+
+## How small detective game teams build their writing and scene staging tools
+
+Checked 29 December 2026. These are facts about other teams. They approve nothing here.
+
+- **The Incident at Galley House (2026).** The story lives in spreadsheets outside the engine. A script checks it, turns it into data, and one key press reloads the running game. The team built its own scene tool to place and time characters. Its designer never learned the engine, Godot. [Read: the programmer's account](https://eviltrout.com/blog/2026-07-28-building-galley-house/).
+- **The Roottrees are Dead (2025).** Also spreadsheets feeding Godot. The programmer says the sheets became prone to human error, and that they partly wished they had built a small web app for the data. [Read: the programmer's account](https://eviltrout.com/blog/2025-01-27-building-the-roottrees/).
+- **Yarn Spinner Story Solver.** In closed testing, not released. Its makers say it checks story logic and finds content players can't reach and places they get stuck. It is the nearest thing found to our case checks, so compare the two before extending ours. [Read: product page](https://www.yarnspinner.dev/storysolver).
+- **StoryNexus.** Failbetter's public tool for making games like Fallen London. Its worlds were due to go offline on 27 January 2026 after about 12 years in maintenance, with little play. [Read: closing notice](https://www.failbettergames.com/news/storynexus-worlds-will-shut-down-on-27th-january-2026).
+
+**What this suggests (inferred):** keep the story outside the engine, make every change quick to see, and give writers a simple way to stage scenes. Our tool covers words and checks. It does not yet cover pictures, voices, movement, music or timing.
+
+## The founder's idea: you write the arcs, the game master fills the gaps
+
+Restated by the founder on 29 December 2026: what if someone could build the story arc and side arcs, and an AI model filled in the gaps as a great dungeon master would? It is recorded here as an idea. No scope, prompt or build is approved.
+
+- **What fits already:** the author owns the truth and the outcome, characters speak only from what they know, and each element can be written or generated ([architecture 1.6](../../architecture/01-overview.md#16-the-dungeon-master-analogy)).
+- **What is missing in code, checked the same day:** there is no side arc in `engine/arc/models.py`. `generative_triggers` on a beat is declared but nothing in `engine/` or `api/` reads it. Of the `generative_elements` settings, only `killer_assignment` was found in use.
+- **What others do (search extracts, not played):** Hidden Door starts from authored worlds and moved to a model-driven game master in October 2026 ([review](https://arcanumrpgs.com/blog/hidden-door-review)). A preprint tested human-written scripts plus live AI with 12 people and reports better coherence with slightly less player freedom ([summary](https://arxiv.org/abs/2611.01954)).
+- **Limits any version must keep:** AI does not change the truth, the winner or the proof, and does not invent a clue. A written line is the fallback.
 
 ## What was not checked
 
