@@ -619,3 +619,14 @@
   source_path: product/arcwright-status.md
   generated_on: "2026-12-29"
   answer_evidence: "narrative runtime middleware, between the game engine and the AI models"
+
+- id: eval.product-roadmap.nightcap-closest-paid-rival
+  question: "Which rival already sells a competitive murder mystery for friends on their own phones?"
+  expect_namespace: product-roadmap
+  expect_paths: [design/fun-redesign/market-and-trends.md]
+  expect_route: product-roadmap-sme
+  expect_tier_max: large
+  must_cite: true
+  source_path: design/fun-redesign/market-and-trends.md
+  generated_on: "2026-12-29"
+  answer_evidence: "Closest to Nightcap's competitive detective race"
