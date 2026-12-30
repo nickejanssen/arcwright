@@ -15,8 +15,8 @@ supersedes: []
 
 > **Research as of 1 Dec 2026.** Market claims are time-sensitive.
 
-> Current version: v1.0
-> Last updated: 2026-12-01
+> Current version: v1.2
+> Last updated: 2026-12-29
 > Status: Research input for the AW-390 fun gap session. A recommendation for the founder, not a decision.
 > Canonical path: docs/design/fun-redesign/market-and-trends.md
 > Relates to: issue #570 (AW-390, Make Case 1a Feel Like A Game)
@@ -64,6 +64,8 @@ Lifecycle placement uses the method's four stages. Each line names the titles be
 
 ## 4. Competitors
 
+**Closest rival on sale.** Mordsteam already sells a competitive murder mystery for a group of friends, each playing detective on their own phone (vendor pages read 29 December 2026, not played).
+
 | Product | Maker, date | Format | Where it beats Nightcap today | Where Nightcap can win | Source and label |
 | --- | --- | --- | --- | --- | --- |
 | **Weapons Drawn** (Jackbox Party Pack 8) | Jackbox Games, 2021 | 4 to 8 players, drawing plus murder | Instant phone join, mature onboarding | Story is one shared mystery, not drawings with a theme | [Jackbox](https://jackboxgames.com/weapons-drawn), [Shacknews](https://shacknews.com/article/127087/the-jackbox-party-pack-8-review-eight-is-enough), verified (excerpt) |
@@ -75,7 +77,11 @@ Lifecycle placement uses the method's four stages. Each line names the titles be
 | **Blood on the Clocktower** | The Pandemonium Institute, 2022 | Social deduction with a human storyteller, plus an official web app | A human storyteller is the best "host" there is; deep community | Nightcap replaces the storyteller so nobody has to learn the role | [Wikipedia](https://en.wikipedia.org/wiki/Blood_on_the_Clocktower), [Meeple Mountain](https://www.meeplemountain.com/reviews/blood-on-the-clocktower/), verified (excerpt); user numbers unverified |
 | **Hunt A Killer** | Relatable (acquired Feb 2024) | Physical subscription boxes, six episodes per season | Real objects, a season-long hook | Needs no boxes, no postage, replay | [Hunt A Killer](https://www.huntakiller.com/our-story), verified (excerpt) |
 | **Mysterium** | Libellud, 2015; digital version on Steam, Mostly Positive (526) | Co-op deduction with a silent ghost | Art and atmosphere | A host that talks and reacts | [Tabletop Gaming](https://tabletopgaming.co.uk/reviews/mysterium-review), [GamesRadar](https://www.gamesradar.com/games/board-games/mysterium-review), verified (excerpt) |
-| **Murdle** | G.T. Karber, around 2022 | Solo logic puzzles | Pure deduction without noise | Group, voice, spectacle | Sales and reception unverified (see section 3) |
+| **Murdle** | G.T. Karber, around 2022 | Solo logic puzzles | Pure deduction without noise | Group, voice, spectacle | More than a million English-language copies in the first year, per the author's own law firm ([Loeb](https://www.loeb.com/en/newsevents/news/2024/11/loeb-represents-g-t-karber-in-sale-of-television-adaptation-rights-of-murdle-to-legendary-television), added 29 December 2026) |
+| **Culprit** | Needler Digital Ltd, 2026 | Up to six, own phones, AI plays the suspects; one mode is a race in the same room | Free, and a new case in about two minutes | A hosted TV show, mini-games and a hand-written story | [playculprit.com](https://www.playculprit.com/), vendor page read 28 December 2026, not played. Added 29 December 2026 |
+| **Mordsteam** | Mordsteam, seen 2026 | Friends version: 4 to 8 on their own phones, everyone for themselves, first to catch the culprit. Team and solo versions too | Closest to Nightcap's competitive detective race. On sale now from $33 a group ($9.99 solo, EUR 89 to 149 a team), uses the players' names, needs no game master | A hosted TV show, mini-games and a hand-written story. Being a race where everyone is the detective is no longer unique | [mordsteam.com](https://mordsteam.com/en/), [friends page](https://mordsteam.com/en/friends.html), vendor pages read 29 December 2026, not played; no TV screen or continuing group memory mentioned. AI suspect questioning is only in the dearer version |
+| **Twenty** | twentyroll.com, seen 2026 | 2 to 12 players, AI game master for party games, storylines that carry on for the same group | $3.99 a night, group memory already on sale | An authored mystery with a fixed truth | [twentyroll.com](https://twentyroll.com/ai-game-master), vendor page read 29 December 2026, not played |
+| **The Roottrees are Dead** and **The Past Within** | Evil Trout, 2025; Rusty Lake, 2022 | Story detective games on Steam: one player, and a pair who each need a copy | Proven demand for detective stories below group size: 100,000 copies by July 2025, and a million by November 2023, both as announced | A group evening | [Steam announcement](https://steamcommunity.com/app/2754380/eventcomments/597405723930927227/), [GameDiscoverCo](https://newsletter.gamediscover.co/p/how-rusty-lakes-immersive-puzzle?open=false), read 29 December 2026 |
 | **AI murder mysteries** (Perdify, Auferet, DetectivesGame) | Small studios | Solo chat with AI suspects | Instant to try | Fixed truth, group in a room (per the Nov 2026 comparison) | [docs/product/2026-11-15-competitor-and-prior-art.md](../../product/2026-11-15-competitor-and-prior-art.md) section 2, repo (search excerpts only there) |
 
 The 15 November comparison covers the engine-level neighbours (Hidden Door, TableForge and others). This page covers the games a player would choose between on a Friday night.

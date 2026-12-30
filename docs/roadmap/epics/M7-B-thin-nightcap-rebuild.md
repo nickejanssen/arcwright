@@ -54,6 +54,11 @@ The playable build is the superseded Couch Race design. The founder chose a thin
 - [AW-467: Story Creator, First Working Version](../tasks/AW-467-story-creator-first-version.md)
 - [AW-468: Play Any Case From Any Round](../tasks/AW-468-play-any-case-from-any-round.md)
 - [AW-469: A New Case Should Not Borrow From Case 1a](../tasks/AW-469-new-case-own-look.md)
+- [AW-470: Drag And Drop In The Story Creator](../tasks/AW-470-drag-and-drop-board.md)
+- [AW-471: A Case Brings Its Own Map, Pictures And Voices](../tasks/AW-471-case-own-map-pictures-voices.md)
+- [AW-472: A Case Chooses Its Mini-Games And Quiz Questions](../tasks/AW-472-case-chooses-games-and-quiz.md)
+- [AW-473: Expert Review Of The Finished Creator](../tasks/AW-473-expert-review-of-the-creator.md)
+- [AW-474: Read The 144 Documents Whose Review Date Has Passed](../tasks/AW-474-overdue-document-reviews.md)
 - AW-291 (existing task; see `docs/roadmap/index.json`)
 - AW-274 (existing task; see `docs/roadmap/index.json`)
 

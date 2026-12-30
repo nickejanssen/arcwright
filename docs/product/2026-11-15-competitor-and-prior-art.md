@@ -11,8 +11,8 @@ tags: []
 supersedes: []
 ---
 
-> Current version: v1.0
-> Last updated: 2026-11-15
+> Current version: v1.1
+> Last updated: 2026-12-29
 > Status: Current (a dated record; prices and products change, so re-check before relying on a row)
 > Canonical path: docs/product/2026-11-15-competitor-and-prior-art.md
 
@@ -24,11 +24,24 @@ The output of task AW-316. It answers one question: which parts of what Arcwrigh
 - **Labels:** *vendor page* means read on the maker's own site on 2026-11-15. *Third party* means a review, a news article or a rival's comparison, which can be wrong or biased. *From memory* means not checked on the day.
 - **Limit that matters:** nothing here was tested by playing. Every statement about how a product works is the maker's own claim.
 
+## Update, 29 December 2026
+
+Read this first. It corrects points 1 and 3 below. Same limits as before: pages were read, nothing was played, and a maker's page is the maker's own claim.
+
+| Product | What changed or was missed | Source and label |
+| --- | --- | --- |
+| **Culprit** (Needler Digital Ltd) | **Closest product to Nightcap found so far, and missed in November.** Up to six friends join on their own phones. A case is written around them in about two minutes, its facts stay fixed, and AI plays the suspects. One mode is a race between players in the same room. Free now; paid plans are shown but not open. No TV show, mini-games or hand editing of a case were seen on the pages read | [playculprit.com](https://www.playculprit.com/), vendor page, 28 December 2026 |
+| **Hidden Door** | Now pitches its story model to studios that want fans to play inside a world without breaking its canon | [GamesBeat](https://gamesbeat.com/hidden-door-launches-narrative-world-model-for-studios-to-run-fan-driven-stories-within-ip-canon/), search extract only |
+| **Voyage** (Latitude, maker of AI Dungeon) | Online AI role-playing worlds for parties of up to eight, in expanded beta since 21 April 2026 | [TechCrunch](https://techcrunch.com/2026/04/21/voyage-is-an-ai-rpg-platform-for-creating-custom-gaming-worlds-with-ai-generated-npc-interactions), search extract only |
+| **Jackbox on Netflix** | Three Jackbox games have been included with Netflix, with phones as controllers, since 9 April 2026 | [Games Press](https://gamespress.com/The-Jackbox-Party-Essentials-Now-Available-on-Netflix), search extract only |
+
+**What this means for the claims below.** "Nobody was found" doing a fixed-truth mystery for a group in one room no longer holds: Culprit's pages describe one. What was still not found elsewhere is a hosted show on the TV with mini-games and a story a person wrote and can edit. Whether players care about that difference is untested.
+
 ## 1. The short answer
 
 1. **The reset audit was wrong on one point.** It said nobody was found selling "a dungeon master for any game". Hidden Door now sells something close: a studio for modelling a world, a connection for AI assistants to build worlds, and an interface other products can call to run stories in those worlds.
 2. **"Rules decide, the AI only voices" is no longer a difference by itself.** At least two products say the same thing in their own words.
-3. **What nobody was found doing:** an AI-directed story for a group of people in one room, on a TV with phones, where the truth is fixed before play and can be checked for fairness. That is Nightcap. It is either a gap or a warning, and only a played session can say which.
+3. **What nobody was found doing** (*out of date, see the update above*)**:** an AI-directed story for a group of people in one room, on a TV with phones, where the truth is fixed before play and can be checked for fairness. That is Nightcap. It is either a gap or a warning, and only a played session can say which.
 4. **Recommendation:** no change of direction. Keep the games-first order, do not try to out-build Hidden Door on world modelling, and treat session 1 as the only proof that counts. One cheap founder step is added: play the two closest neighbours for twenty minutes each (task AW-323).
 
 ## 2. Who already does each part

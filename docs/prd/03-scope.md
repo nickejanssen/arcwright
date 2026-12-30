@@ -43,6 +43,8 @@ supersedes: []
 
 ## Visual Storyworld Roadmap
 
+> **Changed since this section was written.** D-122 (November 2026) makes story viewing, editing and building one graphical tool, adopted first where possible. D-129 names a writer who cannot code as the first outside creator. D-231 and D-232 (December 2026) bring a no-code story creator for new Nightcap cases forward, and D-233 asks for drag and drop. Where the phases below disagree, those decisions win. Current state: [Arcwright: Where Things Stand](../product/arcwright-status.md).
+
 Visual creator tooling, internally referred to as Visual Storyworld, is staged across five phases. The H1 proof-critical Phase 1 requirement is the live knowledge graph inspection surface. Read-only arc structure view, live event stream, and character state inspection may ship as logs or defer until after proof if needed to protect the solo-founder critical path. Phase 2 ships during H2 prep and adds structured editing of existing primitives, including arc composition, character authoring, and content event templates. Phase 3 ships with H2 launch and adds live preview and runtime debugging. Phase 4 ships H2 mature to H3 early and adds a full visual flow editor. Phase 5 ships H3 plus and may add asset libraries, marketplace if pull exists, and AI-assisted authoring. Positioning is narrative middleware with extraordinary creator tooling, not a no-code platform.
 
 ## Business Model Architecture
